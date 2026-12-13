@@ -3,16 +3,16 @@ import {
   Search, ArrowRight, GraduationCap, Briefcase, ShieldCheck, Star,
   Play, Award, Users, Headphones, CheckCircle, Calendar, Download,
   Check, X, ChevronDown, ChevronLeft, ChevronRight, BookOpen, Sparkles, LayoutDashboard,
-  Rocket, Shuffle, TrendingUp, Compass
+  Rocket, Shuffle, TrendingUp, Compass, QrCode, Bot
 } from 'lucide-react';
 import { api, resolveBackendUrl } from '../services/api';
 import { useSettings, defaultMembershipContent, defaultHomeContent, getProPlanPricing } from '../context/SettingsContext';
 import {
-  LandingCategoriesSection,
   LandingMentorsSection,
   LandingFaqSection,
 } from '../components/landing/LandingShowcaseSections';
 import { LandingAiStudioSection } from '../components/landing/LandingAiStudioSection';
+import { UnarFox } from '../components/UnarFox';
 
 export default function LandingPage({
   currentUser,
@@ -253,30 +253,39 @@ export default function LandingPage({
       key: 'career-start',
       label: 'კარიერის დაწყება',
       icon: Rocket,
+      foxVariant: 'celebrate',
+      foxSpeech: 'შესანიშნავი დასაწყისია! ნაბიჯ-ნაბიჯ გაგატარებ ნულიდან პირველ პროექტამდე.',
+      filterCategory: 'ტექნოლოგიები',
       badge: 'დამწყებთათვის • ნულიდან',
       title: 'პირველი ნაბიჯები ახალ პროფესიაში',
       description: 'ნულიდან აგებული პრაქტიკული კურსები, მენტორის უკუკავშირი და სერტიფიკატი პირველი სამსახურისთვის.',
       ctaLabel: 'ყველა დამწყები კურსი',
-      secondaryLabel: 'პროფესიული ბილიკები',
-      secondaryScrollTo: 'learning-paths',
+      secondaryLabel: 'კურსების სექცია',
+      secondaryScrollTo: 'courses',
       preset: { level: 'Beginner' },
     },
     {
       key: 'career-switch',
       label: 'პროფესიის შეცვლა',
       icon: Shuffle,
+      foxVariant: 'celebrate',
+      foxSpeech: 'ახალი პროფესია რეალური პორტფოლიოთი — ერთად გავივლით ყველა პრაქტიკულ ეტაპს!',
+      filterCategory: 'დიზაინი',
       badge: 'ბესტსელერები • პორტფოლიო',
       title: 'სრული გარდაქმნა და დასაქმებისთვის მომზადება',
       description: 'ყველაზე მოთხოვნადი პროგრამები რეალური პროექტებით, რათა სწრაფად გადახვიდე ახალ სფეროში.',
       ctaLabel: 'ყველა ბესტსელერის ნახვა',
-      secondaryLabel: 'პროფესიული ბილიკები',
-      secondaryScrollTo: 'learning-paths',
+      secondaryLabel: 'კურსების სექცია',
+      secondaryScrollTo: 'courses',
       preset: { popularOnly: true },
     },
     {
       key: 'upskill',
       label: 'კვალიფიკაციის ამაღლება',
       icon: TrendingUp,
+      foxVariant: 'mentor',
+      foxSpeech: 'კვალიფიკაციის ასამაღლებლად პრაქტიკული ქეისები, AI ტესტები და სმარტ ფლეშბარათები გელოდება.',
+      filterCategory: 'ტექნოლოგიები',
       badge: 'Intermediate & Pro',
       title: 'გააღრმავე პრაქტიკული ცოდნა და უნარები',
       description: 'საშუალო და მაღალი დონის კურსები თანამედროვე არქიტექტურაში, ანალიტიკასა და მენეჯმენტში.',
@@ -289,6 +298,9 @@ export default function LandingPage({
       key: 'discover',
       label: 'ახალი თემების აღმოჩენა',
       icon: Compass,
+      foxVariant: 'mentor',
+      foxSpeech: 'დაათვალიერე ყველა მიმართულება — AI-დან დაწყებული, დიზაინითა და ბიზნესით დამთავრებული!',
+      filterCategory: 'ყველა',
       badge: 'ტრენდული • ყველა სფერო',
       title: 'აღმოაჩინე ახალი მიმართულებები და ტექნოლოგიები',
       description: 'შეარჩიე საინტერესო კურსი AI-ის, დიზაინის, მარკეტინგისა და ბიზნესის მიმართულებით.',
@@ -351,8 +363,14 @@ export default function LandingPage({
   const intentCourses = activeIntentGoal ? getRecommendedCoursesForIntent(activeIntentGoal.key) : [];
 
   const handleToggleIntentGoal = (goalKey) => {
+    const matchedGoal = intentGoals.find((g) => g.key === goalKey);
     setSelectedIntentKey((prev) => {
       const next = prev === goalKey ? null : goalKey;
+      if (next && matchedGoal?.filterCategory) {
+        setActiveCategory(matchedGoal.filterCategory);
+      } else if (!next) {
+        setActiveCategory('ყველა');
+      }
       if (next) {
         requestAnimationFrame(() => {
           intentPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -502,24 +520,14 @@ export default function LandingPage({
               {/* CTA Buttons adapted by auth & subscription tier */}
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 {!isLoggedIn ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => openAuthModal('register')}
-                      className="px-8 py-3.5 rounded-lg bg-[#6D28D9] text-white text-[13px] font-semibold hover:bg-[#7C3AED] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>დაიწყე სწავლა უფასოდ</span>
-                      <GraduationCap className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActivePage('corporate-inquiry')}
-                      className="px-6 py-3.5 rounded-lg bg-[#F4F4F6] hover:bg-[#EEEEF2] text-[#0B0719] text-[13px] font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Briefcase className="w-4 h-4 text-[#6D28D9]" />
-                      <span>კორპორატიული შეთავაზება (B2B)</span>
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('register')}
+                    className="px-8 py-3.5 rounded-xl bg-[#6D28D9] text-white text-[13px] font-semibold hover:bg-[#7C3AED] shadow-md shadow-[#6D28D9]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>დაიწყე სწავლა უფასოდ</span>
+                    <GraduationCap className="w-4 h-4" />
+                  </button>
                 ) : isInstructor ? (
                   <>
                     <button
@@ -681,61 +689,43 @@ export default function LandingPage({
                   </div>
                 </div>
               ) : (
-              <div className="relative w-full aspect-[4/3] max-w-2xl mx-auto">
-                <div className="absolute inset-0 rounded-2xl overflow-hidden shadow-xl bg-[#0B0719]">
-                  <img
-                    src="/assets/student_card.png"
-                    alt="UnarAi ინტერაქტიული სასწავლო გარემო"
-                    className="w-full h-full object-cover object-center"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B0719]/90 via-[#0B0719]/25 to-transparent" />
-                  <div className="absolute bottom-6 left-6 right-6 text-white">
-                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#006C49] text-white font-semibold">
-                      პრაქტიკული ლექცია + AI სტუდია
-                    </span>
-                    <p className="text-lg font-semibold mt-2">UX არქიტექტურა &amp; AI სისტემები</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <div className="flex -space-x-2">
-                        <div className="w-6 h-6 rounded-full bg-[#6D28D9] flex items-center justify-center text-[10px] text-white font-bold">
-                          ნბ
-                        </div>
-                        <div className="w-6 h-6 rounded-full bg-[#006C49] flex items-center justify-center text-[10px] text-white font-bold">
-                          გქ
-                        </div>
-                        <div className="w-6 h-6 rounded-full bg-[#885500] flex items-center justify-center text-[10px] text-[#FFD4A4] font-bold">
-                          +42
-                        </div>
+              <div className="relative w-full max-w-xl mx-auto">
+                <div className="rounded-3xl bg-[#0B0719] text-white p-6 sm:p-8 shadow-2xl border border-white/10 relative overflow-hidden">
+                  <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-[#7C3AED]/25 blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-16 -left-16 w-52 h-52 rounded-full bg-[#00C896]/15 blur-3xl pointer-events-none" />
+
+                  <div className="relative z-10 flex flex-col sm:flex-row items-center gap-6">
+                    <div className="shrink-0 flex flex-col items-center">
+                      <UnarFox
+                        variant={activeIntentGoal?.foxVariant || 'welcome'}
+                        size={164}
+                        className="max-sm:!w-[124px] max-sm:!h-[124px]"
+                      />
+                    </div>
+
+                    <div className="flex-1 space-y-4 text-center sm:text-left">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-violet-200">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                        <span>
+                          {activeIntentGoal ? activeIntentGoal.badge : 'Unar — შენი AI მენტორი'}
+                        </span>
                       </div>
-                      <span className="text-xs text-[#E4E4E7]">ამ წამს ესწრება 328 სტუდენტი</span>
+
+                      <p className="text-sm sm:text-base text-zinc-100 font-medium leading-relaxed">
+                        „{activeIntentGoal?.foxSpeech || 'გამარჯობა! მე ვარ Unar — შენი AI მენტორი. აირჩიე მიზანი ქვემოთ და ერთად შევარჩიოთ საუკეთესო კურსი.'}“
+                      </p>
+
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                        <span className="px-2.5 py-1 rounded-lg bg-white/8 border border-white/10 text-[11px] text-zinc-300 font-semibold">
+                          24/7 AI ახსნა
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-white/8 border border-white/10 text-[11px] text-zinc-300 font-semibold">
+                          QR სერტიფიკატი
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
-
-                {/* Floating Micro Card 1 */}
-                <div className="hidden sm:flex absolute -top-5 -left-5 bg-white/95 backdrop-blur-md p-4 rounded-xl shadow-lg items-center gap-3 border border-[#E2E8F0]">
-                  <div className="w-10 h-10 rounded-lg bg-[#6CF8BB] flex items-center justify-center text-[#00714D]">
-                    <ShieldCheck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-semibold text-[#777587]">საერთაშორისო სერტიფიკატი</div>
-                    <div className="text-sm text-[#0B0719] font-bold">ISO 9001 / LinkedIn</div>
-                  </div>
-                </div>
-
-                {/* Floating Micro Card 2: Interactive AI Mentor Highlight */}
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('ai-studio')}
-                  className="hidden sm:flex absolute -bottom-5 -right-5 bg-white/95 hover:bg-white backdrop-blur-md p-4 rounded-xl shadow-lg items-center gap-3.5 border border-[#E2E8F0] transition-all cursor-pointer text-left"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-[#0B0719] flex items-center justify-center text-violet-300 shrink-0">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-[13px] text-[#0B0719] font-bold">AI მენტორი 24/7</span>
-                    <span className="text-xs text-[#464555]">ვიდეოს ნებისმიერ წამზე ახსნა</span>
-                  </div>
-                </button>
               </div>
               )}
             </div>
@@ -908,33 +898,45 @@ export default function LandingPage({
             )}
           </div>
 
-          {/* Trust Metrics & Corporate Partner Marquee */}
-          <div className="mt-10 pt-8 bg-white/85 backdrop-blur rounded-2xl p-8 shadow-sm border border-[#E2E8F0]">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 divide-x-0 md:divide-x divide-[#C7C4D8]/30 text-center">
-              <div className="flex flex-col items-center">
-                <span className="text-3xl font-bold text-[#0B0719]">45,000+</span>
-                <span className="text-sm text-[#52525B] mt-1">აქტიური სტუდენტი</span>
+          {/* Trust Strip: Monochrome Partner Logos + 3 Real Platform Advantages */}
+          <div className="mt-10 bg-white/90 backdrop-blur rounded-2xl p-6 sm:p-7 shadow-sm border border-[#E2E8F0] space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
+              <div className="flex items-center gap-3.5 pt-2 md:pt-0 md:pr-4">
+                <div className="w-11 h-11 rounded-xl bg-[#F4F4F6] text-[#6D28D9] flex items-center justify-center shrink-0">
+                  <Bot className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-[#0B0719]">24/7 AI მენტორი</div>
+                  <p className="text-xs text-[#464555] mt-0.5">მყისიერი ახსნა ვიდეოს ნებისმიერ წამზე</p>
+                </div>
               </div>
-              <div className="flex flex-col items-center">
-                <span className="text-3xl font-bold text-[#0B0719]">120+</span>
-                <span className="text-sm text-[#52525B] mt-1">აკრედიტებული კურსი</span>
+              <div className="flex items-center gap-3.5 pt-4 md:pt-0 md:px-6">
+                <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#006C49] flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-[#0B0719]">100% ქართულენოვანი პრაქტიკა</div>
+                  <p className="text-xs text-[#464555] mt-0.5">რეალური ქეისები, ტესტები და ფლეშბარათები</p>
+                </div>
               </div>
-              <div className="flex flex-col items-center">
-                <span className="text-3xl font-bold text-[#006C49]">94%</span>
-                <span className="text-sm text-[#464555] mt-1">დასაქმების მაჩვენებელი</span>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="text-3xl font-bold text-[#0B0719]">85+</span>
-                <span className="text-sm text-[#464555] mt-1">პარტნიორი კომპანია</span>
+              <div className="flex items-center gap-3.5 pt-4 md:pt-0 md:pl-6">
+                <div className="w-11 h-11 rounded-xl bg-[#F4F4F6] text-[#6D28D9] flex items-center justify-center shrink-0">
+                  <QrCode className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-[#0B0719]">QR-ვერიფიცირებული სერტიფიკატი</div>
+                  <p className="text-xs text-[#464555] mt-0.5">უნიკალური ID კოდი და LinkedIn ინტეგრაცია</p>
+                </div>
               </div>
             </div>
-            <div className="mt-8 pt-6 border-t border-[#E2E8F0] flex flex-col md:flex-row items-center justify-between gap-6">
+
+            <div className="pt-5 border-t border-[#E2E8F0] flex flex-col md:flex-row items-center justify-between gap-4">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#777587] whitespace-nowrap">
-                ენდობიან წამყვანი ორგანიზაციები:
+                პარტნიორი ორგანიზაციები:
               </span>
-              <div className="flex flex-wrap items-center justify-center gap-8 md:gap-12 opacity-75">
+              <div className="flex flex-wrap items-center justify-center gap-6 md:gap-10 opacity-65 grayscale">
                 {['საქართველოს ბანკი', 'TBC BANK', 'SILKNET', 'EPAM Systems', 'TEGETA MOTORS'].map((brand) => (
-                  <span key={brand} className="text-base sm:text-lg font-bold tracking-tight text-[#0B0719]">
+                  <span key={brand} className="text-sm sm:text-base font-bold tracking-tight text-[#0B0719]">
                     {brand}
                   </span>
                 ))}
@@ -944,31 +946,29 @@ export default function LandingPage({
         </div>
       </section>
 
-      {/* SECTION 1.5: LEARNING PATHS / CATEGORIES */}
-      <LandingCategoriesSection
-        categories={liveCategories}
-        cmsConfig={settings?.homeContent?.learningPaths}
-        onSelectCategory={(categoryName) => handleIntentGoal({ category: categoryName })}
-        onViewAll={() => handleOpenCourses()}
-      />
-
       {/* SECTION 3: POPULAR COURSES GRID */}
       <section className="w-full py-16 lg:py-24 bg-[#F4F4F6]" id="courses">
         <div className="max-w-[1640px] mx-auto px-6 lg:px-12 flex flex-col gap-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
-              <span className="text-[11px] text-[#6D28D9] uppercase font-bold tracking-widest">
-                პრაქტიკული განათლება
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-[#6D28D9] uppercase font-bold tracking-widest">
+                  პრაქტიკული განათლება
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[11px] font-bold text-[#0B0719]">
+                  <Sparkles className="w-3 h-3 text-[#6D28D9]" />
+                  <span>Unar AI მენტორით</span>
+                </span>
+              </div>
               <h2 className="text-3xl sm:text-4xl font-semibold text-[#0B0719] mt-1">
                 პოპულარული კურსები &amp; სერტიფიკატები
               </h2>
               <p className="text-base text-[#464555] mt-2 max-w-xl">
-                ისწავლე ინდუსტრიის ტოპ ექსპერტებთან ერთად. ყველა კურსი მოიცავს პორტფოლიო პროექტებსა და ინდივიდუალურ მენტორინგს.
+                ისწავლე ინდუსტრიის ტოპ ექსპერტებთან ერთად. ყველა კურსი მოიცავს პრაქტიკულ პროექტებს, AI მხარდაჭერასა და სერტიფიკატს.
               </p>
             </div>
 
-            <div className="w-full md:w-auto max-w-full flex items-center gap-1.5 p-1.5 bg-[#EEEEF2] rounded-xl overflow-x-auto no-scrollbar">
+            <div className="w-full lg:w-auto flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EEEEF2] rounded-xl">
               {['ყველა', 'ტექნოლოგიები', 'დიზაინი', 'ბიზნესი', 'მარკეტინგი'].map((cat) => (
                 <button
                   key={cat}
@@ -988,7 +988,17 @@ export default function LandingPage({
 
           {/* Course Cards Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(displayedCourses.length > 0 ? displayedCourses : fallbackCourses).slice(0, 5).map((course, idx) => (
+            {(displayedCourses.length > 0 ? displayedCourses : fallbackCourses).slice(0, 5).map((course, idx) => {
+              const rawBadge = String(course.badge || course.categoryName || 'პოპულარული').trim();
+              const cleanBadge = rawBadge.toLowerCase().includes('ui/ux')
+                ? 'UI/UX დიზაინი'
+                : rawBadge;
+              const cleanDescription =
+                course.description && String(course.description).trim().length > 10
+                  ? course.description
+                  : 'პრაქტიკაზე დაფუძნებული ვიდეო კურსი ჩაშენებული AI მენტორით, ტესტებითა და ვერიფიცირებული სერტიფიკატით.';
+
+              return (
               <div
                 key={course.id || idx}
                 className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group border border-[#E2E8F0]"
@@ -1001,7 +1011,7 @@ export default function LandingPage({
                   />
                   <div className="absolute top-3 left-3 flex gap-2">
                     <span className="px-2.5 py-1 rounded-full bg-[#006C49] text-white text-[11px] font-semibold shadow-sm">
-                      {course.badge || course.categoryName || 'პოპულარული'}
+                      {cleanBadge}
                     </span>
                   </div>
                   <div className="absolute bottom-3 right-3 bg-white/90 px-2 py-1 rounded text-[#0B0719] text-[11px] flex items-center gap-1 font-semibold">
@@ -1021,13 +1031,18 @@ export default function LandingPage({
                     <h3 className="text-lg font-bold text-[#0B0719] group-hover:text-[#6D28D9] transition-colors line-clamp-2">
                       {course.title}
                     </h3>
-                    <p className="text-sm text-[#464555] mt-2 line-clamp-2">{course.description}</p>
+                    <p className="text-sm text-[#464555] mt-2 line-clamp-2">{cleanDescription}</p>
                   </div>
 
                   <div>
                     <div className="flex items-center gap-3 pt-3">
                       <div className="w-9 h-9 rounded-full bg-[#F1F0F5] text-[#6D28D9] flex items-center justify-center font-bold text-xs shrink-0">
-                        {(course.instructorName || 'UnarAi').slice(0, 2).toUpperCase()}
+                        {(course.instructorName || 'UnarAi')
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((w) => w.charAt(0).toUpperCase())
+                          .join('')}
                       </div>
                       <div className="flex flex-col min-w-0">
                         <span className="text-[13px] text-[#0B0719] font-semibold truncate">
@@ -1057,7 +1072,8 @@ export default function LandingPage({
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
 
             {/* Course 6: UNARAI UNLIMITED PASS Promo Card */}
             <div className="bg-[#0B0719] rounded-2xl p-6 text-white flex flex-col justify-between shadow-xl border border-white/10 relative overflow-hidden">
@@ -1069,10 +1085,10 @@ export default function LandingPage({
                   UNARAI PRO PASS
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-bold mt-4 leading-tight text-white">
-                  მიიღე წვდომა ყველა 120+ კურსზე ერთი გამოწერით
+                  მიიღე წვდომა ყველა პრემიუმ კურსზე ერთი გამოწერით
                 </h3>
                 <p className="text-sm text-zinc-300 mt-3 leading-relaxed">
-                  პრემიუმ მასალები, ყოველთვიური ახალი კურსები, ვერიფიცირებული სერტიფიკატები და AI სასწავლო სტუდია შეუზღუდავად.
+                  სრული კატალოგი, ყოველთვიური ახალი კურსები, ვერიფიცირებული სერტიფიკატები და AI სასწავლო სტუდია შეუზღუდავად.
                 </p>
               </div>
               <div className="mt-8 flex flex-col gap-3 relative z-10">
@@ -1097,7 +1113,7 @@ export default function LandingPage({
               onClick={handleOpenCourses}
               className="px-8 py-3.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-[#0B0719] text-[13px] font-semibold transition-colors flex items-center gap-2 shadow-2xs cursor-pointer"
             >
-              <span>კატალოგის სრულად ნახვა (120+ კურსი)</span>
+              <span>კატალოგის სრულად ნახვა</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1119,19 +1135,20 @@ export default function LandingPage({
         onExploreCourses={() => handleOpenCourses('')}
       />
 
-      {/* SECTION 5A: FEATURED MENTORS / TOP INSTRUCTORS */}
-      <LandingMentorsSection
-        mentors={featuredMentors}
-        cmsConfig={settings?.homeContent?.mentors}
-        onSelectMentor={(mentor) => {
-          setActivePage('instructor-profile', mentor);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      {/* SECTION 5: FEATURED MENTORS + STUDENT TESTIMONIALS (Merged) */}
+      <section className="w-full py-16 lg:py-24 bg-white border-y border-[#E2E8F0]/70" id="mentors">
+        <div className="max-w-[1640px] mx-auto px-6 lg:px-12 flex flex-col gap-16">
+          <LandingMentorsSection
+            embedded={true}
+            mentors={featuredMentors}
+            cmsConfig={settings?.homeContent?.mentors}
+            onSelectMentor={(mentor) => {
+              setActivePage('instructor-profile', mentor);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
 
-      {/* SECTION 5B: STUDENT TESTIMONIALS */}
-      <section className="w-full py-16 lg:py-24 bg-white border-y border-[#E2E8F0]/70">
-        <div className="max-w-[1640px] mx-auto px-6 lg:px-12 flex flex-col gap-10">
+          <div className="pt-12 border-t border-[#E2E8F0] flex flex-col gap-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
               <span className="text-[11px] text-[#006C49] font-bold uppercase tracking-widest">
@@ -1149,8 +1166,8 @@ export default function LandingPage({
                     <Star key={n} className="w-5 h-5 fill-amber-400" />
                   ))}
                 </div>
-                <span className="text-base sm:text-lg font-bold text-[#0B0719] whitespace-nowrap">4.92 / 5.0</span>
-                <span className="text-xs sm:text-sm text-[#777587] whitespace-nowrap">(6,800+ შეფასება)</span>
+                <span className="text-base sm:text-lg font-bold text-[#0B0719] whitespace-nowrap">4.9 / 5.0</span>
+                <span className="text-xs sm:text-sm text-[#777587] whitespace-nowrap">ვერიფიცირებული შეფასებები</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -1239,270 +1256,100 @@ export default function LandingPage({
               />
             ))}
           </div>
+          </div>
         </div>
       </section>
 
-      {/* SECTION 6: SUBSCRIPTION & PRICING TEASER (Hidden for Pro, B2B, Instructor & Admin users) */}
+      {/* SECTION 6: COMPACT PRO & B2B DUO BANNER */}
       {showPricingSection && (
-      <section className="w-full py-16 lg:py-24 bg-[#F4F4F6]" id="pricing">
-        <div className="max-w-[1640px] mx-auto px-6 lg:px-12 flex flex-col gap-12">
-          <div className="text-center max-w-xl mx-auto flex flex-col items-center">
-            <span className="text-[11px] text-[#6D28D9] uppercase font-bold tracking-widest">
-              გამჭვირვალე ტარიფები
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-semibold text-[#0B0719] mt-1">
-              აირჩიე შენზე მორგებული გეგმა
-            </h2>
-            <p className="text-base text-[#464555] mt-2">
-              არანაირი ფარული გადასახადი. გააუქმე გამოწერა ნებისმიერ დროს ერთი კლიკით.
-            </p>
-
-            <div className="mt-6 inline-flex items-center gap-2 p-1.5 bg-white rounded-full shadow-sm border border-[#E2E8F0]">
-              <button
-                type="button"
-                onClick={() => setBillingCycle('monthly')}
-                className={`px-5 py-2 rounded-full text-[13px] font-semibold transition-all cursor-pointer ${
-                  billingCycle === 'monthly' ? 'bg-[#0B0719] text-white shadow-sm' : 'text-[#464555]'
-                }`}
-              >
-                თვიური
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('annual')}
-                className={`px-5 py-2 rounded-full text-[13px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  billingCycle === 'annual' ? 'bg-[#0B0719] text-white shadow-sm' : 'text-[#464555]'
-                }`}
-              >
-                <span>წლიური</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#006C49] text-white font-bold">
-                  დაზოგე 25%
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div
-            ref={pricingSliderRef}
-            className="flex lg:grid lg:grid-cols-3 gap-5 lg:gap-8 items-stretch overflow-x-auto lg:overflow-visible snap-x snap-mandatory no-scrollbar -mx-6 px-6 lg:mx-0 lg:px-0 pt-5 pb-3 lg:pt-0 lg:pb-0"
-          >
-            {cmsPlans.map((plan, idx) => {
-              const isFree =
-                plan.planId === 'Free' ||
-                (Number(plan.monthlyPrice) === 0 && Number(plan.annualMonthlyPrice) === 0);
-              const isCorporate =
-                plan.planId === 'Enterprise' ||
-                plan.id === 'enterprise' ||
-                plan.isCorporate ||
-                plan.planId?.toLowerCase?.() === 'enterprise';
-              const curr = plan.currency || '₾';
-              const priceLabel = isCorporate
-                ? 'ინდივიდუალური'
-                : isFree
-                ? `0 ${curr}`
-                : `${billingCycle === 'annual' ? (plan.annualMonthlyPrice ?? plan.monthlyPrice) : plan.monthlyPrice} ${curr}`;
-              const periodLabel = isCorporate
-                ? 'გუნდური შეთავაზება'
-                : isFree
-                ? plan.periodText || '/ სამუდამოდ უფასო'
-                : `/ თვეში (${billingCycle === 'annual' ? 'წლიური გადახდით' : 'თვიური'})`;
-              const isPopular = Boolean(plan.isPopular);
-
-              return (
-                <div
-                  key={plan.id || plan.planId || idx}
-                  className={`w-[84vw] max-w-[340px] shrink-0 snap-center lg:w-auto lg:max-w-none bg-white rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative ${
-                    isPopular
-                      ? 'shadow-xl ring-2 ring-[#6D28D9]'
-                      : 'shadow-sm border border-[#E2E8F0]'
-                  }`}
-                >
-                  {isPopular && (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#6D28D9] text-white text-[11px] font-bold shadow-md uppercase tracking-wider">
-                      {plan.badgeText || 'ყველაზე პოპულარული'}
-                    </div>
-                  )}
-
-                  <div>
-                    <div className="flex justify-between items-center gap-2">
-                      <h3 className={`text-xl font-bold ${isPopular ? 'text-[#6D28D9]' : 'text-[#0B0719]'}`}>
-                        {plan.name}
-                      </h3>
-                      <span
-                        className={`text-[11px] px-2.5 py-1 rounded font-bold ${
-                          isCorporate
-                            ? 'bg-[#0B0719] text-white'
-                            : isPopular
-                            ? 'bg-[#F1F0F5] text-[#6D28D9]'
-                            : 'bg-[#EEEEF2] text-[#464555]'
-                        }`}
-                      >
-                        {plan.tag || (isCorporate ? 'გუნდური' : isPopular ? 'სრული წვდომა' : 'დამწყებთათვის')}
-                      </span>
-                    </div>
-                    <p className="text-sm text-[#464555] mt-2">{plan.description}</p>
-                    <div className="mt-6 flex items-baseline gap-1.5 flex-wrap">
-                      <span className={`text-3xl font-bold ${isPopular ? 'text-[#6D28D9]' : 'text-[#0B0719]'}`}>
-                        {priceLabel}
-                      </span>
-                      <span className="text-xs text-[#777587]">{periodLabel}</span>
-                    </div>
-                    <div className="flex flex-col gap-3 mt-8 text-sm">
-                      {(plan.features || []).map((f, fIdx) => (
-                        <div key={fIdx} className="flex items-center gap-3 text-[#0B0719]">
-                          {isPopular ? (
-                            <CheckCircle className="w-4 h-4 text-[#006C49] shrink-0" />
-                          ) : (
-                            <Check className="w-4 h-4 text-[#6D28D9] shrink-0" />
-                          )}
-                          <span>{f}</span>
-                        </div>
-                      ))}
-                    </div>
+      <section className="w-full py-16 lg:py-20 bg-[#F4F4F6]" id="pricing">
+        <div className="max-w-[1640px] mx-auto px-6 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            {/* Pro Card with UnarFox Celebrate */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#6D28D9]/25 shadow-lg flex flex-col justify-between gap-6 relative overflow-hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div className="space-y-3 flex-1">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F4F6] text-[#6D28D9] text-[11px] font-bold uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    UnarAi Pro
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-[#0B0719] leading-tight">
+                    სრული წვდომა ყველა კურსსა და AI სტუდიაზე
+                  </h2>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl sm:text-4xl font-extrabold text-[#6D28D9]">
+                      {proPricing.formattedStarting}
+                    </span>
+                    <span className="text-sm text-[#464555]">/ თვეში</span>
                   </div>
-
-                  {isLoggedIn && isFree ? (
-                    <div className="w-full mt-8 py-3.5 rounded-lg text-[13px] font-bold text-center bg-emerald-50 text-[#006C49] border border-emerald-200">
-                      ✓ თქვენი მიმდინარე პაკეტი
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (isCorporate) setActivePage('corporate-inquiry');
-                        else if (isFree) openAuthModal('register');
-                        else setActivePage('membership');
-                      }}
-                      className={`w-full mt-8 py-3.5 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer ${
-                        isPopular
-                          ? 'bg-[#6D28D9] hover:bg-[#5B1DF0] text-white shadow-md'
-                          : 'bg-[#F4F4F6] hover:bg-[#EEEEF2] text-[#0B0719]'
-                      }`}
-                    >
-                      {plan.buttonText ||
-                        (isCorporate
-                          ? 'მოითხოვე შეთავაზება გუნდისთვის'
-                          : isFree
-                          ? 'უფასოდ დარეგისტრირება'
-                          : 'პაკეტების არჩევა')}
-                    </button>
-                  )}
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-      )}
-
-      {/* SECTION 7: B2B CORPORATE BANNER (Shown right after Pricing for Guests & Free B2C Users) */}
-      {showSalesSections && (
-      <section className="w-full py-16 lg:py-24 bg-white border-y border-[#E2E8F0]/70 relative overflow-hidden" id="b2b">
-        <div className="max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-12">
-          <div className="bg-[#0B0719] text-white rounded-3xl p-5 sm:p-8 lg:p-14 shadow-2xl border border-white/10 relative overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-            <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#6C2BFF]/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="lg:col-span-7 flex flex-col gap-5 sm:gap-6 relative z-10 min-w-0">
-              <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[10px] sm:text-[11px] font-semibold text-emerald-300">
-                <Briefcase className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>კორპორატიული გადაწყვეტილება გუნდებისთვის</span>
+                <UnarFox
+                  variant="celebrate"
+                  size={130}
+                  className="shrink-0 max-sm:!w-[96px] max-sm:!h-[96px]"
+                />
               </div>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-snug sm:leading-tight break-words">
-                გაზარდე შენი გუნდის პროდუქტიულობა UnarAi Business-ით
-              </h2>
-              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
-                მიეცი შენს თანამშრომლებს წვდომა ქვეყნის საუკეთესო სასწავლო რესურსებზე და AI სასწავლო სტუდიაზე. მოამზადე გუნდი ახალი ტექნოლოგიური გამოწვევებისთვის ცენტრალიზებული მართვის სისტემით.
-              </p>
-              <div className="flex flex-col gap-3 pt-1">
+
+              <div className="space-y-2.5 text-sm text-[#0B0719]">
                 {[
-                  'მოქნილი ადგილების (Seats) მართვა და გუნდის წევრებს შორის როტაცია',
-                  'დეტალური HR ანალიტიკა, დასწრების რეპორტები და პროგრესის მონიტორინგი',
-                  'უნაღდო ანგარიშსწორება ინვოისით და კომპანიაზე მორგებული სასწავლო გეგმა',
-                ].map((line) => (
-                  <div key={line} className="flex items-center gap-3 text-sm text-zinc-100">
-                    <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
-                    <span>{line}</span>
+                  'კატალოგის ყველა პრემიუმ კურსი და სერტიფიკატი',
+                  '24/7 AI მენტორი, კონსპექტები და ფლეშბარათები',
+                  'გამოწერის გაუქმება ნებისმიერ დროს 1 კლიკით',
+                ].map((item) => (
+                  <div key={item} className="flex items-center gap-2.5">
+                    <CheckCircle className="w-4 h-4 text-[#006C49] shrink-0" />
+                    <span>{item}</span>
                   </div>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center gap-4 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setActivePage('corporate-inquiry')}
-                  className="px-7 py-3.5 rounded-xl bg-white hover:bg-zinc-100 text-[#0B0719] text-[13px] font-bold transition-colors shadow-md flex items-center gap-2 cursor-pointer"
-                >
-                  <span>მოითხოვე დემო / კონსულტაცია</span>
-                  <Calendar className="w-4 h-4" />
-                </button>
+
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => setActivePage('membership')}
-                  className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-white text-[13px] font-semibold transition-colors cursor-pointer"
+                  className="w-full py-3.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B1DF0] text-white text-[13px] font-bold shadow-md transition-colors cursor-pointer"
                 >
-                  B2B ტარიფების ნახვა
+                  UnarAi Pro პაკეტების ნახვა →
                 </button>
               </div>
             </div>
 
-            <div className="lg:col-span-5 relative z-10">
-              <div className="bg-white text-[#0B0719] rounded-2xl p-6 shadow-2xl flex flex-col gap-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#0B0719] text-white flex items-center justify-center font-bold text-xs">
-                      B2B
-                    </div>
-                    <span className="text-base font-bold">გუნდური სწავლება • ჯგუფი #4</span>
-                  </div>
-                  <span className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-[#00714D] border border-emerald-200 font-semibold">
-                    18/20 აქტიური ადგილი
-                  </span>
-                </div>
+            {/* B2B Corporate Card */}
+            <div className="bg-[#0B0719] text-white rounded-3xl p-6 sm:p-8 border border-white/10 shadow-xl flex flex-col justify-between gap-6 relative overflow-hidden" id="b2b">
+              <div className="absolute -top-20 -right-20 w-64 h-64 bg-[#6C2BFF]/20 rounded-full blur-3xl pointer-events-none" />
+              <div className="space-y-3 relative z-10">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
+                  <Briefcase className="w-3.5 h-3.5" />
+                  UnarAi Business (B2B)
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold text-white leading-tight">
+                  გააძლიერე შენი გუნდი კორპორატიული ლიცენზიებით
+                </h2>
+                <p className="text-sm text-zinc-300 leading-relaxed">
+                  ცენტრალიზებული სასწავლო სივრცე კომპანიებისთვის — ადგილების მართვა, HR პროგრეს-რეპორტები და ინვოისით ანგარიშსწორება.
+                </p>
+              </div>
 
-                <div className="flex flex-col gap-3">
-                  <div>
-                    <div className="flex justify-between text-[11px] text-[#464555] mb-1">
-                      <span>UI/UX დიზაინის ტრეკი</span>
-                      <span className="font-bold text-[#6D28D9]">82%</span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-[#EEEEF2] overflow-hidden">
-                      <div className="h-full bg-[#6D28D9] rounded-full w-[82%]" />
-                    </div>
+              <div className="space-y-2.5 text-sm text-zinc-100 relative z-10">
+                {[
+                  'მოქნილი Seats და გუნდის წევრების როტაცია',
+                  'HR ანალიტიკა და დასრულების სტატისტიკა',
+                  'ინდივიდუალური B2B პირობები და დემო',
+                ].map((item) => (
+                  <div key={item} className="flex items-center gap-2.5">
+                    <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{item}</span>
                   </div>
-                  <div>
-                    <div className="flex justify-between text-[11px] text-[#464555] mb-1">
-                      <span>Backend და ქლაუდ არქიტექტურა</span>
-                      <span className="font-bold text-[#006C49]">64%</span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-[#EEEEF2] overflow-hidden">
-                      <div className="h-full bg-[#006C49] rounded-full w-[64%]" />
-                    </div>
-                  </div>
-                </div>
+                ))}
+              </div>
 
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-[11px] text-[#777587]">ტოპ აქტიური წევრები:</span>
-                  <div className="flex -space-x-2">
-                    <div className="w-8 h-8 rounded-full bg-[#F1F0F5] text-[#6D28D9] font-bold text-xs flex items-center justify-center ring-2 ring-white">
-                      სქ
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-emerald-100 text-[#006C49] font-bold text-xs flex items-center justify-center ring-2 ring-white">
-                      ლბ
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-amber-100 text-[#684000] font-bold text-xs flex items-center justify-center ring-2 ring-white">
-                      ნმ
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-[#E4E4E9] text-[#0B0719] font-bold text-xs flex items-center justify-center ring-2 ring-white">
-                      +15
-                    </div>
-                  </div>
-                </div>
-
+              <div className="pt-2 relative z-10 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={() => setActivePage('corporate-inquiry')}
-                  className="w-full py-2.5 rounded-lg bg-[#F4F4F6] hover:bg-[#E4E4E9] text-[#0B0719] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="flex-1 py-3.5 px-5 rounded-xl bg-white hover:bg-zinc-100 text-[#0B0719] text-[13px] font-bold shadow-md transition-colors cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>HR ანგარიშგების ნიმუში (PDF / XLSX)</span>
+                  მოითხოვე B2B შეთავაზება
                 </button>
               </div>
             </div>
@@ -1527,6 +1374,11 @@ export default function LandingPage({
           {!isLoggedIn ? (
             <div className="bg-[#0B0719] text-white rounded-3xl p-10 lg:p-16 shadow-2xl border border-white/10 relative overflow-hidden text-center flex flex-col items-center gap-6">
               <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[260px] bg-[#6C2BFF]/20 rounded-full blur-3xl pointer-events-none" />
+              <UnarFox
+                variant="welcome"
+                size={136}
+                className="relative z-10 max-sm:!w-[96px] max-sm:!h-[96px]"
+              />
               <span className="relative z-10 px-3.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] text-emerald-300 uppercase tracking-wider font-semibold">
                 კარიერული წინსვლა იწყება აქ
               </span>
@@ -1534,7 +1386,7 @@ export default function LandingPage({
                 მზად ხარ დაიწყო შენი კარიერული ტრანსფორმაცია?
               </h2>
               <p className="relative z-10 text-base sm:text-lg text-zinc-300 max-w-2xl">
-                შემოუერთდი 45,000+ სტუდენტსა და პროფესიონალს. გაიარე რეგისტრაცია 30 წამში და გამოსცადე UnarAi-ს კურსები და AI სასწავლო სტუდია.
+                გაიარე რეგისტრაცია 30 წამში და გამოსცადე UnarAi-ს პრაქტიკული კურსები და AI სასწავლო სტუდია.
               </p>
               <form
                 onSubmit={(e) => {
@@ -1573,7 +1425,7 @@ export default function LandingPage({
                   ? `${effectiveUser.activeOrganizationName || 'B2B'} • კორპორატიული წვდომა`
                   : hasPro
                   ? 'UnarAi Pro • აქტიური გამოწერა'
-                  : 'გახსენი 120+ კურსი და AI სტუდია შეუზღუდავად'}
+                  : 'გახსენი ყველა პრემიუმ კურსი და AI სტუდია შეუზღუდავად'}
               </span>
               <h2 className="relative z-10 text-3xl sm:text-5xl font-bold text-white max-w-3xl leading-tight">
                 {isInstructor

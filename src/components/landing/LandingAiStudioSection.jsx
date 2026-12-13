@@ -19,6 +19,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { resolveBackendUrl } from '../../services/api';
+import { UnarFox } from '../UnarFox';
 
 const AI_FEATURES = [
   {
@@ -61,6 +62,16 @@ const AI_FEATURES = [
     highlights: ['სცენარზე დაფუძნებული საგამოცდო ბანკი', 'შეცდომებიდან შექმნილი ფლეშბარათები'],
     icon: Brain,
   },
+  {
+    id: 'search',
+    badge: 'AI ძებნა',
+    title: 'სემანტიკური ძებნა ვიდეოსა და ტრანსკრიპტში',
+    shortTitle: 'AI ვიდეო ძებნა',
+    description:
+      'ჩაწერე ნებისმიერი ტერმინი ან ფრაზა — AI მოძებნის ზუსტ მომენტს მთელი კურსის ვიდეოებში და ერთი კლიკით გადაგახვევს საჭირო წამზე.',
+    highlights: ['ზუსტი წამის პოვნა სიტყვით და კონტექსტით', 'მომენტალური გადახვევა ლექციაზე'],
+    icon: Search,
+  },
 ];
 
 const CHAPTER_DEMO = [
@@ -75,6 +86,7 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
   const [activeChapterIdx, setActiveChapterIdx] = useState(2);
   const [flippedCard, setFlippedCard] = useState(false);
   const [selectedExampleIdx, setSelectedExampleIdx] = useState(0);
+  const [handRaised, setHandRaised] = useState(false);
 
   if (cmsConfig?.enabled === false) {
     return null;
@@ -101,13 +113,26 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
     ? cmsConfig.features.map((feat, idx) => {
         const fallback = AI_FEATURES[idx] || AI_FEATURES[0];
         const iconKey = feat.icon || feat.id || fallback.id;
+        const isPlaceholderFifth = idx === 4 && String(feat.title || '').includes('ახალი AI შესაძლებლობა');
         return {
           ...fallback,
           ...feat,
-          id: feat.id || `feature_${idx + 1}`,
-          previewType: feat.previewType || (['explain', 'summary', 'project', 'exam'].includes(feat.id) ? feat.id : 'custom'),
-          highlights: Array.isArray(feat.highlights) ? feat.highlights.filter(Boolean) : fallback.highlights,
-          icon: iconById[iconKey] || fallback.icon,
+          ...(isPlaceholderFifth ? {
+            id: 'search',
+            badge: AI_FEATURES[4].badge,
+            title: AI_FEATURES[4].title,
+            description: AI_FEATURES[4].description,
+            highlights: AI_FEATURES[4].highlights,
+            previewType: 'search',
+          } : {}),
+          id: isPlaceholderFifth ? 'search' : (feat.id || `feature_${idx + 1}`),
+          previewType: isPlaceholderFifth
+            ? 'search'
+            : (feat.previewType || (['explain', 'summary', 'project', 'exam', 'search'].includes(feat.id) ? feat.id : 'custom')),
+          highlights: isPlaceholderFifth
+            ? AI_FEATURES[4].highlights
+            : (Array.isArray(feat.highlights) ? feat.highlights.filter(Boolean) : fallback.highlights),
+          icon: iconById[isPlaceholderFifth ? 'search' : iconKey] || fallback.icon,
         };
       })
     : AI_FEATURES.map((f) => ({ ...f, previewType: f.id }));
@@ -461,30 +486,49 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
                             </span>
                           </div>
 
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#16122B] border border-violet-400/40 text-white text-[11px] font-bold shadow-md">
+                          <button
+                            type="button"
+                            onClick={() => setHandRaised((prev) => !prev)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold shadow-md transition-colors cursor-pointer ${
+                              handRaised
+                                ? 'bg-[#6C2BFF] border-violet-300 text-white'
+                                : 'bg-[#16122B] hover:bg-[#231C42] border-violet-400/40 text-white'
+                            }`}
+                          >
                             <Sparkles className="w-3.5 h-3.5 text-violet-300" />
-                            <span>{explainCfg.aiButtonLabel || 'AI ახსნა'}</span>
-                          </span>
+                            <span>{handRaised ? 'ხელის აწევა აქტიურია' : (explainCfg.aiButtonLabel || 'AI ახსნა')}</span>
+                          </button>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* AI Instant Explanation Card */}
-                  <div className="rounded-2xl bg-white/[0.05] border border-white/12 p-4 sm:p-5 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-xs font-bold text-white">
-                        <Sparkles className="w-4 h-4 text-violet-300" />
-                        <span>{explainCfg.explanationTitle || 'AI ახსნა · 14:28 მომენტი'}</span>
+                  {/* AI Instant Explanation Card with Live UnarFox */}
+                  <div className="rounded-2xl bg-white/[0.05] border border-white/12 p-4 sm:p-5 flex items-center gap-4">
+                    <UnarFox
+                      variant={handRaised ? 'thinking' : 'mentor'}
+                      size={78}
+                      className="shrink-0 max-sm:!w-[60px] max-sm:!h-[60px]"
+                    />
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-bold text-white">
+                          <Sparkles className="w-4 h-4 text-violet-300" />
+                          <span>
+                            {handRaised
+                              ? 'AI მენტორი ფიქრობს… (კადრის ანალიზი)'
+                              : (explainCfg.explanationTitle || 'AI ახსნა · 14:28 მომენტი')}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 rounded-full">
+                          {explainCfg.explanationBadge || 'კადრი + ბოლო 90 წმ'}
+                        </span>
                       </div>
-                      <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 rounded-full">
-                        {explainCfg.explanationBadge || 'კადრი + ბოლო 90 წმ'}
-                      </span>
+                      <p className="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">
+                        {explainCfg.explanationText ||
+                          'ამ მომენტში ვამოწმებთ, ინახება თუ არა პასუხი ქეშში — თუ cached უკვე არსებობს, სერვერი ბაზას საერთოდ აღარ ეკითხება და შედეგს მყისიერად აბრუნებს.'}
+                      </p>
                     </div>
-                    <p className="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">
-                      {explainCfg.explanationText ||
-                        'ამ მომენტში ვამოწმებთ, ინახება თუ არა პასუხი ქეშში — თუ cached უკვე არსებობს, სერვერი ბაზას საერთოდ აღარ ეკითხება და შედეგს მყისიერად აბრუნებს.'}
-                    </p>
                   </div>
                 </div>
               )}
@@ -647,13 +691,20 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
                         </p>
                       </div>
                     ) : (
-                      <div className="space-y-2 py-2">
-                        <h4 className="text-base sm:text-lg font-bold text-emerald-300 leading-snug">
-                          {examCfg.answerTitle || 'Rate Limiting (მოთხოვნების სიხშირის შეზღუდვა)'}
-                        </h4>
-                        <p className="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">
-                          {examCfg.answerBody || 'Rate Limiting განსაზღვრავს კონკრეტულ დროში დაშვებულ მაქსიმალურ მოთხოვნებს და ლიმიტის გადაჭარბებისას აბრუნებს 429 Too Many Requests სტატუსს.'}
-                        </p>
+                      <div className="flex items-center gap-4 py-1">
+                        <UnarFox
+                          variant="celebrate"
+                          size={78}
+                          className="shrink-0 max-sm:!w-[60px] max-sm:!h-[60px]"
+                        />
+                        <div className="space-y-1.5">
+                          <h4 className="text-base sm:text-lg font-bold text-emerald-300 leading-snug">
+                            {examCfg.answerTitle || 'Rate Limiting (მოთხოვნების სიხშირის შეზღუდვა)'}
+                          </h4>
+                          <p className="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">
+                            {examCfg.answerBody || 'Rate Limiting განსაზღვრავს კონკრეტულ დროში დაშვებულ მაქსიმალურ მოთხოვნებს და ლიმიტის გადაჭარბებისას აბრუნებს 429 Too Many Requests სტატუსს.'}
+                          </p>
+                        </div>
                       </div>
                     )}
                   </button>
@@ -686,7 +737,43 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
                 </div>
               )}
 
-              {/* PREVIEW 5: Custom Admin Slide / Preview */}
+              {/* PREVIEW 5: AI Video & Transcript Search */}
+              {activePreviewType === 'search' && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl bg-white/[0.04] border border-white/12 p-4 sm:p-5 space-y-4">
+                    <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-black/45 border border-white/15">
+                      <Search className="w-4 h-4 text-violet-300 shrink-0" />
+                      <span className="text-xs sm:text-sm text-white font-medium">„ქეშირება და ოპტიმიზაცია“</span>
+                      <span className="ml-auto text-[10px] font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-full">
+                        3 მომენტი ნაპოვნია
+                      </span>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {[
+                        { time: '08:14', lesson: 'ლექცია 2 · Redis Cache', snippet: '…როცა მონაცემი უკვე არის ქეშში, პასუხის დრო 12ms-მდე მცირდება…' },
+                        { time: '14:28', lesson: 'ლექცია 3 · CacheMiddleware', snippet: '…if (cached != null) return cached — ოპტიმიზაციის მთავარი პრინციპი…' },
+                        { time: '27:05', lesson: 'ლექცია 5 · Load Testing', snippet: '…ქეშირების ინვალიდაცია განახლებისას იცავს სისტემას ძველი მონაცემებისგან…' },
+                      ].map((hit) => (
+                        <div
+                          key={hit.time}
+                          className="rounded-xl bg-white/[0.04] border border-white/10 p-3 flex items-start gap-3"
+                        >
+                          <span className="px-2 py-0.5 rounded-md bg-[#6C2BFF] text-white font-mono text-[11px] font-bold shrink-0">
+                            {hit.time}
+                          </span>
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="text-xs font-bold text-white">{hit.lesson}</div>
+                            <p className="text-[11px] text-zinc-300 leading-relaxed">{hit.snippet}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* PREVIEW 6: Custom Admin Slide / Preview */}
               {activePreviewType === 'custom' && (() => {
                 const cp = activeFeature?.customPreview || {};
                 const CustomIcon = activeFeature.icon || Sparkles;

@@ -256,7 +256,7 @@ const FALLBACK_MENTORS = [
   },
 ];
 
-export function LandingMentorsSection({ mentors = [], cmsConfig = null, onSelectMentor }) {
+export function LandingMentorsSection({ mentors = [], cmsConfig = null, onSelectMentor, embedded = false }) {
   if (cmsConfig?.enabled === false) return null;
 
   const useCustom = cmsConfig?.mode === 'custom' && Array.isArray(cmsConfig?.customMentors) && cmsConfig.customMentors.length > 0;
@@ -266,9 +266,8 @@ export function LandingMentorsSection({ mentors = [], cmsConfig = null, onSelect
       ? mentors.slice(0, 4)
       : FALLBACK_MENTORS;
 
-  return (
-    <section className="w-full py-16 lg:py-24 bg-[#FAFAFB]" id="mentors">
-      <div className="max-w-[1640px] mx-auto px-6 lg:px-12 flex flex-col gap-12">
+  const content = (
+      <div className={embedded ? 'flex flex-col gap-10' : 'max-w-[1640px] mx-auto px-6 lg:px-12 flex flex-col gap-12'}>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <span className="text-[11px] text-[#006C49] font-bold uppercase tracking-widest">
@@ -289,16 +288,20 @@ export function LandingMentorsSection({ mentors = [], cmsConfig = null, onSelect
 
         <div className={`flex md:grid md:grid-cols-2 ${list.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4 md:gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar -mx-6 px-6 md:mx-0 md:px-0 pb-2 md:pb-0`}>
           {list.map((mentor) => {
-            const avatar = mentor.avatarUrl && !mentor.avatarUrl.includes('testimonial_avatar')
-              ? resolveBackendUrl(mentor.avatarUrl)
-              : null;
+            const isDavit = String(mentor.fullName || '').toLowerCase().includes('davit') || String(mentor.fullName || '').includes('დავით');
+            const avatar = isDavit
+              ? 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=300&auto=format&fit=crop&q=80'
+              : mentor.avatarUrl && !mentor.avatarUrl.includes('testimonial_avatar')
+                ? resolveBackendUrl(mentor.avatarUrl)
+                : null;
             const initials = (mentor.fullName || 'M')
-              .split(' ')
+              .split(/\s+/)
               .filter(Boolean)
               .slice(0, 2)
               .map((w) => w.charAt(0).toUpperCase())
               .join('');
             const ratingVal = Number(mentor.averageRating || 5).toFixed(1);
+            const studentsNum = Number(mentor.studentsCount || 0);
 
             return (
               <div
@@ -339,10 +342,12 @@ export function LandingMentorsSection({ mentors = [], cmsConfig = null, onSelect
                       <BookOpen className="w-3.5 h-3.5 text-[#6D28D9] shrink-0" />
                       <span>{mentor.coursesCount || 1} კურსი</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap">
-                      <Users className="w-3.5 h-3.5 text-[#006C49] shrink-0" />
-                      <span>{mentor.studentsCount || 0} სტუდ.</span>
-                    </span>
+                    {studentsNum >= 10 && (
+                      <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap">
+                        <Users className="w-3.5 h-3.5 text-[#006C49] shrink-0" />
+                        <span>{studentsNum} სტუდ.</span>
+                      </span>
+                    )}
                   </div>
                   <span className="inline-flex items-center gap-1 font-bold text-[#6D28D9] group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
                     <span>პროფილი</span>
@@ -354,6 +359,13 @@ export function LandingMentorsSection({ mentors = [], cmsConfig = null, onSelect
           })}
         </div>
       </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <section className="w-full py-16 lg:py-24 bg-[#FAFAFB]" id="mentors">
+      {content}
     </section>
   );
 }
@@ -406,9 +418,10 @@ const FAQ_ITEMS = [
 export function LandingFaqSection({ cmsConfig = null, onNavigateCourses, onNavigateMembership }) {
   if (cmsConfig?.enabled === false) return null;
 
-  const faqItems = Array.isArray(cmsConfig?.items) && cmsConfig.items.length > 0
+  const rawFaqItems = Array.isArray(cmsConfig?.items) && cmsConfig.items.length > 0
     ? cmsConfig.items
     : FAQ_ITEMS;
+  const faqItems = rawFaqItems.slice(0, 4);
 
   const [openId, setOpenId] = useState(faqItems[0]?.id || null);
   const [selectedCategory, setSelectedCategory] = useState('ყველა');

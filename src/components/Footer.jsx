@@ -127,12 +127,17 @@ export default function Footer({ setActivePage }) {
             <ul className="flex flex-col gap-2 text-sm text-[#B8B2CC]">
               {['IT და პროგრამირება', 'UI/UX და გრაფიკული დიზაინი', 'ბიზნეს მენეჯმენტი', 'ციფრული მარკეტინგი', 'მონაცემთა ანალიზი და AI'].map(
                 (label) => (
-                  <li
-                    key={label}
-                    onClick={() => go('courses')}
-                    className="hover:text-white transition-colors cursor-pointer"
-                  >
-                    {label}
+                  <li key={label}>
+                    <a
+                      href="/courses"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        go('courses');
+                      }}
+                      className="hover:text-white transition-colors"
+                    >
+                      {label}
+                    </a>
                   </li>
                 )
               )}
@@ -143,18 +148,23 @@ export default function Footer({ setActivePage }) {
             <h3 className="text-base text-white font-semibold mb-1">კომპანიებისთვის</h3>
             <ul className="flex flex-col gap-2 text-sm text-[#B8B2CC]">
               {[
-                { label: 'პარტნიორები და ალიანსები', page: 'partners' },
-                { label: 'B2B Seats & გუნდური ლიცენზიები', page: 'corporate-inquiry' },
-                { label: 'კორპორატიული ტრენინგი', page: 'corporate-inquiry' },
-                { label: 'ინდუსტრიული სერტიფიკაცია', page: 'membership' },
-                { label: 'HR რეპორტინგი', page: 'corporate-inquiry' },
+                { label: 'პარტნიორები და ალიანსები', page: 'partners', href: '/partners' },
+                { label: 'B2B Seats & გუნდური ლიცენზიები', page: 'corporate-inquiry', href: '/corporate-inquiry' },
+                { label: 'კორპორატიული ტრენინგი', page: 'corporate-inquiry', href: '/corporate-inquiry' },
+                { label: 'ინდუსტრიული სერტიფიკაცია', page: 'membership', href: '/membership' },
+                { label: 'HR რეპორტინგი', page: 'corporate-inquiry', href: '/corporate-inquiry' },
               ].map((item) => (
-                <li
-                  key={item.label}
-                  onClick={() => go(item.page)}
-                  className="hover:text-white transition-colors cursor-pointer"
-                >
-                  {item.label}
+                <li key={item.label}>
+                  <a
+                    href={item.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      go(item.page);
+                    }}
+                    className="hover:text-white transition-colors"
+                  >
+                    {item.label}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -163,19 +173,59 @@ export default function Footer({ setActivePage }) {
           <div className="flex flex-col gap-2">
             <h3 className="text-base text-white font-semibold mb-1">მხარდაჭერა და წესები</h3>
             <ul className="flex flex-col gap-2 text-sm text-[#B8B2CC]">
-              <li onClick={() => go('faq')} className="hover:text-white transition-colors cursor-pointer">
-                ხშირად დასმული კითხვები (FAQ)
+              <li>
+                <a
+                  href="/faq"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    go('faq');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  ხშირად დასმული კითხვები (FAQ)
+                </a>
               </li>
-              <li onClick={() => go('refund-policy')} className="hover:text-white transition-colors cursor-pointer">
-                თანხის დაბრუნების პოლიტიკა
+              <li>
+                <a
+                  href="/refund-policy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    go('refund-policy');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  თანხის დაბრუნების პოლიტიკა
+                </a>
               </li>
-              <li onClick={() => go('privacy-policy')} className="hover:text-white transition-colors cursor-pointer">
-                კონფიდენციალურობის პოლიტიკა
+              <li>
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    go('privacy-policy');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  კონფიდენციალურობის პოლიტიკა
+                </a>
               </li>
-              <li onClick={() => go('terms')} className="hover:text-white transition-colors cursor-pointer">
-                სერვისის გამოყენების წესები
+              <li>
+                <a
+                  href="/terms"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    go('terms');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  სერვისის გამოყენების წესები
+                </a>
               </li>
-              <li className="text-[#C084FC] font-medium pt-1">კონტაქტი: support@unarai.ge</li>
+              <li className="text-[#C084FC] font-medium pt-1">
+                <a href="mailto:support@unarai.ge" className="hover:underline">
+                  კონტაქტი: support@unarai.ge
+                </a>
+              </li>
             </ul>
           </div>
         </div>
