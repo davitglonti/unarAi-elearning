@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CreditCard, ShieldCheck, CheckCircle2, Lock, ArrowLeft, ArrowRight, AlertCircle, BookOpen, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
+import { UnarFox } from '../components/UnarFox';
 import SavedCardSelector from '../components/common/SavedCardSelector';
 import { useSettings, getProPlanPricing } from '../context/SettingsContext';
 
@@ -126,9 +127,11 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
     return (
       <div className="pt-36 pb-28 bg-[#FAFAFB] min-h-[80vh] flex items-center justify-center font-poppins">
         <div className="max-w-md w-full bg-white rounded-[28px] p-8 sm:p-10 text-center shadow-2xl border border-[#E2E8F0] space-y-6 animate-in fade-in zoom-in-95">
-          <div className="w-20 h-20 rounded-full bg-emerald-50 text-emerald-500 border border-emerald-100 flex items-center justify-center mx-auto shadow-sm">
-            <CheckCircle2 className="w-12 h-12" />
-          </div>
+          <UnarFox
+            variant="celebrate"
+            size={160}
+            className="mx-auto max-sm:!w-[120px] max-sm:!h-[120px]"
+          />
 
           <div className="space-y-2">
             <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider">

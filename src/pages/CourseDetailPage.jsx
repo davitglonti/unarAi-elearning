@@ -9,6 +9,7 @@ import { useLessonRatingsLive, getLiveLessonRating, isGuidValue } from '../hooks
 import { isCourseWishlisted, toggleWishlistCourse, subscribeWishlistChanges } from '../utils/wishlist';
 import { buildPageSeoConfig, applyPageSeo } from '../utils/seo';
 import { useSettings, getProPlanPricing } from '../context/SettingsContext';
+import { UnarFox } from '../components/UnarFox';
 
 const LEVEL_LABELS_KA = {
   Beginner: 'დამწყები',
@@ -959,9 +960,16 @@ export default function CourseDetailPage({
                       </span>
                     </div>
 
-                    <p className="relative text-xs text-[#D4CEE6] leading-relaxed">
-                      გახსენით <span className="font-bold text-white">ულიმიტო წვდომა</span> ყველა კურსზე, AI სტუდიასა და ოფიციალურ სერტიფიკატებზე.
-                    </p>
+                    <div className="relative flex items-center gap-3">
+                      <UnarFox
+                        variant="mentor"
+                        size={112}
+                        className="shrink-0 -ml-2 max-sm:!w-[84px] max-sm:!h-[84px]"
+                      />
+                      <p className="text-xs text-[#D4CEE6] leading-relaxed">
+                        გახსენით <span className="font-bold text-white">ულიმიტო წვდომა</span> ყველა კურსზე, AI სტუდიასა და ოფიციალურ სერტიფიკატებზე.
+                      </p>
+                    </div>
 
                     <button
                       type="button"

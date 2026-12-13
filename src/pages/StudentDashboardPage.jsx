@@ -4,6 +4,7 @@ import {
   Receipt, Bot, Flame, Heart
 } from 'lucide-react';
 import { api } from '../services/api';
+import { UnarFox } from '../components/UnarFox';
 import { EarnedBadgesShowcaseBar } from '../components/student/StudentAchievementsSection';
 import { getWishlistCourses, subscribeWishlistChanges } from '../utils/wishlist';
 import { formatWatchedTime } from '../utils/formatters';
@@ -280,7 +281,15 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
       <div className="max-w-[1440px] mx-auto">
         {/* Welcome Header */}
         <div className="bg-white rounded-2xl p-6 lg:p-7 shadow-sm border border-[#E2E8F0] mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-1.5">
+          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+            {courses.length > 0 && (
+              <UnarFox
+                variant="welcome"
+                size={136}
+                className="shrink-0 max-sm:!w-[96px] max-sm:!h-[96px]"
+              />
+            )}
+            <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-totc-teal-light text-totc-teal text-xs font-bold tracking-wide uppercase">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -334,6 +343,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
             <p className="font-poppins text-totc-gray text-sm sm:text-base">
               განაგრძეთ სწავლა იქიდან, სადაც გაჩერდით და მიაღწიეთ ახალ შედეგებს.
             </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
@@ -653,9 +663,11 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               </div>
             ) : (
               <div className="bg-white rounded-[28px] p-12 text-center border border-[#E2E8F0] shadow-sm space-y-6 max-w-2xl mx-auto my-8">
-                <div className="w-20 h-20 rounded-full bg-totc-teal-light text-totc-teal mx-auto flex items-center justify-center">
-                  <Compass className="w-10 h-10 stroke-[1.5]" />
-                </div>
+                <UnarFox
+                  variant="empty"
+                  size={156}
+                  className="mx-auto max-sm:!w-[116px] max-sm:!h-[116px]"
+                />
 
                 <div className="space-y-2">
                   <h3 className="font-poppins font-bold text-2xl text-totc-navy">

@@ -6,6 +6,7 @@ import {
   Lock, Globe
 } from 'lucide-react';
 import { api } from '../services/api';
+import { UnarFox } from '../components/UnarFox';
 import { buildPageSeoConfig, applyPageSeo } from '../utils/seo';
 
 export default function CertificateDetailPage({ 
@@ -225,26 +226,33 @@ export default function CertificateDetailPage({
           {isOwner ? (
             <>
               {/* Owner Breadcrumb & Back */}
-              <div className="space-y-1.5">
-                <button
-                  onClick={() => setActivePage('dashboard')}
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-500 hover:text-[#0B0719] transition-colors cursor-pointer group"
-                >
-                  <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                  <span>ჩემს სასწავლო სივრცეში დაბრუნება</span>
-                </button>
-                <div className="flex items-center gap-2 text-xs text-zinc-400">
-                  <span>მთავარი</span>
-                  <span>/</span>
-                  <span>ჩემი სწავლა</span>
-                  <span>/</span>
-                  <span>სერტიფიკატები</span>
-                  <span>/</span>
-                  <span className="text-[#6C2BFF] font-mono font-bold">{cert.certificateNumber}</span>
+              <div className="flex items-center gap-4 sm:gap-5">
+                <UnarFox
+                  variant="celebrate"
+                  size={140}
+                  className="shrink-0 max-sm:!w-[100px] max-sm:!h-[100px]"
+                />
+                <div className="space-y-1.5">
+                  <button
+                    onClick={() => setActivePage('dashboard')}
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-500 hover:text-[#0B0719] transition-colors cursor-pointer group"
+                  >
+                    <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                    <span>ჩემს სასწავლო სივრცეში დაბრუნება</span>
+                  </button>
+                  <div className="flex items-center gap-2 text-xs text-zinc-400">
+                    <span>მთავარი</span>
+                    <span>/</span>
+                    <span>ჩემი სწავლა</span>
+                    <span>/</span>
+                    <span>სერტიფიკატები</span>
+                    <span>/</span>
+                    <span className="text-[#6C2BFF] font-mono font-bold">{cert.certificateNumber}</span>
+                  </div>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B0719]">
+                    ოფიციალური სერტიფიკატი
+                  </h1>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B0719]">
-                  ოფიციალური სერტიფიკატი
-                </h1>
               </div>
 
               {/* Owner Action Toolbar */}

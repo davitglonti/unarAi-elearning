@@ -4,6 +4,7 @@ import {
   Lock, Share2, CheckCheck, Award, Calendar, Sparkles, Loader2, Gift, Bot
 } from 'lucide-react';
 import { api } from '../services/api';
+import { UnarFox } from '../components/UnarFox';
 import {
   getBadgeVisual,
   ACHIEVEMENT_FILTER_TABS,
@@ -233,12 +234,21 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
                 )}
               </div>
 
-              <h1 className="font-poppins font-bold text-2xl sm:text-4xl leading-tight">
-                ჩემი მიღწევები &amp; დონეები
-              </h1>
-              <p className="text-sm sm:text-base text-white/80 max-w-2xl">
-                დაიწყეთ პირველი დონიდან, შეასრულეთ თითოეული დონის 10–15 დავალება და გახსენით შემდეგი საფეხური და ჯილდოები.
-              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <UnarFox
+                  variant="celebrate"
+                  size={150}
+                  className="shrink-0 max-sm:!w-[110px] max-sm:!h-[110px]"
+                />
+                <div className="space-y-2">
+                  <h1 className="font-poppins font-bold text-2xl sm:text-4xl leading-tight">
+                    ჩემი მიღწევები &amp; დონეები
+                  </h1>
+                  <p className="text-sm sm:text-base text-white/80 max-w-2xl">
+                    დაიწყეთ პირველი დონიდან, შეასრულეთ თითოეული დონის 10–15 დავალება და გახსენით შემდეგი საფეხური და ჯილდოები.
+                  </p>
+                </div>
+              </div>
 
               <div className="space-y-2 pt-1 max-w-xl">
                 {(() => {

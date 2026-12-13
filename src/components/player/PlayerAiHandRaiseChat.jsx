@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Hand, Sparkles, Send, X, Loader2, Clock, RotateCw, AlertCircle } from 'lucide-react';
 import { api } from '../../services/api';
+import { UnarFox } from '../UnarFox';
 
 const isGuid = (val) =>
   typeof val === 'string' &&
@@ -325,10 +326,15 @@ export function PlayerAiHandRaiseChat({
         ))}
 
         {loading && (
-          <div className="flex justify-start">
+          <div className="flex items-center gap-2.5 justify-start">
+            <UnarFox
+              variant="thinking"
+              size={84}
+              className="shrink-0 max-sm:!w-[64px] max-sm:!h-[64px]"
+            />
             <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/10 border border-white/10 text-slate-200">
               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8B5CF6]" />
-              <span>AI ხსნის {timeLabel} მონაკვეთს...</span>
+              <span>AI მენტორი ფიქრობს ({timeLabel})...</span>
             </div>
           </div>
         )}

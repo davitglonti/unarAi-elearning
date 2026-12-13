@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import LandingPage from '../pages/LandingPage';
 import { api } from '../services/api';
+import { UnarFox } from './UnarFox';
 
 // Route-level code-splitting (TSK-017)
 const CoursesPage = lazy(() => import('../pages/CoursesPage'));
@@ -321,6 +322,11 @@ export function AppRoutes({
       {activePage === 'not-found' && (
         <div className="min-h-[70vh] pt-28 pb-20 px-6 flex flex-col items-center justify-center text-center bg-[#FAFAFB]">
           <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#E2E8F0] shadow-sm space-y-5">
+            <UnarFox
+              variant="404"
+              size={180}
+              className="mx-auto max-sm:!w-[135px] max-sm:!h-[135px]"
+            />
             <span className="inline-block px-3.5 py-1 rounded-full bg-[#F4F4F6] text-[#6D28D9] text-xs font-bold uppercase tracking-wider">
               404 • გვერდი ვერ მოიძებნა
             </span>

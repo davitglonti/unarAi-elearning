@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { UnarFox } from '../components/UnarFox';
 import {
   HelpCircle, RotateCcw, ShieldCheck, FileText, ChevronDown,
   ArrowLeft, Mail, CheckCircle2, AlertCircle
@@ -88,10 +89,18 @@ export default function SupportLegalPage({ pageType = 'faq', setActivePage }) {
         </div>
 
         {/* Hero Header */}
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E2E8F0] shadow-xs flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] text-[#7C3AED] flex items-center justify-center shrink-0">
-            <ActiveIcon className="w-6 h-6" />
-          </div>
+        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E2E8F0] shadow-xs flex items-center gap-4">
+          {activeMeta.id === 'faq' ? (
+            <UnarFox
+              variant="thinking"
+              size={96}
+              className="shrink-0 max-sm:!w-[72px] max-sm:!h-[72px]"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] text-[#7C3AED] flex items-center justify-center shrink-0">
+              <ActiveIcon className="w-6 h-6" />
+            </div>
+          )}
           <div className="space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#7C3AED]">
               მხარდაჭერა და წესები

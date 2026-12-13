@@ -19,6 +19,7 @@ import {
 import { api } from '../services/api';
 import { getWishlistIds, getWishlistCourses, toggleWishlistCourse, subscribeWishlistChanges } from '../utils/wishlist';
 import { useSettings, getProPlanPricing } from '../context/SettingsContext';
+import { UnarFox } from '../components/UnarFox';
 
 const LEVEL_OPTIONS = [
   { value: '', label: 'ყველა დონე' },
@@ -920,10 +921,12 @@ export default function CoursesPage({ setActivePage, setSelectedCourse, currentU
                 ))}
               </div>
             ) : displayedCourses.length === 0 ? (
-              <div className="py-16 sm:py-20 text-center space-y-4 bg-white rounded-2xl border border-[#E2E8F0] p-8 shadow-xs">
-                <div className="w-14 h-14 rounded-2xl bg-[#F4F4F6] text-[#7C3AED] mx-auto flex items-center justify-center">
-                  <Search className="w-6 h-6" />
-                </div>
+              <div className="py-12 sm:py-16 text-center space-y-4 bg-white rounded-2xl border border-[#E2E8F0] p-8 shadow-xs">
+                <UnarFox
+                  variant="404"
+                  size={176}
+                  className="mx-auto max-sm:!w-[130px] max-sm:!h-[130px]"
+                />
                 <div className="space-y-1.5">
                   <h4 className="font-bold text-lg text-[#0B0719]">კურსები ვერ მოიძებნა</h4>
                   <p className="text-xs sm:text-sm text-[#464555] max-w-md mx-auto">

@@ -4,6 +4,7 @@ import {
   Award, ShieldCheck, UserPlus, Star, Building2
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { UnarFox } from '../UnarFox';
 
 function formatRelativeTime(isoDate) {
   if (!isoDate) return '';
@@ -244,10 +245,12 @@ export function NotificationBell({ currentUser, setActivePage }) {
                 შეტყობინებები იტვირთება...
               </div>
             ) : items.length === 0 ? (
-              <div className="py-10 px-4 text-center">
-                <div className="w-10 h-10 rounded-full bg-[#F4F4F6] text-[#7C3AED] flex items-center justify-center mx-auto mb-2.5">
-                  <Bell className="w-5 h-5" />
-                </div>
+              <div className="py-8 px-4 text-center space-y-2">
+                <UnarFox
+                  variant="empty"
+                  size={112}
+                  className="mx-auto max-sm:!w-[88px] max-sm:!h-[88px]"
+                />
                 <p className="text-xs font-semibold text-[#0B0719]">ახალი შეტყობინებები არ არის</p>
                 <p className="text-[11px] text-[#777587] mt-1">
                   აქ გამოჩნდება ინფორმაცია ახალი კურსების, განახლებებისა და გადახდების შესახებ.

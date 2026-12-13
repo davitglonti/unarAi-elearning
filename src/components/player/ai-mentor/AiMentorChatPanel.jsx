@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bot, Send } from 'lucide-react';
+import { UnarFox } from '../../UnarFox';
 
 const QUICK_PROMPTS = [
   'ამიხსენი ეს ვიდეო მარტივი სიტყვებით',
@@ -21,10 +22,12 @@ export function AiMentorChatPanel({
     <div className="space-y-4">
       <div className="bg-[#F4F4F6] rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 space-y-3.5 max-h-[380px] overflow-y-auto">
         {messages.length === 0 ? (
-          <div className="py-8 text-center space-y-4">
-            <div className="w-11 h-11 rounded-2xl bg-white border border-[#7C3AED]/25 text-[#7C3AED] shadow-xs flex items-center justify-center mx-auto">
-              <Bot className="w-5 h-5" />
-            </div>
+          <div className="py-6 text-center space-y-3">
+            <UnarFox
+              variant="mentor"
+              size={120}
+              className="mx-auto max-sm:!w-[90px] max-sm:!h-[90px]"
+            />
             <p className="text-xs font-medium text-[#464555] max-w-md mx-auto leading-relaxed">
               დაუსვით ნებისმიერი კითხვა ვიდეოზე, მის შინაარსზე ან თქვენს არჩეულ პროექტზე:
             </p>
@@ -43,34 +46,50 @@ export function AiMentorChatPanel({
             </div>
           </div>
         ) : (
-          messages.map((m, idx) => (
-            <div key={idx} className={`flex items-end gap-2.5 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              {m.role !== 'user' && (
-                <div className="w-7 h-7 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <Bot className="w-4 h-4" />
+          messages.map((m, idx) => {
+            const isLastModel = !sending && m.role !== 'user' && idx === messages.map((x) => x.role !== 'user').lastIndexOf(true);
+            return (
+              <div key={idx} className={`flex items-end gap-2.5 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                {m.role !== 'user' && (
+                  isLastModel ? (
+                    <UnarFox
+                      variant="mentor"
+                      size={48}
+                      className="shrink-0 max-sm:!w-[38px] max-sm:!h-[38px]"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <Bot className="w-4 h-4" />
+                    </div>
+                  )
+                )}
+                <div
+                  className={`max-w-[88%] sm:max-w-[82%] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ${
+                    m.role === 'user'
+                      ? 'bg-[#7C3AED] text-white rounded-br-sm shadow-sm font-medium'
+                      : 'bg-white text-[#0B0719] border border-[#E2E8F0] rounded-bl-sm shadow-xs'
+                  }`}
+                >
+                  {m.text}
                 </div>
-              )}
-              <div
-                className={`max-w-[88%] sm:max-w-[82%] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ${
-                  m.role === 'user'
-                    ? 'bg-[#7C3AED] text-white rounded-br-sm shadow-sm font-medium'
-                    : 'bg-white text-[#0B0719] border border-[#E2E8F0] rounded-bl-sm shadow-xs'
-                }`}
-              >
-                {m.text}
               </div>
-            </div>
-          ))
+            );
+          })
         )}
         {sending && (
-          <div className="flex items-end gap-2.5 justify-start">
-            <div className="w-7 h-7 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0">
-              <Bot className="w-4 h-4" />
-            </div>
-            <div className="px-4 py-3 rounded-2xl bg-white border border-[#E2E8F0] flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce [animation-delay:-0.2s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce [animation-delay:-0.1s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce" />
+          <div className="flex items-center gap-2.5 justify-start">
+            <UnarFox
+              variant="thinking"
+              size={84}
+              className="shrink-0 max-sm:!w-[64px] max-sm:!h-[64px]"
+            />
+            <div className="px-4 py-3 rounded-2xl bg-white border border-[#E2E8F0] flex items-center gap-2 text-xs font-medium text-[#464555]">
+              <span>AI მენტორი ფიქრობს...</span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce [animation-delay:-0.2s]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce [animation-delay:-0.1s]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce" />
+              </span>
             </div>
           </div>
         )}
