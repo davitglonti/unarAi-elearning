@@ -14,10 +14,12 @@ namespace Elearning.API.Controllers;
 public class SeoController : ControllerBase
 {
     private readonly ISitemapService _sitemapService;
+    private readonly ISeoMetaService _seoMetaService;
 
-    public SeoController(ISitemapService sitemapService)
+    public SeoController(ISitemapService sitemapService, ISeoMetaService seoMetaService)
     {
         _sitemapService = sitemapService;
+        _seoMetaService = seoMetaService;
     }
 
     [HttpGet("sitemap.xml")]
@@ -27,6 +29,21 @@ public class SeoController : ControllerBase
         var baseUrl = ResolveBaseUrl();
         var xml = await _sitemapService.GenerateSitemapXmlAsync(baseUrl, cancellationToken);
         return Content(xml, "application/xml", Encoding.UTF8);
+    }
+
+    [HttpGet("render")]
+    [Produces("text/html")]
+    public async Task<IActionResult> RenderPageHtml([FromQuery] string path = "/", CancellationToken cancellationToken = default)
+    {
+        var baseUrl = ResolveBaseUrl();
+        var html = await _seoMetaService.RenderPageHtmlAsync(baseUrl, path, cancellationToken);
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+        return Content(html, "text/html", Encoding.UTF8);
     }
 
     private string ResolveBaseUrl()

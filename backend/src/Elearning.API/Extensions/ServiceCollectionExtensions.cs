@@ -49,6 +49,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILessonRatingService, LessonRatingService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<ISitemapService, SitemapService>();
+        services.AddHttpClient<ISeoMetaService, SeoMetaService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(5);
+        });
 
         services.AddHttpClient<IAiAssistantService, AiAssistantService>(client =>
         {

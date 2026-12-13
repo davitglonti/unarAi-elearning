@@ -30,4 +30,4 @@ Disallow: /reset-password
 Disallow: /verify-email
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://unarai.com/sitemap.xml
