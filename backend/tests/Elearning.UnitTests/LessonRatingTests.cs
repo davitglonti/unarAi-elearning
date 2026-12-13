@@ -387,4 +387,37 @@ public class LessonRatingTests
         instructorSummary.Courses[0].LessonAverageRating.Should().Be(4.0);
         instructorSummary.Courses[0].LessonRatingsCount.Should().Be(3);
     }
+
+    [Fact]
+    public void LessonRatingBroadcaster_EnforcesPerClientAndGlobalLimits_AndReleasesOnDispose()
+    {
+        var broadcaster = new LessonRatingBroadcaster(maxGlobalSubscribers: 3, maxSubscribersPerClient: 2);
+
+        broadcaster.TrySubscribe(null, "1.2.3.4", out var sub1).Should().BeTrue();
+        broadcaster.TrySubscribe(null, "1.2.3.4", out var sub2).Should().BeTrue();
+        broadcaster.TrySubscribe(null, "1.2.3.4", out var sub3).Should().BeFalse();
+        sub3.Should().BeNull();
+        broadcaster.ActiveSubscriberCount.Should().Be(2);
+
+        // Different IP can still subscribe up to global limit (3)
+        broadcaster.TrySubscribe(null, "5.6.7.8", out var subOther).Should().BeTrue();
+        broadcaster.ActiveSubscriberCount.Should().Be(3);
+
+        // Another IP is rejected once global limit is reached
+        broadcaster.TrySubscribe(null, "9.9.9.9", out var subGlobalBlocked).Should().BeFalse();
+        subGlobalBlocked.Should().BeNull();
+
+        // Disposing frees both per-client and global slots
+        sub1!.Dispose();
+        sub1.Dispose(); // idempotent dispose
+        broadcaster.ActiveSubscriberCount.Should().Be(2);
+
+        broadcaster.TrySubscribe(null, "1.2.3.4", out var subReplacement).Should().BeTrue();
+        broadcaster.ActiveSubscriberCount.Should().Be(3);
+
+        sub2!.Dispose();
+        subOther!.Dispose();
+        subReplacement!.Dispose();
+        broadcaster.ActiveSubscriberCount.Should().Be(0);
+    }
 }

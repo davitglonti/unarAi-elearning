@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Channels;
 using Elearning.Application.DTOs;
 
@@ -18,4 +19,5 @@ public interface ILessonRatingBroadcaster
 {
     void Publish(LessonRatingLiveEvent ratingEvent);
     ILessonRatingSubscription Subscribe(Guid? courseId = null);
+    bool TrySubscribe(Guid? courseId, string? clientKey, [NotNullWhen(true)] out ILessonRatingSubscription? subscription);
 }

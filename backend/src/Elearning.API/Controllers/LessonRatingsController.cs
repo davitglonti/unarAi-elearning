@@ -4,6 +4,7 @@ using Elearning.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Elearning.API.Controllers;
 
@@ -103,56 +104,74 @@ public class LessonRatingsController : BaseApiController
     /// Server-Sent Events (SSE) stream pushing real-time per-lesson rating updates.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting("sse-stream")]
     [HttpGet("/api/ratings/stream")]
     public async Task StreamLessonRatings([FromQuery] Guid? courseId)
     {
         var cancellationToken = HttpContext.RequestAborted;
+        var clientKey = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
 
-        HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
-        Response.Headers.CacheControl = "no-cache";
-        Response.Headers["X-Accel-Buffering"] = "no";
-        Response.ContentType = "text/event-stream; charset=utf-8";
-
-        try
+        if (!_broadcaster.TrySubscribe(courseId, clientKey, out var subscription))
         {
-            await Response.WriteAsync(": connected\n\n", cancellationToken);
-            await Response.Body.FlushAsync(cancellationToken);
-
-            using var subscription = _broadcaster.Subscribe(courseId);
-
-            while (!cancellationToken.IsCancellationRequested)
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            Response.Headers.RetryAfter = "30";
+            Response.ContentType = "application/problem+json";
+            await Response.WriteAsJsonAsync(new
             {
-                bool hasData;
-                try
-                {
-                    using var keepaliveCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                    keepaliveCts.CancelAfter(KeepaliveInterval);
-                    hasData = await subscription.Reader.WaitToReadAsync(keepaliveCts.Token);
-                }
-                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-                {
-                    await Response.WriteAsync(": keepalive\n\n", cancellationToken);
-                    await Response.Body.FlushAsync(cancellationToken);
-                    continue;
-                }
-
-                if (!hasData)
-                {
-                    break;
-                }
-
-                while (subscription.Reader.TryRead(out var ratingEvent))
-                {
-                    var payload = JsonSerializer.Serialize(ratingEvent, SseJsonOptions);
-                    await Response.WriteAsync($"event: lesson-rating\ndata: {payload}\n\n", cancellationToken);
-                }
-
-                await Response.Body.FlushAsync(cancellationToken);
-            }
+                type = "https://tools.ietf.org/html/rfc6585#section-4",
+                title = "Too Many Requests",
+                status = StatusCodes.Status429TooManyRequests,
+                detail = "Too many active live rating stream connections. Please close unused tabs and retry."
+            }, cancellationToken);
+            return;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+
+        using (subscription)
         {
-            // Client disconnected cleanly
+            HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
+            Response.Headers.CacheControl = "no-cache";
+            Response.Headers["X-Accel-Buffering"] = "no";
+            Response.ContentType = "text/event-stream; charset=utf-8";
+
+            try
+            {
+                await Response.WriteAsync(": connected\n\n", cancellationToken);
+                await Response.Body.FlushAsync(cancellationToken);
+
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    bool hasData;
+                    try
+                    {
+                        using var keepaliveCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                        keepaliveCts.CancelAfter(KeepaliveInterval);
+                        hasData = await subscription.Reader.WaitToReadAsync(keepaliveCts.Token);
+                    }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        await Response.WriteAsync(": keepalive\n\n", cancellationToken);
+                        await Response.Body.FlushAsync(cancellationToken);
+                        continue;
+                    }
+
+                    if (!hasData)
+                    {
+                        break;
+                    }
+
+                    while (subscription.Reader.TryRead(out var ratingEvent))
+                    {
+                        var payload = JsonSerializer.Serialize(ratingEvent, SseJsonOptions);
+                        await Response.WriteAsync($"event: lesson-rating\ndata: {payload}\n\n", cancellationToken);
+                    }
+
+                    await Response.Body.FlushAsync(cancellationToken);
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Client disconnected cleanly
+            }
         }
     }
 }
