@@ -72,7 +72,7 @@ export default function UserAccountMenu({
             src={currentUser.avatarUrl ? avatarSrc : ''}
             name={currentUser.fullName}
             showBadge={true}
-            isPro={Boolean(currentUser.isSubscribed)}
+            isPro={Boolean(currentUser.isSubscribed || currentUser.hasActiveOrganizationAccess)}
           />
         </div>
         {!compact && (
@@ -94,9 +94,9 @@ export default function UserAccountMenu({
                 {currentUser.hasActiveOrganizationAccess && (
                   <span
                     title={currentUser.activeOrganizationName || 'კორპორატიული წვდომა'}
-                    className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wide inline-flex items-center gap-0.5"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[9px] font-black uppercase tracking-wide shadow-2xs"
                   >
-                    <Building2 className="w-2.5 h-2.5" />
+                    <Building2 className="w-2.5 h-2.5 text-amber-300" />
                     <span>B2B</span>
                   </span>
                 )}
@@ -134,8 +134,8 @@ export default function UserAccountMenu({
                 </span>
               )}
               {currentUser.hasActiveOrganizationAccess && (
-                <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold inline-flex items-center gap-1 max-w-full">
-                  <Building2 className="w-3 h-3 shrink-0" />
+                <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[10px] font-black inline-flex items-center gap-1 max-w-full shadow-2xs">
+                  <Building2 className="w-3 h-3 text-amber-300 shrink-0" />
                   <span className="truncate">
                     {currentUser.activeOrganizationName || 'კორპორატიული'}
                   </span>

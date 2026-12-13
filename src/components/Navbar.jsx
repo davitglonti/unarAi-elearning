@@ -378,7 +378,7 @@ export default function Navbar({
                   src={currentUser.avatarUrl ? resolveBackendUrl(currentUser.avatarUrl) : ''}
                   name={currentUser.fullName}
                   showBadge={true}
-                  isPro={Boolean(currentUser.isSubscribed)}
+                  isPro={Boolean(currentUser.isSubscribed || currentUser.hasActiveOrganizationAccess)}
                 />
               </div>
               <div className="flex-1 min-w-0">
@@ -399,8 +399,8 @@ export default function Navbar({
                   )}
                   <span className="text-[10px] font-bold text-[#7C3AED] uppercase">{currentUser.role}</span>
                   {currentUser.hasActiveOrganizationAccess && (
-                    <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold inline-flex items-center gap-1">
-                      <Building2 className="w-2.5 h-2.5" />
+                    <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] text-amber-200 border border-amber-400/70 text-[10px] font-black inline-flex items-center gap-1">
+                      <Building2 className="w-2.5 h-2.5 text-amber-300" />
                       <span className="truncate max-w-[140px]">
                         {currentUser.activeOrganizationName || 'B2B'}
                       </span>

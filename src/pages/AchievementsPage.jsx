@@ -485,7 +485,7 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
                         src={userAvatarSrc}
                         name={currentUser?.fullName || 'სტუდენტი'}
                         showBadge={true}
-                        isPro={Boolean(currentUser?.isSubscribed)}
+                        isPro={Boolean(currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess)}
                       />
                     </div>
                     <div className="min-w-0">

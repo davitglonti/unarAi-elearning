@@ -286,12 +286,12 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
         {/* Welcome Header */}
         <div
           className={`relative overflow-hidden bg-white rounded-2xl p-6 lg:p-7 shadow-sm mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 border ${
-            currentUser?.isSubscribed
+            currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess
               ? 'border-amber-300/80 shadow-[0_12px_36px_-18px_rgba(245,158,11,0.35)]'
               : 'border-[#E2E8F0]'
           }`}
         >
-          {currentUser?.isSubscribed && (
+          {(currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess) && (
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#F59E0B] via-[#7C3AED] to-[#FDE68A]" />
           )}
           <div className="flex items-center gap-4 sm:gap-5 min-w-0">
@@ -317,8 +317,9 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               )}
 
               {currentUser?.hasActiveOrganizationAccess && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-black tracking-wide uppercase shadow-sm border border-indigo-200">
-                  <span>🏢 {currentUser.activeOrganizationName || 'კორპორატიული'} — B2B წვდომა აქტიურია</span>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm border border-amber-400/70">
+                  <Crown className="w-3.5 h-3.5 text-amber-300 fill-amber-300 shrink-0" />
+                  <span>{currentUser.activeOrganizationName || 'კორპორატიული'} — B2B წვდომა</span>
                 </div>
               )}
 

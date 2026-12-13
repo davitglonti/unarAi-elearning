@@ -455,7 +455,7 @@ export default function UserSettingsPage({ currentUser, setActivePage, onUserUpd
                             src={resolvedAvatar}
                             name={fullName || currentUser?.fullName || 'მომხმარებელი'}
                             showBadge={true}
-                            isPro={Boolean(currentUser?.isSubscribed)}
+                            isPro={Boolean(currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess)}
                           />
                         </div>
                         <div className="space-y-2">
@@ -466,10 +466,10 @@ export default function UserSettingsPage({ currentUser, setActivePage, onUserUpd
                             >
                               დონე {userLevel} · {frameMeta.name}
                             </span>
-                            {currentUser?.isSubscribed && (
+                            {(currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess) && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[11px] font-black uppercase tracking-wide shadow-2xs">
                                 <Crown className="w-3 h-3 text-amber-300 fill-amber-300" />
-                                <span>PRO წევრი</span>
+                                <span>{currentUser?.isSubscribed ? 'PRO წევრი' : (currentUser?.activeOrganizationName || 'B2B PRO')}</span>
                               </span>
                             )}
                             <span className="text-[11px] font-semibold text-[#777587]">
