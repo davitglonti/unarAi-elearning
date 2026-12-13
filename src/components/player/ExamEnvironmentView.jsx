@@ -5,6 +5,7 @@ import {
   Maximize2, Check, X, AlertCircle, ArrowLeft, ArrowRight, RefreshCw, Sparkles, Bot 
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { UnarFox } from '../UnarFox';
 
 export function ExamEnvironmentView({
   quizData,
@@ -564,14 +565,20 @@ export function ExamEnvironmentView({
       <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#E2E8F0]">
         {quizResult ? (
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-md ${
-              quizResult.passed ? 'bg-emerald-500 text-[#0B0719] shadow-emerald-500/20' : 'bg-red-500 text-[#0B0719] shadow-red-500/20'
-            }`}>
-              {quizResult.scorePercentage}%
-            </div>
+            {quizResult.passed ? (
+              <UnarFox
+                variant="celebrate"
+                size={120}
+                className="shrink-0 max-sm:!w-[92px] max-sm:!h-[92px]"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-md bg-red-500 text-[#0B0719] shadow-red-500/20">
+                {quizResult.scorePercentage}%
+              </div>
+            )}
             <div>
-              <p className={`font-bold text-sm ${quizResult.passed ? 'text-emerald-400' : 'text-red-400'}`}>
-                {quizResult.passed ? 'ტესტი წარმატებით ჩაბარებულია! 🎉' : 'ტესტი ვერ ჩაბარდა'}
+              <p className={`font-bold text-sm ${quizResult.passed ? 'text-emerald-600' : 'text-red-500'}`}>
+                {quizResult.passed ? `ტესტი წარმატებით ჩაბარებულია! (${quizResult.scorePercentage}%) 🎉` : 'ტესტი ვერ ჩაბარდა'}
               </p>
               <p className="text-xs text-[#464555]">
                 {quizResult.passed

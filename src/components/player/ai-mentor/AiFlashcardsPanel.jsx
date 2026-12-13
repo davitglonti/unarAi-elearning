@@ -1,4 +1,5 @@
 import React from 'react';
+import { UnarFox } from '../../UnarFox';
 import { Brain, Sparkles } from 'lucide-react';
 import { api } from '../../../services/api';
 import FlipFlashcardDeck from '../../common/FlipFlashcardDeck';
@@ -66,7 +67,11 @@ export function AiFlashcardsPanel({
 
       {lessonFlashcards.length === 0 ? (
         <div className="p-8 rounded-2xl bg-[#F4F4F6]/70 border border-[#E2E8F0] text-center space-y-2.5">
-          <Brain className="w-8 h-8 text-[#7C3AED] mx-auto" />
+          <UnarFox
+            variant="empty"
+            size={140}
+            className="mx-auto max-sm:!w-[104px] max-sm:!h-[104px]"
+          />
           <h6 className="font-bold text-sm text-[#0B0719]">ამ ლექციაზე ბარათები ჯერ არ შექმნილა</h6>
           <p className="text-xs text-[#464555] max-w-md mx-auto leading-relaxed">
             დააჭირე „ბარათების შექმნა“-ს — AI შეადგენს მოკლე კითხვა-პასუხის ბარათებს ლექციის მასალიდან.

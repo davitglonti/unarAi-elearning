@@ -1,4 +1,5 @@
 import React from 'react';
+import { UnarFox } from '../UnarFox';
 import { Plus, Play, Trash2 } from 'lucide-react';
 
 export function LessonNotesTab({
@@ -59,8 +60,13 @@ export function LessonNotesTab({
       {/* Notes List */}
       <div className="space-y-3">
         {notesList.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-[#EEEEF2]/40 border border-[#E2E8F0]/50 text-xs text-[#464555]">
-            ამ გაკვეთილზე ჯერ ჩანაწერები არ გაქვთ.
+          <div className="p-6 text-center rounded-2xl bg-[#EEEEF2]/40 border border-[#E2E8F0]/50 text-xs text-[#464555] space-y-2">
+            <UnarFox
+              variant="empty"
+              size={132}
+              className="mx-auto max-sm:!w-[96px] max-sm:!h-[96px]"
+            />
+            <p>ამ გაკვეთილზე ჯერ ჩანაწერები არ გაქვთ.</p>
           </div>
         ) : notesList.map((note) => (
           <div

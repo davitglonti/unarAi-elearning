@@ -1,4 +1,5 @@
 import React from 'react';
+import { UnarFox } from '../../UnarFox';
 import { Heart } from 'lucide-react';
 import { resolveBackendUrl } from '../../../services/api';
 import { toggleWishlistCourse } from '../../../utils/wishlist';
@@ -7,9 +8,11 @@ export function StudentWishlistTab({ wishlistCourses, searchTerm, currentUser, s
   if (wishlistCourses.length === 0) {
     return (
       <div className="bg-white rounded-3xl p-12 text-center border border-[#E2E8F0] shadow-xs space-y-4">
-        <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
-          <Heart className="w-8 h-8" />
-        </div>
+        <UnarFox
+          variant="empty"
+          size={152}
+          className="mx-auto max-sm:!w-[112px] max-sm:!h-[112px]"
+        />
         <h3 className="font-poppins font-bold text-xl text-totc-navy">შენახული კურსები ჯერ არ გაქვთ</h3>
         <p className="text-sm text-[#464555] max-w-md mx-auto">
           დააჭირეთ გულის იკონკას ნებისმიერ კურსზე კატალოგში, რომ მოგვიანებით მარტივად დაუბრუნდეთ.
