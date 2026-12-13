@@ -77,11 +77,11 @@ export function AiMentorChatPanel({
           })
         )}
         {sending && (
-          <div className="flex items-center gap-2.5 justify-start">
+          <div className="flex items-center gap-2 justify-start">
             <UnarFox
               variant="thinking"
-              size={84}
-              className="shrink-0 max-sm:!w-[64px] max-sm:!h-[64px]"
+              size={56}
+              className="shrink-0 max-sm:!w-[44px] max-sm:!h-[44px]"
             />
             <div className="px-4 py-3 rounded-2xl bg-white border border-[#E2E8F0] flex items-center gap-2 text-xs font-medium text-[#464555]">
               <span>AI მენტორი ფიქრობს...</span>
