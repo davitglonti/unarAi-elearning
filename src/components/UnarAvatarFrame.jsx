@@ -110,7 +110,7 @@ export function UnarAvatarFrame({
             ? 'linear-gradient(145deg, #271252 0%, #4C1D95 100%)'
             : 'linear-gradient(145deg, #F3E8FF 0%, #DDD6FE 100%)',
           boxShadow: isPro
-            ? '0 0 0 1.5px rgba(245, 158, 11, 0.45), 0 0 14px rgba(245, 158, 11, 0.24)'
+            ? '0 0 0 1px rgba(245, 158, 11, 0.22), 0 0 7px rgba(245, 158, 11, 0.10)'
             : undefined,
         }}
       >
@@ -359,8 +359,8 @@ export function UnarAvatarFrame({
             width: crownSize,
             height: crownSize,
             background: 'linear-gradient(135deg, #0B0719 0%, #271252 55%, #B45309 100%)',
-            border: `1.8px solid #FBBF24`,
-            boxShadow: '0 2px 8px rgba(245, 158, 11, 0.45)',
+            border: `1.5px solid #F59E0B`,
+            boxShadow: '0 1px 4px rgba(11, 7, 25, 0.25)',
           }}
         >
           <svg
