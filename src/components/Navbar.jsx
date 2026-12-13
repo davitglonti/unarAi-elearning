@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   Menu, X, ChevronDown, BookOpen, User, CreditCard, 
-  LogOut, LayoutDashboard, Shield, Sparkles, Building2, Settings, Search, Loader2, Handshake 
+  LogOut, LayoutDashboard, Shield, Sparkles, Building2, Settings, Search, Loader2, Handshake, Crown 
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { api, resolveBackendUrl } from '../services/api';
@@ -378,6 +378,7 @@ export default function Navbar({
                   src={currentUser.avatarUrl ? resolveBackendUrl(currentUser.avatarUrl) : ''}
                   name={currentUser.fullName}
                   showBadge={true}
+                  isPro={Boolean(currentUser.isSubscribed)}
                 />
               </div>
               <div className="flex-1 min-w-0">
@@ -390,6 +391,12 @@ export default function Navbar({
                   >
                     დონე {userLevel} · {frameMeta.name}
                   </span>
+                  {currentUser.isSubscribed && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[10px] font-black uppercase tracking-wide">
+                      <Crown className="w-2.5 h-2.5 text-amber-300 fill-amber-300" />
+                      <span>PRO</span>
+                    </span>
+                  )}
                   <span className="text-[10px] font-bold text-[#7C3AED] uppercase">{currentUser.role}</span>
                   {currentUser.hasActiveOrganizationAccess && (
                     <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold inline-flex items-center gap-1">

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   ChevronDown, BookOpen, CreditCard, LogOut,
-  LayoutDashboard, Shield, Sparkles, Building2, Settings, Trophy
+  LayoutDashboard, Shield, Sparkles, Building2, Settings, Trophy, Crown
 } from 'lucide-react';
 import { api, resolveBackendUrl } from '../../services/api';
 import { UnarAvatarFrame, getAvatarFrameMeta } from '../UnarAvatarFrame';
@@ -72,6 +72,7 @@ export default function UserAccountMenu({
             src={currentUser.avatarUrl ? avatarSrc : ''}
             name={currentUser.fullName}
             showBadge={true}
+            isPro={Boolean(currentUser.isSubscribed)}
           />
         </div>
         {!compact && (
@@ -85,8 +86,9 @@ export default function UserAccountMenu({
                   {currentUser.role}
                 </span>
                 {currentUser.isSubscribed && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-black uppercase tracking-wide">
-                    PRO
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[9px] font-black uppercase tracking-wide shadow-2xs">
+                    <Crown className="w-2.5 h-2.5 text-amber-300 fill-amber-300" />
+                    <span>PRO</span>
                   </span>
                 )}
                 {currentUser.hasActiveOrganizationAccess && (
@@ -126,8 +128,9 @@ export default function UserAccountMenu({
                 {currentUser.role}
               </span>
               {currentUser.isSubscribed && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase tracking-wide">
-                  ⭐ PRO ALL-ACCESS
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[10px] font-black uppercase tracking-wide shadow-2xs">
+                  <Crown className="w-3 h-3 text-amber-300 fill-amber-300" />
+                  <span>PRO ALL-ACCESS</span>
                 </span>
               )}
               {currentUser.hasActiveOrganizationAccess && (

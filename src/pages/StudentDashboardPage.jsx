@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Play, CheckCircle, Clock, BookOpen, Award, Search, Sparkles, Compass,
-  Receipt, Bot, Flame, Heart
+  Receipt, Bot, Flame, Heart, Crown
 } from 'lucide-react';
 import { api } from '../services/api';
 import { UnarFox } from '../components/UnarFox';
@@ -284,7 +284,16 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
     <div className="min-h-screen bg-[#FAFAFB] pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-10">
       <div className="max-w-[1440px] mx-auto">
         {/* Welcome Header */}
-        <div className="bg-white rounded-2xl p-6 lg:p-7 shadow-sm border border-[#E2E8F0] mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div
+          className={`relative overflow-hidden bg-white rounded-2xl p-6 lg:p-7 shadow-sm mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 border ${
+            currentUser?.isSubscribed
+              ? 'border-amber-300/80 shadow-[0_12px_36px_-18px_rgba(245,158,11,0.35)]'
+              : 'border-[#E2E8F0]'
+          }`}
+        >
+          {currentUser?.isSubscribed && (
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#F59E0B] via-[#7C3AED] to-[#FDE68A]" />
+          )}
           <div className="flex items-center gap-4 sm:gap-5 min-w-0">
             {courses.length > 0 && (
               <UnarFox
@@ -301,8 +310,9 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               </div>
 
               {currentUser?.isSubscribed && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black tracking-wide uppercase shadow-sm border border-amber-200">
-                  <span>⭐ {currentUser.subscriptionPlan || 'PRO'} სრული წვდომა აქტიურია</span>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm border border-amber-400/70">
+                  <Crown className="w-3.5 h-3.5 text-amber-300 fill-amber-300 shrink-0" />
+                  <span>{currentUser.subscriptionPlan || 'PRO'} წევრი · სრული წვდომა</span>
                 </div>
               )}
 

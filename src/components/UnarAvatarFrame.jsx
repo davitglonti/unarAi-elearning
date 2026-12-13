@@ -71,7 +71,7 @@ function getInitials(name = 'U') {
 }
 
 /**
- * <UnarAvatarFrame /> — 5-დონიანი ავატარის ჩარჩო ემბლემა.
+ * <UnarAvatarFrame /> — 5-დონიანი ავატარის ჩარჩო ემბლემა (სურვილისამებრ PRO გვირგვინით).
  */
 export function UnarAvatarFrame({
   level = 1,
@@ -79,6 +79,7 @@ export function UnarAvatarFrame({
   src = '',
   name = 'მომხმარებელი',
   showBadge = true,
+  isPro = false,
   dark = false,
   className = '',
 }) {
@@ -92,6 +93,7 @@ export function UnarAvatarFrame({
   const badgeMinWidth = Math.max(18, Math.round(size * 0.34));
   const badgeFont = Math.max(9, Math.round(badgeHeight * 0.58));
   const badgeBorder = dark ? '#0B0719' : '#FFFFFF';
+  const crownSize = Math.max(15, Math.round(size * 0.28));
 
   return (
     <div
@@ -107,6 +109,9 @@ export function UnarAvatarFrame({
           background: dark
             ? 'linear-gradient(145deg, #271252 0%, #4C1D95 100%)'
             : 'linear-gradient(145deg, #F3E8FF 0%, #DDD6FE 100%)',
+          boxShadow: isPro
+            ? '0 0 0 1.5px rgba(245, 158, 11, 0.45), 0 0 14px rgba(245, 158, 11, 0.24)'
+            : undefined,
         }}
       >
         {src ? (
@@ -342,6 +347,39 @@ export function UnarAvatarFrame({
           </g>
         )}
       </svg>
+
+      {/* PRO ოქროს გვირგვინის მიკრო-ემბლემა (ზედა მარჯვენა კუთხე) */}
+      {isPro && (
+        <span
+          title="UnarAi PRO წევრი"
+          className="absolute flex items-center justify-center rounded-full shadow-md"
+          style={{
+            top: isSmall ? '-14%' : '-8%',
+            right: isSmall ? '-14%' : '-8%',
+            width: crownSize,
+            height: crownSize,
+            background: 'linear-gradient(135deg, #0B0719 0%, #271252 55%, #B45309 100%)',
+            border: `1.8px solid #FBBF24`,
+            boxShadow: '0 2px 8px rgba(245, 158, 11, 0.45)',
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            style={{ width: '62%', height: '62%' }}
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M3.5 17.5L2.5 7.5L7.8 11.5L12 5L16.2 11.5L21.5 7.5L20.5 17.5H3.5Z"
+              fill="#FDE047"
+              stroke="#F59E0B"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <rect x="4" y="18.5" width="16" height="2" rx="1" fill="#FBBF24" />
+          </svg>
+        </span>
+      )}
 
       {/* ქვედა ცენტრალური მეტალის ბეჯი */}
       {showBadge && (
