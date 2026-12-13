@@ -47,6 +47,53 @@ export default function LandingPage({
   const [featuredMentors, setFeaturedMentors] = useState([]);
   const [myCourses, setMyCourses] = useState([]);
   const [selectedIntentKey, setSelectedIntentKey] = useState(null);
+  const [heroFoxIdx, setHeroFoxIdx] = useState(0);
+  const [heroFoxPaused, setHeroFoxPaused] = useState(false);
+
+  const HERO_FOX_SLIDES = [
+    {
+      variant: 'welcome',
+      badge: 'AI მენტორი 24/7',
+      title: 'პერსონალური AI მენტორი',
+      speech: 'გამარჯობა! დააპაუზე ლექცია ნებისმიერ წამზე და მკითხე — ეკრანის კადრით აგიხსნი ყველაფერს ქართულად.',
+      tags: ['კადრის ანალიზი', 'ქართული განმარტება'],
+      targetSection: 'ai-studio',
+    },
+    {
+      variant: 'thinking',
+      badge: 'AI ძებნა & თავები',
+      title: 'ჭკვიანი კონსპექტი და ძიება',
+      speech: 'ყველა ვიდეო იშლება თავებად — ჩაწერე საჭირო სიტყვა და პირდაპირ იმ წამზე გადაგახვევ.',
+      tags: ['სრული ტრანსკრიპტი', 'წამებში ძიება'],
+      targetSection: 'ai-studio',
+    },
+    {
+      variant: 'mentor',
+      badge: 'პრაქტიკული სწავლა',
+      title: 'პროექტები და AI ფლეშბარათები',
+      speech: 'შექმენი შენი პროექტი ეტაპობრივად და გაიმყარე ცოდნა შენს შეცდომებზე აწყობილი ფლეშბარათებით.',
+      tags: ['რეალური პროექტი', 'სმარტ ფლეშბარათები'],
+      targetSection: 'ai-studio',
+    },
+    {
+      variant: 'celebrate',
+      badge: 'ოფიციალური სერტიფიკატი',
+      title: 'QR-ვერიფიცირებული სერტიფიკატი',
+      speech: 'ჩააბარე სასერტიფიკაციო ტესტი და მიიღე უნიკალური ID-ით დაცული სერტიფიკატი LinkedIn-ისთვის!',
+      tags: ['QR ვერიფიკაცია', 'LinkedIn ბმული'],
+      targetSection: 'courses',
+    },
+  ];
+
+  useEffect(() => {
+    if (heroFoxPaused) return undefined;
+    const timer = setInterval(() => {
+      setHeroFoxIdx((prev) => (prev + 1) % HERO_FOX_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [heroFoxPaused, HERO_FOX_SLIDES.length]);
+
+  const activeHeroSlide = HERO_FOX_SLIDES[heroFoxIdx] || HERO_FOX_SLIDES[0];
   const pricingSliderRef = useRef(null);
   const testimonialsSliderRef = useRef(null);
   const intentPanelRef = useRef(null);
@@ -689,7 +736,11 @@ export default function LandingPage({
                   </div>
                 </div>
               ) : (
-              <div className="relative w-full max-w-xl mx-auto">
+              <div
+                className="relative w-full max-w-xl mx-auto"
+                onMouseEnter={() => setHeroFoxPaused(true)}
+                onMouseLeave={() => setHeroFoxPaused(false)}
+              >
                 <div className="rounded-3xl bg-[#0B0719] text-white p-6 sm:p-8 shadow-2xl border border-white/10 relative overflow-hidden">
                   <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-[#7C3AED]/25 blur-3xl pointer-events-none" />
                   <div className="absolute -bottom-16 -left-16 w-52 h-52 rounded-full bg-[#00C896]/15 blur-3xl pointer-events-none" />
@@ -697,32 +748,83 @@ export default function LandingPage({
                   <div className="relative z-10 flex flex-col sm:flex-row items-center gap-6">
                     <div className="shrink-0 flex flex-col items-center">
                       <UnarFox
-                        variant={activeIntentGoal?.foxVariant || 'welcome'}
+                        variant={activeHeroSlide.variant}
                         size={164}
                         className="max-sm:!w-[124px] max-sm:!h-[124px]"
                       />
                     </div>
 
-                    <div className="flex-1 space-y-4 text-center sm:text-left">
+                    <div className="flex-1 space-y-3.5 text-center sm:text-left min-w-0">
                       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-violet-200">
                         <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                        <span>
-                          {activeIntentGoal ? activeIntentGoal.badge : 'Unar — შენი AI მენტორი'}
-                        </span>
+                        <span>{activeHeroSlide.badge}</span>
                       </div>
 
-                      <p className="text-sm sm:text-base text-zinc-100 font-medium leading-relaxed">
-                        „{activeIntentGoal?.foxSpeech || 'გამარჯობა! მე ვარ Unar — შენი AI მენტორი. აირჩიე მიზანი ქვემოთ და ერთად შევარჩიოთ საუკეთესო კურსი.'}“
+                      <h3 className="text-base sm:text-lg font-bold text-white leading-snug">
+                        {activeHeroSlide.title}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed">
+                        „{activeHeroSlide.speech}“
                       </p>
 
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
-                        <span className="px-2.5 py-1 rounded-lg bg-white/8 border border-white/10 text-[11px] text-zinc-300 font-semibold">
-                          24/7 AI ახსნა
-                        </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-white/8 border border-white/10 text-[11px] text-zinc-300 font-semibold">
-                          QR სერტიფიკატი
-                        </span>
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
+                        {activeHeroSlide.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2.5 py-1 rounded-lg bg-white/8 border border-white/10 text-[11px] text-zinc-300 font-semibold"
+                          >
+                            {tag}
+                          </span>
+                        ))}
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Standalone Fox Slider Controls */}
+                  <div className="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-1.5">
+                      {HERO_FOX_SLIDES.map((s, idx) => (
+                        <button
+                          key={s.title}
+                          type="button"
+                          aria-label={`სლაიდი ${idx + 1}: ${s.title}`}
+                          onClick={() => setHeroFoxIdx(idx)}
+                          className={`h-2 rounded-full transition-all cursor-pointer ${
+                            heroFoxIdx === idx
+                              ? 'w-7 bg-[#7C3AED]'
+                              : 'w-2 bg-white/25 hover:bg-white/45'
+                          }`}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => scrollToSection(activeHeroSlide.targetSection)}
+                        className="text-[11px] font-semibold text-violet-200 hover:text-white mr-1 cursor-pointer"
+                      >
+                        დეტალურად →
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="წინა სლაიდი"
+                        onClick={() =>
+                          setHeroFoxIdx((prev) => (prev - 1 + HERO_FOX_SLIDES.length) % HERO_FOX_SLIDES.length)
+                        }
+                        className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="შემდეგი სლაიდი"
+                        onClick={() => setHeroFoxIdx((prev) => (prev + 1) % HERO_FOX_SLIDES.length)}
+                        className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 </div>
