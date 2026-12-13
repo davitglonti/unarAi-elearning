@@ -19,7 +19,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { resolveBackendUrl } from '../../services/api';
-import { UnarFox } from '../UnarFox';
 
 const AI_FEATURES = [
   {
@@ -217,13 +216,7 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
       <div className="max-w-[1640px] mx-auto px-6 lg:px-12 flex flex-col gap-10 lg:gap-12">
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 max-w-3xl">
-            <UnarFox
-              variant="welcome"
-              size={140}
-              className="shrink-0 max-sm:!w-[100px] max-sm:!h-[100px]"
-            />
-            <div className="space-y-3">
+          <div className="max-w-3xl space-y-3">
             <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-2xs border ${
               isLightSection
                 ? 'bg-white border-zinc-200 text-[#0B0719]'
@@ -242,7 +235,6 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
             }`}>
               {sectionSubtitle}
             </p>
-            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
