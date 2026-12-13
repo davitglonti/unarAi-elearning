@@ -8,7 +8,7 @@ import {
 import BrandLogo from '../components/common/BrandLogo';
 import NotificationBell from '../components/common/NotificationBell';
 import UserAccountMenu from '../components/common/UserAccountMenu';
-import { api, resolveAuthorizedMediaUrl, getCertificateDownloadUrl } from '../services/api';
+import { api, resolveAuthorizedMediaUrl, resolveBackendUrl, getCertificateDownloadUrl } from '../services/api';
 import BunnyPlayer from '../components/BunnyPlayer';
 import { useExamProctoring } from '../components/player/useExamProctoring';
 import { LessonOverviewTab } from '../components/player/LessonOverviewTab';
@@ -1029,12 +1029,13 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
 
     const newQ = {
       id: Date.now(),
-      author: 'You (Davit Glonti)',
-      avatar: '/assets/testimonial_avatar.png',
+      author: currentUser?.fullName || 'თქვენ',
+      avatar: currentUser?.avatarUrl ? resolveBackendUrl(currentUser.avatarUrl) : '',
+      isCurrentUser: true,
       timestamp: includeTimestampInQuestion ? timeFormatted : 'General',
       timeSeconds: currentVideoTime,
       question: newQuestionText.trim(),
-      date: 'Just now',
+      date: 'ახლახან',
       upvotes: 0,
       isUpvoted: false,
       replies: []
@@ -1794,6 +1795,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                     {activeTab === 'qa' && (
                       <LessonQaTab
                         questionsList={questionsList}
+                        currentUser={currentUser}
                         newQuestionText={newQuestionText}
                         setNewQuestionText={setNewQuestionText}
                         includeTimestampInQuestion={includeTimestampInQuestion}
