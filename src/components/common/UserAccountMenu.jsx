@@ -4,6 +4,8 @@ import {
   LayoutDashboard, Shield, Sparkles, Building2, Settings, Trophy
 } from 'lucide-react';
 import { api, resolveBackendUrl } from '../../services/api';
+import { UnarAvatarFrame, getAvatarFrameMeta } from '../UnarAvatarFrame';
+import { useUserLevel } from '../../hooks/useUserLevel';
 
 /**
  * Shared user account pill + dropdown menu used consistently across Navbar and CoursePlayerPage.
@@ -17,6 +19,8 @@ export default function UserAccountMenu({
 }) {
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const userLevel = useUserLevel(currentUser);
+  const frameMeta = getAvatarFrameMeta(userLevel);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -61,13 +65,14 @@ export default function UserAccountMenu({
           compact ? 'p-1' : 'gap-3 p-1 sm:p-1.5 sm:pr-3'
         }`}
       >
-        <div className="relative shrink-0">
-          <img
-            src={avatarSrc}
-            alt={currentUser.fullName}
-            className="w-8 h-8 rounded-full object-cover border border-[#7C3AED]/30"
+        <div className="relative shrink-0 mx-0.5">
+          <UnarAvatarFrame
+            level={userLevel}
+            size={34}
+            src={currentUser.avatarUrl ? avatarSrc : ''}
+            name={currentUser.fullName}
+            showBadge={true}
           />
-          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
         </div>
         {!compact && (
           <>
@@ -111,6 +116,12 @@ export default function UserAccountMenu({
             <p className="text-sm font-bold text-totc-navy truncate">{currentUser.fullName}</p>
             <p className="text-xs text-totc-gray truncate">{currentUser.email}</p>
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <span
+                className="px-2 py-0.5 rounded-full text-white text-[10px] font-bold shadow-2xs"
+                style={{ background: frameMeta.badgeBg }}
+              >
+                დონე {userLevel} · {frameMeta.name}
+              </span>
               <span className="px-2 py-0.5 rounded-full bg-totc-teal-light text-totc-teal text-[10px] font-bold uppercase">
                 {currentUser.role}
               </span>

@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { UnarFox } from '../components/UnarFox';
+import { getAvatarFrameMeta } from '../components/UnarAvatarFrame';
+import { useUserLevel } from '../hooks/useUserLevel';
 import { EarnedBadgesShowcaseBar } from '../components/student/StudentAchievementsSection';
 import { getWishlistCourses, subscribeWishlistChanges } from '../utils/wishlist';
 import { formatWatchedTime } from '../utils/formatters';
@@ -23,6 +25,8 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
   const [copiedRefCode, setCopiedRefCode] = useState(false);
   const [copiedRefLink, setCopiedRefLink] = useState(false);
   const [loading, setLoading] = useState(true);
+  const userLevel = useUserLevel(currentUser);
+  const frameMeta = getAvatarFrameMeta(userLevel);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('all'); // 'all', 'in-progress', 'completed', 'certificates', 'orders', 'wishlist'
   const [searchTerm, setSearchTerm] = useState('');
@@ -335,6 +339,16 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                   <span>{watchStats.currentStreakDays ?? watchStats.CurrentStreakDays}-დღიანი სტრიქი</span>
                 </div>
               )}
+
+              <button
+                type="button"
+                onClick={openAchievementsPage}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-white text-xs font-extrabold tracking-wide shadow-2xs hover:opacity-95 transition-opacity cursor-pointer"
+                style={{ background: frameMeta.badgeBg }}
+              >
+                <Award className="w-3.5 h-3.5 shrink-0" />
+                <span>დონე {userLevel} · {frameMeta.name}</span>
+              </button>
             </div>
 
             <h1 className="font-poppins font-bold text-2xl sm:text-3xl lg:text-4xl text-totc-navy">

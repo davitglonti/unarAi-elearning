@@ -8,6 +8,8 @@ import { api, resolveBackendUrl } from '../services/api';
 import BrandLogo from './common/BrandLogo';
 import NotificationBell from './common/NotificationBell';
 import UserAccountMenu from './common/UserAccountMenu';
+import { UnarAvatarFrame, getAvatarFrameMeta } from './UnarAvatarFrame';
+import { useUserLevel } from '../hooks/useUserLevel';
 
 export default function Navbar({ 
   activePage, 
@@ -27,6 +29,8 @@ export default function Navbar({
   const dropdownRef = useRef(null);
   const searchBoxRef = useRef(null);
   const { settings } = useSettings();
+  const userLevel = useUserLevel(currentUser);
+  const frameMeta = getAvatarFrameMeta(userLevel);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -366,16 +370,26 @@ export default function Navbar({
       {mobileMenuOpen && (
         <div className="lg:hidden fixed top-20 left-0 right-0 max-h-[calc(100vh-5rem)] overflow-y-auto z-50 bg-white/95 backdrop-blur-xl border-b border-[#E2E8F0] px-5 py-5 space-y-4 shadow-2xl">
           {currentUser && (
-            <div className="p-3 bg-[#F4F4F6] border border-[#E2E8F0] rounded-xl flex items-center gap-3 mb-2">
-              <img
-                src={currentUser.avatarUrl ? resolveBackendUrl(currentUser.avatarUrl) : '/assets/testimonial_avatar.png'}
-                alt={currentUser.fullName}
-                className="w-10 h-10 rounded-full object-cover border border-[#7C3AED]"
-              />
+            <div className="p-3.5 bg-[#F4F4F6] border border-[#E2E8F0] rounded-xl flex items-center gap-4 mb-2">
+              <div className="shrink-0 pl-1">
+                <UnarAvatarFrame
+                  level={userLevel}
+                  size={42}
+                  src={currentUser.avatarUrl ? resolveBackendUrl(currentUser.avatarUrl) : ''}
+                  name={currentUser.fullName}
+                  showBadge={true}
+                />
+              </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-[#0B0719] truncate">{currentUser.fullName}</p>
                 <p className="text-xs text-[#464555] truncate">{currentUser.email}</p>
                 <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                  <span
+                    className="px-2 py-0.5 rounded-full text-white text-[10px] font-bold"
+                    style={{ background: frameMeta.badgeBg }}
+                  >
+                    დონე {userLevel} · {frameMeta.name}
+                  </span>
                   <span className="text-[10px] font-bold text-[#7C3AED] uppercase">{currentUser.role}</span>
                   {currentUser.hasActiveOrganizationAccess && (
                     <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold inline-flex items-center gap-1">

@@ -3,8 +3,9 @@ import {
   ArrowLeft, ArrowRight, Trophy, Flame, Star, CheckCircle,
   Lock, Share2, CheckCheck, Award, Calendar, Sparkles, Loader2, Gift, Bot
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, resolveBackendUrl } from '../services/api';
 import { UnarFox } from '../components/UnarFox';
+import { UnarAvatarFrame, getAvatarFrameMeta } from '../components/UnarAvatarFrame';
 import {
   getBadgeVisual,
   ACHIEVEMENT_FILTER_TABS,
@@ -471,6 +472,34 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
               <p className="text-xs text-[#464555] leading-relaxed">
                 {viewedLevel.rewardDescription || 'დონის დახურვის წამახალისებელი ჯილდო მალე გამოცხადდება.'}
               </p>
+
+              {(() => {
+                const frameMeta = getAvatarFrameMeta(viewedLevel.levelNumber);
+                const userAvatarSrc = currentUser?.avatarUrl ? resolveBackendUrl(currentUser.avatarUrl) : '';
+                return (
+                  <div className="mt-1 pt-3 border-t border-black/8 flex items-center gap-4">
+                    <div className="p-2 shrink-0">
+                      <UnarAvatarFrame
+                        level={viewedLevel.levelNumber}
+                        size={58}
+                        src={userAvatarSrc}
+                        name={currentUser?.fullName || 'სტუდენტი'}
+                        showBadge={true}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <span
+                        className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold text-white mb-1"
+                        style={{ background: frameMeta.badgeBg }}
+                      >
+                        დონე {viewedLevel.levelNumber}-ის ემბლემა
+                      </span>
+                      <p className="text-xs font-bold text-[#0B0719] truncate">{frameMeta.name}</p>
+                      <p className="text-[11px] text-[#777587] leading-snug">{frameMeta.material}</p>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}

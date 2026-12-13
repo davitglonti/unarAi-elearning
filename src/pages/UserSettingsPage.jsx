@@ -8,6 +8,8 @@ import { api, resolveBackendUrl } from '../services/api';
 import SettingsSubscriptionTab from '../components/settings/SettingsSubscriptionTab';
 import SettingsBillingTab from '../components/settings/SettingsBillingTab';
 import SettingsSecurityTab from '../components/settings/SettingsSecurityTab';
+import { UnarAvatarFrame, getAvatarFrameMeta } from '../components/UnarAvatarFrame';
+import { useUserLevel } from '../hooks/useUserLevel';
 
 const TIMEZONE_OPTIONS = [
   { offset: 240, label: 'UTC+4 — თბილისი / ბაქო / დუბაი' },
@@ -46,6 +48,8 @@ export default function UserSettingsPage({ currentUser, setActivePage, onUserUpd
   });
 
   const [loading, setLoading] = useState(true);
+  const userLevel = useUserLevel(currentUser);
+  const frameMeta = getAvatarFrameMeta(userLevel);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -443,15 +447,28 @@ export default function UserSettingsPage({ currentUser, setActivePage, onUserUpd
                       </div>
 
                       {/* Avatar Upload */}
-                      <div className="flex flex-wrap items-center gap-4">
-                        <div className="w-16 h-16 rounded-2xl bg-[#7C3AED] text-white flex items-center justify-center font-bold text-xl overflow-hidden border border-[#E2E8F0] shrink-0">
-                          {resolvedAvatar ? (
-                            <img src={resolvedAvatar} alt={fullName} className="w-full h-full object-cover" />
-                          ) : (
-                            (fullName || 'U').charAt(0).toUpperCase()
-                          )}
+                      <div className="flex flex-wrap items-center gap-5">
+                        <div className="p-2.5 shrink-0">
+                          <UnarAvatarFrame
+                            level={userLevel}
+                            size={84}
+                            src={resolvedAvatar}
+                            name={fullName || currentUser?.fullName || 'მომხმარებელი'}
+                            showBadge={true}
+                          />
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white"
+                              style={{ background: frameMeta.badgeBg }}
+                            >
+                              დონე {userLevel} · {frameMeta.name}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#777587]">
+                              ემბლემა: {frameMeta.material}
+                            </span>
+                          </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <input
                               ref={fileInputRef}
