@@ -342,7 +342,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
 
               <button
                 type="button"
-                onClick={openAchievementsPage}
+                onClick={() => handleOpenAchievementsPage()}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-white text-xs font-extrabold tracking-wide shadow-2xs hover:opacity-95 transition-opacity cursor-pointer"
                 style={{ background: frameMeta.badgeBg }}
               >
