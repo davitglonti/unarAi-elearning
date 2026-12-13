@@ -4,27 +4,20 @@ import { Code, FolderArchive, FileText, Download, ExternalLink } from 'lucide-re
 export function LessonResourcesTab({ activeLesson, resolveVideoUrl }) {
   const getDownloadUrl = (url) => {
     if (!url || url === '#') return '#';
-    let resolved = resolveVideoUrl ? resolveVideoUrl(url) : url;
-    const token = localStorage.getItem('totc_token');
-    if (token && (resolved.includes('/api/media/secure') || resolved.includes('/media/secure'))) {
-      const separator = resolved.includes('?') ? '&' : '?';
-      return `${resolved}${separator}token=${encodeURIComponent(token)}`;
-    }
-    return resolved;
+    return resolveVideoUrl ? resolveVideoUrl(url) : url;
   };
 
   const handleDownload = async (e, res) => {
     if (!res.fileUrl || res.fileUrl === '#') return;
     const token = localStorage.getItem('totc_token');
-    let resolved = resolveVideoUrl ? resolveVideoUrl(res.fileUrl) : res.fileUrl;
+    const resolved = resolveVideoUrl ? resolveVideoUrl(res.fileUrl) : res.fileUrl;
 
-    if (token && (resolved.includes('/api/media/secure') || resolved.includes('/media/secure'))) {
+    if (resolved.includes('/api/media/secure') || resolved.includes('/media/secure')) {
       e.preventDefault();
       try {
         const response = await fetch(resolved, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (response.ok) {
           const blob = await response.blob();
@@ -41,8 +34,7 @@ export function LessonResourcesTab({ activeLesson, resolveVideoUrl }) {
       } catch (err) {
         console.warn('Authenticated blob download failed, falling back to window open:', err);
       }
-      const separator = resolved.includes('?') ? '&' : '?';
-      window.open(`${resolved}${separator}token=${encodeURIComponent(token)}`, '_blank');
+      window.open(resolved, '_blank');
     }
   };
 

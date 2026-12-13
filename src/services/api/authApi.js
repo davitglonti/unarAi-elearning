@@ -108,6 +108,7 @@ export const authApi = {
     localStorage.removeItem('totc_token');
     localStorage.removeItem('totc_user');
     notifyAuthChanged();
+    request('/auth/logout', { method: 'POST' }).catch(() => {});
   },
 
   getCurrentUser() {

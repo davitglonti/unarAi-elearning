@@ -64,6 +64,7 @@ public class AuthController : BaseApiController
         {
             var (deviceId, userAgent, ipAddress) = Elearning.API.Security.HttpRequestContextHelper.Extract(HttpContext);
             var response = await _authService.RegisterAsync(dto, deviceId, userAgent, ipAddress);
+            Elearning.API.Security.AuthCookieHelper.AppendAuthCookie(Response, Request, response.Token);
             return Ok(response);
         }
         catch (InvalidOperationException ex)
@@ -84,6 +85,7 @@ public class AuthController : BaseApiController
         {
             var (deviceId, userAgent, ipAddress) = Elearning.API.Security.HttpRequestContextHelper.Extract(HttpContext);
             var response = await _authService.LoginAsync(dto, deviceId, userAgent, ipAddress);
+            Elearning.API.Security.AuthCookieHelper.AppendAuthCookie(Response, Request, response.Token);
             return Ok(response);
         }
         catch (UnauthorizedAccessException ex)
@@ -110,6 +112,7 @@ public class AuthController : BaseApiController
         {
             var (deviceId, userAgent, ipAddress) = Elearning.API.Security.HttpRequestContextHelper.Extract(HttpContext);
             var response = await _authService.GoogleAuthAsync(dto, deviceId, userAgent, ipAddress);
+            Elearning.API.Security.AuthCookieHelper.AppendAuthCookie(Response, Request, response.Token);
             return Ok(response);
         }
         catch (UnauthorizedAccessException ex)
@@ -171,6 +174,7 @@ public class AuthController : BaseApiController
         try
         {
             var response = await _authService.VerifyEmailAsync(dto);
+            Elearning.API.Security.AuthCookieHelper.AppendAuthCookie(Response, Request, response.Token);
             return Ok(response);
         }
         catch (InvalidOperationException ex)
@@ -188,5 +192,16 @@ public class AuthController : BaseApiController
     {
         await _authService.ResendVerificationEmailAsync(dto);
         return Ok(new { message = "თუ ელ-ფოსტა რეგისტრირებულია და ჯერ არ არის დადასტურებული, ახალი ბმული გაგზავნილია." });
+    }
+
+    /// <summary>
+    /// Clear the HttpOnly session cookie on logout.
+    /// </summary>
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public IActionResult Logout()
+    {
+        Elearning.API.Security.AuthCookieHelper.ClearAuthCookie(Response, Request);
+        return Ok(new { message = "გასვლა წარმატებით შესრულდა." });
     }
 }

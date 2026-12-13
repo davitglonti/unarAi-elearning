@@ -34,6 +34,7 @@ public class UsersController : BaseApiController
     {
         if (!CurrentUserId.HasValue) return Unauthorized();
 
+        Elearning.API.Security.AuthCookieHelper.SyncCookieFromBearerIfMissing(Request, Response);
         var profile = await _authService.GetProfileAsync(CurrentUserId.Value);
         return Ok(profile);
     }
@@ -51,6 +52,7 @@ public class UsersController : BaseApiController
         try
         {
             var updated = await _authService.UpdateProfileAsync(CurrentUserId.Value, dto);
+            Elearning.API.Security.AuthCookieHelper.AppendAuthCookie(Response, Request, updated.NewToken);
             return Ok(updated);
         }
         catch (Exception ex)
@@ -190,6 +192,7 @@ public class UsersController : BaseApiController
         {
             var (deviceId, userAgent, ipAddress) = Elearning.API.Security.HttpRequestContextHelper.Extract(HttpContext);
             var res = await _authService.LogoutAllDevicesAsync(CurrentUserId.Value, deviceId, ipAddress, userAgent);
+            Elearning.API.Security.AuthCookieHelper.AppendAuthCookie(Response, Request, res.NewToken);
             return Ok(res);
         }
         catch (KeyNotFoundException ex)

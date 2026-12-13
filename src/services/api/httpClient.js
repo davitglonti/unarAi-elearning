@@ -20,20 +20,11 @@ export function resolveBackendUrl(path) {
 }
 
 /**
- * Resolves a backend media URL and appends JWT ?token= for protected /api/media/secure/
- * streams so native <video>, <img>, and new-tab links authenticate properly.
+ * Resolves a backend media URL cleanly without appending JWTs to the query string.
+ * Protected /api/media/secure/ streams authenticate via the HttpOnly session cookie.
  */
 export function resolveAuthorizedMediaUrl(path) {
-  const resolved = resolveBackendUrl(path);
-  if (!resolved) return '';
-  if (resolved.includes('/api/media/secure') || resolved.includes('/media/secure')) {
-    const token = localStorage.getItem('totc_token');
-    if (token && !/[?&]token=/.test(resolved)) {
-      const separator = resolved.includes('?') ? '&' : '?';
-      return `${resolved}${separator}token=${encodeURIComponent(token)}`;
-    }
-  }
-  return resolved;
+  return resolveBackendUrl(path);
 }
 
 export function getCertificateDownloadUrl(certificateNumber) {
@@ -75,6 +66,7 @@ export async function request(endpoint, options = {}) {
   };
 
   const response = await fetch(`${API_BASE}${endpoint}`, {
+    credentials: 'include',
     ...options,
     headers,
   });
