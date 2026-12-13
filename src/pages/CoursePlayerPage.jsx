@@ -1045,6 +1045,18 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     setNewQuestionText('');
   };
 
+  const handleEditQuestion = (questionId, updatedText) => {
+    const trimmed = String(updatedText || '').trim();
+    if (!trimmed) return;
+    setQuestionsList((prev) =>
+      prev.map((q) => (q.id === questionId ? { ...q, question: trimmed, isEdited: true } : q))
+    );
+  };
+
+  const handleDeleteQuestion = (questionId) => {
+    setQuestionsList((prev) => prev.filter((q) => q.id !== questionId));
+  };
+
   const mapNoteDto = (n) => {
     const secs = Math.max(0, Math.floor(n.videoTimestampSeconds ?? n.seconds ?? 0));
     return {
@@ -1802,6 +1814,8 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                         setIncludeTimestampInQuestion={setIncludeTimestampInQuestion}
                         currentVideoTime={currentVideoTime}
                         handleAddQuestion={handleAddQuestion}
+                        handleEditQuestion={handleEditQuestion}
+                        handleDeleteQuestion={handleDeleteQuestion}
                         handleSeekToTime={handleSeekToTime}
                         formatSeconds={formatSeconds}
                       />
