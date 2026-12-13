@@ -13,11 +13,16 @@ public class LearningController : BaseApiController
 {
     private readonly IEnrollmentService _enrollmentService;
     private readonly IWatchTimeService _watchTimeService;
+    private readonly ILessonQuestionService _lessonQuestionService;
 
-    public LearningController(IEnrollmentService enrollmentService, IWatchTimeService watchTimeService)
+    public LearningController(
+        IEnrollmentService enrollmentService,
+        IWatchTimeService watchTimeService,
+        ILessonQuestionService lessonQuestionService)
     {
         _enrollmentService = enrollmentService;
         _watchTimeService = watchTimeService;
+        _lessonQuestionService = lessonQuestionService;
     }
 
     /// <summary>
@@ -223,6 +228,109 @@ public class LearningController : BaseApiController
         {
             await _enrollmentService.DeleteLessonNoteAsync(lessonId, noteId, CurrentUserId.Value);
             return Ok(new { success = true });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("/api/lessons/{lessonId:guid}/questions")]
+    [ProducesResponseType(typeof(List<LessonQuestionDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLessonQuestions(Guid lessonId, CancellationToken cancellationToken)
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+
+        try
+        {
+            var items = await _lessonQuestionService.GetLessonQuestionsAsync(lessonId, CurrentUserId.Value, cancellationToken);
+            return Ok(items);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("/api/lessons/{lessonId:guid}/questions")]
+    [ProducesResponseType(typeof(LessonQuestionDto), StatusCodes.Status201Created)]
+    public async Task<IActionResult> AddLessonQuestion(
+        Guid lessonId,
+        [FromBody] CreateLessonQuestionDto dto,
+        CancellationToken cancellationToken)
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+
+        try
+        {
+            var created = await _lessonQuestionService.AddLessonQuestionAsync(lessonId, CurrentUserId.Value, dto, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, created);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("/api/lessons/{lessonId:guid}/questions/{questionId:guid}")]
+    [ProducesResponseType(typeof(LessonQuestionDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateLessonQuestion(
+        Guid lessonId,
+        Guid questionId,
+        [FromBody] UpdateLessonQuestionDto dto,
+        CancellationToken cancellationToken)
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+
+        try
+        {
+            var updated = await _lessonQuestionService.UpdateLessonQuestionAsync(lessonId, questionId, CurrentUserId.Value, dto, cancellationToken);
+            return Ok(updated);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpDelete("/api/lessons/{lessonId:guid}/questions/{questionId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteLessonQuestion(
+        Guid lessonId,
+        Guid questionId,
+        CancellationToken cancellationToken)
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+
+        try
+        {
+            var isAdmin = User.IsInRole("Admin");
+            await _lessonQuestionService.DeleteLessonQuestionAsync(lessonId, questionId, CurrentUserId.Value, isAdmin, cancellationToken);
+            return Ok(new { success = true });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
         }
         catch (KeyNotFoundException ex)
         {

@@ -25,6 +25,7 @@ public class ElearningDbContext : DbContext
     public DbSet<LessonProgress> LessonProgresses => Set<LessonProgress>();
     public DbSet<LessonRating> LessonRatings => Set<LessonRating>();
     public DbSet<LessonNote> LessonNotes => Set<LessonNote>();
+    public DbSet<LessonQuestion> LessonQuestions => Set<LessonQuestion>();
     public DbSet<LessonAiAnalysis> LessonAiAnalyses => Set<LessonAiAnalysis>();
     public DbSet<StudentCourseProject> StudentCourseProjects => Set<StudentCourseProject>();
     public DbSet<StudentLessonTask> StudentLessonTasks => Set<StudentLessonTask>();

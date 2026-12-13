@@ -85,6 +85,11 @@ export function LessonQaTab({
 
       {/* Questions Thread */}
       <div className="space-y-4">
+        {questionsList.length === 0 && (
+          <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] text-center text-xs text-[#464555]">
+            ამ ლექციაზე კითხვები ჯერ არ არის. დასვით პირველი კითხვა ზემოთ!
+          </div>
+        )}
         {questionsList.map((q) => {
           const isMe = Boolean(q.isCurrentUser || (currentUser?.fullName && q.author === currentUser.fullName));
           const displayAuthor = isMe && currentUser?.fullName ? currentUser.fullName : q.author;

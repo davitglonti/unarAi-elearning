@@ -1019,9 +1019,93 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     }
   };
 
-  const handleAddQuestion = (e) => {
+  const mapQuestionDto = (q) => {
+    const secs = q.videoTimestampSeconds;
+    const hasTs = secs !== null && secs !== undefined && Number.isFinite(Number(secs));
+    const createdAt = q.createdAt ? new Date(q.createdAt) : null;
+    const dateLabel = createdAt && !Number.isNaN(createdAt.getTime())
+      ? createdAt.toLocaleDateString('ka-GE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : 'ახლახან';
+
+    return {
+      id: q.id,
+      author: q.authorName || 'მომხმარებელი',
+      avatar: q.authorAvatarUrl || '',
+      isCurrentUser: Boolean(q.isMine),
+      isPro: Boolean(q.authorIsPro || q.authorIsB2B),
+      isB2B: Boolean(q.authorIsB2B),
+      timestamp: hasTs ? formatSeconds(Math.max(0, Math.floor(Number(secs)))) : 'General',
+      timeSeconds: hasTs ? Math.max(0, Math.floor(Number(secs))) : 0,
+      question: q.content || '',
+      isEdited: Boolean(q.isEdited),
+      date: dateLabel,
+      replies: Array.isArray(q.replies)
+        ? q.replies.map((r) => ({
+            id: r.id,
+            author: r.authorName || 'ინსტრუქტორი',
+            avatar: r.authorAvatarUrl || '',
+            isPro: Boolean(r.authorIsPro || r.authorIsB2B),
+            text: r.content || '',
+          }))
+        : [],
+    };
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    const lessonId = activeLesson?.id;
+    if (!lessonId) {
+      setQuestionsList([]);
+      return;
+    }
+
+    if (!isGuid(lessonId)) {
+      setQuestionsList(INITIAL_QA_QUESTIONS);
+      return;
+    }
+
+    if (!currentUser && !api.auth.getCurrentUser()) {
+      setQuestionsList([]);
+      return;
+    }
+
+    api.learning
+      .getLessonQuestions(lessonId)
+      .then((data) => {
+        if (!cancelled) {
+          setQuestionsList(Array.isArray(data) ? data.map(mapQuestionDto) : []);
+        }
+      })
+      .catch((err) => {
+        console.warn('Failed to fetch lesson questions:', err?.message);
+        if (!cancelled) setQuestionsList([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLesson?.id, currentUser?.id]);
+
+  const handleAddQuestion = async (e) => {
     e.preventDefault();
-    if (!newQuestionText.trim()) return;
+    const trimmed = newQuestionText.trim();
+    if (!trimmed) return;
+
+    const lessonId = activeLesson?.id;
+    if (isGuid(lessonId) && (currentUser || api.auth.getCurrentUser())) {
+      try {
+        const saved = await api.learning.addLessonQuestion(lessonId, {
+          videoTimestampSeconds: includeTimestampInQuestion ? currentVideoTime : null,
+          content: trimmed,
+        });
+        setQuestionsList((prev) => [mapQuestionDto(saved), ...prev]);
+        setNewQuestionText('');
+        return;
+      } catch (err) {
+        console.error('Failed to save question:', err);
+        return;
+      }
+    }
 
     const mins = Math.floor(currentVideoTime / 60);
     const secs = currentVideoTime % 60;
@@ -1034,7 +1118,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
       isCurrentUser: true,
       timestamp: includeTimestampInQuestion ? timeFormatted : 'General',
       timeSeconds: currentVideoTime,
-      question: newQuestionText.trim(),
+      question: trimmed,
       date: 'ახლახან',
       upvotes: 0,
       isUpvoted: false,
@@ -1045,15 +1129,42 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     setNewQuestionText('');
   };
 
-  const handleEditQuestion = (questionId, updatedText) => {
+  const handleEditQuestion = async (questionId, updatedText) => {
     const trimmed = String(updatedText || '').trim();
     if (!trimmed) return;
+
+    const lessonId = activeLesson?.id;
+    if (isGuid(lessonId) && isGuid(questionId) && (currentUser || api.auth.getCurrentUser())) {
+      try {
+        const updated = await api.learning.updateLessonQuestion(lessonId, questionId, trimmed);
+        setQuestionsList((prev) =>
+          prev.map((q) => (q.id === questionId ? mapQuestionDto(updated) : q))
+        );
+        return;
+      } catch (err) {
+        console.error('Failed to update question:', err);
+        return;
+      }
+    }
+
     setQuestionsList((prev) =>
       prev.map((q) => (q.id === questionId ? { ...q, question: trimmed, isEdited: true } : q))
     );
   };
 
-  const handleDeleteQuestion = (questionId) => {
+  const handleDeleteQuestion = async (questionId) => {
+    const lessonId = activeLesson?.id;
+    if (isGuid(lessonId) && isGuid(questionId) && (currentUser || api.auth.getCurrentUser())) {
+      try {
+        await api.learning.deleteLessonQuestion(lessonId, questionId);
+        setQuestionsList((prev) => prev.filter((q) => q.id !== questionId));
+        return;
+      } catch (err) {
+        console.error('Failed to delete question:', err);
+        return;
+      }
+    }
+
     setQuestionsList((prev) => prev.filter((q) => q.id !== questionId));
   };
 

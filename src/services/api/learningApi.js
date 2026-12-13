@@ -74,6 +74,36 @@ export const learningApi = {
     });
   },
 
+  async getLessonQuestions(lessonId) {
+    return request(`/lessons/${lessonId}/questions`);
+  },
+
+  async addLessonQuestion(lessonId, { videoTimestampSeconds = null, content }) {
+    return request(`/lessons/${lessonId}/questions`, {
+      method: 'POST',
+      body: JSON.stringify({
+        videoTimestampSeconds:
+          videoTimestampSeconds !== null && videoTimestampSeconds !== undefined
+            ? Math.max(0, Math.floor(videoTimestampSeconds))
+            : null,
+        content,
+      }),
+    });
+  },
+
+  async updateLessonQuestion(lessonId, questionId, content) {
+    return request(`/lessons/${lessonId}/questions/${questionId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ content }),
+    });
+  },
+
+  async deleteLessonQuestion(lessonId, questionId) {
+    return request(`/lessons/${lessonId}/questions/${questionId}`, {
+      method: 'DELETE',
+    });
+  },
+
   async getLessonRating(lessonId) {
     return request(`/lessons/${lessonId}/rating`);
   },
