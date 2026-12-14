@@ -37,9 +37,11 @@ const HOURS_OPTIONS = [
 export default function UnarFoxRoadmapQuiz({
   allCourses = [],
   initialProfile = null,
+  isRetake = false,
   onCompleted,
   onStartCourse,
   onSkip,
+  onClose,
 }) {
   const [step, setStep] = useState(0); // 0..3 questions, 4 = result screen
   const [interests, setInterests] = useState(
@@ -89,6 +91,10 @@ export default function UnarFoxRoadmapQuiz({
   };
 
   const handleSkipQuiz = async () => {
+    if (isRetake) {
+      onClose?.();
+      return;
+    }
     setSaving(true);
     try {
       const updatedUser = await api.users.saveOnboarding({
@@ -110,7 +116,7 @@ export default function UnarFoxRoadmapQuiz({
   const foxVariant = foxVariantsByStep[step] || 'welcome';
 
   return (
-    <div className="bg-white rounded-3xl border border-[#7C3AED]/25 shadow-xl overflow-hidden mb-8">
+    <div className="bg-white rounded-3xl border border-[#7C3AED]/25 shadow-2xl overflow-hidden w-full max-w-4xl mx-auto">
       {/* Top Progress Bar */}
       <div className="h-1.5 w-full bg-[#F4F4F6]">
         <div
@@ -163,6 +169,8 @@ export default function UnarFoxRoadmapQuiz({
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#777587] hover:text-[#0B0719] hover:bg-[#F4F4F6] transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
+                  <span>{isRetake ? 'დახურვა' : 'გამოტოვება'}</span>
+                </button>
                   <span>გამოტოვება</span>
                 </button>
               </div>
