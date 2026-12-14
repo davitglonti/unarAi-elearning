@@ -171,8 +171,6 @@ export default function UnarFoxRoadmapQuiz({
                   <X className="w-3.5 h-3.5" />
                   <span>{isRetake ? 'დახურვა' : 'გამოტოვება'}</span>
                 </button>
-                  <span>გამოტოვება</span>
-                </button>
               </div>
 
               {step === 0 && (
