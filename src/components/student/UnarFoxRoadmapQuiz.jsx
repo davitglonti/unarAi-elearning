@@ -40,6 +40,7 @@ export default function UnarFoxRoadmapQuiz({
   isRetake = false,
   onCompleted,
   onStartCourse,
+  onOpenCourses,
   onSkip,
   onClose,
 }) {
@@ -342,16 +343,28 @@ export default function UnarFoxRoadmapQuiz({
                 </div>
               </div>
 
-              {firstCourse && (
-                <button
-                  type="button"
-                  onClick={() => onStartCourse?.(firstCourse)}
-                  className="px-6 py-3 rounded-xl bg-[#6D28D9] hover:bg-[#5B1DF0] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer shrink-0"
-                >
-                  <Play className="w-4 h-4 fill-white" />
-                  <span>დაიწყე 1-ლი გაკვეთილი</span>
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {onOpenCourses && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenCourses()}
+                    className="px-5 py-3 rounded-xl bg-[#6D28D9] hover:bg-[#5B1DF0] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                  >
+                    <span>კურსების ნახვა</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+                {firstCourse && (
+                  <button
+                    type="button"
+                    onClick={() => onStartCourse?.(firstCourse)}
+                    className="px-5 py-3 rounded-xl bg-[#F4F4F6] hover:bg-[#E2E8F0] text-[#0B0719] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 fill-[#0B0719]" />
+                    <span>დაიწყე 1-ლი გაკვეთილი</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

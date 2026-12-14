@@ -24,6 +24,31 @@ function matchesInterests(course, interests = []) {
   });
 }
 
+export function scoreCourseByProfile(course, profile = {}) {
+  if (!course) return { score: 0, categoryMatched: false, levelRank: 1 };
+  const targetLevelRank = getLevelRank(profile?.level);
+  const interests = Array.isArray(profile?.interests) ? profile.interests : [];
+
+  let score = 0;
+  const categoryMatched = matchesInterests(course, interests);
+  if (categoryMatched) score += 50;
+
+  const courseLevelRank = getLevelRank(course.level);
+  const levelDiff = Math.abs(courseLevelRank - targetLevelRank);
+  if (levelDiff === 0) score += 30;
+  else if (levelDiff === 1) score += 15;
+
+  const rating = Number(course.averageRating || course.rating || 4.8);
+  const clampedRating = Number.isFinite(rating) ? Math.min(5, Math.max(0, rating)) : 4.8;
+  score += (clampedRating / 5) * 20;
+
+  return {
+    score,
+    categoryMatched,
+    levelRank: courseLevelRank,
+  };
+}
+
 /**
  * 0ms Instant Matching Logic:
  * +50 category/interest match, +30 level match, +20 rating score.
@@ -33,30 +58,10 @@ export function matchRoadmapCourses(courses = [], profile = {}) {
   const published = (Array.isArray(courses) ? courses : []).filter((c) => c && c.isPublished !== false);
   if (published.length === 0) return [];
 
-  const targetLevelRank = getLevelRank(profile.level);
-  const interests = Array.isArray(profile.interests) ? profile.interests : [];
-
-  const scored = published.map((course) => {
-    let score = 0;
-    const categoryMatched = matchesInterests(course, interests);
-    if (categoryMatched) score += 50;
-
-    const courseLevelRank = getLevelRank(course.level);
-    const levelDiff = Math.abs(courseLevelRank - targetLevelRank);
-    if (levelDiff === 0) score += 30;
-    else if (levelDiff === 1) score += 15;
-
-    const rating = Number(course.averageRating || course.rating || 4.8);
-    const clampedRating = Number.isFinite(rating) ? Math.min(5, Math.max(0, rating)) : 4.8;
-    score += (clampedRating / 5) * 20;
-
-    return {
-      course,
-      score,
-      levelRank: courseLevelRank,
-      categoryMatched,
-    };
-  });
+  const scored = published.map((course) => ({
+    course,
+    ...scoreCourseByProfile(course, profile),
+  }));
 
   scored.sort((a, b) => b.score - a.score);
   const top3 = scored.slice(0, 3);

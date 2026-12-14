@@ -8,7 +8,7 @@ import { UnarFox } from '../components/UnarFox';
 import { getAvatarFrameMeta } from '../components/UnarAvatarFrame';
 import { useUserLevel } from '../hooks/useUserLevel';
 import UnarFoxRoadmapQuiz from '../components/student/UnarFoxRoadmapQuiz';
-import { matchRoadmapCourses, estimateWeeksForCourse, parseLearningProfile } from '../utils/roadmapMatcher';
+import { parseLearningProfile } from '../utils/roadmapMatcher';
 import { EarnedBadgesShowcaseBar } from '../components/student/StudentAchievementsSection';
 import { getWishlistCourses, subscribeWishlistChanges } from '../utils/wishlist';
 import { formatWatchedTime } from '../utils/formatters';
@@ -460,6 +460,11 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                   setReopenQuiz(false);
                 }}
                 onStartCourse={handleStartRoadmapCourse}
+                onOpenCourses={() => {
+                  setReopenQuiz(false);
+                  setActivePage('courses');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
                 onSkip={() => {
                   setLocalProfileOverride({ skipped: true });
                   setReopenQuiz(false);
@@ -804,99 +809,6 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                 </div>
               </div>
             )}
-
-            {(() => {
-              const effectiveProfile = localProfileOverride || parseLearningProfile(currentUser?.learningProfileJson);
-              const onboardingCompleted = localProfileOverride ? true : Boolean(currentUser?.onboardingCompleted);
-              if (!onboardingCompleted || !effectiveProfile || effectiveProfile.skipped) return null;
-
-              const matchedRoadmap = matchRoadmapCourses(catalogCourses, effectiveProfile);
-              if (matchedRoadmap.length === 0) return null;
-
-              const firstRoadmapCourse = matchedRoadmap[0];
-              const weeklyHours = Number(effectiveProfile.weeklyHours) || 5;
-              const estimatedWeeks = estimateWeeksForCourse(firstRoadmapCourse, weeklyHours);
-
-              const handleStartRoadmapCourse = (course) => {
-                if (!course) return;
-                const cid = course.courseId || course.id;
-                const isEnrolled = courses.some((c) => (c.courseId || c.id) === cid);
-                const canDirectPlay =
-                  isEnrolled ||
-                  Boolean(currentUser?.isSubscribed) ||
-                  Boolean(currentUser?.hasActiveOrganizationAccess) ||
-                  Number(course.price || 0) === 0;
-
-                if (canDirectPlay) {
-                  handleContinueCourse(course);
-                } else {
-                  setActivePage('course-detail', course);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-              };
-
-              return (
-                <div className="bg-white rounded-2xl p-5 sm:p-6 border border-[#E2E8F0] shadow-xs space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#6D28D9] to-[#7C3AED] text-white flex items-center justify-center shrink-0 shadow-xs">
-                        <Compass className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
-                            შენი პერსონალური ბილიკი
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setReopenQuiz(true)}
-                            className="text-[11px] font-semibold text-[#777587] hover:text-[#6D28D9] underline cursor-pointer"
-                          >
-                            განახლება
-                          </button>
-                        </div>
-                        <h3 className="text-sm sm:text-base font-bold text-[#0B0719] mt-0.5">
-                          კვირაში {weeklyHours} საათით პირველ კურსს {estimatedWeeks} კვირაში დაასრულებ
-                        </h3>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleStartRoadmapCourse(firstRoadmapCourse)}
-                      className="px-4 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B1DF0] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer shrink-0"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-white" />
-                      <span>დაიწყე 1-ლი გაკვეთილი</span>
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {matchedRoadmap.map((course) => (
-                      <button
-                        key={course.id}
-                        type="button"
-                        onClick={() => handleStartRoadmapCourse(course)}
-                        className="text-left rounded-xl border border-[#E2E8F0] hover:border-[#7C3AED] bg-[#FAFAFB] hover:bg-white p-3 flex items-center justify-between gap-2.5 transition-all cursor-pointer group"
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <span className="inline-block px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#6D28D9] text-[10px] font-bold">
-                            ნაბიჯი {course.stepNumber}
-                          </span>
-                          <h4 className="text-xs font-bold text-[#0B0719] group-hover:text-[#6D28D9] line-clamp-1">
-                            {course.title}
-                          </h4>
-                          <p className="text-[11px] text-[#777587] truncate">
-                            {course.categoryName || course.level || 'პრაქტიკული კურსი'}
-                          </p>
-                        </div>
-                        <Play className="w-3.5 h-3.5 text-[#6D28D9] shrink-0" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })()}
 
             <EarnedBadgesShowcaseBar
               watchStats={watchStats}

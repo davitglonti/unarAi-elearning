@@ -20,6 +20,7 @@ import { api } from '../services/api';
 import { getWishlistIds, getWishlistCourses, toggleWishlistCourse, subscribeWishlistChanges } from '../utils/wishlist';
 import { useSettings, getProPlanPricing } from '../context/SettingsContext';
 import { UnarFox } from '../components/UnarFox';
+import { parseLearningProfile, scoreCourseByProfile } from '../utils/roadmapMatcher';
 
 const LEVEL_OPTIONS = [
   { value: '', label: 'ყველა დონე' },
@@ -357,29 +358,53 @@ export default function CoursesPage({ setActivePage, setSelectedCourse, currentU
     currentUser?.hasActiveOrganizationAccess
   ]);
 
+  const learningProfile = useMemo(
+    () => parseLearningProfile(currentUser?.learningProfileJson),
+    [currentUser?.learningProfileJson]
+  );
+  const hasPersonalizedProfile = Boolean(
+    currentUser?.onboardingCompleted && learningProfile && !learningProfile.skipped
+  );
+
   // Client-side filter fallback ONLY when offline fallback data is active
   const displayedCourses = useMemo(() => {
     if (wishlistOnly) {
       const matched = coursesList.filter((c) => wishlistIds.has(String(c.id).toLowerCase()));
       return matched.length > 0 ? matched : wishlistItems;
     }
-    if (!isFallbackMode) return coursesList;
-    return coursesList.filter((c) => {
-      if (activeCategory !== 'All' && c.category !== activeCategory) return false;
-      if (selectedLevel && c.level !== selectedLevel) return false;
-      if (minRating > 0 && Number(c.rating || 0) < minRating) return false;
-      if (popularOnly && !c.isPopular) return false;
-      if (effectivePriceBounds.minPrice !== null && c.numericPrice < effectivePriceBounds.minPrice) return false;
-      if (effectivePriceBounds.maxPrice !== null && c.numericPrice > effectivePriceBounds.maxPrice) return false;
-      if (duration === 'short' && c.totalDurationMinutes > 300) return false;
-      if (duration === 'medium' && (c.totalDurationMinutes <= 300 || c.totalDurationMinutes > 1200)) return false;
-      if (duration === 'long' && c.totalDurationMinutes <= 1200) return false;
-      if (searchTerm) {
-        const q = searchTerm.toLowerCase();
-        if (!c.title.toLowerCase().includes(q) && !c.instructor.toLowerCase().includes(q)) return false;
-      }
-      return true;
-    });
+    const baseList = !isFallbackMode
+      ? coursesList
+      : coursesList.filter((c) => {
+          if (activeCategory !== 'All' && c.category !== activeCategory) return false;
+          if (selectedLevel && c.level !== selectedLevel) return false;
+          if (minRating > 0 && Number(c.rating || 0) < minRating) return false;
+          if (popularOnly && !c.isPopular) return false;
+          if (effectivePriceBounds.minPrice !== null && c.numericPrice < effectivePriceBounds.minPrice) return false;
+          if (effectivePriceBounds.maxPrice !== null && c.numericPrice > effectivePriceBounds.maxPrice) return false;
+          if (duration === 'short' && c.totalDurationMinutes > 300) return false;
+          if (duration === 'medium' && (c.totalDurationMinutes <= 300 || c.totalDurationMinutes > 1200)) return false;
+          if (duration === 'long' && c.totalDurationMinutes <= 1200) return false;
+          if (searchTerm) {
+            const q = searchTerm.toLowerCase();
+            if (!c.title.toLowerCase().includes(q) && !c.instructor.toLowerCase().includes(q)) return false;
+          }
+          return true;
+        });
+
+    if (hasPersonalizedProfile && sortBy === 'popular') {
+      return [...baseList]
+        .map((c) => {
+          const match = scoreCourseByProfile(c, learningProfile);
+          return {
+            ...c,
+            _personalizedScore: match.score,
+            _isPersonalizedMatch: match.categoryMatched,
+          };
+        })
+        .sort((a, b) => b._personalizedScore - a._personalizedScore);
+    }
+
+    return baseList;
   }, [
     isFallbackMode,
     coursesList,
@@ -392,7 +417,10 @@ export default function CoursesPage({ setActivePage, setSelectedCourse, currentU
     searchTerm,
     wishlistOnly,
     wishlistIds,
-    wishlistItems
+    wishlistItems,
+    hasPersonalizedProfile,
+    learningProfile,
+    sortBy
   ]);
 
   const activeFilterChips = useMemo(() => {
@@ -946,6 +974,14 @@ export default function CoursesPage({ setActivePage, setSelectedCourse, currentU
               </div>
             ) : (
               <>
+                {hasPersonalizedProfile && sortBy === 'popular' && !wishlistOnly && (
+                  <div className="mb-4 px-4 py-2.5 rounded-xl bg-[#F4F4F6] border border-[#7C3AED]/20 flex items-center justify-between gap-3 text-xs font-semibold text-[#0B0719]">
+                    <span className="inline-flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#6D28D9] shrink-0" />
+                      <span>კურსები დალაგებულია შენი ინტერესებისა და დონის მიხედვით</span>
+                    </span>
+                  </div>
+                )}
                 <div className={`grid grid-cols-1 md:grid-cols-2 ${desktopSidebarOpen ? 'xl:grid-cols-3' : 'lg:grid-cols-3'} gap-6`}>
                   {displayedCourses.map((c) => {
                     const isSubscribed = Boolean(currentUser?.isSubscribed);
@@ -974,6 +1010,12 @@ export default function CoursesPage({ setActivePage, setSelectedCourse, currentU
                             {c.level && (
                               <span className="px-2.5 py-1 rounded-full bg-white/95 text-[#0B0719] text-[10px] font-bold shadow-sm">
                                 {LEVEL_LABELS[c.level] || c.level}
+                              </span>
+                            )}
+                            {c._isPersonalizedMatch && (
+                              <span className="px-2.5 py-1 rounded-full bg-[#6D28D9] text-white text-[10px] font-bold shadow-sm inline-flex items-center gap-1">
+                                <Sparkles className="w-2.5 h-2.5" />
+                                შენთვის
                               </span>
                             )}
                           </div>
