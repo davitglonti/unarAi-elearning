@@ -15,10 +15,18 @@ function getLevelRank(levelStr) {
 
 function matchesInterests(course, interests = []) {
   if (!Array.isArray(interests) || interests.length === 0) return false;
-  const haystack = `${course.categoryName || ''} ${course.category || ''} ${course.title || ''} ${course.description || ''}`.toLowerCase();
+  const specificInterests = interests.filter((k) => String(k || '').toLowerCase() !== 'other');
+  if (specificInterests.length === 0) return false;
 
-  return interests.some((interestKey) => {
-    const key = String(interestKey || '').toLowerCase();
+  const courseCategory = String(course.categoryName || course.category || '').trim().toLowerCase();
+  const haystack = `${courseCategory} ${course.title || ''} ${course.description || ''}`.toLowerCase();
+
+  return specificInterests.some((interestKey) => {
+    const key = String(interestKey || '').trim().toLowerCase();
+    if (!key) return false;
+    if (courseCategory && (courseCategory === key || courseCategory.includes(key) || key.includes(courseCategory))) {
+      return true;
+    }
     const keywords = INTEREST_KEYWORDS[key] || [key];
     return keywords.some((kw) => haystack.includes(kw));
   });

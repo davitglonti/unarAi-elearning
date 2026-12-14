@@ -1,18 +1,20 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Sparkles, ArrowRight, ArrowLeft, CheckCircle2, Code2, Palette,
-  Briefcase, TrendingUp, Clock, Rocket, Play, Star, X
+  Briefcase, TrendingUp, Clock, Rocket, Play, Star, X, Layers, BookOpen
 } from 'lucide-react';
 import { UnarFox } from '../UnarFox';
 import { api, resolveBackendUrl } from '../../services/api';
 import { matchRoadmapCourses, estimateWeeksForCourse } from '../../utils/roadmapMatcher';
 
-const INTEREST_OPTIONS = [
-  { key: 'programming', label: 'პროგრამირება & AI', desc: 'React, .NET, Python და LLM', icon: Code2 },
-  { key: 'design', label: 'UI/UX & დიზაინი', desc: 'Figma, დიზაინ სისტემები', icon: Palette },
-  { key: 'business', label: 'ბიზნესი & მენეჯმენტი', desc: 'Agile, Scrum, პროექტები', icon: Briefcase },
-  { key: 'marketing', label: 'ციფრული მარკეტინგი', desc: 'SEO, Ads, ანალიტიკა', icon: TrendingUp },
-];
+function pickCategoryIcon(name = '') {
+  const lower = String(name).toLowerCase();
+  if (lower.includes('პროგრამ') || lower.includes('ტექნ') || lower.includes('dev') || lower.includes('ai') || lower.includes('it')) return Code2;
+  if (lower.includes('დიზაინ') || lower.includes('design') || lower.includes('ui') || lower.includes('ux')) return Palette;
+  if (lower.includes('ბიზნეს') || lower.includes('მენეჯ') || lower.includes('business')) return Briefcase;
+  if (lower.includes('მარკეტ') || lower.includes('market') || lower.includes('seo')) return TrendingUp;
+  return BookOpen;
+}
 
 const LEVEL_OPTIONS = [
   { key: 'Beginner', label: 'დამწყები (ნულიდან)', desc: 'ახლა ვიწყებ ამ სფეროს შესწავლას' },
@@ -45,15 +47,62 @@ export default function UnarFoxRoadmapQuiz({
   onClose,
 }) {
   const [step, setStep] = useState(0); // 0..3 questions, 4 = result screen
+  const [dbCategories, setDbCategories] = useState([]);
   const [interests, setInterests] = useState(
     Array.isArray(initialProfile?.interests) && initialProfile.interests.length > 0
       ? initialProfile.interests
-      : ['programming']
+      : []
   );
   const [level, setLevel] = useState(initialProfile?.level || 'Beginner');
   const [goal, setGoal] = useState(initialProfile?.goal || 'career-start');
   const [weeklyHours, setWeeklyHours] = useState(Number(initialProfile?.weeklyHours) || 5);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    api.categories.getAll()
+      .then((cats) => {
+        if (mounted && Array.isArray(cats)) {
+          setDbCategories(cats.filter((c) => c && c.name));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const interestOptions = useMemo(() => {
+    const baseList = dbCategories.length > 0
+      ? dbCategories.map((cat) => ({
+          key: cat.name,
+          label: cat.name,
+          desc: Number(cat.coursesCount) > 0 ? `${cat.coursesCount} კურსი` : 'კატეგორია',
+          icon: pickCategoryIcon(cat.name),
+        }))
+      : Array.from(
+          new Set(
+            (Array.isArray(allCourses) ? allCourses : [])
+              .map((c) => c?.categoryName || c?.category)
+              .filter(Boolean)
+          )
+        ).map((name) => ({
+          key: name,
+          label: name,
+          desc: 'კატეგორია',
+          icon: pickCategoryIcon(name),
+        }));
+
+    return [
+      ...baseList,
+      {
+        key: 'other',
+        label: 'სხვა',
+        desc: 'სხვა ნებისმიერი მიმართულება',
+        icon: Layers,
+      },
+    ];
+  }, [dbCategories, allCourses]);
 
   const matchedCourses = useMemo(
     () => matchRoadmapCourses(allCourses, { interests, level, goal, weeklyHours }),
@@ -66,7 +115,7 @@ export default function UnarFoxRoadmapQuiz({
   const toggleInterest = (key) => {
     setInterests((prev) =>
       prev.includes(key)
-        ? (prev.length > 1 ? prev.filter((k) => k !== key) : prev)
+        ? prev.filter((k) => k !== key)
         : [...prev, key]
     );
   };
@@ -175,8 +224,8 @@ export default function UnarFoxRoadmapQuiz({
               </div>
 
               {step === 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {INTEREST_OPTIONS.map((opt) => {
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[300px] overflow-y-auto pr-1">
+                  {interestOptions.map((opt) => {
                     const Icon = opt.icon;
                     const active = interests.includes(opt.key);
                     return (
@@ -302,8 +351,9 @@ export default function UnarFoxRoadmapQuiz({
                 {step < 3 ? (
                   <button
                     type="button"
+                    disabled={step === 0 && interests.length === 0}
                     onClick={() => setStep((s) => s + 1)}
-                    className="px-6 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B1DF0] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    className="px-6 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B1DF0] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-45 cursor-pointer"
                   >
                     <span>შემდეგი</span>
                     <ArrowRight className="w-3.5 h-3.5" />
