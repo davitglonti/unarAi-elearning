@@ -206,7 +206,6 @@ builder.Services.AddRateLimiter(options =>
     {
         var path = httpContext.Request.Path.Value ?? string.Empty;
         if (path.StartsWith("/api/media/", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("/api/seo/", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/health", StringComparison.OrdinalIgnoreCase)
             || path.Equals("/api/ratings/stream", StringComparison.OrdinalIgnoreCase))
@@ -258,6 +257,17 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    // SEO policy: 120 requests per minute per real client IP (allows legitimate crawlers, blocks DB-flooding bots)
+    options.AddPolicy("seo-policy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ResolveClientIpKey(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 120,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

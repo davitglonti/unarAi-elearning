@@ -1,7 +1,10 @@
 using System.Text;
 using Elearning.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Hosting;
 
 namespace Elearning.API.Controllers;
 
@@ -9,17 +12,26 @@ namespace Elearning.API.Controllers;
 /// Serves dynamic SEO sitemap.xml directly from published courses, instructors, blog posts, and public pages.
 /// </summary>
 [AllowAnonymous]
+[EnableRateLimiting("seo-policy")]
 [ApiController]
 [Route("api/seo")]
 public class SeoController : ControllerBase
 {
     private readonly ISitemapService _sitemapService;
     private readonly ISeoMetaService _seoMetaService;
+    private readonly IConfiguration? _configuration;
+    private readonly IWebHostEnvironment? _env;
 
-    public SeoController(ISitemapService sitemapService, ISeoMetaService seoMetaService)
+    public SeoController(
+        ISitemapService sitemapService,
+        ISeoMetaService seoMetaService,
+        IConfiguration? configuration = null,
+        IWebHostEnvironment? env = null)
     {
         _sitemapService = sitemapService;
         _seoMetaService = seoMetaService;
+        _configuration = configuration;
+        _env = env;
     }
 
     [HttpGet("sitemap.xml")]
@@ -48,10 +60,16 @@ public class SeoController : ControllerBase
 
     private string ResolveBaseUrl()
     {
-        var proto = Request.Headers["X-Forwarded-Proto"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(proto)) proto = Request.Scheme;
-        var host = Request.Headers["X-Forwarded-Host"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(host)) host = Request.Host.Value;
-        return $"{proto}://{host}".TrimEnd('/');
+        var forwardedProto = Request.Headers["X-Forwarded-Proto"].FirstOrDefault();
+        var forwardedHost = Request.Headers["X-Forwarded-Host"].FirstOrDefault();
+        var isDev = _env?.IsDevelopment() ?? false;
+
+        return Elearning.Infrastructure.Services.SeoMetaService.ResolveCanonicalBaseUrl(
+            forwardedHost,
+            forwardedProto,
+            Request.Host.Value,
+            Request.Scheme,
+            _configuration,
+            isDev);
     }
 }

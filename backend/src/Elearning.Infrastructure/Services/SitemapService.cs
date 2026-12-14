@@ -5,6 +5,7 @@ using Elearning.Application.Interfaces;
 using Elearning.Domain.Enums;
 using Elearning.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Elearning.Infrastructure.Services;
 
@@ -14,6 +15,7 @@ namespace Elearning.Infrastructure.Services;
 public class SitemapService : ISitemapService
 {
     private readonly ElearningDbContext _context;
+    private readonly IMemoryCache? _cache;
     private static readonly Regex InvalidSlugCharsRegex = new(@"[^\p{L}\p{N}\-]+", RegexOptions.Compiled);
     private static readonly Regex MultiHyphenRegex = new(@"\-\-+", RegexOptions.Compiled);
 
@@ -27,14 +29,20 @@ public class SitemapService : ISitemapService
         "instructors-save-10-hours-automated-grading",
     ];
 
-    public SitemapService(ElearningDbContext context)
+    public SitemapService(ElearningDbContext context, IMemoryCache? cache = null)
     {
         _context = context;
+        _cache = cache;
     }
 
     public async Task<string> GenerateSitemapXmlAsync(string baseUrl, CancellationToken cancellationToken = default)
     {
         var normalizedBaseUrl = (baseUrl ?? string.Empty).TrimEnd('/');
+        var cacheKey = $"totc:seo:sitemap:{normalizedBaseUrl}";
+        if (_cache != null && _cache.TryGetValue(cacheKey, out string? cachedXml) && !string.IsNullOrWhiteSpace(cachedXml))
+        {
+            return cachedXml;
+        }
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         var urlset = new XElement(ns + "urlset");
 
@@ -82,7 +90,7 @@ public class SitemapService : ISitemapService
         {
             var instructors = await _context.Users
                 .AsNoTracking()
-                .Where(u => instructorIds.Contains(u.Id) && !u.IsDeleted && (u.Role == UserRole.Instructor || u.Role == UserRole.Admin))
+                .Where(u => instructorIds.Contains(u.Id) && !u.IsDeleted && u.Role == UserRole.Instructor)
                 .Select(u => new { u.Id, u.FullName, LastMod = u.UpdatedAt ?? u.CreatedAt })
                 .ToListAsync(cancellationToken);
 
@@ -150,7 +158,9 @@ public class SitemapService : ISitemapService
         }
 
         var xmlDoc = new XDocument(new XDeclaration("1.0", "utf-8", null), urlset);
-        return xmlDoc.ToString();
+        var xml = xmlDoc.ToString();
+        _cache?.Set(cacheKey, xml, TimeSpan.FromMinutes(5));
+        return xml;
     }
 
     private static XElement CreateUrlElement(XNamespace ns, string loc, string lastMod, string changeFreq, string priority)

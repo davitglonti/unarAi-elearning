@@ -17,10 +17,15 @@ namespace Elearning.Infrastructure.Services;
 public class SeoMetaService : ISeoMetaService
 {
     private const string IndexHtmlCacheKey = "totc:seo:index-html-template";
+    private const string CoursesCacheKey = "totc:seo:courses-snapshot";
+    private const string BlogPostsCacheKey = "totc:seo:blog-snapshot";
+    private const string InstructorsCacheKey = "totc:seo:instructors-snapshot";
+    private static readonly TimeSpan MetadataCacheDuration = TimeSpan.FromMinutes(2);
     private const string DefaultDescription =
         "ისწავლეთ პროგრამირება, დიზაინი და თანამედროვე ტექნოლოგიები UnarAi-ზე — HD ვიდეო გაკვეთილები, პერსონალური AI მენტორი, პრაქტიკული პროექტები და ვერიფიცირებული სერტიფიკატები.";
 
     private static readonly Regex TitleRegex = new(@"<title>.*?</title>", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+    private static readonly Regex HeadCloseRegex = new(@"</head>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex HtmlTagsRegex = new(@"<[^>]+>", RegexOptions.Compiled);
     private static readonly Regex MultiWhitespaceRegex = new(@"\s+", RegexOptions.Compiled);
     private static readonly Regex InvalidSlugCharsRegex = new(@"[^\p{L}\p{N}\-]+", RegexOptions.Compiled);
@@ -41,6 +46,78 @@ public class SeoMetaService : ISeoMetaService
         _httpClient = httpClient;
         _cache = cache;
         _configuration = configuration;
+    }
+
+    public static string ResolveCanonicalBaseUrl(
+        string? forwardedHost,
+        string? forwardedProto,
+        string? requestHost,
+        string? requestScheme,
+        IConfiguration? configuration,
+        bool isDevelopment = false)
+    {
+        var configuredBase =
+            configuration?["Seo:PublicBaseUrl"]
+            ?? configuration?["Email:FrontendUrl"]
+            ?? "https://unarai.com";
+
+        if (!Uri.TryCreate(configuredBase.Trim().TrimEnd('/'), UriKind.Absolute, out var canonicalUri))
+            canonicalUri = new Uri("https://unarai.com");
+
+        var canonicalBase = $"{canonicalUri.Scheme}://{canonicalUri.Authority}".TrimEnd('/');
+
+        var allowedHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            canonicalUri.Authority,
+            canonicalUri.Host
+        };
+
+        if (canonicalUri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+            allowedHosts.Add(canonicalUri.Host[4..]);
+        else
+            allowedHosts.Add($"www.{canonicalUri.Host}");
+
+        var corsSection = configuration?.GetSection("Cors:AllowedOrigins");
+        if (corsSection != null)
+        {
+            foreach (var child in corsSection.GetChildren())
+            {
+                if (!string.IsNullOrWhiteSpace(child.Value) && Uri.TryCreate(child.Value, UriKind.Absolute, out var originUri))
+                {
+                    allowedHosts.Add(originUri.Authority);
+                    allowedHosts.Add(originUri.Host);
+                }
+            }
+        }
+
+        var extraAllowedHosts = configuration?["Seo:AllowedHosts"];
+        if (!string.IsNullOrWhiteSpace(extraAllowedHosts))
+        {
+            foreach (var h in extraAllowedHosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                allowedHosts.Add(h);
+            }
+        }
+
+        var candidateHost = !string.IsNullOrWhiteSpace(forwardedHost)
+            ? forwardedHost.Split(',')[0].Trim()
+            : (requestHost ?? string.Empty).Trim();
+
+        var isAllowedHost = !string.IsNullOrWhiteSpace(candidateHost) && (
+            allowedHosts.Contains(candidateHost) ||
+            (isDevelopment && (
+                candidateHost.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) ||
+                candidateHost.StartsWith("127.0.0.1", StringComparison.OrdinalIgnoreCase))));
+
+        if (!isAllowedHost)
+            return canonicalBase;
+
+        var candidateProto = (!string.IsNullOrWhiteSpace(forwardedProto)
+            ? forwardedProto.Split(',')[0].Trim()
+            : requestScheme ?? canonicalUri.Scheme).ToLowerInvariant();
+
+        var safeProto = isDevelopment && candidateProto == "http" ? "http" : "https";
+        return $"{safeProto}://{candidateHost}".TrimEnd('/');
     }
 
     public async Task<string?> RenderPageHtmlAsync(string baseUrl, string requestPath, CancellationToken cancellationToken = default)
@@ -114,15 +191,41 @@ public class SeoMetaService : ISeoMetaService
         }
     }
 
-    private async Task<SeoPageMeta?> ResolveCourseMetaAsync(string baseUrl, string slugOrId, CancellationToken cancellationToken)
+    private sealed record CourseSeoSnapshot(
+        Guid Id,
+        string Title,
+        string? Slug,
+        string Description,
+        string? SeoTitle,
+        string? SeoDescription,
+        string? ThumbnailUrl,
+        decimal Price,
+        bool SeoNoIndex);
+
+    private sealed record BlogSeoSnapshot(
+        string Slug,
+        string Title,
+        string? RawExcerpt,
+        string? RawImage);
+
+    private sealed record InstructorSeoSnapshot(
+        Guid Id,
+        string FullName,
+        string? Headline,
+        string? Bio,
+        string? AvatarUrl);
+
+    private async Task<List<CourseSeoSnapshot>> GetPublishedCoursesSnapshotAsync(CancellationToken cancellationToken)
     {
+        if (_cache.TryGetValue(CoursesCacheKey, out List<CourseSeoSnapshot>? cached) && cached != null)
+        {
+            return cached;
+        }
+
         var courses = await _context.Courses
             .AsNoTracking()
-            .Include(c => c.Instructor)
-            .Include(c => c.Category)
             .Where(c => c.IsPublished && c.ApprovalStatus == "Approved" && !c.IsDeleted)
-            .Select(c => new
-            {
+            .Select(c => new CourseSeoSnapshot(
                 c.Id,
                 c.Title,
                 c.Slug,
@@ -131,11 +234,16 @@ public class SeoMetaService : ISeoMetaService
                 c.SeoDescription,
                 c.ThumbnailUrl,
                 c.Price,
-                c.SeoNoIndex,
-                InstructorName = c.Instructor != null ? c.Instructor.FullName : "UnarAi",
-                CategoryName = c.Category != null ? c.Category.Name : null
-            })
+                c.SeoNoIndex))
             .ToListAsync(cancellationToken);
+
+        _cache.Set(CoursesCacheKey, courses, MetadataCacheDuration);
+        return courses;
+    }
+
+    private async Task<SeoPageMeta?> ResolveCourseMetaAsync(string baseUrl, string slugOrId, CancellationToken cancellationToken)
+    {
+        var courses = await GetPublishedCoursesSnapshotAsync(cancellationToken);
 
         var matched = courses.FirstOrDefault(c =>
             (!string.IsNullOrWhiteSpace(c.Slug) && string.Equals(c.Slug, slugOrId, StringComparison.OrdinalIgnoreCase))
@@ -194,95 +302,118 @@ public class SeoMetaService : ISeoMetaService
             JsonLdJson: JsonSerializer.Serialize(courseSchema));
     }
 
-    private async Task<SeoPageMeta?> ResolveBlogMetaAsync(string baseUrl, string slug, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, BlogSeoSnapshot>> GetBlogSnapshotAsync(CancellationToken cancellationToken)
     {
+        if (_cache.TryGetValue(BlogPostsCacheKey, out Dictionary<string, BlogSeoSnapshot>? cached) && cached != null)
+        {
+            return cached;
+        }
+
+        var map = new Dictionary<string, BlogSeoSnapshot>(StringComparer.OrdinalIgnoreCase);
         var blogSetting = await _context.SiteSettings
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Key == "BlogPostsJson", cancellationToken);
 
-        if (blogSetting == null || string.IsNullOrWhiteSpace(blogSetting.Value))
+        if (blogSetting != null && !string.IsNullOrWhiteSpace(blogSetting.Value))
         {
-            return null;
-        }
-
-        try
-        {
-            using var doc = JsonDocument.Parse(blogSetting.Value);
-            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+            try
             {
-                return null;
-            }
-
-            foreach (var item in doc.RootElement.EnumerateArray())
-            {
-                var itemSlug = item.TryGetProperty("slug", out var slugEl) ? slugEl.GetString() : null;
-                if (string.IsNullOrWhiteSpace(itemSlug) || !string.Equals(itemSlug.Trim(), slug, StringComparison.OrdinalIgnoreCase))
+                using var doc = JsonDocument.Parse(blogSetting.Value);
+                if (doc.RootElement.ValueKind == JsonValueKind.Array)
                 {
-                    continue;
-                }
-
-                var isPublished = !item.TryGetProperty("isPublished", out var pubEl) || pubEl.GetBoolean();
-                if (!isPublished)
-                {
-                    return null;
-                }
-
-                var rawTitle = item.TryGetProperty("title", out var titleEl) ? titleEl.GetString() : "UnarAi ბლოგი";
-                var rawExcerpt = item.TryGetProperty("excerpt", out var excEl) ? excEl.GetString()
-                    : item.TryGetProperty("summary", out var sumEl) ? sumEl.GetString()
-                    : item.TryGetProperty("content", out var cntEl) ? cntEl.GetString()
-                    : null;
-                var rawImage = item.TryGetProperty("coverImage", out var covEl) ? covEl.GetString()
-                    : item.TryGetProperty("image", out var imgEl) ? imgEl.GetString()
-                    : null;
-
-                var cleanTitle = string.IsNullOrWhiteSpace(rawTitle) ? "UnarAi ბლოგი" : rawTitle.Trim();
-                var canonicalUrl = $"{baseUrl}/blog/{Uri.EscapeDataString(itemSlug.Trim())}";
-                var description = TruncatePlainText(rawExcerpt, 160, DefaultDescription);
-                var imageUrl = ToAbsoluteUrl(baseUrl, rawImage, $"{baseUrl}/assets/unarai-og-banner.png");
-
-                var articleSchema = new Dictionary<string, object?>
-                {
-                    ["@context"] = "https://schema.org",
-                    ["@type"] = "Article",
-                    ["headline"] = cleanTitle,
-                    ["description"] = description,
-                    ["url"] = canonicalUrl,
-                    ["inLanguage"] = "ka",
-                    ["image"] = imageUrl,
-                    ["publisher"] = new Dictionary<string, object?>
+                    foreach (var item in doc.RootElement.EnumerateArray())
                     {
-                        ["@type"] = "Organization",
-                        ["name"] = "UnarAi",
-                        ["url"] = $"{baseUrl}/"
-                    }
-                };
+                        var itemSlug = item.TryGetProperty("slug", out var slugEl) ? slugEl.GetString() : null;
+                        if (string.IsNullOrWhiteSpace(itemSlug)) continue;
 
-                return new SeoPageMeta(
-                    Title: $"{cleanTitle} | UnarAi ბლოგი",
-                    Description: description,
-                    CanonicalUrl: canonicalUrl,
-                    OgType: "article",
-                    ImageUrl: imageUrl,
-                    Robots: "index, follow, max-image-preview:large",
-                    JsonLdJson: JsonSerializer.Serialize(articleSchema));
+                        var isPublished = !item.TryGetProperty("isPublished", out var pubEl) || pubEl.GetBoolean();
+                        if (!isPublished) continue;
+
+                        var rawTitle = item.TryGetProperty("title", out var titleEl) ? titleEl.GetString() : "UnarAi ბლოგი";
+                        var rawExcerpt = item.TryGetProperty("excerpt", out var excEl) ? excEl.GetString()
+                            : item.TryGetProperty("summary", out var sumEl) ? sumEl.GetString()
+                            : item.TryGetProperty("content", out var cntEl) ? cntEl.GetString()
+                            : null;
+                        var rawImage = item.TryGetProperty("coverImage", out var covEl) ? covEl.GetString()
+                            : item.TryGetProperty("image", out var imgEl) ? imgEl.GetString()
+                            : null;
+
+                        var cleanSlug = itemSlug.Trim();
+                        var cleanTitle = string.IsNullOrWhiteSpace(rawTitle) ? "UnarAi ბლოგი" : rawTitle.Trim();
+                        map[cleanSlug] = new BlogSeoSnapshot(cleanSlug, cleanTitle, rawExcerpt, rawImage);
+                    }
+                }
+            }
+            catch
+            {
+                // Keep empty map on malformed JSON without crashing
             }
         }
-        catch
+
+        _cache.Set(BlogPostsCacheKey, map, MetadataCacheDuration);
+        return map;
+    }
+
+    private async Task<SeoPageMeta?> ResolveBlogMetaAsync(string baseUrl, string slug, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(slug)) return null;
+        var map = await GetBlogSnapshotAsync(cancellationToken);
+        if (!map.TryGetValue(slug.Trim(), out var post))
         {
             return null;
         }
 
-        return null;
+        var canonicalUrl = $"{baseUrl}/blog/{Uri.EscapeDataString(post.Slug)}";
+        var description = TruncatePlainText(post.RawExcerpt, 160, DefaultDescription);
+        var imageUrl = ToAbsoluteUrl(baseUrl, post.RawImage, $"{baseUrl}/assets/unarai-og-banner.png");
+
+        var articleSchema = new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Article",
+            ["headline"] = post.Title,
+            ["description"] = description,
+            ["url"] = canonicalUrl,
+            ["inLanguage"] = "ka",
+            ["image"] = imageUrl,
+            ["publisher"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Organization",
+                ["name"] = "UnarAi",
+                ["url"] = $"{baseUrl}/"
+            }
+        };
+
+        return new SeoPageMeta(
+            Title: $"{post.Title} | UnarAi ბლოგი",
+            Description: description,
+            CanonicalUrl: canonicalUrl,
+            OgType: "article",
+            ImageUrl: imageUrl,
+            Robots: "index, follow, max-image-preview:large",
+            JsonLdJson: JsonSerializer.Serialize(articleSchema));
+    }
+
+    private async Task<List<InstructorSeoSnapshot>> GetInstructorsSnapshotAsync(CancellationToken cancellationToken)
+    {
+        if (_cache.TryGetValue(InstructorsCacheKey, out List<InstructorSeoSnapshot>? cached) && cached != null)
+        {
+            return cached;
+        }
+
+        var instructors = await _context.Users
+            .AsNoTracking()
+            .Where(u => !u.IsDeleted && u.Role == UserRole.Instructor)
+            .Select(u => new InstructorSeoSnapshot(u.Id, u.FullName, u.Headline, u.Bio, u.AvatarUrl))
+            .ToListAsync(cancellationToken);
+
+        _cache.Set(InstructorsCacheKey, instructors, MetadataCacheDuration);
+        return instructors;
     }
 
     private async Task<SeoPageMeta?> ResolveInstructorMetaAsync(string baseUrl, string slugOrId, CancellationToken cancellationToken)
     {
-        var instructors = await _context.Users
-            .AsNoTracking()
-            .Where(u => !u.IsDeleted && (u.Role == UserRole.Instructor || u.Role == UserRole.Admin))
-            .Select(u => new { u.Id, u.FullName, u.Headline, u.Bio, u.AvatarUrl })
-            .ToListAsync(cancellationToken);
+        var instructors = await GetInstructorsSnapshotAsync(cancellationToken);
 
         var matched = instructors.FirstOrDefault(u =>
             string.Equals(Slugify(u.FullName, u.Id), slugOrId, StringComparison.OrdinalIgnoreCase)
@@ -339,7 +470,8 @@ public class SeoMetaService : ISeoMetaService
 
         if (TitleRegex.IsMatch(html))
         {
-            html = TitleRegex.Replace(html, $"<title>{safeTitle}</title>", 1);
+            var titleReplacement = $"<title>{safeTitle}</title>";
+            html = TitleRegex.Replace(html, _ => titleReplacement, 1);
         }
 
         html = ReplaceMetaTag(html, "name", "description", safeDesc);
@@ -358,7 +490,7 @@ public class SeoMetaService : ISeoMetaService
         {
             var safeJsonLd = meta.JsonLdJson.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase);
             var scriptTag = $"<script id=\"totc-page-jsonld\" type=\"application/ld+json\">{safeJsonLd}</script>\n  </head>";
-            html = Regex.Replace(html, @"</head>", scriptTag, RegexOptions.IgnoreCase);
+            html = HeadCloseRegex.Replace(html, _ => scriptTag, 1);
         }
 
         return html;
@@ -370,10 +502,10 @@ public class SeoMetaService : ISeoMetaService
         var replacement = $"<meta {attrName}=\"{attrValue}\" content=\"{encodedContent}\" />";
         if (Regex.IsMatch(html, pattern, RegexOptions.IgnoreCase))
         {
-            return Regex.Replace(html, pattern, replacement, RegexOptions.IgnoreCase);
+            return Regex.Replace(html, pattern, _ => replacement, RegexOptions.IgnoreCase);
         }
 
-        return Regex.Replace(html, @"</head>", $"  {replacement}\n  </head>", RegexOptions.IgnoreCase);
+        return HeadCloseRegex.Replace(html, _ => $"  {replacement}\n  </head>", 1);
     }
 
     private static string ReplaceCanonicalLink(string html, string encodedHref)
@@ -382,10 +514,10 @@ public class SeoMetaService : ISeoMetaService
         var replacement = $"<link rel=\"canonical\" href=\"{encodedHref}\" />";
         if (Regex.IsMatch(html, pattern, RegexOptions.IgnoreCase))
         {
-            return Regex.Replace(html, pattern, replacement, RegexOptions.IgnoreCase);
+            return Regex.Replace(html, pattern, _ => replacement, RegexOptions.IgnoreCase);
         }
 
-        return Regex.Replace(html, @"</head>", $"  {replacement}\n  </head>", RegexOptions.IgnoreCase);
+        return HeadCloseRegex.Replace(html, _ => $"  {replacement}\n  </head>", 1);
     }
 
     private static string ToAbsoluteUrl(string baseUrl, string? pathOrUrl, string fallback)
