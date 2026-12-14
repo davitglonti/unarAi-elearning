@@ -186,7 +186,7 @@ export default function Navbar({
                       : 'text-[#52525B] hover:text-[#0B0719] hover:bg-[#F4F4F6] font-semibold'
                 }`}
               >
-                {link.isProCta && <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />}
+                {link.isProCta && <Crown className="w-3.5 h-3.5 text-[#6D28D9]" />}
                 <span>{link.name}</span>
               </button>
             );
@@ -446,8 +446,8 @@ export default function Navbar({
                     დონე {userLevel} · {frameMeta.name}
                   </span>
                   {currentUser.isSubscribed && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[10px] font-black uppercase tracking-wide">
-                      <Crown className="w-2.5 h-2.5 text-amber-300 fill-amber-300" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F4F4F6] border border-[#DDD6FE] text-[#6D28D9] text-[10px] font-bold uppercase tracking-wide">
+                      <Crown className="w-2.5 h-2.5 text-[#7C3AED]" />
                       <span>PRO</span>
                     </span>
                   )}
@@ -455,8 +455,8 @@ export default function Navbar({
                     {currentUser.role === 'Admin' ? 'ადმინი' : currentUser.role === 'Instructor' ? 'ინსტრუქტორი' : 'სტუდენტი'}
                   </span>
                   {currentUser.hasActiveOrganizationAccess && (
-                    <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] text-amber-200 border border-amber-400/70 text-[10px] font-black inline-flex items-center gap-1">
-                      <Building2 className="w-2.5 h-2.5 text-amber-300" />
+                    <span className="px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#464555] border border-[#E2E8F0] text-[10px] font-bold inline-flex items-center gap-1">
+                      <Building2 className="w-2.5 h-2.5 text-[#6D28D9]" />
                       <span className="truncate max-w-[140px]">
                         {currentUser.activeOrganizationName || 'B2B'}
                       </span>

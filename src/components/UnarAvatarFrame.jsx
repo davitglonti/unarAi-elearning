@@ -110,7 +110,7 @@ export function UnarAvatarFrame({
             ? 'linear-gradient(145deg, #271252 0%, #4C1D95 100%)'
             : 'linear-gradient(145deg, #F3E8FF 0%, #DDD6FE 100%)',
           boxShadow: isPro
-            ? '0 0 0 1px rgba(245, 158, 11, 0.22), 0 0 7px rgba(245, 158, 11, 0.10)'
+            ? '0 0 0 1px rgba(124, 58, 237, 0.20), 0 0 6px rgba(124, 58, 237, 0.08)'
             : undefined,
         }}
       >
@@ -348,35 +348,35 @@ export function UnarAvatarFrame({
         )}
       </svg>
 
-      {/* PRO ოქროს გვირგვინის მიკრო-ემბლემა (ზედა მარჯვენა კუთხე) */}
-      {isPro && (
+      {/* PRO მიკრო-ემბლემა (მხოლოდ დიდ ავატარებზე, რბილი ბრენდის ფერებში) */}
+      {isPro && !isSmall && (
         <span
           title="UnarAi PRO წევრი"
-          className="absolute flex items-center justify-center rounded-full shadow-md"
+          className="absolute flex items-center justify-center rounded-full shadow-sm"
           style={{
-            top: isSmall ? '-14%' : '-8%',
-            right: isSmall ? '-14%' : '-8%',
+            top: '-8%',
+            right: '-8%',
             width: crownSize,
             height: crownSize,
-            background: 'linear-gradient(135deg, #0B0719 0%, #271252 55%, #B45309 100%)',
-            border: `1.5px solid #F59E0B`,
-            boxShadow: '0 1px 4px rgba(11, 7, 25, 0.25)',
+            background: 'linear-gradient(135deg, #271252 0%, #6D28D9 100%)',
+            border: '1.5px solid #DDD6FE',
+            boxShadow: '0 1px 4px rgba(11, 7, 25, 0.18)',
           }}
         >
           <svg
             viewBox="0 0 24 24"
-            style={{ width: '62%', height: '62%' }}
+            style={{ width: '60%', height: '60%' }}
             fill="none"
             aria-hidden="true"
           >
             <path
               d="M3.5 17.5L2.5 7.5L7.8 11.5L12 5L16.2 11.5L21.5 7.5L20.5 17.5H3.5Z"
-              fill="#FDE047"
-              stroke="#F59E0B"
-              strokeWidth="1.4"
+              fill="#FFFFFF"
+              stroke="#DDD6FE"
+              strokeWidth="1.2"
               strokeLinejoin="round"
             />
-            <rect x="4" y="18.5" width="16" height="2" rx="1" fill="#FBBF24" />
+            <rect x="4" y="18.5" width="16" height="2" rx="1" fill="#EDE9FE" />
           </svg>
         </span>
       )}

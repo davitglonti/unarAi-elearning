@@ -95,17 +95,17 @@ export default function UserAccountMenu({
                   {roleLabel}
                 </span>
                 {currentUser.isSubscribed && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[9px] font-black uppercase tracking-wide shadow-2xs">
-                    <Crown className="w-2.5 h-2.5 text-amber-300 fill-amber-300" />
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#F4F4F6] border border-[#DDD6FE] text-[#6D28D9] text-[9px] font-bold uppercase tracking-wide">
+                    <Crown className="w-2.5 h-2.5 text-[#7C3AED]" />
                     <span>PRO</span>
                   </span>
                 )}
                 {currentUser.hasActiveOrganizationAccess && (
                   <span
                     title={currentUser.activeOrganizationName || 'კორპორატიული წვდომა'}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[9px] font-black uppercase tracking-wide shadow-2xs"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#F4F4F6] border border-[#E2E8F0] text-[#464555] text-[9px] font-bold uppercase tracking-wide"
                   >
-                    <Building2 className="w-2.5 h-2.5 text-amber-300" />
+                    <Building2 className="w-2.5 h-2.5 text-[#6D28D9]" />
                     <span>B2B</span>
                   </span>
                 )}
