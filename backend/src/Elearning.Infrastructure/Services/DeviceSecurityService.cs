@@ -15,6 +15,7 @@ namespace Elearning.Infrastructure.Services;
 public class DeviceSecurityService : IDeviceSecurityService
 {
     public const int MaxBoundDevices = 4;
+    public const int InactiveDeviceRetentionDays = 30;
 
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> DeviceBindLocks = new();
     private static readonly ConcurrentDictionary<string, DateTime> DebouncedEvents = new();
@@ -56,30 +57,22 @@ public class DeviceSecurityService : IDeviceSecurityService
             await sem.WaitAsync(cancellationToken);
             try
             {
+                await PurgeStaleInactiveDevicesAsync(user.Id, now, cleanDeviceId, cancellationToken);
+
                 var existing = await _context.UserDevices
                     .FirstOrDefaultAsync(d => d.UserId == user.Id && d.DeviceId == cleanDeviceId, cancellationToken);
 
-                var activeCountExcludingCurrent = await _context.UserDevices
-                    .CountAsync(d => d.UserId == user.Id && !d.IsRevoked && d.DeviceId != cleanDeviceId, cancellationToken);
-
                 if (existing != null)
                 {
-                    if (existing.IsRevoked && user.Role != UserRole.Admin && activeCountExcludingCurrent >= MaxBoundDevices)
+                    if (existing.IsRevoked && user.Role != UserRole.Admin)
                     {
-                        _context.UserSecurityEvents.Add(new UserSecurityEvent
-                        {
-                            UserId = user.Id,
-                            EventType = "DEVICE_LIMIT_BLOCKED",
-                            DeviceId = cleanDeviceId,
-                            DeviceName = deviceName,
-                            IpAddress = cleanIp,
-                            Details = $"Blocked login: {activeCountExcludingCurrent}/{MaxBoundDevices} active devices already bound.",
-                            CreatedAt = now
-                        });
-                        await _context.SaveChangesAsync(cancellationToken);
-
-                        throw new UnauthorizedAccessException(
-                            $"ამ ანგარიშზე უკვე მიბმულია მაქსიმუმ {MaxBoundDevices} მოწყობილობა. ახალი მოწყობილობით შესასვლელად ჯერ გათიშეთ ერთ-ერთი ძველი მოწყობილობა პარამეტრებიდან.");
+                        await EvictOldestDevicesIfOverLimitAsync(
+                            user.Id,
+                            cleanDeviceId,
+                            deviceName,
+                            cleanIp,
+                            now,
+                            cancellationToken);
                     }
 
                     existing.IsRevoked = false;
@@ -96,22 +89,15 @@ public class DeviceSecurityService : IDeviceSecurityService
                 }
                 else
                 {
-                    if (user.Role != UserRole.Admin && activeCountExcludingCurrent >= MaxBoundDevices)
+                    if (user.Role != UserRole.Admin)
                     {
-                        _context.UserSecurityEvents.Add(new UserSecurityEvent
-                        {
-                            UserId = user.Id,
-                            EventType = "DEVICE_LIMIT_BLOCKED",
-                            DeviceId = cleanDeviceId,
-                            DeviceName = deviceName,
-                            IpAddress = cleanIp,
-                            Details = $"Blocked new device login: {activeCountExcludingCurrent}/{MaxBoundDevices} active devices already bound.",
-                            CreatedAt = now
-                        });
-                        await _context.SaveChangesAsync(cancellationToken);
-
-                        throw new UnauthorizedAccessException(
-                            $"ამ ანგარიშზე უკვე მიბმულია მაქსიმუმ {MaxBoundDevices} მოწყობილობა. ახალი მოწყობილობით შესასვლელად ჯერ გათიშეთ ერთ-ერთი ძველი მოწყობილობა პარამეტრებიდან.");
+                        await EvictOldestDevicesIfOverLimitAsync(
+                            user.Id,
+                            cleanDeviceId,
+                            deviceName,
+                            cleanIp,
+                            now,
+                            cancellationToken);
                     }
 
                     _context.UserDevices.Add(new UserDevice
@@ -288,9 +274,70 @@ public class DeviceSecurityService : IDeviceSecurityService
         }
     }
 
+    private async Task PurgeStaleInactiveDevicesAsync(
+        Guid userId,
+        DateTime now,
+        string? excludeDeviceId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var cutoff = now.AddDays(-InactiveDeviceRetentionDays);
+        var query = _context.UserDevices
+            .Where(d => d.UserId == userId && d.LastActiveAt < cutoff);
+
+        if (!string.IsNullOrEmpty(excludeDeviceId))
+        {
+            query = query.Where(d => d.DeviceId != excludeDeviceId);
+        }
+
+        var stale = await query.ToListAsync(cancellationToken);
+        if (stale.Count > 0)
+        {
+            _context.UserDevices.RemoveRange(stale);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private async Task EvictOldestDevicesIfOverLimitAsync(
+        Guid userId,
+        string excludeDeviceId,
+        string newDeviceName,
+        string cleanIp,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var activeOthers = await _context.UserDevices
+            .Where(d => d.UserId == userId && !d.IsRevoked && d.DeviceId != excludeDeviceId)
+            .OrderBy(d => d.LastActiveAt)
+            .ThenBy(d => d.FirstSeenAt)
+            .ToListAsync(cancellationToken);
+
+        if (activeOthers.Count < MaxBoundDevices)
+            return;
+
+        var evictCount = activeOthers.Count - MaxBoundDevices + 1;
+        foreach (var oldest in activeOthers.Take(evictCount))
+        {
+            oldest.IsRevoked = true;
+            oldest.RevokedAt = now;
+
+            _context.UserSecurityEvents.Add(new UserSecurityEvent
+            {
+                UserId = userId,
+                EventType = "DEVICE_FIFO_REVOKED",
+                DeviceId = oldest.DeviceId,
+                DeviceName = oldest.DeviceName,
+                IpAddress = cleanIp,
+                Details = $"FIFO ჩანაცვლება: ძველი სესია ({oldest.DeviceName}) გაუქმდა ახალი მოწყობილობის ({newDeviceName}) გამო.",
+                CreatedAt = now
+            });
+        }
+    }
+
     public async Task<UserDevicesOverviewDto> GetUserDevicesAsync(Guid userId, string? currentDeviceId)
     {
         var cleanCurrentId = NormalizeDeviceId(currentDeviceId);
+        await PurgeStaleInactiveDevicesAsync(userId, _utcNow(), cleanCurrentId);
+
         var devices = await _context.UserDevices
             .AsNoTracking()
             .Where(d => d.UserId == userId && !d.IsRevoked)
@@ -825,6 +872,7 @@ public class DeviceSecurityService : IDeviceSecurityService
         "GOOGLE_LOGIN" => "Google-ით შესვლა",
         "REGISTER" => "რეგისტრაცია",
         "DEVICE_REGISTERED" => "ახალი მოწყობილობა მიება",
+        "DEVICE_FIFO_REVOKED" => "ძველი მოწყობილობის ავტომატური ჩანაცვლება (FIFO)",
         "DEVICE_LIMIT_BLOCKED" => "4 მოწყობილობის ლიმიტზე დაბლოკვა",
         "CONCURRENT_PLAYBACK_BLOCKED" => "ერთდროული ვიდეო ყურების დაბლოკვა",
         "PLAYBACK_TAKEOVER" => "სხვა მოწყობილობაზე ვიდეოს გადმორთვა",

@@ -46,24 +46,11 @@ public class DeviceSecurityServiceTests
                 "LOGIN");
         }
 
-        var overview = await service.GetUserDevicesAsync(user.Id, "dev-1");
+        var overview = await service.GetUserDevicesAsync(user.Id, "dev-4");
         Assert.Equal(4, overview.MaxDevices);
         Assert.Equal(4, overview.ActiveCount);
 
-        // 5th device must be blocked with DEVICE_LIMIT_BLOCKED event
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            service.EnsureDeviceAllowedAndBindAsync(
-                user,
-                "dev-5",
-                "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1",
-                "10.0.0.5",
-                "LOGIN"));
-
-        // Revoking dev-2 frees a slot so dev-5 can bind
-        var dev2 = overview.Devices.First(d => d.DeviceId == "dev-2");
-        var afterRevoke = await service.RevokeUserDeviceAsync(user.Id, dev2.Id, "dev-1");
-        Assert.Equal(3, afterRevoke.ActiveCount);
-
+        // 5th device succeeds via FIFO by automatically revoking the oldest session (dev-1)
         await service.EnsureDeviceAllowedAndBindAsync(
             user,
             "dev-5",
@@ -71,9 +58,32 @@ public class DeviceSecurityServiceTests
             "10.0.0.5",
             "LOGIN");
 
-        var finalOverview = await service.GetUserDevicesAsync(user.Id, "dev-1");
-        Assert.Equal(4, finalOverview.ActiveCount);
-        Assert.Contains(finalOverview.Devices, d => d.DeviceId == "dev-5" && d.DeviceType == "Mobile");
+        var afterFifo = await service.GetUserDevicesAsync(user.Id, "dev-5");
+        Assert.Equal(4, afterFifo.ActiveCount);
+        Assert.DoesNotContain(afterFifo.Devices, d => d.DeviceId == "dev-1");
+        Assert.Contains(afterFifo.Devices, d => d.DeviceId == "dev-5" && d.DeviceType == "Mobile");
+
+        // Evicted oldest device (dev-1) is now rejected in JWT validation
+        var (dev1Allowed, _) = await service.ValidateOrTouchAuthenticatedDeviceAsync(user.Id, isAdmin: false, "dev-1", "Chrome/130.0", "10.0.0.1");
+        Assert.False(dev1Allowed);
+
+        // Verify 30-day inactive device records are automatically purged
+        var staleRecord = new UserDevice
+        {
+            UserId = user.Id,
+            DeviceId = "incognito-old",
+            DeviceName = "Incognito",
+            LastActiveAt = DateTime.UtcNow.AddDays(-35),
+            FirstSeenAt = DateTime.UtcNow.AddDays(-35),
+            IsRevoked = false,
+            CreatedAt = DateTime.UtcNow.AddDays(-35)
+        };
+        db.UserDevices.Add(staleRecord);
+        await db.SaveChangesAsync();
+
+        var afterCleanup = await service.GetUserDevicesAsync(user.Id, "dev-5");
+        Assert.DoesNotContain(afterCleanup.Devices, d => d.DeviceId == "incognito-old");
+        Assert.False(await db.UserDevices.AnyAsync(d => d.DeviceId == "incognito-old"));
     }
 
     [Fact]
