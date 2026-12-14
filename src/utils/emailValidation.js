@@ -4,6 +4,7 @@ export const DISPOSABLE_EMAIL_ERROR =
 const DISPOSABLE_DOMAINS = new Set([
   '10minutemail.com', '10minutemail.net', '10minutemail.org', '10minutemail.co.uk', '10minutemail.de',
   '10minemail.com', '10mail.org', '20minutemail.com', '30minutemail.com', '33mail.com',
+  'vtmpj.net', 'cazlq.com', 'inboxes.com', 'tmail.ws',
   'anonaddy.me', 'binkmail.com', 'bobmail.info', 'burnermail.io', 'byom.de',
   'chammy.info', 'crazymailing.com', 'devnullmail.com', 'discard.email', 'discardmail.com',
   'dispostable.com', 'dodgeit.com', 'dropmail.me', 'e4ward.com', 'emailfake.com',

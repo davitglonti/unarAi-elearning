@@ -1,15 +1,32 @@
+using System.Net.Http.Headers;
+using System.Text.Json;
+using Microsoft.Extensions.Caching.Memory;
+
 namespace Elearning.Infrastructure.Services;
 
 /// <summary>
-/// Blocks known disposable / temporary email services and canonicalizes +alias / Gmail dot variants
-/// to prevent fake registrations, referral abuse, and bounce-rate damage.
+/// Blocks known disposable / temporary email services (via static blocklist, live DNS MX exchange inspection,
+/// and Debounce disposable API) and canonicalizes +alias / Gmail dot variants.
 /// </summary>
 public static class DisposableEmailValidator
 {
+    private static readonly HttpClient SharedHttpClient = new()
+    {
+        Timeout = TimeSpan.FromMilliseconds(2000)
+    };
+
+    private static readonly HashSet<string> TrustedMajorProviders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com",
+        "yahoo.com", "icloud.com", "me.com", "proton.me", "protonmail.com",
+        "mail.ru", "yandex.ru", "unarai.com"
+    };
+
     private static readonly HashSet<string> DisposableDomains = new(StringComparer.OrdinalIgnoreCase)
     {
         "10minutemail.com", "10minutemail.net", "10minutemail.org", "10minutemail.co.uk", "10minutemail.de",
         "10minemail.com", "10mail.org", "20minutemail.com", "30minutemail.com", "33mail.com",
+        "vtmpj.net", "cazlq.com", "inboxes.com", "tmail.ws",
         "anonaddy.me", "binkmail.com", "bobmail.info", "burnermail.io", "byom.de",
         "chammy.info", "crazymailing.com", "devnullmail.com", "discard.email", "discardmail.com",
         "dispostable.com", "dodgeit.com", "dropmail.me", "e4ward.com", "emailfake.com",
@@ -83,6 +100,138 @@ public static class DisposableEmailValidator
         }
 
         return false;
+    }
+
+    public static async Task<bool> IsDisposableEmailAsync(
+        string? email,
+        IMemoryCache? cache = null,
+        HttpClient? httpClient = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return false;
+        var atIdx = email.LastIndexOf('@');
+        if (atIdx < 0 || atIdx == email.Length - 1) return false;
+
+        var domain = email[(atIdx + 1)..].Trim().TrimEnd('.').ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(domain)) return false;
+
+        if (TrustedMajorProviders.Contains(domain))
+            return false;
+
+        if (IsDisposableEmail(email))
+            return true;
+
+        var cacheKey = $"totc:disposable-domain:{domain}";
+        if (cache != null && cache.TryGetValue(cacheKey, out bool cachedResult))
+            return cachedResult;
+
+        var client = httpClient ?? SharedHttpClient;
+        var (detectedDisposable, definitive) = await CheckDomainLiveAsync(domain, client, cancellationToken);
+
+        if (cache != null)
+        {
+            var ttl = definitive ? TimeSpan.FromHours(12) : TimeSpan.FromMinutes(5);
+            cache.Set(cacheKey, detectedDisposable, ttl);
+        }
+
+        return detectedDisposable;
+    }
+
+    private static async Task<(bool IsDisposable, bool Definitive)> CheckDomainLiveAsync(
+        string domain,
+        HttpClient client,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(TimeSpan.FromMilliseconds(2200));
+
+            var mxTask = CheckMxViaDohAsync(domain, client, cts.Token);
+            var debounceTask = CheckDebounceApiAsync(domain, client, cts.Token);
+            await Task.WhenAll(mxTask, debounceTask);
+
+            var (mxBlocked, mxDefinitive) = mxTask.Result;
+            var (debounceBlocked, debounceDefinitive) = debounceTask.Result;
+
+            return (mxBlocked || debounceBlocked, mxDefinitive || debounceDefinitive);
+        }
+        catch
+        {
+            return (false, false);
+        }
+    }
+
+    private static async Task<(bool IsBlocked, bool Definitive)> CheckMxViaDohAsync(
+        string domain,
+        HttpClient client,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"https://cloudflare-dns.com/dns-query?name={Uri.EscapeDataString(domain)}&type=MX");
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/dns-json"));
+
+            using var resp = await client.SendAsync(req, cancellationToken);
+            if (!resp.IsSuccessStatusCode) return (false, false);
+
+            await using var stream = await resp.Content.ReadAsStreamAsync(cancellationToken);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+
+            if (doc.RootElement.TryGetProperty("Answer", out var answers) && answers.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var ans in answers.EnumerateArray())
+                {
+                    var data = ans.TryGetProperty("data", out var dataEl) ? dataEl.GetString() : null;
+                    if (string.IsNullOrWhiteSpace(data)) continue;
+
+                    // MX data format: "50 prd-smtp.10minutemail.com."
+                    var parts = data.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var mxHost = (parts.Length >= 2 ? parts[^1] : parts[0]).Trim().TrimEnd('.').ToLowerInvariant();
+                    if (!string.IsNullOrWhiteSpace(mxHost) && IsDisposableEmail($"probe@{mxHost}"))
+                        return (true, true);
+                }
+            }
+
+            return (false, true);
+        }
+        catch
+        {
+            return (false, false);
+        }
+    }
+
+    private static async Task<(bool IsBlocked, bool Definitive)> CheckDebounceApiAsync(
+        string domain,
+        HttpClient client,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var resp = await client.GetAsync(
+                $"https://disposable.debounce.io/?email={Uri.EscapeDataString($"check@{domain}")}",
+                cancellationToken);
+            if (!resp.IsSuccessStatusCode) return (false, false);
+
+            await using var stream = await resp.Content.ReadAsStreamAsync(cancellationToken);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+
+            if (doc.RootElement.TryGetProperty("disposable", out var dispEl))
+            {
+                var isDisp = dispEl.ValueKind == JsonValueKind.True ||
+                             (dispEl.ValueKind == JsonValueKind.String &&
+                              string.Equals(dispEl.GetString(), "true", StringComparison.OrdinalIgnoreCase));
+                return (isDisp, true);
+            }
+
+            return (false, true);
+        }
+        catch
+        {
+            return (false, false);
+        }
     }
 
     public static string CanonicalizeEmail(string? email)

@@ -7,6 +7,7 @@ using Elearning.Domain.Enums;
 using Elearning.Infrastructure.Data;
 using Google.Apis.Auth;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,7 @@ public partial class AuthService : IAuthService
     private readonly ILogger<AuthService> _logger;
     private readonly IHostEnvironment? _hostEnvironment;
     private readonly IDeviceSecurityService _deviceSecurityService;
+    private readonly IMemoryCache? _cache;
 
     public AuthService(
         ElearningDbContext context,
@@ -34,7 +36,8 @@ public partial class AuthService : IAuthService
         IEmailService emailService,
         ILogger<AuthService> logger,
         IHostEnvironment? hostEnvironment = null,
-        IDeviceSecurityService? deviceSecurityService = null)
+        IDeviceSecurityService? deviceSecurityService = null,
+        IMemoryCache? cache = null)
     {
         _context = context;
         _tokenService = tokenService;
@@ -43,6 +46,7 @@ public partial class AuthService : IAuthService
         _logger = logger;
         _hostEnvironment = hostEnvironment;
         _deviceSecurityService = deviceSecurityService ?? new DeviceSecurityService(context);
+        _cache = cache;
     }
 
     /// <summary>
@@ -78,7 +82,7 @@ public partial class AuthService : IAuthService
             throw new InvalidOperationException("Direct registration as Instructor is strictly prohibited. Instructor accounts can only be provisioned by an Administrator from the Admin panel.");
         }
 
-        if (DisposableEmailValidator.IsDisposableEmail(dto.Email))
+        if (await DisposableEmailValidator.IsDisposableEmailAsync(dto.Email, _cache))
         {
             throw new InvalidOperationException("დროებითი (ერთჯერადი) ელ-ფოსტით რეგისტრაცია დაუშვებელია. გთხოვთ გამოიყენოთ რეალური ელ-ფოსტა.");
         }

@@ -358,6 +358,38 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task IsDisposableEmailAsync_DetectsRotatingDomainViaMxAndDebounceMocks()
+    {
+        var handler = new StubDisposableCheckHandler(
+            mxJson: "{\"Status\":0,\"Answer\":[{\"name\":\"newrotating999.net\",\"type\":15,\"data\":\"50 prd-smtp.10minutemail.com.\"}]}",
+            debounceJson: "{\"disposable\":\"false\"}");
+        using var http = new HttpClient(handler);
+
+        Assert.True(await DisposableEmailValidator.IsDisposableEmailAsync("abc@newrotating999.net", httpClient: http));
+
+        var legitHandler = new StubDisposableCheckHandler(
+            mxJson: "{\"Status\":0,\"Answer\":[{\"name\":\"company.ge\",\"type\":15,\"data\":\"10 aspmx.l.google.com.\"}]}",
+            debounceJson: "{\"disposable\":\"false\"}");
+        using var legitHttp = new HttpClient(legitHandler);
+
+        Assert.False(await DisposableEmailValidator.IsDisposableEmailAsync("hr@company.ge", httpClient: legitHttp));
+    }
+
+    private sealed class StubDisposableCheckHandler(string mxJson, string debounceJson) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.RequestUri?.Host.Contains("cloudflare-dns.com", StringComparison.OrdinalIgnoreCase) == true
+                ? mxJson
+                : debounceJson;
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
+    [Fact]
     public async Task RegisterAsync_BlocksPlusAliasDuplicatesAndSelfReferrals()
     {
         var baseUser = new User
