@@ -16,6 +16,7 @@ import {
   Gift
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { isDisposableEmail, DISPOSABLE_EMAIL_ERROR } from '../../utils/emailValidation';
 import BrandLogo from '../common/BrandLogo';
 import { GoogleAccountChooserModal } from './GoogleAccountChooserModal';
 import { mountGoogleButton } from '../../utils/googleGis';
@@ -179,6 +180,10 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
         const res = await api.auth.login(form.email.trim(), form.password);
         if (onAuthSuccess) onAuthSuccess(res.user);
       } else {
+        if (isDisposableEmail(form.email.trim())) {
+          setError(DISPOSABLE_EMAIL_ERROR);
+          return;
+        }
         // Public registration is strictly for students
         const res = await api.auth.register(
           form.name.trim(),

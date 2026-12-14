@@ -332,4 +332,65 @@ public class AuthServiceTests
         var dbUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == "retry@example.com");
         dbUser.Should().BeNull();
     }
+
+    [Fact]
+    public async Task RegisterAsync_BlocksDisposableEmailsAndSubdomains_AllowsRealAndCorporateDomains()
+    {
+        Assert.True(DisposableEmailValidator.IsDisposableEmail("bot@10minutemail.com"));
+        Assert.True(DisposableEmailValidator.IsDisposableEmail("bot@sub.10minutemail.com"));
+        Assert.True(DisposableEmailValidator.IsDisposableEmail("bot@yopmail.com"));
+        Assert.True(DisposableEmailValidator.IsDisposableEmail("bot@guerrillamail.com"));
+        Assert.True(DisposableEmailValidator.IsDisposableEmail("bot@temp-mail.org"));
+        Assert.False(DisposableEmailValidator.IsDisposableEmail("student@gmail.com"));
+        Assert.False(DisposableEmailValidator.IsDisposableEmail("hr@company.ge"));
+        Assert.False(DisposableEmailValidator.IsDisposableEmail("info@unarai.com"));
+
+        var disposableDto = new RegisterDto
+        {
+            FullName = "Temp User",
+            Email = "abc123@10minutemail.com",
+            Password = "SecurePassword123!",
+            Role = UserRole.Student
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _authService.RegisterAsync(disposableDto));
+        ex.Message.Should().Contain("დროებითი");
+    }
+
+    [Fact]
+    public async Task RegisterAsync_BlocksPlusAliasDuplicatesAndSelfReferrals()
+    {
+        var baseUser = new User
+        {
+            Id = Guid.NewGuid(),
+            FullName = "Real User",
+            Email = "realuser@gmail.com",
+            PasswordHash = "hash",
+            Role = UserRole.Student,
+            ReferralCode = "REALCODE1"
+        };
+        _context.Users.Add(baseUser);
+        await _context.SaveChangesAsync();
+
+        var aliasDto = new RegisterDto
+        {
+            FullName = "Alias Farmer",
+            Email = "realuser+ref1@gmail.com",
+            Password = "SecurePassword123!",
+            Role = UserRole.Student
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _authService.RegisterAsync(aliasDto));
+
+        var dotAliasDto = new RegisterDto
+        {
+            FullName = "Dot Farmer",
+            Email = "real.user+ref2@gmail.com",
+            Password = "SecurePassword123!",
+            Role = UserRole.Student,
+            ReferralCode = "REALCODE1"
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _authService.RegisterAsync(dotAliasDto));
+    }
 }

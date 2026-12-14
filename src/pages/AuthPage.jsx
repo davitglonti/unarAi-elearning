@@ -21,6 +21,7 @@ import {
   Gift
 } from 'lucide-react';
 import { api } from '../services/api';
+import { isDisposableEmail, DISPOSABLE_EMAIL_ERROR } from '../utils/emailValidation';
 import BrandLogo from '../components/common/BrandLogo';
 import { useSettings } from '../context/SettingsContext';
 import { GoogleAccountChooserModal } from '../components/modals/GoogleAccountChooserModal';
@@ -225,6 +226,10 @@ export default function AuthPage({
         );
         if (onAuthSuccess) onAuthSuccess(res.user);
       } else {
+        if (isDisposableEmail(email.trim())) {
+          setError(DISPOSABLE_EMAIL_ERROR);
+          return;
+        }
         // Public registration is strictly for students
         const res = await api.auth.register(
           fullName.trim(),

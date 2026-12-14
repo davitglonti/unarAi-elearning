@@ -78,7 +78,16 @@ public partial class AuthService : IAuthService
             throw new InvalidOperationException("Direct registration as Instructor is strictly prohibited. Instructor accounts can only be provisioned by an Administrator from the Admin panel.");
         }
 
-        var existing = await _context.Users.AnyAsync(u => u.Email.ToLower() == dto.Email.ToLower());
+        if (DisposableEmailValidator.IsDisposableEmail(dto.Email))
+        {
+            throw new InvalidOperationException("დროებითი (ერთჯერადი) ელ-ფოსტით რეგისტრაცია დაუშვებელია. გთხოვთ გამოიყენოთ რეალური ელ-ფოსტა.");
+        }
+
+        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        var canonicalEmail = DisposableEmailValidator.CanonicalizeEmail(normalizedEmail);
+        var existing = await _context.Users.AnyAsync(u =>
+            u.Email.ToLower() == normalizedEmail ||
+            (canonicalEmail != normalizedEmail && u.Email.ToLower() == canonicalEmail));
         if (existing)
         {
             throw new InvalidOperationException("A user with this email address already exists.");
@@ -94,7 +103,8 @@ public partial class AuthService : IAuthService
             {
                 throw new InvalidOperationException("მითითებული რეფერალური კოდი არასწორია ან ვერ მოიძებნა.");
             }
-            if (string.Equals(referrer.Email, dto.Email.Trim(), StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(referrer.Email, dto.Email.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(DisposableEmailValidator.CanonicalizeEmail(referrer.Email), canonicalEmail, StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("საკუთარი რეფერალური კოდის გამოყენება შეუძლებელია.");
             }
