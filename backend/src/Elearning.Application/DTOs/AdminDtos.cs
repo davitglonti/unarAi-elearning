@@ -114,6 +114,15 @@ public class AdminCourseSeoResponseDto
     public bool SeoNoIndex { get; set; }
 }
 
+public class AdminCourseSeoSuggestionDto
+{
+    public string Slug { get; set; } = string.Empty;
+    public string SeoTitle { get; set; } = string.Empty;
+    public string SeoDescription { get; set; } = string.Empty;
+    public string SeoKeywords { get; set; } = string.Empty;
+    public List<string> Tips { get; set; } = new();
+}
+
 public class AdminCourseReviewDto : AdminCourseListItemDto
 {
     public List<SectionDto> Sections { get; set; } = new();

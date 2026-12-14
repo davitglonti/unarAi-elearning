@@ -923,4 +923,71 @@ public partial class AiAssistantService
 
         await _context.SaveChangesAsync();
     }
+
+    public async Task<AdminCourseSeoSuggestionDto> GenerateCourseSeoSuggestionAsync(Guid adminUserId, Guid courseId)
+    {
+        var course = await _context.Courses.AsNoTracking()
+            .Include(c => c.Category)
+            .Include(c => c.Instructor)
+            .Include(c => c.Sections)
+                .ThenInclude(s => s.Lessons)
+            .FirstOrDefaultAsync(c => c.Id == courseId);
+
+        if (course == null)
+            throw new KeyNotFoundException("კურსი ვერ მოიძებნა.");
+
+        var config = await LoadInternalConfigAsync();
+        var apiKey = ResolveApiKey(config);
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException("Gemini API გასაღები არ არის კონფიგურირებული.");
+
+        var syllabus = string.Join("\n", course.Sections
+            .OrderBy(s => s.OrderIndex)
+            .Select(s => $"- {s.Title}: " + string.Join(", ", s.Lessons.OrderBy(l => l.OrderIndex).Select(l => l.Title))));
+
+        var prompt =
+            "შენ ხარ Google SEO სპეციალისტი ქართული ონლაინ აკადემიისთვის UnarAi (unarai.com).\n" +
+            "ქვემოთ მოცემული კურსის რეალური შინაარსისა და Google Search Essentials-ის საუკეთესო პრაქტიკების მიხედვით დააგენერირე ოპტიმიზებული SEO მეტა-მონაცემები.\n\n" +
+            $"კურსის სათაური: {course.Title}\n" +
+            $"კატეგორია: {course.Category?.Name ?? "ზოგადი"}\n" +
+            $"დონე: {course.Level}\n" +
+            $"ინსტრუქტორი: {course.Instructor?.FullName ?? "UnarAi მენტორი"}\n" +
+            $"ფასი: {(course.Price <= 0 ? "უფასო" : $"{course.Price} ₾")}\n" +
+            $"აღწერა: {course.Description}\n" +
+            $"სილაბუსი:\n{(string.IsNullOrWhiteSpace(syllabus) ? "(ჯერ არ არის დამატებული)" : syllabus)}\n\n" +
+            "Google-ის საუკეთესო პრაქტიკები, რომლებიც აუცილებლად უნდა დაიცვა:\n" +
+            "1. slug: ლათინური, მოკლე, წაკითხვადი URL slug (მხოლოდ პატარა ლათინური ასოები, ციფრები და დეფისი `-`, მაგ: csharp-fundamentals-course), 3-6 სიტყვა.\n" +
+            "2. seoTitle: 50-60 სიმბოლო, მთავარი საძიებო სიტყვა თავში, მკაფიო სარგებელი სტუდენტისთვის და ბოლოს `| UnarAi` (არ გადააჭარბო 60 სიმბოლოს).\n" +
+            "3. seoDescription: 135-158 სიმბოლო ქართულ ენაზე, მაღალი CTR-ისთვის — მოქმედებაზე ორიენტირებული აღწერა კურსის რეალური თემებისა და სერტიფიკატის/AI მენტორის ხსენებით (არ გადააჭარბო 160 სიმბოლოს).\n" +
+            "4. seoKeywords: 6-8 რელევანტური საძიებო ფრაზა (ქართული + ინგლისური ტერმინები), მძიმით გამოყოფილი.\n" +
+            "5. tips: 3 მოკლე, პრაქტიკული რჩევა ქართულად (1 წინადადება თითოეული), თუ რატომ შეირჩა ეს სათაური/აღწერა და რას უნდა მიაქციოს ადმინმა ყურადღება.\n\n" +
+            "დააბრუნე მხოლოდ JSON ობიექტი:\n" +
+            "{\"slug\":\"...\",\"seoTitle\":\"...\",\"seoDescription\":\"...\",\"seoKeywords\":\"...\",\"tips\":[\"...\",\"...\",\"...\"]}";
+
+        var contents = new List<object> { new { role = "user", parts = new[] { new { text = prompt } } } };
+        var (jsonText, pt, ct) = await CallGeminiAsync(
+            apiKey,
+            config.Model,
+            "You are a senior Georgian & Technical SEO expert following Google Search Essentials. Return strict JSON only.",
+            contents,
+            responseMimeType: "application/json",
+            maxOutputTokens: 1000);
+
+        await LogUsageAsync(adminUserId, courseId, null, "AdminSeoSuggest", config.Model, pt, ct);
+
+        var suggestion = ParseJsonPayload<AdminCourseSeoSuggestionDto>(jsonText);
+        if (suggestion == null || string.IsNullOrWhiteSpace(suggestion.SeoTitle))
+            throw new InvalidOperationException("AI-მ SEO რეკომენდაციის გენერირება ვერ შეძლო.");
+
+        suggestion.Slug = (suggestion.Slug ?? string.Empty).Trim().ToLowerInvariant();
+        suggestion.SeoTitle = (suggestion.SeoTitle ?? string.Empty).Trim();
+        suggestion.SeoDescription = (suggestion.SeoDescription ?? string.Empty).Trim();
+        suggestion.SeoKeywords = (suggestion.SeoKeywords ?? string.Empty).Trim();
+        suggestion.Tips = (suggestion.Tips ?? new List<string>())
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Take(4)
+            .ToList();
+
+        return suggestion;
+    }
 }

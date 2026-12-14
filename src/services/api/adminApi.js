@@ -52,6 +52,12 @@ export const adminApi = {
     });
   },
 
+  async generateCourseSeoWithAi(courseId) {
+    return request(`/admin/courses/${courseId}/seo/ai-suggest`, {
+      method: 'POST',
+    });
+  },
+
   async deleteCourse(courseId) {
     return request(`/admin/courses/${courseId}`, {
       method: 'DELETE',

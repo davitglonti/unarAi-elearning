@@ -18,19 +18,22 @@ public class AdminController : BaseApiController
     private readonly IWatchTimeService _watchTimeService;
     private readonly IRefundService _refundService;
     private readonly IDeviceSecurityService? _deviceSecurityService;
+    private readonly IAiAssistantService? _aiAssistantService;
 
     public AdminController(
         IAdminService adminService,
         IBunnyStreamService bunnyService,
         IWatchTimeService watchTimeService,
         IRefundService refundService,
-        IDeviceSecurityService? deviceSecurityService = null)
+        IDeviceSecurityService? deviceSecurityService = null,
+        IAiAssistantService? aiAssistantService = null)
     {
         _adminService = adminService;
         _bunnyService = bunnyService;
         _watchTimeService = watchTimeService;
         _refundService = refundService;
         _deviceSecurityService = deviceSecurityService;
+        _aiAssistantService = aiAssistantService;
     }
 
     /// <summary>
@@ -275,6 +278,35 @@ public class AdminController : BaseApiController
         {
             var result = await _adminService.UpdateCourseSeoAsync(id, dto);
             return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Generate AI-powered SEO metadata suggestions (Slug, Meta Title, Meta Description, Keywords, Google SEO tips)
+    /// based on the course content and Google Search best practices.
+    /// </summary>
+    [HttpPost("courses/{id:guid}/seo/ai-suggest")]
+    [ProducesResponseType(typeof(AdminCourseSeoSuggestionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SuggestCourseSeoWithAi(Guid id)
+    {
+        if (_aiAssistantService == null)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "AI სერვისი მიუწვდომელია." });
+
+        try
+        {
+            var adminId = GetCurrentUserId();
+            var suggestion = await _aiAssistantService.GenerateCourseSeoSuggestionAsync(adminId, id);
+            return Ok(suggestion);
         }
         catch (KeyNotFoundException ex)
         {

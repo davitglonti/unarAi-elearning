@@ -36,4 +36,7 @@ public interface IAiAssistantService
 
     // AI Quiz Generation from Video Analysis (Student practice & Instructor course builder)
     Task<GeneratedLessonQuizDto> GenerateLessonQuizAsync(Guid userId, Guid? lessonId, GenerateQuizRequestDto dto);
+
+    // Admin AI SEO Optimization
+    Task<AdminCourseSeoSuggestionDto> GenerateCourseSeoSuggestionAsync(Guid adminUserId, Guid courseId);
 }

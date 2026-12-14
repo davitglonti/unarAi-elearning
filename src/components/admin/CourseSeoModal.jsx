@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Globe, Search, Sparkles, X, Check, AlertCircle, RotateCcw, EyeOff } from 'lucide-react';
+import { Globe, Search, Sparkles, X, Check, AlertCircle, RotateCcw, EyeOff, Loader2, Lightbulb } from 'lucide-react';
 import { adminApi } from '../../services/api/adminApi';
 import { slugify } from '../../utils/appRouting';
 import { stripTextForMeta } from '../../utils/formatters';
@@ -11,6 +11,8 @@ export function CourseSeoModal({ course, onClose, onSaved, setActionMessage }) {
   const [seoKeywords, setSeoKeywords] = useState(course?.seoKeywords || '');
   const [seoNoIndex, setSeoNoIndex] = useState(Boolean(course?.seoNoIndex));
   const [saving, setSaving] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiTips, setAiTips] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -19,6 +21,7 @@ export function CourseSeoModal({ course, onClose, onSaved, setActionMessage }) {
     setSeoDescription(course?.seoDescription || '');
     setSeoKeywords(course?.seoKeywords || '');
     setSeoNoIndex(Boolean(course?.seoNoIndex));
+    setAiTips([]);
     setError('');
   }, [course]);
 
@@ -39,7 +42,26 @@ export function CourseSeoModal({ course, onClose, onSaved, setActionMessage }) {
     setSeoDescription('');
     setSeoKeywords('');
     setSeoNoIndex(false);
+    setAiTips([]);
     setError('');
+  };
+
+  const handleGenerateWithAi = async () => {
+    if (!course?.id || aiLoading) return;
+    setError('');
+    setAiLoading(true);
+    try {
+      const suggestion = await adminApi.generateCourseSeoWithAi(course.id);
+      if (suggestion?.slug) setSlug(suggestion.slug);
+      if (suggestion?.seoTitle) setSeoTitle(suggestion.seoTitle);
+      if (suggestion?.seoDescription) setSeoDescription(suggestion.seoDescription);
+      if (suggestion?.seoKeywords) setSeoKeywords(suggestion.seoKeywords);
+      setAiTips(Array.isArray(suggestion?.tips) ? suggestion.tips : []);
+    } catch (err) {
+      setError(err?.message || 'AI SEO გენერაცია ვერ მოხერხდა.');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -103,6 +125,37 @@ export function CourseSeoModal({ course, onClose, onSaved, setActionMessage }) {
           </button>
         </div>
 
+        {/* AI SEO Assistant Bar */}
+        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#0B0719] via-[#1C113A] to-[#2B145A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-violet-200">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span>AI SEO ასისტენტი (Google Best Practices)</span>
+            </div>
+            <p className="text-[11px] text-zinc-300 mt-0.5">
+              აანალიზებს კურსის სათაურს, აღწერასა და სილაბუსს ოპტიმალური SEO-სთვის.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={aiLoading || saving}
+            onClick={handleGenerateWithAi}
+            className="px-4 py-2 rounded-xl bg-white hover:bg-violet-50 text-[#0B0719] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-60 transition-all cursor-pointer shrink-0"
+          >
+            {aiLoading ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#6D28D9]" />
+                <span>AI აანალიზებს...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5 text-[#6D28D9]" />
+                <span>AI-ით შევსება</span>
+              </>
+            )}
+          </button>
+        </div>
+
         {/* Google Search Live Preview */}
         <div className="p-4 rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0] space-y-1.5">
           <div className="flex items-center justify-between gap-2 mb-1">
@@ -127,6 +180,20 @@ export function CourseSeoModal({ course, onClose, onSaved, setActionMessage }) {
             {previewDescription}
           </p>
         </div>
+
+        {aiTips.length > 0 && (
+          <div className="p-3.5 rounded-2xl bg-violet-50/70 border border-[#7C3AED]/20 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#6D28D9]">
+              <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+              <span>AI-ს Google SEO რეკომენდაციები ამ კურსისთვის:</span>
+            </div>
+            <ul className="space-y-1 text-[11px] text-[#352F44] list-disc pl-4">
+              {aiTips.map((tip, idx) => (
+                <li key={idx}>{tip}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {error && (
           <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2 text-xs font-semibold">
