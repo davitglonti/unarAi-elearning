@@ -58,6 +58,10 @@ public class User : BaseEntity
     public bool WeeklyGoalReminderEnabled { get; set; } = true;
     public bool CourseUpdatesEnabled { get; set; } = true;
 
+    // Personalized Onboarding & Learning Roadmap
+    public bool OnboardingCompleted { get; set; } = false;
+    public string? LearningProfileJson { get; set; }
+
     // Navigation properties
     public ICollection<Course> AuthoredCourses { get; set; } = new List<Course>();
     public ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();

@@ -106,10 +106,21 @@ public class UserProfileDto
     public int TimezoneOffsetMinutes { get; set; } = 240;
     public double DefaultPlaybackSpeed { get; set; } = 1.0;
     public bool AutoPlayNextLesson { get; set; } = false;
+    public bool OnboardingCompleted { get; set; } = false;
+    public string? LearningProfileJson { get; set; }
     public bool EmailNotificationsEnabled { get; set; } = true;
     public bool WeeklyGoalReminderEnabled { get; set; } = true;
     public bool CourseUpdatesEnabled { get; set; } = true;
     public string? NewToken { get; set; }
+}
+
+public class OnboardingLearningProfileDto
+{
+    public List<string> Interests { get; set; } = new();
+    public string Level { get; set; } = "Beginner";
+    public string Goal { get; set; } = string.Empty;
+    public int WeeklyHours { get; set; } = 5;
+    public bool Skipped { get; set; } = false;
 }
 
 public class UpdateProfileDto

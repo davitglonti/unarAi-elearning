@@ -62,6 +62,27 @@ public class UsersController : BaseApiController
     }
 
     /// <summary>
+    /// Save the authenticated user's onboarding quiz answers and mark onboarding completed.
+    /// </summary>
+    [HttpPut("/api/users/me/onboarding")]
+    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SaveOnboarding([FromBody] OnboardingLearningProfileDto dto)
+    {
+        if (!CurrentUserId.HasValue) return Unauthorized();
+
+        try
+        {
+            var updated = await _authService.SaveOnboardingAsync(CurrentUserId.Value, dto);
+            return Ok(updated);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Upload a new profile avatar image (JPG, PNG, WEBP, GIF, max 5 MB).
     /// </summary>
     [HttpPost("avatar")]

@@ -7,6 +7,8 @@ import { api } from '../services/api';
 import { UnarFox } from '../components/UnarFox';
 import { getAvatarFrameMeta } from '../components/UnarAvatarFrame';
 import { useUserLevel } from '../hooks/useUserLevel';
+import UnarFoxRoadmapQuiz from '../components/student/UnarFoxRoadmapQuiz';
+import { matchRoadmapCourses, estimateWeeksForCourse, parseLearningProfile } from '../utils/roadmapMatcher';
 import { EarnedBadgesShowcaseBar } from '../components/student/StudentAchievementsSection';
 import { getWishlistCourses, subscribeWishlistChanges } from '../utils/wishlist';
 import { formatWatchedTime } from '../utils/formatters';
@@ -38,6 +40,19 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
   const [refundReasonText, setRefundReasonText] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
   const [refundNotice, setRefundNotice] = useState(null);
+  const [catalogCourses, setCatalogCourses] = useState([]);
+  const [reopenQuiz, setReopenQuiz] = useState(false);
+  const [localProfileOverride, setLocalProfileOverride] = useState(null);
+
+  useEffect(() => {
+    api.courses
+      .getAll({ pageSize: 40 })
+      .then((res) => {
+        const items = Array.isArray(res) ? res : (res?.items || []);
+        setCatalogCourses(items);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setWishlistCourses(getWishlistCourses(currentUser));
@@ -389,6 +404,126 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
             )}
           </div>
         </div>
+
+        {(() => {
+          const effectiveProfile = localProfileOverride || parseLearningProfile(currentUser?.learningProfileJson);
+          const onboardingCompleted = localProfileOverride ? true : Boolean(currentUser?.onboardingCompleted);
+          const showQuiz =
+            reopenQuiz ||
+            (currentUser?.role === 'Student' && currentUser?.onboardingCompleted === false && !localProfileOverride);
+
+          const handleStartRoadmapCourse = (course) => {
+            if (!course) return;
+            const cid = course.courseId || course.id;
+            const isEnrolled = courses.some((c) => (c.courseId || c.id) === cid);
+            const canDirectPlay =
+              isEnrolled ||
+              Boolean(currentUser?.isSubscribed) ||
+              Boolean(currentUser?.hasActiveOrganizationAccess) ||
+              Number(course.price || 0) === 0;
+
+            if (canDirectPlay) {
+              handleContinueCourse(course);
+            } else {
+              setActivePage('course-detail', course);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          };
+
+          if (showQuiz) {
+            return (
+              <UnarFoxRoadmapQuiz
+                allCourses={catalogCourses}
+                initialProfile={effectiveProfile}
+                onCompleted={(_, profile) => {
+                  setLocalProfileOverride(profile);
+                  setReopenQuiz(false);
+                }}
+                onStartCourse={handleStartRoadmapCourse}
+                onSkip={() => {
+                  setLocalProfileOverride({ skipped: true });
+                  setReopenQuiz(false);
+                }}
+              />
+            );
+          }
+
+          if (!onboardingCompleted || !effectiveProfile || effectiveProfile.skipped) {
+            return null;
+          }
+
+          const matchedRoadmap = matchRoadmapCourses(catalogCourses, effectiveProfile);
+          if (matchedRoadmap.length === 0) return null;
+
+          const firstRoadmapCourse = matchedRoadmap[0];
+          const weeklyHours = Number(effectiveProfile.weeklyHours) || 5;
+          const estimatedWeeks = estimateWeeksForCourse(firstRoadmapCourse, weeklyHours);
+
+          return (
+            <div className="bg-white rounded-2xl p-6 border border-[#7C3AED]/20 shadow-sm mb-8 space-y-5">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <UnarFox
+                    variant="mentor"
+                    size={76}
+                    className="shrink-0 max-sm:!w-[60px] max-sm:!h-[60px]"
+                  />
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4F4F6] text-[#6D28D9] text-[11px] font-bold">
+                        <Sparkles className="w-3 h-3" />
+                        შენი პერსონალური ბილიკი
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setReopenQuiz(true)}
+                        className="text-[11px] font-semibold text-[#777587] hover:text-[#6D28D9] underline cursor-pointer"
+                      >
+                        ბილიკის განახლება
+                      </button>
+                    </div>
+                    <h2 className="text-base sm:text-lg font-bold text-[#0B0719] mt-1">
+                      კვირაში {weeklyHours} საათით პირველ კურსს {estimatedWeeks} კვირაში დაასრულებ
+                    </h2>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleStartRoadmapCourse(firstRoadmapCourse)}
+                  className="px-5 py-3 rounded-xl bg-[#6D28D9] hover:bg-[#5B1DF0] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer shrink-0"
+                >
+                  <Play className="w-4 h-4 fill-white" />
+                  <span>დაიწყე 1-ლი გაკვეთილი</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                {matchedRoadmap.map((course) => (
+                  <button
+                    key={course.id}
+                    type="button"
+                    onClick={() => handleStartRoadmapCourse(course)}
+                    className="text-left rounded-xl border border-[#E2E8F0] hover:border-[#7C3AED] bg-[#FAFAFB] hover:bg-white p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer group"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-[#6D28D9] text-white text-[10px] font-bold">
+                        ნაბიჯი {course.stepNumber}
+                      </span>
+                      <h3 className="text-xs sm:text-sm font-bold text-[#0B0719] group-hover:text-[#6D28D9] line-clamp-1">
+                        {course.title}
+                      </h3>
+                      <p className="text-[11px] text-[#777587] truncate">
+                        {course.categoryName || course.level || 'პრაქტიკული კურსი'}
+                      </p>
+                    </div>
+                    <Play className="w-4 h-4 text-[#6D28D9] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 4 Learning Metrics Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 mb-8">

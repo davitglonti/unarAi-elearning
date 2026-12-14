@@ -184,6 +184,17 @@ export const usersApi = {
     }
     return data;
   },
+  async saveOnboarding(onboardingData) {
+    const data = await request('/users/me/onboarding', {
+      method: 'PUT',
+      body: JSON.stringify(onboardingData),
+    });
+    if (data && data.id) {
+      localStorage.setItem('totc_user', JSON.stringify(data));
+      notifyAuthChanged();
+    }
+    return data;
+  },
   async uploadAvatar(file) {
     const formData = new FormData();
     formData.append('file', file);

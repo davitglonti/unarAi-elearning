@@ -12,6 +12,7 @@ public interface IAuthService
     Task<AuthResponseDto> GoogleAuthAsync(GoogleAuthDto dto, string? deviceId = null, string? userAgent = null, string? ipAddress = null);
     Task<UserProfileDto> GetProfileAsync(Guid userId);
     Task<UserProfileDto> UpdateProfileAsync(Guid userId, UpdateProfileDto dto);
+    Task<UserProfileDto> SaveOnboardingAsync(Guid userId, OnboardingLearningProfileDto dto);
     Task<InstructorPublicProfileDto> GetInstructorPublicProfileAsync(string idOrName);
     Task ForgotPasswordAsync(ForgotPasswordDto dto);
     Task ResetPasswordAsync(ResetPasswordDto dto);

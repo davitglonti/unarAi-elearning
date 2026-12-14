@@ -122,6 +122,43 @@ public partial class AuthService
         return profile;
     }
 
+    public async Task<UserProfileDto> SaveOnboardingAsync(Guid userId, OnboardingLearningProfileDto dto)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            throw new KeyNotFoundException("User not found.");
+        }
+
+        var weeklyHours = Math.Clamp(dto.WeeklyHours <= 0 ? 5 : dto.WeeklyHours, 1, 70);
+        var normalizedInterests = (dto.Interests ?? new List<string>())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(8)
+            .ToList();
+
+        var payload = new
+        {
+            interests = normalizedInterests,
+            level = string.IsNullOrWhiteSpace(dto.Level) ? "Beginner" : dto.Level.Trim(),
+            goal = (dto.Goal ?? string.Empty).Trim(),
+            weeklyHours,
+            skipped = dto.Skipped
+        };
+
+        user.OnboardingCompleted = true;
+        user.LearningProfileJson = System.Text.Json.JsonSerializer.Serialize(payload);
+        if (!dto.Skipped)
+        {
+            user.WeeklyGoalMinutes = weeklyHours * 60;
+        }
+        user.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+        return await MapToProfileAsync(user);
+    }
+
     public async Task<InstructorPublicProfileDto> GetInstructorPublicProfileAsync(string idOrName)
     {
         var cleanTerm = (idOrName ?? string.Empty).Trim().ToLower();
@@ -414,7 +451,9 @@ public partial class AuthService
             AutoPlayNextLesson = user.AutoPlayNextLesson,
             EmailNotificationsEnabled = user.EmailNotificationsEnabled,
             WeeklyGoalReminderEnabled = user.WeeklyGoalReminderEnabled,
-            CourseUpdatesEnabled = user.CourseUpdatesEnabled
+            CourseUpdatesEnabled = user.CourseUpdatesEnabled,
+            OnboardingCompleted = user.OnboardingCompleted,
+            LearningProfileJson = user.LearningProfileJson
         };
     }
 
