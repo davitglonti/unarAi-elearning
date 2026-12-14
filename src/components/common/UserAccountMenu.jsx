@@ -56,6 +56,15 @@ export default function UserAccountMenu({
     ? resolveBackendUrl(currentUser.avatarUrl)
     : '/assets/testimonial_avatar.png';
 
+  const rawName = (currentUser.fullName || '').trim();
+  const displayName = rawName.includes('@') ? rawName.split('@')[0] : (rawName || 'მომხმარებელი');
+  const roleLabel =
+    currentUser.role === 'Admin'
+      ? 'ადმინი'
+      : currentUser.role === 'Instructor'
+        ? 'ინსტრუქტორი'
+        : 'სტუდენტი';
+
   return (
     <div className="relative" ref={dropdownRef}>
       <button
@@ -78,12 +87,12 @@ export default function UserAccountMenu({
         {!compact && (
           <>
             <div className="text-left hidden sm:block">
-              <div className="text-xs font-bold text-totc-navy leading-tight truncate max-w-[130px]">
-                {currentUser.fullName}
+              <div className="text-xs font-bold text-totc-navy leading-tight truncate max-w-[140px]">
+                {displayName}
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-[10px] text-totc-gray uppercase font-semibold">
-                  {currentUser.role}
+                <span className="text-[10px] text-totc-gray font-semibold">
+                  {roleLabel}
                 </span>
                 {currentUser.isSubscribed && (
                   <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] border border-amber-400/70 text-amber-200 text-[9px] font-black uppercase tracking-wide shadow-2xs">

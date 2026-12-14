@@ -26,7 +26,9 @@ export default function Navbar({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const moreMenuRef = useRef(null);
   const searchBoxRef = useRef(null);
   const { settings } = useSettings();
   const userLevel = useUserLevel(currentUser);
@@ -37,6 +39,9 @@ export default function Navbar({
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setUserDropdownOpen(false);
+      }
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target)) {
+        setMoreMenuOpen(false);
       }
       if (searchBoxRef.current && !searchBoxRef.current.contains(event.target)) {
         setSearchOpen(false);
@@ -94,31 +99,40 @@ export default function Navbar({
   };
 
   // Role-tailored navigation links
+  const hasFullPlan = Boolean(currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess);
+  const secondaryLinks = currentUser
+    ? [
+        { name: 'ბლოგი', id: 'blog' },
+        { name: 'პარტნიორები', id: 'partners' },
+        ...(!hasFullPlan ? [{ name: 'ბიზნესისთვის', id: 'business' }] : []),
+      ]
+    : [];
+
   let navLinks = [];
   if (currentUser?.role === 'Admin') {
     navLinks = [
       { name: 'ადმინ პანელი', id: 'admin-dashboard' },
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
-      { name: 'ბიზნესისთვის', id: 'business' },
-      { name: 'პარტნიორები', id: 'partners' },
-      { name: 'ბლოგი', id: 'blog' },
     ];
   } else if (currentUser?.role === 'Instructor') {
     navLinks = [
       { name: 'ინსტრუქტორის სტუდია', id: 'instructor-dashboard' },
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
-      { name: 'ბიზნესისთვის', id: 'business' },
-      { name: 'პარტნიორები', id: 'partners' },
-      { name: 'ბლოგი', id: 'blog' },
+    ];
+  } else if (currentUser) {
+    // Authenticated Student
+    navLinks = [
+      { name: 'ჩემი სწავლა', id: 'dashboard' },
+      { name: 'კურსები', id: 'courses' },
+      ...(!currentUser?.isOrgAdmin && !hasFullPlan ? [{ name: 'Pro გამოწერა', id: 'membership', isProCta: true }] : []),
     ];
   } else {
-    // Student or Guest
+    // Guest
     navLinks = [
       { name: 'კურსები', id: 'courses' },
-      ...(currentUser ? [{ name: 'ჩემი სწავლა', id: 'dashboard' }] : []),
-      ...(!currentUser?.isOrgAdmin ? [{ name: 'გამოწერა', id: 'membership' }] : []),
+      { name: 'გამოწერა', id: 'membership' },
       { name: 'ბიზნესისთვის', id: 'business' },
       { name: 'პარტნიორები', id: 'partners' },
       { name: 'ბლოგი', id: 'blog' },
@@ -133,6 +147,7 @@ export default function Navbar({
     setActivePage(id);
     setMobileMenuOpen(false);
     setUserDropdownOpen(false);
+    setMoreMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -156,30 +171,66 @@ export default function Navbar({
         </button>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-1.5">
+        <nav className="hidden lg:flex items-center gap-1">
           {navLinks.map((link) => {
             const isActive = activePage === link.id;
             return (
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className={`px-3 xl:px-4 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                   isActive
                     ? 'bg-[#7C3AED] text-white font-semibold shadow-sm shadow-[#7C3AED]/25'
-                    : 'text-[#52525B] hover:text-[#0B0719] hover:bg-[#F4F4F6] font-semibold'
+                    : link.isProCta
+                      ? 'bg-[#F4F4F6] text-[#6D28D9] hover:bg-[#EDE9FE] font-bold'
+                      : 'text-[#52525B] hover:text-[#0B0719] hover:bg-[#F4F4F6] font-semibold'
                 }`}
               >
-                {link.id === 'dashboard' && <BookOpen className="w-4 h-4" />}
-                {link.id === 'partners' && <Handshake className="w-4 h-4" />}
-                {link.id === 'company-dashboard' && <Building2 className="w-4 h-4" />}
+                {link.isProCta && <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />}
                 <span>{link.name}</span>
               </button>
             );
           })}
+
+          {secondaryLinks.length > 0 && (
+            <div className="relative" ref={moreMenuRef}>
+              <button
+                type="button"
+                onClick={() => setMoreMenuOpen((v) => !v)}
+                className={`px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                  secondaryLinks.some((s) => s.id === activePage)
+                    ? 'bg-[#F4F4F6] text-[#6D28D9]'
+                    : 'text-[#52525B] hover:text-[#0B0719] hover:bg-[#F4F4F6]'
+                }`}
+              >
+                <span>მეტი</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${moreMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {moreMenuOpen && (
+                <div className="absolute left-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50">
+                  {secondaryLinks.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => handleNavClick(sub.id)}
+                      className={`w-full text-left px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                        activePage === sub.id
+                          ? 'bg-[#F4F4F6] text-[#6D28D9] font-bold'
+                          : 'text-[#464555] hover:bg-[#F4F4F6] hover:text-[#0B0719]'
+                      }`}
+                    >
+                      {sub.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         {/* Desktop Global Course Search */}
-        <div ref={searchBoxRef} className="hidden lg:block relative flex-1 max-w-[270px] xl:max-w-[320px]">
+        <div ref={searchBoxRef} className="hidden lg:block relative flex-1 max-w-[300px] xl:max-w-[360px]">
           <form onSubmit={submitGlobalSearch} className="relative">
             <Search className="w-4 h-4 text-[#777587] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -400,7 +451,9 @@ export default function Navbar({
                       <span>PRO</span>
                     </span>
                   )}
-                  <span className="text-[10px] font-bold text-[#7C3AED] uppercase">{currentUser.role}</span>
+                  <span className="text-[10px] font-bold text-[#7C3AED]">
+                    {currentUser.role === 'Admin' ? 'ადმინი' : currentUser.role === 'Instructor' ? 'ინსტრუქტორი' : 'სტუდენტი'}
+                  </span>
                   {currentUser.hasActiveOrganizationAccess && (
                     <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] text-amber-200 border border-amber-400/70 text-[10px] font-black inline-flex items-center gap-1">
                       <Building2 className="w-2.5 h-2.5 text-amber-300" />
@@ -415,7 +468,7 @@ export default function Navbar({
           )}
 
           <div className="flex flex-col gap-1.5">
-            {navLinks.map((link) => (
+            {[...navLinks, ...secondaryLinks].map((link) => (
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
