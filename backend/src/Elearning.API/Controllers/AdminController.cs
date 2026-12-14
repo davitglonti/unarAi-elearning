@@ -299,13 +299,13 @@ public class AdminController : BaseApiController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SuggestCourseSeoWithAi(Guid id)
     {
+        if (!CurrentUserId.HasValue) return Unauthorized();
         if (_aiAssistantService == null)
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "AI სერვისი მიუწვდომელია." });
 
         try
         {
-            var adminId = GetCurrentUserId();
-            var suggestion = await _aiAssistantService.GenerateCourseSeoSuggestionAsync(adminId, id);
+            var suggestion = await _aiAssistantService.GenerateCourseSeoSuggestionAsync(CurrentUserId.Value, id);
             return Ok(suggestion);
         }
         catch (KeyNotFoundException ex)
