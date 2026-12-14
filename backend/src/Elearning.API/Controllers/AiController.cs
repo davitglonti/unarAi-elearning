@@ -177,6 +177,7 @@ public class AiController : BaseApiController
     /// <summary>
     /// Generates quiz questions from draft lesson metadata before a lesson is saved.
     /// </summary>
+    [Authorize(Roles = "Instructor,Admin")]
     [HttpPost("quiz/generate")]
     [ProducesResponseType(typeof(GeneratedLessonQuizDto), StatusCodes.Status200OK)]
     public Task<IActionResult> GenerateDraftQuiz([FromBody] GenerateQuizRequestDto dto)

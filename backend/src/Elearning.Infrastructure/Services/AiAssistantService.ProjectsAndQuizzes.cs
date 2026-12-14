@@ -325,10 +325,20 @@ public partial class AiAssistantService
 
     public async Task<GeneratedLessonQuizDto> GenerateLessonQuizAsync(Guid userId, Guid? lessonId, GenerateQuizRequestDto dto)
     {
+        var caller = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (caller == null)
+            throw new UnauthorizedAccessException("მომხმარებელი ვერ მოიძებნა.");
+
+        var isAuthorRole = caller.Role == UserRole.Admin || caller.Role == UserRole.Instructor;
+        if ((!lessonId.HasValue || lessonId.Value == Guid.Empty) && !isAuthorRole)
+            throw new UnauthorizedAccessException("მხოლოდ ინსტრუქტორს ან ადმინისტრატორს შეუძლია დრაფტ ქვიზის გენერაცია.");
+
         var count = Math.Clamp(dto.QuestionCount, 2, 30);
         Guid? courseId = null;
-        string lessonTitle = string.IsNullOrWhiteSpace(dto.FallbackTitle) ? "გაკვეთილის ტესტი" : dto.FallbackTitle.Trim();
-        string contextSummary = dto.FallbackContentText?.Trim() ?? string.Empty;
+        string lessonTitle = isAuthorRole && !string.IsNullOrWhiteSpace(dto.FallbackTitle)
+            ? dto.FallbackTitle.Trim()
+            : "გაკვეთილის ტესტი";
+        string contextSummary = isAuthorRole ? (dto.FallbackContentText?.Trim() ?? string.Empty) : string.Empty;
         string? resolvedTranscript = LooksLikeRealTranscript(contextSummary) ? contextSummary : null;
 
         if (lessonId.HasValue && lessonId.Value != Guid.Empty)
@@ -338,57 +348,67 @@ public partial class AiAssistantService
                     .ThenInclude(s => s!.Course)
                 .FirstOrDefaultAsync(l => l.Id == lessonId.Value);
 
-            if (lesson != null)
+            if (lesson == null || lesson.Section == null)
+                throw new KeyNotFoundException("გაკვეთილი ვერ მოიძებნა.");
+
+            courseId = lesson.Section.CourseId;
+            await EnsureUserCanReadLessonAiAsync(userId, courseId);
+
+            var canOverrideLessonInputs = caller.Role == UserRole.Admin ||
+                (caller.Role == UserRole.Instructor && lesson.Section.Course?.InstructorId == userId);
+
+            lessonTitle = canOverrideLessonInputs && !string.IsNullOrWhiteSpace(dto.FallbackTitle)
+                ? dto.FallbackTitle.Trim()
+                : lesson.Title;
+
+            var effectiveVideoUrl = canOverrideLessonInputs && !string.IsNullOrWhiteSpace(dto.FallbackVideoUrl)
+                ? dto.FallbackVideoUrl.Trim()
+                : (lesson.VideoUrl ?? string.Empty).Trim();
+
+            var fallbackContentForAuthor = canOverrideLessonInputs ? (dto.FallbackContentText?.Trim() ?? string.Empty) : string.Empty;
+
+            var analysis = await _context.LessonAiAnalyses.AsNoTracking().FirstOrDefaultAsync(a => a.LessonId == lesson.Id);
+            var existingTranscript = await ReadTranscriptFromFileOrDbAsync(analysis);
+            var analysisCoversVideo = analysis != null &&
+                (string.IsNullOrWhiteSpace(effectiveVideoUrl) ||
+                 string.Equals(analysis.AnalyzedVideoUrl, effectiveVideoUrl, StringComparison.OrdinalIgnoreCase));
+
+            if ((!analysisCoversVideo || string.IsNullOrWhiteSpace(existingTranscript))
+                && !LooksLikeRealTranscript(fallbackContentForAuthor)
+                && !string.IsNullOrWhiteSpace(effectiveVideoUrl))
             {
-                courseId = lesson.Section?.CourseId;
-                lessonTitle = string.IsNullOrWhiteSpace(dto.FallbackTitle) ? lesson.Title : dto.FallbackTitle.Trim();
-                var effectiveVideoUrl = !string.IsNullOrWhiteSpace(dto.FallbackVideoUrl)
-                    ? dto.FallbackVideoUrl.Trim()
-                    : (lesson.VideoUrl ?? string.Empty).Trim();
-
-                var analysis = await _context.LessonAiAnalyses.AsNoTracking().FirstOrDefaultAsync(a => a.LessonId == lesson.Id);
-                var existingTranscript = await ReadTranscriptFromFileOrDbAsync(analysis);
-                var analysisCoversVideo = analysis != null &&
-                    (string.IsNullOrWhiteSpace(effectiveVideoUrl) ||
-                     string.Equals(analysis.AnalyzedVideoUrl, effectiveVideoUrl, StringComparison.OrdinalIgnoreCase));
-
-                if ((!analysisCoversVideo || string.IsNullOrWhiteSpace(existingTranscript))
-                    && !LooksLikeRealTranscript(dto.FallbackContentText)
-                    && !string.IsNullOrWhiteSpace(effectiveVideoUrl))
+                await AnalyzeLessonVideoAsync(userId, lesson.Id, new AnalyzeLessonVideoRequestDto
                 {
-                    await AnalyzeLessonVideoAsync(userId, lesson.Id, new AnalyzeLessonVideoRequestDto
-                    {
-                        ForceRefresh = analysis != null,
-                        VideoUrl = effectiveVideoUrl,
-                        LessonTitle = lessonTitle,
-                        DurationMinutes = lesson.DurationMinutes
-                    });
-                    analysis = await _context.LessonAiAnalyses.AsNoTracking().FirstOrDefaultAsync(a => a.LessonId == lesson.Id);
-                    existingTranscript = await ReadTranscriptFromFileOrDbAsync(analysis);
-                }
-
-                var transcriptForQuiz = !string.IsNullOrWhiteSpace(existingTranscript)
-                    ? existingTranscript
-                    : (dto.FallbackContentText?.Trim() ?? string.Empty);
-                resolvedTranscript = LooksLikeRealTranscript(transcriptForQuiz) ? transcriptForQuiz : null;
-
-                var condensedTranscript = CondenseTranscriptForAnalysisPrompt(transcriptForQuiz, 22000);
-                var isVideoAnalyzed = analysis != null && IsRealVideoSourceType(analysis.SourceType);
-                contextSummary = isVideoAnalyzed
-                    ? $"კურსი: {lesson.Section?.Course?.Title}\n" +
-                      $"გაკვეთილი: {lessonTitle}\n" +
-                      (!string.IsNullOrWhiteSpace(lesson.ContentText) ? $"ლექტორის აღწერა: {lesson.ContentText}\n\n" : "\n") +
-                      $"ვიდეოდან ამოღებული სრული ტრანსკრიპტი:\n{condensedTranscript}\n\n" +
-                      $"ვიდეოს შეჯამება:\n{analysis!.Summary}\n\n" +
-                      $"თემები და დეტალები:\n{analysis.TopicsAndKeyPoints}\n\n" +
-                      (!string.IsNullOrWhiteSpace(analysis.PracticeConcept) ? $"მთავარი კონცეფცია: {analysis.PracticeConcept}" : string.Empty)
-                    : $"კურსი: {lesson.Section?.Course?.Title}\n" +
-                      $"გაკვეთილი: {lessonTitle}\n" +
-                      $"ტრანსკრიპტი/ტექსტი:\n{condensedTranscript}\n\n" +
-                      $"ვიდეოს ანალიზი: {analysis?.Summary}\n" +
-                      $"თემები და პუნქტები: {analysis?.TopicsAndKeyPoints}\n" +
-                      $"დამატებითი მასალა: {lesson.ContentText}";
+                    ForceRefresh = analysis != null && canOverrideLessonInputs,
+                    VideoUrl = canOverrideLessonInputs ? effectiveVideoUrl : null,
+                    LessonTitle = lessonTitle,
+                    DurationMinutes = lesson.DurationMinutes
+                });
+                analysis = await _context.LessonAiAnalyses.AsNoTracking().FirstOrDefaultAsync(a => a.LessonId == lesson.Id);
+                existingTranscript = await ReadTranscriptFromFileOrDbAsync(analysis);
             }
+
+            var transcriptForQuiz = !string.IsNullOrWhiteSpace(existingTranscript)
+                ? existingTranscript
+                : fallbackContentForAuthor;
+            resolvedTranscript = LooksLikeRealTranscript(transcriptForQuiz) ? transcriptForQuiz : null;
+
+            var condensedTranscript = CondenseTranscriptForAnalysisPrompt(transcriptForQuiz, 22000);
+            var isVideoAnalyzed = analysis != null && IsRealVideoSourceType(analysis.SourceType);
+            contextSummary = isVideoAnalyzed
+                ? $"კურსი: {lesson.Section?.Course?.Title}\n" +
+                  $"გაკვეთილი: {lessonTitle}\n" +
+                  (!string.IsNullOrWhiteSpace(lesson.ContentText) ? $"ლექტორის აღწერა: {lesson.ContentText}\n\n" : "\n") +
+                  $"ვიდეოდან ამოღებული სრული ტრანსკრიპტი:\n{condensedTranscript}\n\n" +
+                  $"ვიდეოს შეჯამება:\n{analysis!.Summary}\n\n" +
+                  $"თემები და დეტალები:\n{analysis.TopicsAndKeyPoints}\n\n" +
+                  (!string.IsNullOrWhiteSpace(analysis.PracticeConcept) ? $"მთავარი კონცეფცია: {analysis.PracticeConcept}" : string.Empty)
+                : $"კურსი: {lesson.Section?.Course?.Title}\n" +
+                  $"გაკვეთილი: {lessonTitle}\n" +
+                  $"ტრანსკრიპტი/ტექსტი:\n{condensedTranscript}\n\n" +
+                  $"ვიდეოს ანალიზი: {analysis?.Summary}\n" +
+                  $"თემები და პუნქტები: {analysis?.TopicsAndKeyPoints}\n" +
+                  $"დამატებითი მასალა: {lesson.ContentText}";
         }
         else if (!LooksLikeRealTranscript(dto.FallbackContentText) && !string.IsNullOrWhiteSpace(dto.FallbackVideoUrl))
         {

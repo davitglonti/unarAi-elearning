@@ -42,9 +42,12 @@ public partial class AiAssistantService
         if (Guid.TryParse(trimmed, out _))
             return trimmed;
 
-        if (trimmed.Contains("iframe.mediadelivery.net/embed/", StringComparison.OrdinalIgnoreCase))
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
+            string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(uri.Host, "iframe.mediadelivery.net", StringComparison.OrdinalIgnoreCase) &&
+            uri.AbsolutePath.StartsWith("/embed/", StringComparison.OrdinalIgnoreCase))
         {
-            var last = trimmed.Split('?')[0].TrimEnd('/').Split('/').LastOrDefault();
+            var last = uri.AbsolutePath.TrimEnd('/').Split('/').LastOrDefault();
             if (!string.IsNullOrWhiteSpace(last) && Guid.TryParse(last, out _))
                 return last;
         }
@@ -72,9 +75,21 @@ public partial class AiAssistantService
             Directory.CreateDirectory(tempDir);
             var chunkPattern = Path.Combine(tempDir, "chunk_%03d.mp3");
 
-            var args =
-                $"-hide_banner -loglevel error -y -i \"{mediaInput}\" " +
-                $"-vn -ac 1 -ar 16000 -b:a 32k -f segment -segment_time {AudioChunkDurationSeconds} -reset_timestamps 1 \"{chunkPattern}\"";
+            string[] args =
+            [
+                "-hide_banner",
+                "-loglevel", "error",
+                "-y",
+                "-i", mediaInput,
+                "-vn",
+                "-ac", "1",
+                "-ar", "16000",
+                "-b:a", "32k",
+                "-f", "segment",
+                "-segment_time", AudioChunkDurationSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "-reset_timestamps", "1",
+                chunkPattern
+            ];
 
             var exitCode = await RunFfmpegProcessAsync(args, timeoutMs: 600_000);
             if (exitCode != 0)
@@ -194,9 +209,18 @@ public partial class AiAssistantService
         var tempFramePath = Path.Combine(Path.GetTempPath(), $"totc_frame_{Guid.NewGuid():N}.jpg");
         try
         {
-            var args =
-                $"-hide_banner -loglevel error -y -ss {safeSeconds} -i \"{mediaInput}\" " +
-                $"-frames:v 1 -vf \"scale='min(960,iw)':-2\" -q:v 4 \"{tempFramePath}\"";
+            string[] args =
+            [
+                "-hide_banner",
+                "-loglevel", "error",
+                "-y",
+                "-ss", safeSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "-i", mediaInput,
+                "-frames:v", "1",
+                "-vf", "scale='min(960,iw)':-2",
+                "-q:v", "4",
+                tempFramePath
+            ];
 
             var exitCode = await RunFfmpegProcessAsync(args, timeoutMs: 25_000);
             if (exitCode != 0 || !File.Exists(tempFramePath))
@@ -361,18 +385,23 @@ public partial class AiAssistantService
     {
         try
         {
-            using var process = new Process
+            var startInfo = new ProcessStartInfo
             {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "ffprobe",
-                    Arguments = $"-v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 \"{mediaInput}\"",
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
+                FileName = "ffprobe",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
             };
+            startInfo.ArgumentList.Add("-v");
+            startInfo.ArgumentList.Add("error");
+            startInfo.ArgumentList.Add("-show_entries");
+            startInfo.ArgumentList.Add("format=duration");
+            startInfo.ArgumentList.Add("-of");
+            startInfo.ArgumentList.Add("default=noprint_wrappers=1:nokey=1");
+            startInfo.ArgumentList.Add(mediaInput);
+
+            using var process = new Process { StartInfo = startInfo };
 
             if (process.Start())
             {
@@ -399,20 +428,27 @@ public partial class AiAssistantService
         {
             // Scan at low FPS (1 frame every 1-5s depending on video length) for fast, low-CPU scene-change detection
             var scanFps = durationSeconds > 3600 ? "1/5" : (durationSeconds > 1800 ? "1/3" : (durationSeconds > 600 ? "1/2" : "1"));
-            var args = $"-hide_banner -loglevel info -i \"{mediaInput}\" -vf \"fps={scanFps},select='gt(scene,0.28)',showinfo\" -an -f null -";
-
-            using var process = new Process
+            var startInfo = new ProcessStartInfo
             {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "ffmpeg",
-                    Arguments = args,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
+                FileName = "ffmpeg",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
             };
+            startInfo.ArgumentList.Add("-hide_banner");
+            startInfo.ArgumentList.Add("-loglevel");
+            startInfo.ArgumentList.Add("info");
+            startInfo.ArgumentList.Add("-i");
+            startInfo.ArgumentList.Add(mediaInput);
+            startInfo.ArgumentList.Add("-vf");
+            startInfo.ArgumentList.Add($"fps={scanFps},select='gt(scene,0.28)',showinfo");
+            startInfo.ArgumentList.Add("-an");
+            startInfo.ArgumentList.Add("-f");
+            startInfo.ArgumentList.Add("null");
+            startInfo.ArgumentList.Add("-");
+
+            using var process = new Process { StartInfo = startInfo };
 
             if (!process.Start())
                 return scenes;
@@ -443,15 +479,25 @@ public partial class AiAssistantService
         return scenes;
     }
 
+    private static bool IsSafeFfmpegMediaInput(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var s = value.Trim();
+        return !s.StartsWith('-') &&
+               !s.Contains('"') &&
+               !s.Contains('\'') &&
+               !s.Any(char.IsControl);
+    }
+
     private string? ResolveMediaInputForFfmpeg(string rawVideoUrl)
     {
         var trimmed = rawVideoUrl.Trim();
         var localPath = ResolveLocalVideoPath(trimmed);
-        if (!string.IsNullOrWhiteSpace(localPath))
+        if (!string.IsNullOrWhiteSpace(localPath) && IsSafeFfmpegMediaInput(localPath))
             return localPath;
 
         var downloadable = ResolveDownloadableVideoUrl(trimmed);
-        if (!string.IsNullOrWhiteSpace(downloadable))
+        if (!string.IsNullOrWhiteSpace(downloadable) && IsSafeFfmpegMediaInput(downloadable))
             return downloadable;
 
         // Also support Bunny HLS playlist URL directly if DirectPlayUrl wasn't available
@@ -459,29 +505,34 @@ public partial class AiAssistantService
         if (!string.IsNullOrWhiteSpace(guid) && _bunnyStreamService != null)
         {
             var playback = _bunnyStreamService.GenerateSignedPlayback(guid, 3600);
-            if (!string.IsNullOrWhiteSpace(playback.HlsUrl))
+            if (!string.IsNullOrWhiteSpace(playback.HlsUrl) &&
+                Uri.TryCreate(playback.HlsUrl, UriKind.Absolute, out var hlsUri) &&
+                IsAllowedRemoteMediaUri(hlsUri, _bunnyStreamService.GetConfig().CdnHostname, _configuration["Ai:AllowedMediaHosts"]) &&
+                IsSafeFfmpegMediaInput(playback.HlsUrl))
                 return playback.HlsUrl;
         }
 
         return null;
     }
 
-    private async Task<int> RunFfmpegProcessAsync(string arguments, int timeoutMs)
+    private async Task<int> RunFfmpegProcessAsync(IReadOnlyList<string> arguments, int timeoutMs)
     {
         try
         {
-            using var process = new Process
+            var startInfo = new ProcessStartInfo
             {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "ffmpeg",
-                    Arguments = arguments,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
+                FileName = "ffmpeg",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
             };
+            foreach (var arg in arguments)
+            {
+                startInfo.ArgumentList.Add(arg);
+            }
+
+            using var process = new Process { StartInfo = startInfo };
 
             if (!process.Start())
                 return -1;

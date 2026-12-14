@@ -557,6 +557,10 @@ public partial class AiAssistantService
 
     public async Task<LessonAiAnalysisDto> AnalyzeVideoUrlAsync(Guid userId, ExtractVideoUrlRequestDto dto)
     {
+        var caller = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (caller == null || (caller.Role != UserRole.Admin && caller.Role != UserRole.Instructor))
+            throw new UnauthorizedAccessException("მხოლოდ ინსტრუქტორს ან ადმინისტრატორს შეუძლია ვიდეო URL-ის ანალიზი.");
+
         var videoUrl = dto.VideoUrl?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(videoUrl))
             throw new ArgumentException("ვიდეოს მისამართი სავალდებულოა.");

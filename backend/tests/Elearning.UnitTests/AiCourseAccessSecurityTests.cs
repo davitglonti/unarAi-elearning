@@ -145,4 +145,44 @@ public class AiCourseAccessSecurityTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             insightsService.GenerateFlashcardsForLessonAsync(student.Id, paidLesson.Id));
     }
+
+    [Fact]
+    public async Task GenerateQuiz_AndAnalyzeVideoUrl_BlockStudentsFromDraftOrVideoUrlOverride()
+    {
+        await using var context = CreateDbContext();
+        var (student, _, paidLesson) = await SeedScenarioAsync(context);
+
+        var aiService = new AiAssistantService(
+            context,
+            new HttpClient(),
+            CreateConfig(),
+            new CourseAccessService(context),
+            NullLogger<AiAssistantService>.Instance);
+
+        // Student cannot call draft quiz (lessonId == null) even with active AI subscription
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            aiService.GenerateLessonQuizAsync(student.Id, null, new GenerateQuizRequestDto
+            {
+                QuestionCount = 4,
+                FallbackVideoUrl = "/api/media/secure/paid.mp4",
+                FallbackTitle = "Injected"
+            }));
+
+        // Student cannot call AnalyzeVideoUrlAsync directly
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            aiService.AnalyzeVideoUrlAsync(student.Id, new ExtractVideoUrlRequestDto
+            {
+                VideoUrl = "http://169.254.169.254/latest?.mp4",
+                LessonTitle = "SSRF"
+            }));
+
+        // Student cannot bypass paid course check using FallbackVideoUrl or FallbackContentText
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            aiService.GenerateLessonQuizAsync(student.Id, paidLesson.Id, new GenerateQuizRequestDto
+            {
+                QuestionCount = 4,
+                FallbackVideoUrl = "/api/media/secure/paid.mp4",
+                FallbackContentText = new string('a', 500)
+            }));
+    }
 }

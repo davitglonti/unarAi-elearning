@@ -1,5 +1,7 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -31,16 +33,26 @@ public partial class AiAssistantService
             {
                 string? remoteMp4Url = ResolveDownloadableVideoUrl(rawVideoUrl);
                 if (string.IsNullOrWhiteSpace(remoteMp4Url)) return null;
+                if (!Uri.TryCreate(remoteMp4Url, UriKind.Absolute, out var remoteUri) || !await IsPublicRoutableHostAsync(remoteUri.Host))
+                    return null;
 
-                using var headResp = await _httpClient.SendAsync(new HttpRequestMessage(HttpMethod.Head, remoteMp4Url));
+                using var headResp = await _httpClient.SendAsync(new HttpRequestMessage(HttpMethod.Head, remoteUri));
                 if (!headResp.IsSuccessStatusCode) return null;
+                if (headResp.RequestMessage?.RequestUri is Uri headFinalUri &&
+                    (!IsAllowedRemoteMediaUri(headFinalUri, _bunnyStreamService?.GetConfig().CdnHostname, _configuration["Ai:AllowedMediaHosts"]) ||
+                     !await IsPublicRoutableHostAsync(headFinalUri.Host)))
+                    return null;
 
                 if (headResp.Content.Headers.ContentLength is long len && (len <= 0 || len > MaxVideoBytesForAnalysis))
                     return null;
 
                 tempFilePath = Path.Combine(Path.GetTempPath(), $"gemini_vid_{Guid.NewGuid():N}.mp4");
-                using var dlResp = await _httpClient.GetAsync(remoteMp4Url, HttpCompletionOption.ResponseHeadersRead);
+                using var dlResp = await _httpClient.GetAsync(remoteUri, HttpCompletionOption.ResponseHeadersRead);
                 if (!dlResp.IsSuccessStatusCode) return null;
+                if (dlResp.RequestMessage?.RequestUri is Uri dlFinalUri &&
+                    (!IsAllowedRemoteMediaUri(dlFinalUri, _bunnyStreamService?.GetConfig().CdnHostname, _configuration["Ai:AllowedMediaHosts"]) ||
+                     !await IsPublicRoutableHostAsync(dlFinalUri.Host)))
+                    return null;
 
                 mimeType = dlResp.Content.Headers.ContentType?.MediaType ?? "video/mp4";
                 if (!mimeType.StartsWith("video/", StringComparison.OrdinalIgnoreCase))
@@ -135,44 +147,221 @@ public partial class AiAssistantService
         }
     }
 
-    private static string? ResolveLocalVideoPath(string rawVideoUrl)
+    private static readonly HashSet<string> AllowedLocalMediaExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        var clean = rawVideoUrl.Split('?')[0].TrimStart('/');
-        var candidate1 = Path.Combine(Directory.GetCurrentDirectory(), clean.Replace('/', Path.DirectorySeparatorChar));
-        if (File.Exists(candidate1)) return candidate1;
+        ".mp4", ".webm", ".mov", ".m4v", ".mkv", ".mp3", ".wav", ".m4a", ".aac", ".ogg"
+    };
 
-        var fileName = Path.GetFileName(clean);
-        var candidate2 = Path.Combine(Directory.GetCurrentDirectory(), "protected_uploads", fileName);
-        if (File.Exists(candidate2)) return candidate2;
+    private static readonly HashSet<string> AllowedRemoteMediaExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".webm", ".mov", ".m4v", ".m3u8"
+    };
+
+    public static string? ResolveLocalVideoPath(string rawVideoUrl, string? baseDirectory = null)
+    {
+        if (string.IsNullOrWhiteSpace(rawVideoUrl)) return null;
+        var trimmed = rawVideoUrl.Trim();
+        if (trimmed.Contains('"') || trimmed.Contains('\'') || trimmed.Contains('\\') || trimmed.Contains(':') ||
+            trimmed.Any(char.IsControl) || trimmed.Any(char.IsWhiteSpace) ||
+            trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var withoutQuery = trimmed.Split(['?', '#'], 2)[0].TrimStart('/');
+        if (string.IsNullOrWhiteSpace(withoutQuery) || withoutQuery.Contains("..", StringComparison.Ordinal))
+            return null;
+
+        var ext = Path.GetExtension(withoutQuery);
+        if (string.IsNullOrWhiteSpace(ext) || !AllowedLocalMediaExtensions.Contains(ext))
+            return null;
+
+        var rootBase = Path.GetFullPath(baseDirectory ?? Directory.GetCurrentDirectory());
+
+        // 1. Legacy public uploads under wwwroot/uploads/...
+        if (withoutQuery.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase) ||
+            withoutQuery.StartsWith("wwwroot/uploads/", StringComparison.OrdinalIgnoreCase))
+        {
+            var relFromWwwroot = withoutQuery.StartsWith("wwwroot/", StringComparison.OrdinalIgnoreCase)
+                ? withoutQuery["wwwroot/".Length..]
+                : withoutQuery;
+            var uploadsRoot = Path.GetFullPath(Path.Combine(rootBase, "wwwroot", "uploads"));
+            var uploadsPrefix = uploadsRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var candidate = Path.GetFullPath(Path.Combine(rootBase, "wwwroot", relFromWwwroot.Replace('/', Path.DirectorySeparatorChar)));
+            if (candidate.StartsWith(uploadsPrefix, StringComparison.OrdinalIgnoreCase) && File.Exists(candidate))
+                return candidate;
+            return null;
+        }
+
+        // 2. Protected media files strictly inside protected_uploads root (single segment filename only; never transcripts/ or nested dirs)
+        string? protectedFileName = null;
+        if (withoutQuery.StartsWith("api/media/secure/", StringComparison.OrdinalIgnoreCase))
+            protectedFileName = withoutQuery["api/media/secure/".Length..];
+        else if (withoutQuery.StartsWith("protected_uploads/", StringComparison.OrdinalIgnoreCase))
+            protectedFileName = withoutQuery["protected_uploads/".Length..];
+        else if (!withoutQuery.Contains('/'))
+            protectedFileName = withoutQuery;
+
+        if (string.IsNullOrWhiteSpace(protectedFileName) ||
+            protectedFileName.Contains('/') ||
+            protectedFileName.Contains('\\') ||
+            !string.Equals(Path.GetFileName(protectedFileName), protectedFileName, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var protectedRoot = Path.GetFullPath(Path.Combine(rootBase, "protected_uploads"));
+        var protectedPrefix = protectedRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var protectedCandidate = Path.GetFullPath(Path.Combine(protectedRoot, protectedFileName));
+        if (protectedCandidate.StartsWith(protectedPrefix, StringComparison.OrdinalIgnoreCase) && File.Exists(protectedCandidate))
+            return protectedCandidate;
 
         return null;
     }
 
+    public static bool IsAllowedRemoteMediaUri(Uri? uri, string? configuredBunnyCdnHost = null, string? extraAllowedHostsCsv = null)
+    {
+        if (uri == null || !uri.IsAbsoluteUri) return false;
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!string.IsNullOrEmpty(uri.UserInfo)) return false;
+
+        var raw = uri.OriginalString;
+        if (raw.Contains('"') || raw.Contains('\'') || raw.Any(char.IsControl) || raw.Any(char.IsWhiteSpace))
+            return false;
+
+        var host = (uri.Host ?? string.Empty).Trim().TrimEnd('.').ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(host)) return false;
+
+        // Block IP literals, localhost, single-label Docker service names, and internal suffixes
+        if (IPAddress.TryParse(host, out _)) return false;
+        if (host == "localhost" ||
+            host.EndsWith(".localhost", StringComparison.Ordinal) ||
+            host.EndsWith(".local", StringComparison.Ordinal) ||
+            host.EndsWith(".internal", StringComparison.Ordinal) ||
+            !host.Contains('.'))
+        {
+            return false;
+        }
+
+        var normalizedConfiguredHost = (configuredBunnyCdnHost ?? string.Empty)
+            .Replace("https://", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("http://", "", StringComparison.OrdinalIgnoreCase)
+            .Split('/')[0]
+            .Trim()
+            .TrimEnd('.')
+            .ToLowerInvariant();
+
+        bool hostAllowed =
+            host.EndsWith(".b-cdn.net", StringComparison.Ordinal) ||
+            host.EndsWith(".mediadelivery.net", StringComparison.Ordinal) ||
+            host.EndsWith(".bunnycdn.com", StringComparison.Ordinal) ||
+            (!string.IsNullOrWhiteSpace(normalizedConfiguredHost) && host == normalizedConfiguredHost);
+
+        if (!hostAllowed && !string.IsNullOrWhiteSpace(extraAllowedHostsCsv))
+        {
+            var extraHosts = extraAllowedHostsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            hostAllowed = extraHosts.Any(allowed =>
+            {
+                var h = allowed.Trim().TrimEnd('.').ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(h)) return false;
+                return h.StartsWith("*.", StringComparison.Ordinal)
+                    ? host.EndsWith(h[1..], StringComparison.Ordinal)
+                    : host == h;
+            });
+        }
+
+        if (!hostAllowed) return false;
+
+        var ext = Path.GetExtension(uri.AbsolutePath);
+        return !string.IsNullOrWhiteSpace(ext) && AllowedRemoteMediaExtensions.Contains(ext);
+    }
+
+    public static bool IsPrivateOrReservedIp(IPAddress address)
+    {
+        var ip = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+        if (IPAddress.IsLoopback(ip) || IPAddress.Any.Equals(ip) || IPAddress.IPv6Any.Equals(ip) || IPAddress.IPv6None.Equals(ip))
+            return true;
+
+        if (ip.AddressFamily == AddressFamily.InterNetwork)
+        {
+            var bytes = ip.GetAddressBytes();
+            return bytes[0] == 0 ||
+                   bytes[0] == 10 ||
+                   bytes[0] == 127 ||
+                   (bytes[0] == 169 && bytes[1] == 254) ||
+                   (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+                   (bytes[0] == 192 && bytes[1] == 168) ||
+                   (bytes[0] == 100 && bytes[1] >= 64 && bytes[1] <= 127);
+        }
+
+        if (ip.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            var bytes = ip.GetAddressBytes();
+            var isUniqueLocal = (bytes[0] & 0xFE) == 0xFC; // fc00::/7
+            return ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.IsIPv6Multicast || isUniqueLocal;
+        }
+
+        return true;
+    }
+
+    private static async Task<bool> IsPublicRoutableHostAsync(string host)
+    {
+        try
+        {
+            var addresses = await Dns.GetHostAddressesAsync(host);
+            return addresses.Length > 0 && addresses.All(addr => !IsPrivateOrReservedIp(addr));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private string? ResolveDownloadableVideoUrl(string rawVideoUrl)
     {
-        if (rawVideoUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-            rawVideoUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(rawVideoUrl)) return null;
+        var trimmed = rawVideoUrl.Trim();
+        if (trimmed.Contains('"') || trimmed.Contains('\'') || trimmed.Any(char.IsControl) || trimmed.Any(char.IsWhiteSpace))
+            return null;
+
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
         {
-            if (rawVideoUrl.Contains("iframe.mediadelivery.net/embed/", StringComparison.OrdinalIgnoreCase) && _bunnyStreamService != null)
+            if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+                !string.IsNullOrEmpty(uri.UserInfo))
+                return null;
+
+            if (string.Equals(uri.Host, "iframe.mediadelivery.net", StringComparison.OrdinalIgnoreCase) &&
+                uri.AbsolutePath.StartsWith("/embed/", StringComparison.OrdinalIgnoreCase) &&
+                _bunnyStreamService != null)
             {
-                var guid = rawVideoUrl.Split('?')[0].TrimEnd('/').Split('/').LastOrDefault();
-                if (!string.IsNullOrWhiteSpace(guid))
-                    return _bunnyStreamService.GenerateSignedPlayback(guid, 3600).DirectPlayUrl;
+                var lastSegment = uri.AbsolutePath.TrimEnd('/').Split('/').LastOrDefault();
+                if (Guid.TryParse(lastSegment, out var embedGuid))
+                {
+                    var signed = _bunnyStreamService.GenerateSignedPlayback(embedGuid.ToString(), 3600).DirectPlayUrl;
+                    if (Uri.TryCreate(signed, UriKind.Absolute, out var signedUri) &&
+                        IsAllowedRemoteMediaUri(signedUri, _bunnyStreamService.GetConfig().CdnHostname, _configuration["Ai:AllowedMediaHosts"]))
+                        return signed;
+                }
+                return null;
             }
 
-            if (rawVideoUrl.Contains(".mp4", StringComparison.OrdinalIgnoreCase) ||
-                rawVideoUrl.Contains(".webm", StringComparison.OrdinalIgnoreCase))
-            {
-                return rawVideoUrl;
-            }
+            if (IsAllowedRemoteMediaUri(uri, _bunnyStreamService?.GetConfig().CdnHostname, _configuration["Ai:AllowedMediaHosts"]))
+                return uri.AbsoluteUri;
+
             return null;
         }
 
-        if (Guid.TryParse(rawVideoUrl, out _) && _bunnyStreamService != null)
+        if (Guid.TryParse(trimmed, out _) && _bunnyStreamService != null)
         {
             var cfg = _bunnyStreamService.GetConfig();
             if (!string.IsNullOrWhiteSpace(cfg.LibraryId) && !string.IsNullOrWhiteSpace(cfg.ApiKey))
-                return _bunnyStreamService.GenerateSignedPlayback(rawVideoUrl, 3600).DirectPlayUrl;
+            {
+                var signed = _bunnyStreamService.GenerateSignedPlayback(trimmed, 3600).DirectPlayUrl;
+                if (Uri.TryCreate(signed, UriKind.Absolute, out var signedUri) &&
+                    IsAllowedRemoteMediaUri(signedUri, cfg.CdnHostname, _configuration["Ai:AllowedMediaHosts"]))
+                    return signed;
+            }
         }
 
         return null;
