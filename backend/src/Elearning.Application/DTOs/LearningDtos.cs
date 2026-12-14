@@ -3,6 +3,7 @@ namespace Elearning.Application.DTOs;
 public class MyCourseDto
 {
     public Guid CourseId { get; set; }
+    public string? Slug { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? ThumbnailUrl { get; set; }
     public string InstructorName { get; set; } = string.Empty;

@@ -65,6 +65,7 @@ public class EnrollmentService : IEnrollmentService
             result.Add(new MyCourseDto
             {
                 CourseId = e.CourseId,
+                Slug = e.Course.Slug,
                 Title = e.Course.Title,
                 ThumbnailUrl = e.Course.ThumbnailUrl,
                 InstructorName = e.Course.Instructor?.FullName ?? string.Empty,
@@ -166,6 +167,7 @@ public class EnrollmentService : IEnrollmentService
                 result.Add(new MyCourseDto
                 {
                     CourseId = c.Id,
+                    Slug = c.Slug,
                     Title = c.Title,
                     ThumbnailUrl = c.ThumbnailUrl,
                     InstructorName = c.Instructor?.FullName ?? string.Empty,

@@ -286,6 +286,11 @@ export default function CoursesPage({ setActivePage, setSelectedCourse, currentU
         if (res && Array.isArray(res.items)) {
           const mapped = res.items.map((c, idx) => ({
             id: c.id,
+            slug: c.slug,
+            seoTitle: c.seoTitle,
+            seoDescription: c.seoDescription,
+            seoKeywords: c.seoKeywords,
+            seoNoIndex: Boolean(c.seoNoIndex),
             title: c.title,
             description: c.description || 'პრაქტიკული ვიდეო ლექციები, დავალებები და ვერიფიცირებული სერტიფიკატი.',
             category: c.categoryName || 'General',
