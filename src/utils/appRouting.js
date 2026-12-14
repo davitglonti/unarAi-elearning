@@ -48,6 +48,7 @@ export const resolveInitialPageHint = () => {
   if (clean === '/settings') return 'settings';
   if (clean === '/admin' || clean.startsWith('/admin/')) return 'admin-dashboard';
   if (clean === '/membership') return 'membership';
+  if (clean === '/business') return 'business';
   if (clean === '/partners') return 'partners';
   if (clean === '/corporate-inquiry' || clean === '/corporateinquiry' || clean === '/enterprise') return 'corporate-inquiry';
   if (clean === '/blog') return 'blog';
@@ -128,6 +129,8 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
       return '/admin';
     case 'membership':
       return '/membership';
+    case 'business':
+      return '/business';
     case 'partners':
       return '/partners';
     case 'corporate-inquiry':

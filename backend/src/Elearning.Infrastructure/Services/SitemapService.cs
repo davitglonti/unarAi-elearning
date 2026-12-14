@@ -44,6 +44,7 @@ public class SitemapService : ISitemapService
             ("/courses", "daily", "0.9"),
             ("/blog", "weekly", "0.8"),
             ("/membership", "weekly", "0.8"),
+            ("/business", "weekly", "0.8"),
             ("/partners", "monthly", "0.7"),
             ("/corporate-inquiry", "monthly", "0.7"),
             ("/faq", "monthly", "0.6"),

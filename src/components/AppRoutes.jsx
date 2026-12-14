@@ -22,6 +22,7 @@ const VerifyEmailPage = lazy(() => import('../pages/VerifyEmailPage'));
 const InstructorProfilePage = lazy(() => import('../pages/InstructorProfilePage'));
 const CertificateDetailPage = lazy(() => import('../pages/CertificateDetailPage'));
 const CorporateInquiryPage = lazy(() => import('../pages/CorporateInquiryPage'));
+const BusinessPage = lazy(() => import('../pages/BusinessPage'));
 const PartnersPage = lazy(() => import('../pages/PartnersPage'));
 const CompanyDashboardPage = lazy(() => import('../pages/CompanyDashboardPage'));
 const InvitePage = lazy(() => import('../pages/InvitePage'));
@@ -362,6 +363,13 @@ export function AppRoutes({
           openAuthModal={openAuthModal}
           currentUser={currentUser}
           onSubscriptionUpdated={(updatedUser) => setCurrentUser(updatedUser)}
+        />
+      )}
+
+      {activePage === 'business' && (
+        <BusinessPage
+          setActivePage={handleSafePageTransition}
+          currentUser={currentUser}
         />
       )}
 

@@ -100,6 +100,7 @@ export default function Navbar({
       { name: 'ადმინ პანელი', id: 'admin-dashboard' },
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
+      { name: 'ბიზნესისთვის', id: 'business' },
       { name: 'პარტნიორები', id: 'partners' },
       { name: 'ბლოგი', id: 'blog' },
     ];
@@ -108,6 +109,7 @@ export default function Navbar({
       { name: 'ინსტრუქტორის სტუდია', id: 'instructor-dashboard' },
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
+      { name: 'ბიზნესისთვის', id: 'business' },
       { name: 'პარტნიორები', id: 'partners' },
       { name: 'ბლოგი', id: 'blog' },
     ];
@@ -117,6 +119,7 @@ export default function Navbar({
       { name: 'კურსები', id: 'courses' },
       ...(currentUser ? [{ name: 'ჩემი სწავლა', id: 'dashboard' }] : []),
       ...(!currentUser?.isOrgAdmin ? [{ name: 'გამოწერა', id: 'membership' }] : []),
+      { name: 'ბიზნესისთვის', id: 'business' },
       { name: 'პარტნიორები', id: 'partners' },
       { name: 'ბლოგი', id: 'blog' },
     ];

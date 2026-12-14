@@ -309,6 +309,20 @@ export function buildPageSeoConfig({
       };
       break;
 
+    case 'business':
+      title = `UnarAi Business — კორპორატიული სწავლება გუნდებისთვის | ${SITE_NAME}`;
+      description =
+        'განავითარე შენი გუნდი UnarAi Business-ით — მოქნილი ადგილები, 24/7 AI მენტორი, HR ანალიტიკა და ვერიფიცირებული სერტიფიკატები.';
+      jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: title,
+        description,
+        url: canonicalUrl,
+        inLanguage: 'ka',
+      };
+      break;
+
     case 'partners':
       title = `პარტნიორი კომპანიები | ${SITE_NAME}`;
       description =

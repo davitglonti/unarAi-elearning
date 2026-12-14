@@ -5,6 +5,7 @@ Allow: /courses/
 Allow: /blog
 Allow: /blog/
 Allow: /membership
+Allow: /business
 Allow: /partners
 Allow: /corporate-inquiry
 Allow: /faq
