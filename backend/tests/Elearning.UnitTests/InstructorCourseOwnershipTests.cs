@@ -27,7 +27,7 @@ public class InstructorCourseOwnershipTests
         {
             Id = Guid.NewGuid(),
             FullName = "Admin User",
-            Email = "admin@totc.ge",
+            Email = "admin@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Admin
         };
@@ -35,7 +35,7 @@ public class InstructorCourseOwnershipTests
         {
             Id = Guid.NewGuid(),
             FullName = "Other Instructor",
-            Email = "other@totc.ge",
+            Email = "other@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor
         };

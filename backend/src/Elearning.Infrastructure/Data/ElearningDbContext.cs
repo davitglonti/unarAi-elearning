@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Elearning.Infrastructure.Data;
 
 /// <summary>
-/// Entity Framework Core DbContext for the TOTC E-Learning system.
+/// Entity Framework Core DbContext for the UnarAi E-Learning system.
 /// Entity fluent configurations live under Data/Configurations/.
 /// </summary>
 public class ElearningDbContext : DbContext

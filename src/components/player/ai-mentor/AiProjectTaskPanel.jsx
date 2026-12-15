@@ -48,7 +48,7 @@ export function AiProjectTaskPanel({
             <button
               type="button"
               onClick={() => setEditingProject(true)}
-              className="px-3 py-1 rounded-full bg-[#F4F4F6] hover:bg-white/10 border border-[#E2E8F0] text-xs text-totc-cyan inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1 rounded-full bg-[#F4F4F6] hover:bg-white/10 border border-[#E2E8F0] text-xs text-unar-cyan inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Edit3 className="w-3 h-3" />
               <span>პროექტის შეცვლა</span>
@@ -82,8 +82,8 @@ export function AiProjectTaskPanel({
                     className="p-4 rounded-xl bg-[#F4F4F6] hover:bg-white border border-[#E2E8F0] hover:border-[#7C3AED]/50 text-left space-y-1.5 transition-all cursor-pointer group"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#0B0719] group-hover:text-totc-cyan transition-colors">{idea.title}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F4F4F6] text-totc-cyan border border-cyan-500/30 shrink-0">
+                      <span className="text-xs font-bold text-[#0B0719] group-hover:text-unar-cyan transition-colors">{idea.title}</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F4F4F6] text-unar-cyan border border-cyan-500/30 shrink-0">
                         {idea.difficulty}
                       </span>
                     </div>
@@ -99,14 +99,14 @@ export function AiProjectTaskPanel({
                 value={projectTitleInput}
                 onChange={(e) => setProjectTitleInput(e.target.value)}
                 placeholder="ან ჩაწერეთ თქვენი პროექტის იდეა (მაგ: მუსიკალური სტრიმინგ აპი)"
-                className="w-full px-4 py-2.5 rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-totc-cyan"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-unar-cyan"
               />
               <textarea
                 rows={2}
                 value={projectDescInput}
                 onChange={(e) => setProjectDescInput(e.target.value)}
                 placeholder="მოკლე აღწერა: რა ფუნქციები უნდა ჰქონდეს..."
-                className="w-full px-4 py-2.5 rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-totc-cyan"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-unar-cyan"
               />
               <div className="flex justify-end gap-2">
                 {editingProject && (
@@ -193,7 +193,7 @@ export function AiProjectTaskPanel({
           <div className="space-y-4 pt-3 border-t border-[#E2E8F0]">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h6 className="font-bold text-sm text-totc-cyan">{task.taskTitle}</h6>
+                <h6 className="font-bold text-sm text-unar-cyan">{task.taskTitle}</h6>
                 <div className="flex flex-wrap items-center gap-2">
                   {typeof task.scoreOutOf10 === 'number' && (
                     <span
@@ -250,7 +250,7 @@ export function AiProjectTaskPanel({
                   disabled={isQuotaExhausted}
                   onChange={(e) => setSubmissionText(e.target.value)}
                   placeholder="ჩასვით თქვენი კოდი, პასუხი ან ატვირთეთ ფაილი AI მენტორის შესაფასებლად (შესაძლებელია მხოლოდ ერთხელ ჩაბარება)..."
-                  className="w-full px-4 py-3 rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] text-xs text-[#0B0719] font-mono focus:outline-none focus:border-totc-cyan disabled:opacity-60"
+                  className="w-full px-4 py-3 rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] text-xs text-[#0B0719] font-mono focus:outline-none focus:border-unar-cyan disabled:opacity-60"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -284,7 +284,7 @@ export function AiProjectTaskPanel({
                   <button
                     type="submit"
                     disabled={submittingTask || !submissionText.trim() || isQuotaExhausted}
-                    className="px-5 py-2.5 rounded-full bg-gradient-to-r from-totc-teal to-emerald-500 hover:brightness-110 text-[#0B0719] text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                    className="px-5 py-2.5 rounded-full bg-gradient-to-r from-unar-teal to-emerald-500 hover:brightness-110 text-[#0B0719] text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md"
                   >
                     {submittingTask ? 'AI აფასებს...' : 'ჩაბარება და შეფასება AI-ით (1 მცდელობა)'}
                   </button>
@@ -300,7 +300,7 @@ export function AiProjectTaskPanel({
               }`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-bold text-[#0B0719] flex items-center gap-2">
-                    <Bot className="w-4 h-4 text-totc-cyan" />
+                    <Bot className="w-4 h-4 text-unar-cyan" />
                     <span>AI მენტორის შეფასება</span>
                   </p>
                   {typeof task.scoreOutOf10 === 'number' && (

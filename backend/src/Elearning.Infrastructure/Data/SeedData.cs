@@ -7,7 +7,7 @@ using Microsoft.Extensions.Hosting;
 namespace Elearning.Infrastructure.Data;
 
 /// <summary>
-/// Seeds initial realistic data matching the TOTC frontend platform.
+/// Seeds initial realistic data matching the UnarAi frontend platform.
 /// In Production: only seeds configured admin (if credentials provided) and essential lookup data.
 /// In Development: seeds demo instructors, student accounts, courses, and sample quizzes.
 /// </summary>
@@ -45,12 +45,12 @@ public static class SeedData
         {
             var adminLower = adminEmail.Trim().ToLowerInvariant();
 
-            // Remove legacy demo admin@totc.com account when main admin is configured on another email
-            if (adminLower != "admin@totc.com")
+            // Remove legacy demo admin@unarai.com account when main admin is configured on another email
+            if (adminLower != "admin@unarai.com")
             {
                 var legacyAdmin = await context.Users
                     .IgnoreQueryFilters()
-                    .FirstOrDefaultAsync(u => u.Email.ToLower() == "admin@totc.com");
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == "admin@unarai.com");
                 if (legacyAdmin != null)
                 {
                     try
@@ -97,7 +97,7 @@ public static class SeedData
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
                     Role = UserRole.Admin,
                     AvatarUrl = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80",
-                    Bio = "Platform Owner & Chief Administrator at TOTC."
+                    Bio = "Platform Owner & Chief Administrator at UnarAi."
                 };
                 context.Users.Add(adminUser);
                 await context.SaveChangesAsync();
@@ -142,7 +142,7 @@ public static class SeedData
         {
             Id = Guid.Parse("20000000-0000-0000-0000-000000000002"),
             FullName = "Lina Wilson",
-            Email = "lina@totc.com",
+            Email = "lina@unarai.com",
             PasswordHash = defaultPasswordHash,
             Role = UserRole.Instructor,
             AvatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80",
@@ -150,14 +150,14 @@ public static class SeedData
             Bio = "Lina is a seasoned Cloud Solutions Architect with 12+ years of experience engineering high-scale distributed systems and interactive online learning infrastructure. She is an author, keynote speaker, and has mentored over 45,000 students globally.",
             Education = "M.S. in Computer Science - Stanford University (2014) • B.S. in Software Engineering - MIT (2012) • AWS Certified Solutions Architect Professional",
             Experience = "Principal Cloud Architect at CloudScale Global (2019-Present) • Senior Infrastructure Engineer at TechCorp (2015-2019) • EdTech Curriculum Fellow",
-            Website = "https://totc.edu/instructors/lina-wilson"
+            Website = "https://unarai.com/instructor/lina-wilson"
         };
 
         var instructorMarcus = new User
         {
             Id = Guid.Parse("20000000-0000-0000-0000-000000000003"),
             FullName = "Marcus Chen",
-            Email = "marcus@totc.com",
+            Email = "marcus@unarai.com",
             PasswordHash = defaultPasswordHash,
             Role = UserRole.Instructor,
             AvatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
@@ -165,14 +165,14 @@ public static class SeedData
             Bio = "Marcus Chen focuses on modern human-computer interaction, interactive prototypes, and scalable design systems. He leads UX initiatives for global platforms and teaches design thinking.",
             Education = "M.Des in Human-Computer Interaction - Carnegie Mellon University • Certified Usability Analyst (HFI)",
             Experience = "Staff Product Designer at CanvasHQ (2018-Present) • Senior UI/UX Specialist at StudioDesign (2014-2018)",
-            Website = "https://totc.edu/instructors/marcus-chen"
+            Website = "https://unarai.com/instructor/marcus-chen"
         };
 
         var instructorSophia = new User
         {
             Id = Guid.Parse("20000000-0000-0000-0000-000000000004"),
             FullName = "Sophia Perez",
-            Email = "sophia@totc.com",
+            Email = "sophia@unarai.com",
             PasswordHash = defaultPasswordHash,
             Role = UserRole.Instructor,
             AvatarUrl = "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80",
@@ -180,14 +180,14 @@ public static class SeedData
             Bio = "Sophia Perez is an internationally acclaimed photographer and digital artist with works featured in top publications. She specializes in cinematic lighting, digital post-production, and visual storytelling.",
             Education = "B.F.A. in Visual Arts & Digital Media - Rhode Island School of Design (RISD) • Master Class Certification in Cinematography",
             Experience = "Creative Director at Luminance Studio (2017-Present) • Editorial Lighting Specialist for Global Publications (2013-2017)",
-            Website = "https://totc.edu/instructors/sophia-perez"
+            Website = "https://unarai.com/instructor/sophia-perez"
         };
 
         var studentUser = new User
         {
             Id = Guid.Parse("20000000-0000-0000-0000-000000000005"),
             FullName = "Gloria Rose",
-            Email = "student@totc.com",
+            Email = "student@unarai.com",
             PasswordHash = defaultPasswordHash,
             Role = UserRole.Student,
             AvatarUrl = "/assets/testimonial_avatar.png",
@@ -492,7 +492,7 @@ public static class SeedData
             User = studentUser,
             Course = courseAws,
             Rating = 5,
-            Comment = "Thank you so much for your help. It's exactly what I've been looking for. You won't regret it. It really saves me time and effort. TOTC is exactly what our business has been lacking.",
+            Comment = "Thank you so much for your help. It's exactly what I've been looking for. You won't regret it. It really saves me time and effort. UnarAi is exactly what our business has been lacking.",
             CreatedAt = DateTime.UtcNow.AddDays(-3)
         });
 
@@ -504,34 +504,34 @@ public static class SeedData
     /// </summary>
     public static async Task EnrichInstructorProfilesAsync(ElearningDbContext context)
     {
-        var lina = await context.Users.FirstOrDefaultAsync(u => u.Email == "lina@totc.com");
+        var lina = await context.Users.FirstOrDefaultAsync(u => u.Email == "lina@unarai.com");
         if (lina != null && string.IsNullOrWhiteSpace(lina.Headline))
         {
             lina.Headline = "Principal Cloud Architect & Senior EdTech Consultant";
             lina.Bio = "Lina is a seasoned Cloud Solutions Architect with 12+ years of experience engineering high-scale distributed systems and interactive online learning infrastructure. She is an author, keynote speaker, and has mentored over 45,000 students globally.";
             lina.Education = "M.S. in Computer Science - Stanford University (2014) • B.S. in Software Engineering - MIT (2012) • AWS Certified Solutions Architect Professional";
             lina.Experience = "Principal Cloud Architect at CloudScale Global (2019-Present) • Senior Infrastructure Engineer at TechCorp (2015-2019) • EdTech Curriculum Fellow";
-            lina.Website = "https://totc.edu/instructors/lina-wilson";
+            lina.Website = "https://unarai.com/instructor/lina-wilson";
         }
 
-        var sophia = await context.Users.FirstOrDefaultAsync(u => u.Email == "sophia@totc.com");
+        var sophia = await context.Users.FirstOrDefaultAsync(u => u.Email == "sophia@unarai.com");
         if (sophia != null && string.IsNullOrWhiteSpace(sophia.Headline))
         {
             sophia.Headline = "Commercial Lighting Director & Master Visual Storyteller";
             sophia.Bio = "Sophia Perez is an internationally acclaimed photographer and digital artist with works featured in top publications. She specializes in cinematic lighting, digital post-production, and visual storytelling.";
             sophia.Education = "B.F.A. in Visual Arts & Digital Media - Rhode Island School of Design (RISD) • Master Class Certification in Cinematography";
             sophia.Experience = "Creative Director at Luminance Studio (2017-Present) • Editorial Lighting Specialist for Global Publications (2013-2017)";
-            sophia.Website = "https://totc.edu/instructors/sophia-perez";
+            sophia.Website = "https://unarai.com/instructor/sophia-perez";
         }
 
-        var marcus = await context.Users.FirstOrDefaultAsync(u => u.Email == "marcus@totc.com");
+        var marcus = await context.Users.FirstOrDefaultAsync(u => u.Email == "marcus@unarai.com");
         if (marcus != null && string.IsNullOrWhiteSpace(marcus.Headline))
         {
             marcus.Headline = "Lead Product Designer & Design Systems Strategist";
             marcus.Bio = "Marcus Chen focuses on modern human-computer interaction, interactive prototypes, and scalable design systems. He leads UX initiatives for global platforms and teaches design thinking.";
             marcus.Education = "M.Des in Human-Computer Interaction - Carnegie Mellon University • Certified Usability Analyst (HFI)";
             marcus.Experience = "Staff Product Designer at CanvasHQ (2018-Present) • Senior UI/UX Specialist at StudioDesign (2014-2018)";
-            marcus.Website = "https://totc.edu/instructors/marcus-chen";
+            marcus.Website = "https://unarai.com/instructor/marcus-chen";
         }
 
         await context.SaveChangesAsync();
@@ -673,7 +673,7 @@ public static class SeedData
             new PromoCode
             {
                 Id = Guid.Parse("70000000-0000-0000-0000-000000000001"),
-                Code = "TOTC",
+                Code = "UNARAI",
                 DiscountPercentage = 20m,
                 MaxDiscountAmount = 100m,
                 ValidFrom = DateTime.UtcNow.AddDays(-30),
@@ -685,7 +685,7 @@ public static class SeedData
             new PromoCode
             {
                 Id = Guid.Parse("70000000-0000-0000-0000-000000000002"),
-                Code = "TOTC2026",
+                Code = "UNARAI2026",
                 DiscountPercentage = 25m,
                 MaxDiscountAmount = 150m,
                 ValidFrom = DateTime.UtcNow.AddDays(-30),
@@ -731,10 +731,10 @@ public static class SeedData
         var settings = new List<SiteSetting>
         {
             new() { Key = "SiteSetting:LogoUrl", Value = "" },
-            new() { Key = "SiteSetting:SiteName", Value = "TOTC" },
+            new() { Key = "SiteSetting:SiteName", Value = "UnarAi" },
             new() { Key = "SiteSetting:HeroTitle", Value = "ისწავლეთ ონლაინ შეუზღუდავად" },
             new() { Key = "SiteSetting:HeroSubtitle", Value = "თანამედროვე საგანმანათლებლო პლატფორმა პროფესიონალური კურსებით, სერტიფიკატებითა და ინტერაქტიული ლექციებით." },
-            new() { Key = "SiteSetting:ContactEmail", Value = "support@totc.edu.ge" },
+            new() { Key = "SiteSetting:ContactEmail", Value = "support@unarai.com" },
             new() { Key = "SiteSetting:ContactPhone", Value = "+995 32 200 00 00" },
             new() { Key = "SiteSetting:FooterText", Value = "ვირტუალური საკლასო ოთახი და ონლაინ განათლების სისტემა" }
         };

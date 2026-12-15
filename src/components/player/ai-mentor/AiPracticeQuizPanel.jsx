@@ -41,7 +41,7 @@ export function AiPracticeQuizPanel({
             return (
               <div key={qIdx} className="p-5 rounded-2xl bg-white border border-[#E2E8F0] space-y-3">
                 <p className="text-xs sm:text-sm font-bold text-[#0B0719] leading-relaxed">
-                  <span className="text-totc-cyan mr-1.5">#{qIdx + 1}</span>
+                  <span className="text-unar-cyan mr-1.5">#{qIdx + 1}</span>
                   {q.questionText}
                 </p>
                 <div className="space-y-2">
@@ -93,7 +93,7 @@ export function AiPracticeQuizPanel({
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             {quizChecked ? (
-              <span className="px-4 py-2 rounded-full bg-[#F4F4F6] border border-cyan-500/30 text-xs font-extrabold text-totc-cyan">
+              <span className="px-4 py-2 rounded-full bg-[#F4F4F6] border border-cyan-500/30 text-xs font-extrabold text-unar-cyan">
                 შედეგი: {aiQuizScore} / {aiQuiz.questions.length} სწორი პასუხი
               </span>
             ) : (

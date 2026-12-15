@@ -152,8 +152,8 @@ public class PromoCodeServiceTests
     }
 
     [Theory]
-    [InlineData("totc")]
-    [InlineData("totc2026")]
+    [InlineData("unarai")]
+    [InlineData("unarai2026")]
     [InlineData("welcome50")]
     public async Task ValidatePromoCodeAsync_RemovedHardcodedCodesNotInDb_ReturnsInvalid(string code)
     {

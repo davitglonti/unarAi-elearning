@@ -228,7 +228,7 @@ export function OrganizationFormModal({
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-totc-teal shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-unar-teal shrink-0">
               <Building2 className="w-6 h-6" />
             </div>
             <div>
@@ -236,10 +236,10 @@ export function OrganizationFormModal({
                 <Sparkles className="w-3 h-3" />
                 {isEdit ? 'B2B ლიცენზიის რედაქტირება' : 'ახალი B2B კლიენტი'}
               </div>
-              <h3 className="font-poppins font-black text-xl text-totc-navy">
+              <h3 className="font-poppins font-black text-xl text-unar-navy">
                 {isEdit ? `ორგანიზაციის განახლება: ${organization?.name}` : 'ახალი ორგანიზაციის შექმნა'}
               </h3>
-              <p className="text-xs text-totc-gray">
+              <p className="text-xs text-unar-gray">
                 განსაზღვრეთ ლიცენზირებული ადგილები, კურსებზე წვდომა და ლიცენზიის ვადა.
               </p>
             </div>
@@ -266,28 +266,28 @@ export function OrganizationFormModal({
           {/* Name & Seat Limit */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-totc-navy mb-1.5">
+              <label className="block text-xs font-bold text-unar-navy mb-1.5">
                 ორგანიზაციის დასახელება <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <Building2 className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Building2 className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
                   placeholder="მაგ: TBC Bank / Georgian Tech LLC"
                   value={form.name}
                   onChange={(e) => handleFieldChange('name', e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/10 font-medium"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/10 font-medium"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-totc-navy mb-1.5">
+              <label className="block text-xs font-bold text-unar-navy mb-1.5">
                 ადგილები (Seat Limit) <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <Users className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Users className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="number"
                   min={1}
@@ -295,7 +295,7 @@ export function OrganizationFormModal({
                   required
                   value={form.seatLimit}
                   onChange={(e) => handleFieldChange('seatLimit', e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/10 font-bold"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/10 font-bold"
                 />
               </div>
               {isEdit && organization && (
@@ -309,49 +309,49 @@ export function OrganizationFormModal({
           {/* Dates & Allowed Domain */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-totc-navy mb-1.5">
+              <label className="block text-xs font-bold text-unar-navy mb-1.5">
                 დაწყების თარიღი <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <Calendar className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Calendar className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="date"
                   required
                   value={form.subscriptionStartAt}
                   onChange={(e) => handleFieldChange('subscriptionStartAt', e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-medium"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-medium"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-totc-navy mb-1.5">
+              <label className="block text-xs font-bold text-unar-navy mb-1.5">
                 დასრულების თარიღი <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <Calendar className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Calendar className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="date"
                   required
                   value={form.subscriptionEndAt}
                   onChange={(e) => handleFieldChange('subscriptionEndAt', e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-medium"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-medium"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-totc-navy mb-1.5">
-                ნებადართული დომენი <span className="text-totc-gray font-normal">(არასავალდებულო)</span>
+              <label className="block text-xs font-bold text-unar-navy mb-1.5">
+                ნებადართული დომენი <span className="text-unar-gray font-normal">(არასავალდებულო)</span>
               </label>
               <div className="relative">
-                <Globe className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Globe className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="@company.ge"
                   value={form.allowedDomain}
                   onChange={(e) => handleFieldChange('allowedDomain', e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-medium"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-medium"
                 />
               </div>
             </div>
@@ -366,10 +366,10 @@ export function OrganizationFormModal({
                 <Bot className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs font-black text-totc-navy">
+                <p className="text-xs font-black text-unar-navy">
                   AI Pro მოდელზე წვდომა (B2B ლიცენზია)
                 </p>
-                <p className="text-[11px] text-totc-gray leading-relaxed mt-0.5">
+                <p className="text-[11px] text-unar-gray leading-relaxed mt-0.5">
                   ჩართვის შემთხვევაში კომპანიის ყველა აქტიურ წევრს ავტომატურად გაეხსნება AI ვიდეო-მენტორი, დავალებები, ქვიზები და Flashcards.
                 </p>
               </div>
@@ -392,11 +392,11 @@ export function OrganizationFormModal({
           {/* Billing Model & Seat Pricing */}
           <div className="p-4 rounded-2xl bg-[#F4F4F6]/90 border border-slate-200 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold text-totc-navy flex items-center gap-1.5">
-                <Receipt className="w-4 h-4 text-totc-teal" />
+              <label className="text-xs font-bold text-unar-navy flex items-center gap-1.5">
+                <Receipt className="w-4 h-4 text-unar-teal" />
                 <span>ბილინგის მოდელი და ტარიფი</span>
               </label>
-              <span className="text-[11px] font-semibold text-totc-gray">
+              <span className="text-[11px] font-semibold text-unar-gray">
                 {form.billingModel === 'ActiveSeatMetered'
                   ? 'იხდის მხოლოდ აქტიური სტუდენტების მიხედვით (გაუქმებული წევრები არ იბილება)'
                   : 'იხდის არჩეული ადგილების სრული ლიმიტით (SeatLimit)'}
@@ -409,14 +409,14 @@ export function OrganizationFormModal({
                 onClick={() => handleFieldChange('billingModel', 'ActiveSeatMetered')}
                 className={`p-3 rounded-xl border text-left transition-all ${
                   form.billingModel === 'ActiveSeatMetered'
-                    ? 'border-totc-teal bg-[#F4F4F6]/70 ring-2 ring-totc-teal/20'
+                    ? 'border-unar-teal bg-[#F4F4F6]/70 ring-2 ring-unar-teal/20'
                     : 'border-[#E2E8F0] bg-white hover:border-gray-300'
                 }`}
               >
-                <div className="text-xs font-black text-totc-navy">
+                <div className="text-xs font-black text-unar-navy">
                   აქტიური ადგილებით (ActiveSeatMetered)
                 </div>
-                <p className="text-[11px] text-totc-gray mt-0.5">
+                <p className="text-[11px] text-unar-gray mt-0.5">
                   მაგ. 15 წევრიდან 3-ის გაუქმებისას ინვოისი დგება მხოლოდ 12 აქტიურზე.
                 </p>
               </button>
@@ -430,10 +430,10 @@ export function OrganizationFormModal({
                     : 'border-[#E2E8F0] bg-white hover:border-gray-300'
                 }`}
               >
-                <div className="text-xs font-black text-totc-navy">
+                <div className="text-xs font-black text-unar-navy">
                   ფიქსირებული ლიმიტით (PrepaidSeats)
                 </div>
-                <p className="text-[11px] text-totc-gray mt-0.5">
+                <p className="text-[11px] text-unar-gray mt-0.5">
                   კომპანია იხდის სრული Seat Limit პაკეტის ღირებულებას.
                 </p>
               </button>
@@ -441,7 +441,7 @@ export function OrganizationFormModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-totc-navy mb-1">
+                <label className="block text-[11px] font-bold text-unar-navy mb-1">
                   ფასი 1 ადგილზე / თვეში (₾)
                 </label>
                 <input
@@ -450,18 +450,18 @@ export function OrganizationFormModal({
                   step="0.01"
                   value={form.pricePerSeatMonthly}
                   onChange={(e) => handleFieldChange('pricePerSeatMonthly', e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-bold"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-bold"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-totc-navy mb-1">
+                <label className="block text-[11px] font-bold text-unar-navy mb-1">
                   ბილინგის ციკლი
                 </label>
                 <select
                   value={form.billingCycle}
                   onChange={(e) => handleFieldChange('billingCycle', e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-bold"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-bold"
                 >
                   <option value="monthly">ყოველთვიური (monthly)</option>
                   <option value="annual">წლიური (annual • 12 თვე)</option>
@@ -472,7 +472,7 @@ export function OrganizationFormModal({
 
           {/* Access Type Selector */}
           <div className="space-y-2.5">
-            <label className="block text-xs font-bold text-totc-navy">
+            <label className="block text-xs font-bold text-unar-navy">
               კურსებზე წვდომის ტიპი (Access Type) <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -481,18 +481,18 @@ export function OrganizationFormModal({
                 onClick={() => handleFieldChange('accessType', 'AllCourses')}
                 className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
                   form.accessType === 'AllCourses'
-                    ? 'border-totc-teal bg-[#F4F4F6]/60 ring-2 ring-totc-teal/20'
+                    ? 'border-unar-teal bg-[#F4F4F6]/60 ring-2 ring-unar-teal/20'
                     : 'border-[#E2E8F0] hover:border-gray-300 bg-white'
                 }`}
               >
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                  form.accessType === 'AllCourses' ? 'bg-totc-teal text-white' : 'bg-slate-100 text-slate-500'
+                  form.accessType === 'AllCourses' ? 'bg-unar-teal text-white' : 'bg-slate-100 text-slate-500'
                 }`}>
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-black text-totc-navy">ყველა კურსი</div>
-                  <p className="text-[11px] text-totc-gray mt-0.5">
+                  <div className="text-xs font-black text-unar-navy">ყველა კურსი</div>
+                  <p className="text-[11px] text-unar-gray mt-0.5">
                     სრული წვდომა ყველა გამოქვეყნებულ კურსზე.
                   </p>
                 </div>
@@ -513,8 +513,8 @@ export function OrganizationFormModal({
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-black text-totc-navy">მიმართულებები</div>
-                  <p className="text-[11px] text-totc-gray mt-0.5">
+                  <div className="text-xs font-black text-unar-navy">მიმართულებები</div>
+                  <p className="text-[11px] text-unar-gray mt-0.5">
                     არჩეული კატეგორიების ყველა კურსი (ახლების ჩათვლით).
                   </p>
                 </div>
@@ -525,18 +525,18 @@ export function OrganizationFormModal({
                 onClick={() => handleFieldChange('accessType', 'SelectedCourses')}
                 className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
                   form.accessType === 'SelectedCourses'
-                    ? 'border-totc-teal bg-[#F4F4F6]/60 ring-2 ring-totc-teal/20'
+                    ? 'border-unar-teal bg-[#F4F4F6]/60 ring-2 ring-unar-teal/20'
                     : 'border-[#E2E8F0] hover:border-gray-300 bg-white'
                 }`}
               >
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                  form.accessType === 'SelectedCourses' ? 'bg-totc-teal text-white' : 'bg-slate-100 text-slate-500'
+                  form.accessType === 'SelectedCourses' ? 'bg-unar-teal text-white' : 'bg-slate-100 text-slate-500'
                 }`}>
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-black text-totc-navy">არჩეული კურსები</div>
-                  <p className="text-[11px] text-totc-gray mt-0.5">
+                  <div className="text-xs font-black text-unar-navy">არჩეული კურსები</div>
+                  <p className="text-[11px] text-unar-gray mt-0.5">
                     წვდომა მხოლოდ მონიშნულ კონკრეტულ კურსებზე.
                   </p>
                 </div>
@@ -548,7 +548,7 @@ export function OrganizationFormModal({
           {form.accessType === 'SelectedCategories' && (
             <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200/80 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-xs font-bold text-totc-navy flex items-center gap-2">
+                <span className="text-xs font-bold text-unar-navy flex items-center gap-2">
                   <span>აირჩიეთ მიმართულებები (კატეგორიები)</span>
                   <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black">
                     არჩეულია: {form.categoryIds.length}
@@ -580,7 +580,7 @@ export function OrganizationFormModal({
                   placeholder="მოძებნეთ მიმართულება (მაგ: Development, Design, Photography)..."
                   value={categorySearch}
                   onChange={(e) => setCategorySearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs text-totc-navy focus:outline-none focus:border-indigo-500"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs text-unar-navy focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -613,8 +613,8 @@ export function OrganizationFormModal({
                             className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300 shrink-0"
                           />
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-totc-navy truncate">{cat.name}</p>
-                            <p className="text-[10px] text-totc-gray truncate">{catCoursesCount} კურსი</p>
+                            <p className="text-xs font-bold text-unar-navy truncate">{cat.name}</p>
+                            <p className="text-[10px] text-unar-gray truncate">{catCoursesCount} კურსი</p>
                           </div>
                         </div>
                       </label>
@@ -629,9 +629,9 @@ export function OrganizationFormModal({
           {form.accessType === 'SelectedCourses' && (
             <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-slate-200/80 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-xs font-bold text-totc-navy flex items-center gap-2">
+                <span className="text-xs font-bold text-unar-navy flex items-center gap-2">
                   <span>აირჩიეთ კურსები</span>
-                  <span className="px-2 py-0.5 rounded-full bg-totc-teal text-white text-[10px] font-black">
+                  <span className="px-2 py-0.5 rounded-full bg-unar-teal text-white text-[10px] font-black">
                     არჩეულია: {form.courseIds.length}
                   </span>
                 </span>
@@ -639,7 +639,7 @@ export function OrganizationFormModal({
                   <button
                     type="button"
                     onClick={selectAllFilteredCourses}
-                    className="text-[11px] font-bold text-totc-teal hover:underline"
+                    className="text-[11px] font-bold text-unar-teal hover:underline"
                   >
                     ყველას მონიშვნა
                   </button>
@@ -661,7 +661,7 @@ export function OrganizationFormModal({
                   placeholder="მოძებნეთ კურსი სახელით, კატეგორიით ან ინსტრუქტორით..."
                   value={courseSearch}
                   onChange={(e) => setCourseSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy focus:outline-none focus:border-totc-teal"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy focus:outline-none focus:border-unar-teal"
                 />
               </div>
 
@@ -672,8 +672,8 @@ export function OrganizationFormModal({
                     onClick={() => setCourseCategoryFilter('ALL')}
                     className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors ${
                       courseCategoryFilter === 'ALL'
-                        ? 'bg-totc-navy text-white border-totc-navy'
-                        : 'bg-white text-totc-gray border-[#E2E8F0] hover:border-gray-300'
+                        ? 'bg-unar-navy text-white border-unar-navy'
+                        : 'bg-white text-unar-gray border-[#E2E8F0] hover:border-gray-300'
                     }`}
                   >
                     ყველა მიმართულება
@@ -685,8 +685,8 @@ export function OrganizationFormModal({
                       onClick={() => setCourseCategoryFilter(cat.id)}
                       className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors ${
                         String(courseCategoryFilter) === String(cat.id)
-                          ? 'bg-totc-teal text-white border-totc-teal'
-                          : 'bg-white text-totc-gray border-[#E2E8F0] hover:border-gray-300'
+                          ? 'bg-unar-teal text-white border-unar-teal'
+                          : 'bg-white text-unar-gray border-[#E2E8F0] hover:border-gray-300'
                       }`}
                     >
                       {cat.name}
@@ -708,7 +708,7 @@ export function OrganizationFormModal({
                         key={course.id}
                         className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border cursor-pointer transition-colors ${
                           isChecked
-                            ? 'bg-[#F4F4F6]/70 border-totc-teal/50'
+                            ? 'bg-[#F4F4F6]/70 border-unar-teal/50'
                             : 'bg-white border-[#E2E8F0] hover:bg-[#F4F4F6]'
                         }`}
                       >
@@ -717,11 +717,11 @@ export function OrganizationFormModal({
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => toggleCourseSelection(course.id)}
-                            className="w-4 h-4 rounded text-totc-teal focus:ring-totc-teal border-gray-300 shrink-0"
+                            className="w-4 h-4 rounded text-unar-teal focus:ring-unar-teal border-gray-300 shrink-0"
                           />
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-totc-navy truncate">{course.title}</p>
-                            <p className="text-[10px] text-totc-gray truncate">
+                            <p className="text-xs font-bold text-unar-navy truncate">{course.title}</p>
+                            <p className="text-[10px] text-unar-gray truncate">
                               {course.categoryName || 'კატეგორიის გარეშე'} • {course.instructorName || 'ინსტრუქტორი'}
                             </p>
                           </div>
@@ -744,23 +744,23 @@ export function OrganizationFormModal({
           {/* Initial HR OrgAdmin (Create Mode Only) */}
           {!isEdit && (
             <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-totc-navy">
+              <div className="flex items-center gap-2 text-xs font-bold text-unar-navy">
                 <Shield className="w-4 h-4 text-indigo-600" />
                 <span>პირველადი HR ადმინისტრატორი (OrgAdmin)</span>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-totc-navy mb-1.5">
+                <label className="block text-xs font-bold text-unar-navy mb-1.5">
                   HR წარმომადგენლის ელ-ფოსტა
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     placeholder="hr@company.ge"
                     value={form.initialAdminEmail}
                     onChange={(e) => handleFieldChange('initialAdminEmail', e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-medium"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-medium"
                   />
                 </div>
               </div>
@@ -770,10 +770,10 @@ export function OrganizationFormModal({
                   type="checkbox"
                   checked={form.initialAdminConsumesSeat}
                   onChange={(e) => handleFieldChange('initialAdminConsumesSeat', e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-totc-teal focus:ring-totc-teal border-gray-300"
+                  className="mt-0.5 w-4 h-4 rounded text-unar-teal focus:ring-unar-teal border-gray-300"
                 />
                 <span className="text-xs text-slate-700 leading-relaxed">
-                  <span className="font-bold text-totc-navy">ConsumesSeat — დაიკავოს 1 ლიცენზირებული ადგილი</span>
+                  <span className="font-bold text-unar-navy">ConsumesSeat — დაიკავოს 1 ლიცენზირებული ადგილი</span>
                   <span className="block text-[11px] text-slate-500">
                     ნაგულისხმევად გამორთულია (HR მართავს თანამშრომლებს ადგილის დაკავების გარეშე). ჩართეთ, თუ HR-ს თავადაც სჭირდება კურსებზე წვდომა.
                   </span>
@@ -785,8 +785,8 @@ export function OrganizationFormModal({
           {/* IsActive Toggle */}
           <div className="flex items-center justify-between p-4 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]">
             <div>
-              <p className="text-xs font-bold text-totc-navy">ორგანიზაციის სტატუსი (IsActive)</p>
-              <p className="text-[11px] text-totc-gray">
+              <p className="text-xs font-bold text-unar-navy">ორგანიზაციის სტატუსი (IsActive)</p>
+              <p className="text-[11px] text-unar-gray">
                 გამორთული ორგანიზაციის თანამშრომლებს დროებით ეზღუდებათ B2B კურსებზე წვდომა.
               </p>
             </div>
@@ -796,7 +796,7 @@ export function OrganizationFormModal({
               aria-checked={form.isActive}
               onClick={() => handleFieldChange('isActive', !form.isActive)}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 ${
-                form.isActive ? 'bg-totc-teal' : 'bg-slate-300'
+                form.isActive ? 'bg-unar-teal' : 'bg-slate-300'
               }`}
             >
               <span
@@ -813,14 +813,14 @@ export function OrganizationFormModal({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-5 py-2.5 rounded-full text-xs font-bold text-totc-gray hover:text-totc-navy hover:bg-gray-100 transition-colors"
+              className="px-5 py-2.5 rounded-full text-xs font-bold text-unar-gray hover:text-unar-navy hover:bg-gray-100 transition-colors"
             >
               გაუქმება
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 rounded-full text-xs font-bold bg-totc-teal hover:bg-[#6D28D9] text-white shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="px-6 py-2.5 rounded-full text-xs font-bold bg-unar-teal hover:bg-[#6D28D9] text-white shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <>

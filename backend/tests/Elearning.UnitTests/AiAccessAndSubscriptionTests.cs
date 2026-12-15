@@ -420,8 +420,8 @@ public class AiAccessAndSubscriptionTests
     public async Task QuizService_With25QuestionBank_Draws15RandomQuestions_AndScores15SubmittedAnswers()
     {
         using var context = CreateDbContext();
-        var instructor = new User { Id = Guid.NewGuid(), Email = "inst@totc.com", FullName = "Instructor", Role = UserRole.Instructor };
-        var user = new User { Id = Guid.NewGuid(), Email = "bank@totc.com", FullName = "Bank Tester", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), Email = "inst@unarai.com", FullName = "Instructor", Role = UserRole.Instructor };
+        var user = new User { Id = Guid.NewGuid(), Email = "bank@unarai.com", FullName = "Bank Tester", Role = UserRole.Student };
         var course = new Course
         {
             Id = Guid.NewGuid(),
@@ -489,8 +489,8 @@ public class AiAccessAndSubscriptionTests
     public async Task SearchCourseContent_And_NoVideoGuard_WorkCorrectly()
     {
         using var context = CreateDbContext();
-        var admin = new User { Id = Guid.NewGuid(), Email = "admin@totc.com", FullName = "Admin", Role = UserRole.Admin };
-        var student = new User { Id = Guid.NewGuid(), Email = "searcher@totc.com", FullName = "Searcher", Role = UserRole.Student };
+        var admin = new User { Id = Guid.NewGuid(), Email = "admin@unarai.com", FullName = "Admin", Role = UserRole.Admin };
+        var student = new User { Id = Guid.NewGuid(), Email = "searcher@unarai.com", FullName = "Searcher", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Music & Dev", Price = 0, InstructorId = admin.Id, Instructor = admin, IsPublished = true };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Section 1", OrderIndex = 1 };
         var videoLesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Song Lesson", VideoUrl = "/uploads/song.mp4", OrderIndex = 1 };
@@ -542,7 +542,7 @@ public class AiAccessAndSubscriptionTests
     public async Task ChatAsync_WhenDailyQuotaExhausted_BlocksRequest()
     {
         using var context = CreateDbContext();
-        var admin = new User { Id = Guid.NewGuid(), Email = "quota-admin@totc.com", FullName = "Admin", Role = UserRole.Admin };
+        var admin = new User { Id = Guid.NewGuid(), Email = "quota-admin@unarai.com", FullName = "Admin", Role = UserRole.Admin };
         var course = new Course { Id = Guid.NewGuid(), Title = "HTML Basics", Price = 0, InstructorId = admin.Id, Instructor = admin, IsPublished = true };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Section 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Lesson 1", VideoUrl = "/uploads/l1.mp4", OrderIndex = 1 };
@@ -587,8 +587,8 @@ public class AiAccessAndSubscriptionTests
     public async Task GetOrGenerateLessonCheatSheetAsync_CachesOnceAndServesSubsequentStudentsWithoutQuota()
     {
         using var context = CreateDbContext();
-        var instructor = new User { Id = Guid.NewGuid(), Email = "cs-inst@totc.com", FullName = "Inst", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), Email = "cs-student@totc.com", FullName = "Student", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), Email = "cs-inst@unarai.com", FullName = "Inst", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), Email = "cs-student@unarai.com", FullName = "Student", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "HTML Basics", Price = 0, InstructorId = instructor.Id, Instructor = instructor, IsPublished = true };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Section 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Intro HTML", VideoUrl = "/uploads/l1.mp4", OrderIndex = 1 };
@@ -643,7 +643,7 @@ public class AiAccessAndSubscriptionTests
     public async Task B2BOrganizationAiAccess_GrantsAndRevokesAiProImmediatelyForActiveMembers()
     {
         using var context = CreateDbContext();
-        var admin = new User { Id = Guid.NewGuid(), Email = "b2b-admin@totc.com", FullName = "SuperAdmin", Role = UserRole.Admin };
+        var admin = new User { Id = Guid.NewGuid(), Email = "b2b-admin@unarai.com", FullName = "SuperAdmin", Role = UserRole.Admin };
         var employee = new User { Id = Guid.NewGuid(), Email = "employee@magti.ge", FullName = "B2B Employee", Role = UserRole.Student };
         var now = DateTime.UtcNow;
         var org = new Organization
@@ -716,8 +716,8 @@ public class AiAccessAndSubscriptionTests
     public async Task SubmitLessonTaskAsync_GradesOutOf10_SavesImprovementAdvice_AndBlocksSecondUpload()
     {
         using var context = CreateDbContext();
-        var instructor = new User { Id = Guid.NewGuid(), Email = "task-inst@totc.com", FullName = "Inst", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), Email = "task-stu@totc.com", FullName = "Student", Role = UserRole.Student, HasAiSubscription = true };
+        var instructor = new User { Id = Guid.NewGuid(), Email = "task-inst@unarai.com", FullName = "Inst", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), Email = "task-stu@unarai.com", FullName = "Student", Role = UserRole.Student, HasAiSubscription = true };
         var course = new Course { Id = Guid.NewGuid(), Title = "JS Operators", Price = 0, InstructorId = instructor.Id, Instructor = instructor, IsPublished = true };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Module 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Comparison", VideoUrl = "/uploads/v.mp4", OrderIndex = 1 };

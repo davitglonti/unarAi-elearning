@@ -81,14 +81,14 @@ export default function VerifyEmailPage({
       <div className="max-w-md w-full bg-white rounded-[28px] p-6 sm:p-8 shadow-xl border border-[#E2E8F0] space-y-6 text-center">
         {status === 'verifying' && (
           <div className="py-6 space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#F4F4F6] border border-totc-teal/20 text-totc-teal mx-auto flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl bg-[#F4F4F6] border border-unar-teal/20 text-unar-teal mx-auto flex items-center justify-center">
               <RefreshCw className="w-8 h-8 animate-spin" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-xl font-black text-totc-navy">
+              <h2 className="text-xl font-black text-unar-navy">
                 მიმდინარეობს ანგარიშის გააქტიურება...
               </h2>
-              <p className="text-xs text-totc-gray">
+              <p className="text-xs text-unar-gray">
                 გთხოვთ დაელოდოთ რამდენიმე წამი.
               </p>
             </div>
@@ -105,17 +105,17 @@ export default function VerifyEmailPage({
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>ელ-ფოსტა დადასტურებულია</span>
               </div>
-              <h2 className="text-2xl font-black text-totc-navy">
+              <h2 className="text-2xl font-black text-unar-navy">
                 ანგარიში გააქტიურდა!
               </h2>
-              <p className="text-xs text-totc-gray leading-relaxed">
+              <p className="text-xs text-unar-gray leading-relaxed">
                 თქვენი ელ-ფოსტა წარმატებით დადასტურდა. ახლა შეგიძლიათ სრულად ისარგებლოთ UnarAi პლატფორმით.
               </p>
             </div>
             <button
               type="button"
               onClick={handleContinue}
-              className="w-full py-3 rounded-xl bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs sm:text-sm transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs sm:text-sm transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>პლატფორმაზე გადასვლა</span>
               <ArrowRight className="w-4 h-4" />
@@ -129,7 +129,7 @@ export default function VerifyEmailPage({
               <AlertCircle className="w-8 h-8" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-xl font-black text-totc-navy">
+              <h2 className="text-xl font-black text-unar-navy">
                 ვერიფიკაცია ვერ მოხერხდა
               </h2>
               <p className="text-xs text-rose-700 leading-relaxed">
@@ -143,7 +143,7 @@ export default function VerifyEmailPage({
               </div>
             ) : (
               <form onSubmit={handleResend} className="space-y-3 text-left pt-2">
-                <label className="block text-xs font-bold text-totc-navy">
+                <label className="block text-xs font-bold text-unar-navy">
                   ახალი ბმულის მოთხოვნა
                 </label>
                 <div className="relative">
@@ -154,13 +154,13 @@ export default function VerifyEmailPage({
                     value={resendEmail}
                     onChange={(e) => setResendEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-totc-teal"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-unar-teal"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={resending}
-                  className="w-full py-2.5 rounded-xl bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                 >
                   {resending ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
                   <span>ბმულის ხელახლა გაგზავნა</span>
@@ -171,7 +171,7 @@ export default function VerifyEmailPage({
             <button
               type="button"
               onClick={() => setActivePage && setActivePage('login')}
-              className="text-xs font-semibold text-totc-teal hover:underline inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-unar-teal hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
               ← ავტორიზაციაზე დაბრუნება
             </button>

@@ -55,4 +55,4 @@ The Super Admin editing interface provides real-time CRUD management for header 
 ## 3. Deployment
 
 - **Commit**: `1099703` (*"feat(admin): implement full Membership and Pricing Page CMS in admin panel"*)
-- **Remote**: Pushed to **`origin main`** at [GitHub (davitglonti/totc-elearning)](https://github.com/davitglonti/totc-elearning).
+- **Remote**: Pushed to **`origin main`** at [GitHub (davitglonti/unarAi-elearning)](https://github.com/davitglonti/unarAi-elearning).

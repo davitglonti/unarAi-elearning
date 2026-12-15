@@ -32,7 +32,7 @@ public class QuizServiceTests
     public async Task SubmitQuizAsync_AllCorrectAnswers_ReturnsPassedAnd100Percent()
     {
         // Arrange
-        var user = new User { Id = Guid.NewGuid(), Email = "quizzer@totc.com", FullName = "Quizzer", Role = UserRole.Student };
+        var user = new User { Id = Guid.NewGuid(), Email = "quizzer@unarai.com", FullName = "Quizzer", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "C# Mastery", Price = 0 };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Basics" };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Intro", IsFreePreview = true };
@@ -87,7 +87,7 @@ public class QuizServiceTests
     public async Task SubmitQuizAsync_ThreeFailedAttempts_TriggersOneHourCooldownExceptionOnFourthAttempt()
     {
         // Arrange
-        var user = new User { Id = Guid.NewGuid(), Email = "repeat_fail@totc.com", FullName = "Failer", Role = UserRole.Student };
+        var user = new User { Id = Guid.NewGuid(), Email = "repeat_fail@unarai.com", FullName = "Failer", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Docker & K8s", Price = 0 };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Containers" };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Docker Basics", IsFreePreview = true };

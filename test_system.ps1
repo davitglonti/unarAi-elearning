@@ -1,11 +1,11 @@
-# Automated End-to-End System Test Script for TOTC E-Learning Platform
+# Automated End-to-End System Test Script for UnarAi E-Learning Platform
 # Tests both Backend API and Frontend accessibility
 
 $backendUrl = "http://localhost:5000"
 $frontendUrl = "http://localhost:5173"
 
 Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "   TOTC E-Learning Platform - Verification Test   " -ForegroundColor Cyan
+Write-Host "   UnarAi E-Learning Platform - Verification Test   " -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -55,7 +55,7 @@ try {
 
 # 5. Test Authentication (Register and Login)
 Write-Host "[5/9] Testing POST /api/auth/register (New User)..." -NoNewline
-$newEmail = "student_$(Get-Random -Minimum 1000 -Maximum 9999)@totc.com"
+$newEmail = "student_$(Get-Random -Minimum 1000 -Maximum 9999)@unarai.com"
 try {
     $registerBody = @{
         fullName = "Mariam Kalandadze"
@@ -75,11 +75,11 @@ try {
 }
 
 # 6. Test Authentication (Login with seeded student account)
-Write-Host "[6/9] Testing POST /api/auth/login (student@totc.com)..." -NoNewline
+Write-Host "[6/9] Testing POST /api/auth/login (student@unarai.com)..." -NoNewline
 $token = ""
 try {
     $loginBody = @{
-        email = "student@totc.com"
+        email = "student@unarai.com"
         password = "Password123!"
     } | ConvertTo-Json
 
@@ -122,7 +122,7 @@ try {
 
     $checkoutBody = @{
         courseId = $targetCourse.id
-        couponCode = "TOTC"
+        couponCode = "UNARAI"
     } | ConvertTo-Json
 
     $headers = @{ "Authorization" = "Bearer $activeBuyerToken" }

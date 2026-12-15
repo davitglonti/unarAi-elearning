@@ -1,9 +1,9 @@
-# TOTC E-Learning Platform — Pre-Launch Sprint Verification Report
+# UnarAi E-Learning Platform — Pre-Launch Sprint Verification Report
 
 **Document Reference**: `VER-REP-2026-PRELAUNCH`  
 **Evaluation Date**: November 16, 2026  
 **Auditor / Author**: Lead Enterprise Architect (`architect`)  
-**Target System**: TOTC E-Learning Platform (React 19 + ASP.NET Core 9 Clean Architecture + EF Core 9 PostgreSQL + Bunny Stream CDN)  
+**Target System**: UnarAi E-Learning Platform (React 19 + ASP.NET Core 9 Clean Architecture + EF Core 9 PostgreSQL + Bunny Stream CDN)  
 **Swarm Roles Contributing**: `@coordinator`, `@backend`, `@database`, `@security`, `@qa_devops`, `@architect`  
 **Git Branch**: `main`  
 
@@ -33,7 +33,7 @@ The Pre-Launch Sprint focused exclusively on the **4 Critical Pre-Launch Technic
 | :--- | :---: | :--- | :--- | :--- | :---: |
 | **Task 1: Video Streaming Auth Gating** | `@backend` & `@security` | When `courseId` was omitted in `GET /api/videos/{videoGuid}/token`, the endpoint bypassed enrollment checks and issued signed playback tokens to any authenticated user. | Resolved lesson and parent course via `cleanGuid`. Implemented strict 4-tier evaluation: (A) Free Preview, (B) Admin/Instructor, (C) Enrolled Student, (D) Active Pro Subscription. All else returns `403 Forbidden`. | Verified in unit test harness and security audit. Unauthorized requests receive HTTP 403. | ✅ **VERIFIED** |
 | **Task 2: PostgreSQL 17 Migration (`ISS-007`)** | `@database` & `@backend` | SQLite single-file writer lock prevented horizontal scaling across multiple container replicas. | Added `Npgsql.EntityFrameworkCore.PostgreSQL` 9.0.2, updated `Program.cs` to `options.UseNpgsql(...)`, updated connection strings, audited all entities for `DateTime.UtcNow`, pruned SQLite migrations, and generated `InitialPostgres`. | Migration compiles cleanly. EF Core schema maps 100% to PostgreSQL data types. | ✅ **VERIFIED** |
-| **Task 3: Docker & Nginx Reverse Proxy** | `@qa_devops` | Frontend container built with default local API URLs; docker-compose lacked containerized database and health dependency gating. | Injected `ENV VITE_API_BASE_URL=/api` before Vite build in `Dockerfile`. Added `postgres:17-alpine` service with `pg_isready` health check, persistent `pgdata` volume, and gated backend startup. | `docker-compose.yml` verified syntax-valid and isolated on `totc-network`. | ✅ **VERIFIED** |
+| **Task 3: Docker & Nginx Reverse Proxy** | `@qa_devops` | Frontend container built with default local API URLs; docker-compose lacked containerized database and health dependency gating. | Injected `ENV VITE_API_BASE_URL=/api` before Vite build in `Dockerfile`. Added `postgres:17-alpine` service with `pg_isready` health check, persistent `pgdata` volume, and gated backend startup. | `docker-compose.yml` verified syntax-valid and isolated on `unarai-network`. | ✅ **VERIFIED** |
 | **Task 4: Secret Fallback Removal & Templates** | `@security` | `BunnyStreamService.cs` and `PaymentsController.cs` contained development fallback secrets; `.env.example` lacked Postgres and CORS configuration. | Purged hardcoded strings; secrets strictly sourced from `IConfiguration`. Missing secrets throw in production. Authored `.env.example` and verified local `.env` is git-ignored. | Git status confirms `.env` untracked. No hardcoded secrets in source. | ✅ **VERIFIED** |
 
 ---

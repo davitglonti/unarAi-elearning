@@ -1,4 +1,4 @@
-# TOTC E-Learning Platform — Staging Test Plan
+# UnarAi E-Learning Platform — Staging Test Plan
 
 **Document Reference**: `TEST-PLN-2026-FINAL`  
 **Evaluation Date**: November 12, 2026  
@@ -54,10 +54,10 @@ flowchart TD
 ### 2.3 Seeded Test Personas
 | Persona | Email | Initial Role | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Admin User** | `admin.staging@totc.edu` | `Admin` | Verify admin analytics, user moderation, and curriculum management |
-| **Instructor User** | `instructor.staging@totc.edu` | `Instructor` | Verify course authoring, video upload, and lesson ordering |
-| **Enrolled Student** | `student.pro@totc.edu` | `Student` | Active Pro subscriber with full catalog access |
-| **Free Student** | `student.free@totc.edu` | `Student` | Free tier account for testing paywall gating and enrollment checkout |
+| **Admin User** | `admin.staging@unarai.com` | `Admin` | Verify admin analytics, user moderation, and curriculum management |
+| **Instructor User** | `instructor.staging@unarai.com` | `Instructor` | Verify course authoring, video upload, and lesson ordering |
+| **Enrolled Student** | `student.pro@unarai.com` | `Student` | Active Pro subscriber with full catalog access |
+| **Free Student** | `student.free@unarai.com` | `Student` | Free tier account for testing paywall gating and enrollment checkout |
 
 ---
 
@@ -67,7 +67,7 @@ flowchart TD
 
 #### TC-AUTH-01: Valid User Registration & Role Assignment
 - **Objective**: Verify standard registration assigns the `Student` role and generates a valid JWT.
-- **Execution**: `POST /api/auth/register` with `{"fullName":"Test Student","email":"new.student@totc.edu","password":"Password123!"}`.
+- **Execution**: `POST /api/auth/register` with `{"fullName":"Test Student","email":"new.student@unarai.com","password":"Password123!"}`.
 - **Expected Outcome**:
   * Response: `201 Created` with JWT token.
   * JWT claims: `sub`, `email`, and `http://schemas.microsoft.com/ws/2008/06/identity/claims/role = "Student"`.
@@ -97,7 +97,7 @@ flowchart TD
 
 #### TC-CRS-01: Course Access Gating (Paywall Verification)
 - **Objective**: Verify un-enrolled students cannot access paid lessons.
-- **Execution**: Authenticate as `student.free@totc.edu`. Attempt `POST /api/enrollments/complete-lesson` for a paid course.
+- **Execution**: Authenticate as `student.free@unarai.com`. Attempt `POST /api/enrollments/complete-lesson` for a paid course.
 - **Expected Outcome**: `403 Forbidden` (`"User is not enrolled in this course"`).
 
 #### TC-CRS-02: Sequential Lesson Progression Enforcement
@@ -133,11 +133,11 @@ flowchart TD
 - **Objective**: Verify legitimate Stripe webhook triggers enrollment activation.
 - **Execution**: Use Stripe CLI to trigger `checkout.session.completed` event:
   ```bash
-  stripe trigger checkout.session.completed --override customer_details:email="student.free@totc.edu"
+  stripe trigger checkout.session.completed --override customer_details:email="student.free@unarai.com"
   ```
 - **Expected Outcome**:
   * Webhook response: `200 OK`.
-  * Database: New `Enrollment` record created for `student.free@totc.edu` with `Status = "Active"`.
+  * Database: New `Enrollment` record created for `student.free@unarai.com` with `Status = "Active"`.
   * Subsequent call to `POST /api/enrollments/complete-lesson` succeeds with `200 OK`.
 
 ---
@@ -171,14 +171,14 @@ flowchart TD
 - **Execution**: Complete final required lesson in a course.
 - **Expected Outcome**:
   * `Enrollment.IsCompleted` set to `true`.
-  * `Certificate` record created with unique serial number (e.g. `TOTC-2026-AB12C`) and 32-character SHA-256 verification hash.
+  * `Certificate` record created with unique serial number (e.g. `UNARAI-2026-AB12C`) and 32-character SHA-256 verification hash.
 
 #### TC-CERT-02: Public Cryptographic Verification
 - **Objective**: Verify public certificate verification works without authentication.
 - **Execution**: Unauthenticated `GET /api/certificates/verify/{hash}`.
 - **Expected Outcome**:
   * Response: `200 OK`.
-  * Payload contains recipient full name, course title, completion date, serial number, and accredited issuer status (`"TOTC Academy"`).
+  * Payload contains recipient full name, course title, completion date, serial number, and accredited issuer status (`"UnarAi Academy"`).
 
 ---
 

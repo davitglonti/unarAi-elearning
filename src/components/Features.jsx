@@ -23,10 +23,10 @@ export default function Features({ openAuthModal }) {
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4 mb-20 md:mb-32">
-          <h2 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-totc-purple tracking-tight">
+          <h2 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-unar-purple tracking-tight">
             {feat.title || 'ჩვენი შესაძლებლობები'}
           </h2>
-          <p className="font-poppins font-normal text-totc-gray text-base sm:text-xl leading-relaxed">
+          <p className="font-poppins font-normal text-unar-gray text-base sm:text-xl leading-relaxed">
             {feat.description || 'უნიკალური ფუნქციონალი, რომელიც სასწავლო პროცესს ბევრად უფრო ეფექტურს ხდის'}
           </p>
         </div>
@@ -46,34 +46,34 @@ export default function Features({ openAuthModal }) {
 
           {/* Text Right */}
           <div className="lg:col-span-5 space-y-8">
-            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-totc-purple leading-snug">
+            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-unar-purple leading-snug">
               {feat.feature1Title || 'საკლასო ოთახზე მორგებული ინტერფეისი'}
             </h3>
 
             <div className="space-y-6">
               <div className="flex items-start gap-5 group">
-                <div className="w-12 h-12 rounded-full bg-white shadow-md flex items-center justify-center shrink-0 text-totc-purple group-hover:scale-110 transition-transform">
-                  <LayoutGrid className="w-5 h-5 text-totc-purple" />
+                <div className="w-12 h-12 rounded-full bg-white shadow-md flex items-center justify-center shrink-0 text-unar-purple group-hover:scale-110 transition-transform">
+                  <LayoutGrid className="w-5 h-5 text-unar-purple" />
                 </div>
-                <p className="font-poppins font-normal text-totc-gray text-base sm:text-lg leading-relaxed pt-2">
+                <p className="font-poppins font-normal text-unar-gray text-base sm:text-lg leading-relaxed pt-2">
                   {bullets[0]}
                 </p>
               </div>
 
               <div className="flex items-start gap-5 group">
-                <div className="w-12 h-12 rounded-full bg-white shadow-md flex items-center justify-center shrink-0 text-totc-orange group-hover:scale-110 transition-transform">
-                  <Users className="w-5 h-5 text-totc-orange" />
+                <div className="w-12 h-12 rounded-full bg-white shadow-md flex items-center justify-center shrink-0 text-unar-orange group-hover:scale-110 transition-transform">
+                  <Users className="w-5 h-5 text-unar-orange" />
                 </div>
-                <p className="font-poppins font-normal text-totc-gray text-base sm:text-lg leading-relaxed pt-2">
+                <p className="font-poppins font-normal text-unar-gray text-base sm:text-lg leading-relaxed pt-2">
                   {bullets[1]}
                 </p>
               </div>
 
               <div className="flex items-start gap-5 group">
-                <div className="w-12 h-12 rounded-full bg-white shadow-md flex items-center justify-center shrink-0 text-totc-cyan group-hover:scale-110 transition-transform">
-                  <Eye className="w-5 h-5 text-totc-cyan" />
+                <div className="w-12 h-12 rounded-full bg-white shadow-md flex items-center justify-center shrink-0 text-unar-cyan group-hover:scale-110 transition-transform">
+                  <Eye className="w-5 h-5 text-unar-cyan" />
                 </div>
-                <p className="font-poppins font-normal text-totc-gray text-base sm:text-lg leading-relaxed pt-2">
+                <p className="font-poppins font-normal text-unar-gray text-base sm:text-lg leading-relaxed pt-2">
                   {bullets[2]}
                 </p>
               </div>
@@ -85,10 +85,10 @@ export default function Features({ openAuthModal }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Text Left */}
           <div className="lg:col-span-6 lg:order-1 order-2 space-y-6">
-            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-totc-purple leading-snug">
+            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-unar-purple leading-snug">
               {feat.feature2Title || 'ინსტრუმენტები ლექტორებისა და სტუდენტებისთვის'}
             </h3>
-            <p className="font-poppins font-normal text-totc-gray text-base sm:text-xl leading-relaxed">
+            <p className="font-poppins font-normal text-unar-gray text-base sm:text-xl leading-relaxed">
               {feat.feature2Description || 'სისტემა გთავაზობთ სასწავლო ინსტრუმენტების დინამიურ ნაკრებს. ინსტრუქტორებს შეუძლიათ რეალურ დროში გასცენ დავალებები სტუდენტებისთვის შესასრულებლად.'}
             </p>
           </div>
@@ -120,10 +120,10 @@ export default function Features({ openAuthModal }) {
 
           {/* Text Right */}
           <div className="lg:col-span-6 space-y-6">
-            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-totc-purple leading-snug">
-              შეფასებები, <span className="text-totc-mint">ქვიზები</span> და გამოცდები
+            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-unar-purple leading-snug">
+              შეფასებები, <span className="text-unar-mint">ქვიზები</span> და გამოცდები
             </h3>
-            <p className="font-poppins font-normal text-totc-gray text-base sm:text-xl leading-relaxed">
+            <p className="font-poppins font-normal text-unar-gray text-base sm:text-xl leading-relaxed">
               მარტივად გაუშვით დავალებები, ქვიზები და ტესტები. სტუდენტების შედეგები ავტომატურად აისახება ონლაინ ჟურნალში.
             </p>
           </div>
@@ -133,10 +133,10 @@ export default function Features({ openAuthModal }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Text Left */}
           <div className="lg:col-span-5 lg:order-1 order-2 space-y-6">
-            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-totc-purple leading-snug">
-              <span className="text-totc-mint">კურსის მართვის</span> ინსტრუმენტები
+            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-unar-purple leading-snug">
+              <span className="text-unar-mint">კურსის მართვის</span> ინსტრუმენტები
             </h3>
-            <p className="font-poppins font-normal text-totc-gray text-base sm:text-xl leading-relaxed">
+            <p className="font-poppins font-normal text-unar-gray text-base sm:text-xl leading-relaxed">
               პლატფორმა უზრუნველყოფს სტუდენტების სიის, დასწრების და ჟურნალის მართვას. ინსტრუქტორებს შეუძლიათ შედეგების შეფასება რეალურ დროში.
             </p>
           </div>
@@ -168,10 +168,10 @@ export default function Features({ openAuthModal }) {
 
           {/* Text Right */}
           <div className="lg:col-span-6 space-y-6">
-            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-totc-purple leading-snug">
-              <span className="text-totc-mint">პირადი</span> დისკუსიები
+            <h3 className="font-poppins font-bold text-3xl sm:text-4xl text-unar-purple leading-snug">
+              <span className="text-unar-mint">პირადი</span> დისკუსიები
             </h3>
-            <p className="font-poppins font-normal text-totc-gray text-base sm:text-xl leading-relaxed">
+            <p className="font-poppins font-normal text-unar-gray text-base sm:text-xl leading-relaxed">
               ლექტორებსა და ასისტენტებს შეუძლიათ სტუდენტებთან ინდივიდუალურად გასაუბრება საკლასო სივრციდან გაუსვლელად.
             </p>
           </div>
@@ -181,7 +181,7 @@ export default function Features({ openAuthModal }) {
         <div className="text-center pt-8">
           <button
             onClick={() => openAuthModal('register')}
-            className="px-10 py-4 rounded-full font-medium text-lg text-totc-teal border-2 border-totc-teal hover:bg-totc-teal hover:text-white transition-all duration-300 active:scale-95 shadow-sm hover:shadow-md"
+            className="px-10 py-4 rounded-full font-medium text-lg text-unar-teal border-2 border-unar-teal hover:bg-unar-teal hover:text-white transition-all duration-300 active:scale-95 shadow-sm hover:shadow-md"
           >
             მეტი შესაძლებლობის ნახვა
           </button>

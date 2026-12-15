@@ -38,7 +38,7 @@ public class SitemapService : ISitemapService
     public async Task<string> GenerateSitemapXmlAsync(string baseUrl, CancellationToken cancellationToken = default)
     {
         var normalizedBaseUrl = (baseUrl ?? string.Empty).TrimEnd('/');
-        var cacheKey = $"totc:seo:sitemap:{normalizedBaseUrl}";
+        var cacheKey = $"unarai:seo:sitemap:{normalizedBaseUrl}";
         if (_cache != null && _cache.TryGetValue(cacheKey, out string? cachedXml) && !string.IsNullOrWhiteSpace(cachedXml))
         {
             return cachedXml;

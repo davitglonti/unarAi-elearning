@@ -28,14 +28,14 @@ public class RefundCoreServiceTests
         var instructor = new User
         {
             FullName = "Course Instructor",
-            Email = $"inst_{Guid.NewGuid():N}@totc.ge",
+            Email = $"inst_{Guid.NewGuid():N}@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor
         };
         var student = new User
         {
             FullName = "Test Student",
-            Email = $"student_{Guid.NewGuid():N}@totc.ge",
+            Email = $"student_{Guid.NewGuid():N}@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student
         };

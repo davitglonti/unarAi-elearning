@@ -15,11 +15,11 @@ export function AdminApprovalsTab({
     <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-poppins font-bold text-xl text-totc-navy flex items-center gap-2">
+          <h3 className="font-poppins font-bold text-xl text-unar-navy flex items-center gap-2">
             <CheckSquare className="w-5 h-5 text-amber-500" />
             <span>კურსების მოდერაცია და ხარისხის შემოწმება</span>
           </h3>
-          <p className="text-xs text-totc-gray">
+          <p className="text-xs text-unar-gray">
             შეამოწმეთ ინსტრუქტორების სასწავლო გეგმები, ვიდეო ბმულები და დაამტკიცეთ კურსები კატალოგში გამოსაქვეყნებლად.
           </p>
         </div>
@@ -34,8 +34,8 @@ export function AdminApprovalsTab({
           <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
             <CheckCircle className="w-6 h-6" />
           </div>
-          <h4 className="font-poppins font-bold text-totc-navy text-base">ყველაფერი შემოწმებულია!</h4>
-          <p className="text-xs text-totc-gray max-w-sm mx-auto">
+          <h4 className="font-poppins font-bold text-unar-navy text-base">ყველაფერი შემოწმებულია!</h4>
+          <p className="text-xs text-unar-gray max-w-sm mx-auto">
             ამჟამად არც ერთი კურსი არ ელოდება დამტკიცებას. ინსტრუქტორების მიერ შექმნილი ახალი კურსები აქ გამოჩნდება.
           </p>
         </div>
@@ -57,22 +57,22 @@ export function AdminApprovalsTab({
                     <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-black text-[10px] tracking-wide uppercase">
                       განხილვის მოლოდინში
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-gray-100 text-totc-gray text-[10px] font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-gray-100 text-unar-gray text-[10px] font-semibold">
                       {course.categoryName} • {course.level}
                     </span>
                   </div>
-                  <h4 className="font-poppins font-bold text-base text-totc-navy truncate">
+                  <h4 className="font-poppins font-bold text-base text-unar-navy truncate">
                     {course.title}
                   </h4>
-                  <p className="text-xs text-totc-gray line-clamp-2">
+                  <p className="text-xs text-unar-gray line-clamp-2">
                     {course.description}
                   </p>
-                  <div className="text-[11px] text-totc-gray flex items-center gap-3 pt-1">
-                    <span>ინსტრუქტორი: <strong className="text-totc-navy">{course.instructorName}</strong> ({course.instructorEmail})</span>
+                  <div className="text-[11px] text-unar-gray flex items-center gap-3 pt-1">
+                    <span>ინსტრუქტორი: <strong className="text-unar-navy">{course.instructorName}</strong> ({course.instructorEmail})</span>
                     <span>•</span>
-                    <span>ლექციები: <strong className="text-totc-navy">{course.lessonsCount}</strong></span>
+                    <span>ლექციები: <strong className="text-unar-navy">{course.lessonsCount}</strong></span>
                     <span>•</span>
-                    <span>ფასი: <strong className="text-totc-navy">₾{course.price}</strong></span>
+                    <span>ფასი: <strong className="text-unar-navy">₾{course.price}</strong></span>
                   </div>
                 </div>
               </div>
@@ -81,7 +81,7 @@ export function AdminApprovalsTab({
                 {/* Inspect Syllabus */}
                 <button
                   onClick={() => handleOpenReviewModal(course.id)}
-                  className="px-4 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-totc-navy hover:bg-gray-200 transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-unar-navy hover:bg-gray-200 transition-colors flex items-center gap-1.5"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>პროგრამის ნახვა</span>
@@ -115,11 +115,11 @@ export function AdminApprovalsTab({
     <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-poppins font-bold text-xl text-totc-navy flex items-center gap-2">
+          <h3 className="font-poppins font-bold text-xl text-unar-navy flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-red-500" />
             <span>კურსის წაშლის მოთხოვნები</span>
           </h3>
-          <p className="text-xs text-totc-gray">
+          <p className="text-xs text-unar-gray">
             ინსტრუქტორების მიერ გამოგზავნილი კურსის წაშლის მოთხოვნები. წაშლამდე შეამოწმეთ ჩაწერილი სტუდენტების რაოდენობა.
           </p>
         </div>
@@ -135,7 +135,7 @@ export function AdminApprovalsTab({
 
       {deletionRequests.length === 0 ? (
         <div className="py-10 text-center space-y-2 bg-[#F4F4F6] rounded-2xl border border-[#E2E8F0]">
-          <p className="text-xs text-totc-gray">
+          <p className="text-xs text-unar-gray">
             ამჟამად კურსის წაშლის მოთხოვნები არ არის.
           </p>
         </div>
@@ -157,20 +157,20 @@ export function AdminApprovalsTab({
                     <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white font-black text-[10px] tracking-wide uppercase">
                       წაშლის მოთხოვნა
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F4F4F6] text-totc-teal font-bold text-[10px] border border-[#C7C4D8]/60">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F4F4F6] text-unar-teal font-bold text-[10px] border border-[#C7C4D8]/60">
                       {course.studentsCount || 0} ჩაწერილი სტუდენტი
                     </span>
                   </div>
-                  <h4 className="font-poppins font-bold text-base text-totc-navy truncate">
+                  <h4 className="font-poppins font-bold text-base text-unar-navy truncate">
                     {course.title}
                   </h4>
-                  <div className="text-[11px] text-totc-gray flex items-center gap-3 flex-wrap">
-                    <span>ინსტრუქტორი: <strong className="text-totc-navy">{course.instructorName}</strong> ({course.instructorEmail})</span>
+                  <div className="text-[11px] text-unar-gray flex items-center gap-3 flex-wrap">
+                    <span>ინსტრუქტორი: <strong className="text-unar-navy">{course.instructorName}</strong> ({course.instructorEmail})</span>
                     <span>•</span>
-                    <span>ფასი: <strong className="text-totc-navy">₾{course.price}</strong></span>
+                    <span>ფასი: <strong className="text-unar-navy">₾{course.price}</strong></span>
                   </div>
                   {course.deletionReason && (
-                    <div className="mt-1.5 p-2.5 rounded-xl bg-white border border-red-100 text-xs text-totc-navy">
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-white border border-red-100 text-xs text-unar-navy">
                       <span className="font-bold text-red-700">მიზეზი: </span>
                       <span>{course.deletionReason}</span>
                     </div>
@@ -181,7 +181,7 @@ export function AdminApprovalsTab({
               <div className="flex items-center gap-2.5 shrink-0 self-end lg:self-center flex-wrap">
                 <button
                   onClick={() => handleRejectCourseDeletion?.(course.id, course.title)}
-                  className="px-4 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-totc-navy hover:bg-gray-200 transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-unar-navy hover:bg-gray-200 transition-colors flex items-center gap-1.5"
                 >
                   <XCircle className="w-3.5 h-3.5" />
                   <span>მოთხოვნის უარყოფა</span>

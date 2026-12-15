@@ -67,8 +67,8 @@ public class WatchTimeTests
         using var context = CreateInMemoryDbContext();
         var service = new WatchTimeService(context);
 
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Dr. Code", Email = "code@totc.com", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Alice Student", Email = "alice@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Dr. Code", Email = "code@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Alice Student", Email = "alice@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Mastering C#", InstructorId = instructor.Id };
         var section = new Section { Id = Guid.NewGuid(), Title = "Basics", CourseId = course.Id };
         var lesson = new Lesson { Id = Guid.NewGuid(), Title = "Intro", SectionId = section.Id };
@@ -124,8 +124,8 @@ public class WatchTimeTests
         using var context = CreateInMemoryDbContext();
         var service = new WatchTimeService(context);
 
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Turing", Email = "turing@totc.com", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Bob Student", Email = "bob@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Turing", Email = "turing@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Bob Student", Email = "bob@unarai.com", Role = UserRole.Student };
 
         var course1 = new Course { Id = Guid.NewGuid(), Title = "Algorithms & Data Structures", InstructorId = instructor.Id };
         var section1 = new Section { Id = Guid.NewGuid(), Title = "Sorting", CourseId = course1.Id };
@@ -183,9 +183,9 @@ public class WatchTimeTests
         using var context = CreateInMemoryDbContext();
         var service = new WatchTimeService(context);
 
-        var inst1 = new User { Id = Guid.NewGuid(), FullName = "Dr. Alice", Email = "alice.prof@totc.com", Role = UserRole.Instructor };
-        var inst2 = new User { Id = Guid.NewGuid(), FullName = "Dr. Bob", Email = "bob.prof@totc.com", Role = UserRole.Instructor };
-        var student1 = new User { Id = Guid.NewGuid(), FullName = "Charlie", Email = "charlie@totc.com", Role = UserRole.Student };
+        var inst1 = new User { Id = Guid.NewGuid(), FullName = "Dr. Alice", Email = "alice.prof@unarai.com", Role = UserRole.Instructor };
+        var inst2 = new User { Id = Guid.NewGuid(), FullName = "Dr. Bob", Email = "bob.prof@unarai.com", Role = UserRole.Instructor };
+        var student1 = new User { Id = Guid.NewGuid(), FullName = "Charlie", Email = "charlie@unarai.com", Role = UserRole.Student };
 
         var course1 = new Course { Id = Guid.NewGuid(), Title = "Quantum Computing", InstructorId = inst1.Id };
         var section1 = new Section { Id = Guid.NewGuid(), Title = "Qubits", CourseId = course1.Id };
@@ -259,8 +259,8 @@ public class WatchTimeTests
         var watchService = new WatchTimeService(context);
         var adminService = new AdminService(context);
 
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Newton", Email = "newton@totc.com", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Dave Student", Email = "dave@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Newton", Email = "newton@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Dave Student", Email = "dave@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Classical Mechanics", InstructorId = instructor.Id };
         var section = new Section { Id = Guid.NewGuid(), Title = "Laws of Motion", CourseId = course.Id };
         var lesson = new Lesson { Id = Guid.NewGuid(), Title = "First Law", SectionId = section.Id };
@@ -296,8 +296,8 @@ public class WatchTimeTests
         var watchService = new WatchTimeService(context);
         var enrollmentService = new EnrollmentService(context);
 
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Inst", Email = "inst-track@totc.com", Role = UserRole.Instructor };
-        var admin = new User { Id = Guid.NewGuid(), FullName = "Admin Learner", Email = "admin-track@totc.com", Role = UserRole.Admin };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Inst", Email = "inst-track@unarai.com", Role = UserRole.Instructor };
+        var admin = new User { Id = Guid.NewGuid(), FullName = "Admin Learner", Email = "admin-track@unarai.com", Role = UserRole.Admin };
         var course = new Course
         {
             Id = Guid.NewGuid(),
@@ -344,12 +344,12 @@ public class WatchTimeTests
         using var context = CreateInMemoryDbContext();
         var watchService = new WatchTimeService(context);
 
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Inst", Email = "inst-wk@totc.com", Role = UserRole.Instructor };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Inst", Email = "inst-wk@unarai.com", Role = UserRole.Instructor };
         var student = new User
         {
             Id = Guid.NewGuid(),
             FullName = "Weekly Learner",
-            Email = "weekly@totc.com",
+            Email = "weekly@unarai.com",
             Role = UserRole.Student,
             WeeklyGoalMinutes = 120, // 2 hours
             TimezoneOffsetMinutes = 240 // UTC+4 Tbilisi

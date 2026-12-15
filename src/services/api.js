@@ -1,5 +1,5 @@
 /**
- * TOTC Learning Management System - Unified API Client Service
+ * UnarAi Learning Management System - Unified API Client Service
  * Modular domain-driven architecture re-exporting client modules.
  */
 

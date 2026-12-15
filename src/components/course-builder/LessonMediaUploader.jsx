@@ -323,7 +323,7 @@ export function LessonMediaUploader({
               <span className="font-mono text-[10px] text-[#7C3AED]">{lesson.aiTranscriptFile}</span>
             )}
           </summary>
-          <p className="mt-2 p-2.5 rounded-lg bg-white border border-[#E2E8F0] text-totc-navy whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
+          <p className="mt-2 p-2.5 rounded-lg bg-white border border-[#E2E8F0] text-unar-navy whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
             {lesson.aiTranscript}
           </p>
         </details>

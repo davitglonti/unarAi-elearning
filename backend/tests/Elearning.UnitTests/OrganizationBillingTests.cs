@@ -63,7 +63,7 @@ public class OrganizationBillingTests
             Slug = $"cat-{Guid.NewGuid():N}",
             CreatedAt = DateTime.UtcNow
         };
-        var instructor = await SeedUserAsync(db, $"instructor-{Guid.NewGuid():N}@totc.ge", "Author User", UserRole.Instructor);
+        var instructor = await SeedUserAsync(db, $"instructor-{Guid.NewGuid():N}@unarai.com", "Author User", UserRole.Instructor);
         var course = new Course
         {
             Id = Guid.NewGuid(),
@@ -89,7 +89,7 @@ public class OrganizationBillingTests
         var orgService = CreateOrganizationService(db);
         var accessService = new CourseAccessService(db);
 
-        var superAdmin = await SeedUserAsync(db, "superadmin@totc.ge", "Super Admin", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(db, "superadmin@unarai.com", "Super Admin", UserRole.Admin);
         var hrAdmin = await SeedUserAsync(db, "hr@tbc.ge", "HR Lead", UserRole.Student);
         var course = await SeedPublishedCourseAsync(db);
 
@@ -177,7 +177,7 @@ public class OrganizationBillingTests
         using var db = CreateDbContext();
         var orgService = CreateOrganizationService(db);
 
-        var superAdmin = await SeedUserAsync(db, "super@totc.ge", "Super Admin", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(db, "super@unarai.com", "Super Admin", UserRole.Admin);
         var hrAdmin = await SeedUserAsync(db, "hr@acme.ge", "HR Admin");
 
         var org = await orgService.CreateOrganizationAsync(new CreateOrganizationDto
@@ -231,7 +231,7 @@ public class OrganizationBillingTests
         using var db = CreateDbContext();
         var orgService = CreateOrganizationService(db);
 
-        var superAdmin = await SeedUserAsync(db, "admin@totc.ge", "Super Admin", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(db, "admin@unarai.com", "Super Admin", UserRole.Admin);
         var hrAdmin = await SeedUserAsync(db, "hr@bog.ge", "HR BOG");
         var initialEnd = DateTime.UtcNow.AddDays(5);
 
@@ -300,7 +300,7 @@ public class OrganizationBillingTests
         using var db = CreateDbContext();
         var orgService = CreateOrganizationService(db);
 
-        var superAdmin = await SeedUserAsync(db, "root@totc.ge", "Root", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(db, "root@unarai.com", "Root", UserRole.Admin);
         var hrOrgA = await SeedUserAsync(db, "hr@orga.ge", "HR A");
         var hrOrgB = await SeedUserAsync(db, "hr@orgb.ge", "HR B");
 
@@ -347,7 +347,7 @@ public class OrganizationBillingTests
         using var db = CreateDbContext();
         var orgService = CreateOrganizationService(db);
 
-        var superAdmin = await SeedUserAsync(db, "sa@totc.ge", "Super Admin", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(db, "sa@unarai.com", "Super Admin", UserRole.Admin);
         var hrAdmin = await SeedUserAsync(db, "hr@prepaid.ge", "HR Prepaid");
 
         var org = await orgService.CreateOrganizationAsync(new CreateOrganizationDto

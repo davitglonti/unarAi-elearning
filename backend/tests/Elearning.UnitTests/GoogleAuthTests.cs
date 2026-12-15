@@ -27,8 +27,8 @@ public class GoogleAuthTests
             ["IsProduction"] = isProduction,
             ["Google:ClientId"] = clientId,
             ["Jwt:Secret"] = "super_secure_jwt_secret_key_minimum_32_characters_long",
-            ["Jwt:Issuer"] = "TOTC-LMS",
-            ["Jwt:Audience"] = "TOTC-Students",
+            ["Jwt:Issuer"] = "UnarAi-LMS",
+            ["Jwt:Audience"] = "UnarAi-Students",
             ["Jwt:ExpiresInDays"] = "7"
         };
         return new ConfigurationBuilder().AddInMemoryCollection(dict).Build();
@@ -167,8 +167,8 @@ public class GoogleAuthTests
         {
             ["ASPNETCORE_ENVIRONMENT"] = "Production",
             ["Jwt:Secret"] = "super_secure_jwt_secret_key_minimum_32_characters_long",
-            ["Jwt:Issuer"] = "TOTC-LMS",
-            ["Jwt:Audience"] = "TOTC-Students",
+            ["Jwt:Issuer"] = "UnarAi-LMS",
+            ["Jwt:Audience"] = "UnarAi-Students",
             ["Jwt:ExpiresInDays"] = "7"
         };
         var config = new ConfigurationBuilder().AddInMemoryCollection(dict).Build();
@@ -177,7 +177,7 @@ public class GoogleAuthTests
 
         var dto = new GoogleAuthDto
         {
-            IdToken = "dev-google-token:admin@totc.com:Attacker",
+            IdToken = "dev-google-token:admin@unarai.com:Attacker",
             Role = UserRole.Student
         };
 

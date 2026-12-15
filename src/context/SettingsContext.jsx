@@ -44,7 +44,7 @@ export const defaultHomeContent = {
       },
     ],
   },
-  whatIsTotc: {
+  whatIsUnarAi: {
     title: 'რა არის UnarAi?',
     description: 'UnarAi არის ინოვაციური საგანმანათლებლო პლატფორმა, რომელიც პედაგოგებსა და ექსპერტებს აძლევს საშუალებას შექმნან ონლაინ კურსები, მართონ დავალებები და გამოცდები, ხოლო სტუდენტებს სთავაზობს ინტერაქტიულ და პრაქტიკულ სწავლებას ერთ სივრცეში.',
     instructorCard: {
@@ -652,7 +652,7 @@ export function SettingsProvider({ children }) {
               hero: { ...defaultHomeContent.hero, ...(parsed.hero || {}) },
               stats: { ...defaultHomeContent.stats, ...(parsed.stats || {}) },
               cloudSoftware: { ...defaultHomeContent.cloudSoftware, ...(parsed.cloudSoftware || {}) },
-              whatIsTotc: { ...defaultHomeContent.whatIsTotc, ...(parsed.whatIsTotc || {}) },
+              whatIsUnarAi: { ...defaultHomeContent.whatIsUnarAi, ...(parsed.whatIsUnarAi || {}) },
               classroom: { ...defaultHomeContent.classroom, ...(parsed.classroom || {}) },
               features: { ...defaultHomeContent.features, ...(parsed.features || {}) },
               testimonials: {

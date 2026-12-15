@@ -1,9 +1,9 @@
-# TOTC E-Learning Platform — Catalog of Remaining Issues & Technical Debt
+# UnarAi E-Learning Platform — Catalog of Remaining Issues & Technical Debt
 
 **Document Reference**: `AUD-ISS-2026-FINAL`  
 **Evaluation Date**: November 12, 2026  
 **Auditor**: Lead Enterprise Architect (`architect`)  
-**Target System**: TOTC E-Learning Platform  
+**Target System**: UnarAi E-Learning Platform  
 **Evaluated Repository Branch**: `main` (Git Commit: `acbd376`)  
 
 ---
@@ -79,7 +79,7 @@ Each item is categorized by severity:
 - **Business Impact**: Students completing courses cannot download an accredited, printable diploma document suitable for framing or sharing on professional networks (LinkedIn).
 - **Recommended Remediation**:
   1. Add `QuestPDF` or `SkiaSharp` to `Elearning.Infrastructure`.
-  2. Implement `ICertificatePdfGenerator` that renders a branded vector certificate containing the recipient name, course title, completion date, serial number (`TOTC-2026-XXXXX`), and an embedded QR code linking to `https://totc.edu/api/certificates/verify/{hash}`.
+  2. Implement `ICertificatePdfGenerator` that renders a branded vector certificate containing the recipient name, course title, completion date, serial number (`UNARAI-2026-XXXXX`), and an embedded QR code linking to `https://unarai.com/api/certificates/verify/{hash}`.
   3. Return `File(pdfBytes, "application/pdf", $"{certificate.SerialNumber}.pdf")`.
 
 ---

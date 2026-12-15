@@ -87,10 +87,10 @@ export default function Navbar({
     e?.preventDefault?.();
     const q = searchQuery.trim();
     try {
-      if (q) sessionStorage.setItem('totc_courses_initial_search', q);
-      else sessionStorage.removeItem('totc_courses_initial_search');
+      if (q) sessionStorage.setItem('unarai_courses_initial_search', q);
+      else sessionStorage.removeItem('unarai_courses_initial_search');
     } catch {}
-    window.dispatchEvent(new CustomEvent('totc-courses-search', { detail: { search: q } }));
+    window.dispatchEvent(new CustomEvent('unarai-courses-search', { detail: { search: q } }));
     setSearchOpen(false);
     setMobileSearchOpen(false);
     setMobileMenuOpen(false);
@@ -329,8 +329,8 @@ export default function Navbar({
                 }}
                 className={`px-7 py-2.5 rounded-full font-medium text-base transition-all duration-200 shadow-sm hover:shadow ${
                   isLightNav
-                    ? 'bg-totc-gray-light text-totc-navy hover:bg-gray-100'
-                    : 'bg-white text-totc-gray-dark hover:bg-white/90'
+                    ? 'bg-unar-gray-light text-unar-navy hover:bg-gray-100'
+                    : 'bg-white text-unar-gray-dark hover:bg-white/90'
                 }`}
               >
                 შესვლა
@@ -342,7 +342,7 @@ export default function Navbar({
                 }}
                 className={`px-7 py-2.5 rounded-full font-medium text-base transition-all duration-200 shadow-sm hover:shadow ${
                   isLightNav
-                    ? 'bg-totc-teal text-white hover:bg-totc-teal-dark'
+                    ? 'bg-unar-teal text-white hover:bg-unar-teal-dark'
                     : 'bg-white/30 text-white hover:bg-white/40 backdrop-blur-sm'
                 }`}
               >
@@ -357,7 +357,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => setMobileSearchOpen((v) => !v)}
-            className="p-2 rounded-lg text-totc-navy hover:bg-gray-100 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-unar-navy hover:bg-gray-100 transition-colors cursor-pointer"
             aria-label="ძებნა"
           >
             <Search className="w-5 h-5" />
@@ -377,7 +377,7 @@ export default function Navbar({
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className={`p-2 rounded-lg transition-colors ${
-                isLightNav ? 'text-totc-navy hover:bg-gray-100' : 'text-white hover:bg-white/20'
+                isLightNav ? 'text-unar-navy hover:bg-gray-100' : 'text-white hover:bg-white/20'
               }`}
               aria-label="მენიუ"
             >

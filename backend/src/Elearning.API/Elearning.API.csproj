@@ -4,7 +4,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>totc-elearning-api-secrets-2026</UserSecretsId>
+    <UserSecretsId>unarai-elearning-api-secrets-2026</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

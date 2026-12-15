@@ -35,7 +35,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
   const refundedOrdersCount = Number(summary?.refundedOrdersCount || 0);
 
   // Local storage key for instructor payout details
-  const storageKey = `totc_instructor_payout_${currentUser?.id || 'default'}`;
+  const storageKey = `unarai_instructor_payout_${currentUser?.id || 'default'}`;
 
   const [bankDetails, setBankDetails] = useState({
     bankName: 'TBC Bank (თიბისი)',
@@ -173,8 +173,8 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
           <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4">
             <DollarSign className="w-6 h-6" />
           </div>
-          <p className="text-xs font-semibold text-totc-gray uppercase tracking-wider">საერთო გაყიდვები (100%)</p>
-          <h3 className="font-poppins font-black text-2xl text-totc-navy mt-1">
+          <p className="text-xs font-semibold text-unar-gray uppercase tracking-wider">საერთო გაყიდვები (100%)</p>
+          <h3 className="font-poppins font-black text-2xl text-unar-navy mt-1">
             ₾{totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </h3>
           <p className="text-[11px] text-purple-600 font-medium mt-1">
@@ -204,8 +204,8 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
             <Building className="w-6 h-6" />
           </div>
-          <p className="text-xs font-semibold text-totc-gray uppercase tracking-wider">პლატფორმის საკომისიო ({referralPlatformShare}%)</p>
-          <h3 className="font-poppins font-black text-2xl text-totc-navy mt-1">
+          <p className="text-xs font-semibold text-unar-gray uppercase tracking-wider">პლატფორმის საკომისიო ({referralPlatformShare}%)</p>
+          <h3 className="font-poppins font-black text-2xl text-unar-navy mt-1">
             ₾{platformFee.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </h3>
           <p className="text-[11px] text-blue-600 font-medium mt-1">
@@ -218,11 +218,11 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
           <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
             <Calendar className="w-6 h-6" />
           </div>
-          <p className="text-xs font-semibold text-totc-gray uppercase tracking-wider">ჩარიცხვის გრაფიკი</p>
+          <p className="text-xs font-semibold text-unar-gray uppercase tracking-wider">ჩარიცხვის გრაფიკი</p>
           <h3 className="font-poppins font-black text-2xl text-amber-600 mt-1">
             {payoutScheduleDays} რიცხვი
           </h3>
-          <p className="text-[11px] text-totc-gray font-medium mt-1">
+          <p className="text-[11px] text-unar-gray font-medium mt-1">
             ყოველთვიურად • მინიმალური ზღვარი ₾{minPayoutThreshold}
           </p>
         </div>
@@ -233,14 +233,14 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
       <div className="bg-white rounded-[28px] p-6 sm:p-7 border border-[#E2E8F0] shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F4F4F6] text-totc-teal flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#F4F4F6] text-unar-teal flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-poppins font-bold text-base sm:text-lg text-totc-navy">
+              <h4 className="font-poppins font-bold text-base sm:text-lg text-unar-navy">
                 {refundBufferDays}-დღიანი უსაფრთხოების ბუფერი და ვადაზე ადრე გახსნილი ბალანსი
               </h4>
-              <p className="text-xs text-totc-gray">
+              <p className="text-xs text-unar-gray">
                 სტუდენტის რეალური მოხმარების საფუძველზე განბლოკილი და ბუფერში მყოფი წილი ({referralShare}% ტარიფით)
               </p>
             </div>
@@ -340,14 +340,14 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
       <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4F4F6] text-totc-teal text-xs font-bold mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4F4F6] text-unar-teal text-xs font-bold mb-2">
               <Zap className="w-3.5 h-3.5" />
               <span>როგორ გამოიმუშავებთ შემოსავალს UnarAi-ზე</span>
             </div>
-            <h3 className="font-poppins font-black text-xl sm:text-2xl text-totc-navy">
+            <h3 className="font-poppins font-black text-xl sm:text-2xl text-unar-navy">
               ორი ძირითადი წყარო: პირდაპირი გაყიდვა vs საერთო გამოწერა
             </h3>
-            <p className="text-xs sm:text-sm text-totc-gray max-w-2xl mt-1">
+            <p className="text-xs sm:text-sm text-unar-gray max-w-2xl mt-1">
               UnarAi-ს პლატფორმაზე თქვენი შემოსავალი გენერირდება ორი დამოუკიდებელი ნაკადით: როდესაც სტუდენტი ყიდულობს თქვენს კურსს ცალკე (რეფერალით ან ორგანულად), ან როდესაც უყურებს მას საერთო გამოწერის (Membership) ფარგლებში.
             </p>
           </div>
@@ -373,7 +373,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/70 px-2.5 py-0.5 rounded-full">
                       მოდელი 1: პირდაპირი გაყიდვა (2 ტიპი)
                     </span>
-                    <h4 className="font-poppins font-black text-lg text-totc-navy mt-1">
+                    <h4 className="font-poppins font-black text-lg text-unar-navy mt-1">
                       რა ხდება, როცა კურსი გაიყიდა?
                     </h4>
                   </div>
@@ -389,7 +389,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-5 h-5 rounded-md bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center">A</span>
-                    <span className="font-bold text-xs text-totc-navy">როცა ლექტორმა მოიყვანა სტუდენტი (რეფერალი)</span>
+                    <span className="font-bold text-xs text-unar-navy">როცა ლექტორმა მოიყვანა სტუდენტი (რეფერალი)</span>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">
                     {referralShare}% / {referralPlatformShare}%
@@ -408,7 +408,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-5 h-5 rounded-md bg-blue-600 text-white text-[10px] font-black flex items-center justify-center">B</span>
-                    <span className="font-bold text-xs text-totc-navy">როცა სტუდენტმა პლატფორმაზე ნახა (ორგანული)</span>
+                    <span className="font-bold text-xs text-unar-navy">როცა სტუდენტმა პლატფორმაზე ნახა (ორგანული)</span>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black">
                     {organicShare}% / {organicPlatformShare}%
@@ -454,7 +454,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100/70 px-2.5 py-0.5 rounded-full">
                       მოდელი 2: საერთო გამოწერა
                     </span>
-                    <h4 className="font-poppins font-black text-lg text-totc-navy mt-1">
+                    <h4 className="font-poppins font-black text-lg text-unar-navy mt-1">
                       რა ხდება, როცა გამოწერით უყურეს?
                     </h4>
                   </div>
@@ -477,20 +477,20 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                 
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div className="p-2 rounded-lg bg-indigo-50/70">
-                    <span className="text-totc-gray block text-[10px]">1. აქტიური გამომწერი:</span>
-                    <strong className="text-totc-navy">1,000 სტუდენტი (₾29/თვე)</strong>
+                    <span className="text-unar-gray block text-[10px]">1. აქტიური გამომწერი:</span>
+                    <strong className="text-unar-navy">1,000 სტუდენტი (₾29/თვე)</strong>
                   </div>
                   <div className="p-2 rounded-lg bg-indigo-50/70">
-                    <span className="text-totc-gray block text-[10px]">2. თვის ბრუნვა:</span>
+                    <span className="text-unar-gray block text-[10px]">2. თვის ბრუნვა:</span>
                     <strong className="text-indigo-700">₾29,000 ლარი</strong>
                   </div>
                   <div className="p-2 rounded-lg bg-indigo-50/70">
-                    <span className="text-totc-gray block text-[10px]">3. საინსტრუქტორო ფონდი ({subPoolShare}%):</span>
+                    <span className="text-unar-gray block text-[10px]">3. საინსტრუქტორო ფონდი ({subPoolShare}%):</span>
                     <strong className="text-emerald-700">₾{(29000 * subPoolShare / 100).toLocaleString()} ლარი</strong>
                   </div>
                   <div className="p-2 rounded-lg bg-indigo-50/70">
-                    <span className="text-totc-gray block text-[10px]">4. პლატფორმის ყურების დრო:</span>
-                    <strong className="text-totc-navy">100,000 წუთი</strong>
+                    <span className="text-unar-gray block text-[10px]">4. პლატფორმის ყურების დრო:</span>
+                    <strong className="text-unar-navy">100,000 წუთი</strong>
                   </div>
                 </div>
 
@@ -528,7 +528,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
         {/* Comparison Summary Table */}
         <div className="overflow-x-auto pt-2">
           <table className="w-full text-left text-xs border border-[#E2E8F0] rounded-2xl overflow-hidden">
-            <thead className="bg-[#F4F4F6] text-[11px] font-bold uppercase text-totc-navy border-b border-[#E2E8F0]">
+            <thead className="bg-[#F4F4F6] text-[11px] font-bold uppercase text-unar-navy border-b border-[#E2E8F0]">
               <tr>
                 <th className="px-5 py-3.5">მახასიათებელი</th>
                 <th className="px-5 py-3.5 text-emerald-700">🛒 ლექტორის რეფერალი</th>
@@ -538,37 +538,37 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
             </thead>
             <tbody className="divide-y divide-gray-100 text-slate-700">
               <tr className="hover:bg-[#F4F4F6]/60 transition-colors">
-                <td className="px-5 py-3 font-semibold text-totc-navy">სტუდენტის გადახდა</td>
+                <td className="px-5 py-3 font-semibold text-unar-navy">სტუდენტის გადახდა</td>
                 <td className="px-5 py-3">კურსის ფასი (ერთჯერადი)</td>
                 <td className="px-5 py-3">კურსის ფასი (ერთჯერადი)</td>
                 <td className="px-5 py-3">თვიური / წლიური აბონემენტი</td>
               </tr>
               <tr className="hover:bg-[#F4F4F6]/60 transition-colors">
-                <td className="px-5 py-3 font-semibold text-totc-navy">ინსტრუქტორის წილი</td>
+                <td className="px-5 py-3 font-semibold text-unar-navy">ინსტრუქტორის წილი</td>
                 <td className="px-5 py-3 font-bold text-emerald-600">{referralShare}% (უმაღლესი წილი)</td>
                 <td className="px-5 py-3 font-bold text-blue-600">{organicShare}% (პლატფორმის მარკეტინგი)</td>
                 <td className="px-5 py-3 font-bold text-indigo-600">{subPoolShare}% ფონდიდან (Watch-Time-ით)</td>
               </tr>
               <tr className="hover:bg-[#F4F4F6]/60 transition-colors">
-                <td className="px-5 py-3 font-semibold text-totc-navy">პლატფორმის საკომისიო</td>
+                <td className="px-5 py-3 font-semibold text-unar-navy">პლატფორმის საკომისიო</td>
                 <td className="px-5 py-3 text-slate-600">{referralPlatformShare}%</td>
                 <td className="px-5 py-3 text-slate-600">{organicPlatformShare}%</td>
                 <td className="px-5 py-3 text-slate-600">{subPlatformShare}%</td>
               </tr>
               <tr className="hover:bg-[#F4F4F6]/60 transition-colors">
-                <td className="px-5 py-3 font-semibold text-totc-navy">სტუდენტის წვდომა</td>
+                <td className="px-5 py-3 font-semibold text-unar-navy">სტუდენტის წვდომა</td>
                 <td className="px-5 py-3">უვადო (Lifetime) წვდომა</td>
                 <td className="px-5 py-3">უვადო (Lifetime) წვდომა</td>
                 <td className="px-5 py-3">აქტიური გამოწერის პერიოდში</td>
               </tr>
               <tr className="hover:bg-[#F4F4F6]/60 transition-colors">
-                <td className="px-5 py-3 font-semibold text-totc-navy">დარიცხვის დრო</td>
+                <td className="px-5 py-3 font-semibold text-unar-navy">დარიცხვის დრო</td>
                 <td className="px-5 py-3">გაყიდვისთანავე ({refundBufferDays}-დღიანი ბუფერი)</td>
                 <td className="px-5 py-3">გაყიდვისთანავე ({refundBufferDays}-დღიანი ბუფერი)</td>
                 <td className="px-5 py-3">თვის ბოლოს საათების დაჯამებით</td>
               </tr>
               <tr className="hover:bg-[#F4F4F6]/60 transition-colors">
-                <td className="px-5 py-3 font-semibold text-totc-navy">სერტიფიკატი</td>
+                <td className="px-5 py-3 font-semibold text-unar-navy">სერტიფიკატი</td>
                 <td className="px-5 py-3">ოფიციალური QR სერტიფიკატი</td>
                 <td className="px-5 py-3">ოფიციალური QR სერტიფიკატი</td>
                 <td className="px-5 py-3">ოფიციალური QR სერტიფიკატი</td>
@@ -585,14 +585,14 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
         <div className="lg:col-span-7 space-y-6">
           <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
             <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
-              <div className="w-10 h-10 rounded-xl bg-[#F4F4F6] text-totc-teal flex items-center justify-center font-bold">
+              <div className="w-10 h-10 rounded-xl bg-[#F4F4F6] text-unar-teal flex items-center justify-center font-bold">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-poppins font-bold text-xl text-totc-navy">
+                <h3 className="font-poppins font-bold text-xl text-unar-navy">
                   ანაზღაურებისა და თანხის გაყოფის წესები
                 </h3>
-                <p className="text-xs text-totc-gray">
+                <p className="text-xs text-unar-gray">
                   გაეცანით დეტალურ წესებსა და პირობებს ინსტრუქტორების ფინანსურ ანგარიშსწორებასთან დაკავშირებით.
                 </p>
               </div>
@@ -600,7 +600,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
 
             {/* Rule 1: Revenue Share */}
             <div className="p-5 rounded-2xl bg-[#F4F4F6] border border-slate-100 space-y-2">
-              <div className="flex items-center gap-2 text-totc-navy font-bold text-sm">
+              <div className="flex items-center gap-2 text-unar-navy font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-black">1</span>
                 <span>თანხის გაყოფის მოდელი — {referralShare}% რეფერალი / {organicShare}% ორგანული გაყიდვა</span>
               </div>
@@ -611,7 +611,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
 
             {/* Rule 2: Schedule & Dates */}
             <div className="p-5 rounded-2xl bg-[#F4F4F6] border border-slate-100 space-y-2">
-              <div className="flex items-center gap-2 text-totc-navy font-bold text-sm">
+              <div className="flex items-center gap-2 text-unar-navy font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-teal-100 text-teal-700 text-xs flex items-center justify-center font-black">2</span>
                 <span>ჩარიცხვის გრაფიკი — ყოველი თვის {payoutScheduleDays} რიცხვამდე</span>
               </div>
@@ -622,7 +622,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
 
             {/* Rule 3: Minimum Payout & Threshold */}
             <div className="p-5 rounded-2xl bg-[#F4F4F6] border border-slate-100 space-y-2">
-              <div className="flex items-center gap-2 text-totc-navy font-bold text-sm">
+              <div className="flex items-center gap-2 text-unar-navy font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 text-xs flex items-center justify-center font-black">3</span>
                 <span>მინიმალური განაღდების ზღვარი — ₾{minPayoutThreshold}</span>
               </div>
@@ -633,7 +633,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
 
             {/* Rule 4: 14-Day Refund Buffer */}
             <div className="p-5 rounded-2xl bg-[#F4F4F6] border border-slate-100 space-y-2">
-              <div className="flex items-center gap-2 text-totc-navy font-bold text-sm">
+              <div className="flex items-center gap-2 text-unar-navy font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-black">4</span>
                 <span>თანხის დაბრუნების (Refund) {refundBufferDays}-დღიანი უსაფრთხოების ბუფერი</span>
               </div>
@@ -644,7 +644,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
 
             {/* Rule 5: Taxes & Compliance */}
             <div className="p-5 rounded-2xl bg-[#F4F4F6] border border-slate-100 space-y-2">
-              <div className="flex items-center gap-2 text-totc-navy font-bold text-sm">
+              <div className="flex items-center gap-2 text-unar-navy font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-purple-100 text-purple-700 text-xs flex items-center justify-center font-black">5</span>
                 <span>საგადასახადო ვალდებულებები და ინვოისირება</span>
               </div>
@@ -657,33 +657,33 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
 
           {/* How It Works - 4 Step Visual Workflow */}
           <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm">
-            <h4 className="font-poppins font-bold text-base text-totc-navy mb-4 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-totc-teal" />
+            <h4 className="font-poppins font-bold text-base text-unar-navy mb-4 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-unar-teal" />
               <span>როგორ მუშაობს პროცესი ნაბიჯ-ნაბიჯ:</span>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-slate-100 text-center space-y-1">
-                <div className="w-8 h-8 rounded-full bg-teal-100 text-totc-teal font-black text-xs flex items-center justify-center mx-auto">1</div>
-                <p className="text-xs font-bold text-totc-navy mt-1">კურსის გაყიდვა</p>
-                <p className="text-[11px] text-totc-gray">სტუდენტი ყიდულობს თქვენს კურსს პლატფორმაზე.</p>
+                <div className="w-8 h-8 rounded-full bg-teal-100 text-unar-teal font-black text-xs flex items-center justify-center mx-auto">1</div>
+                <p className="text-xs font-bold text-unar-navy mt-1">კურსის გაყიდვა</p>
+                <p className="text-[11px] text-unar-gray">სტუდენტი ყიდულობს თქვენს კურსს პლატფორმაზე.</p>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-slate-100 text-center space-y-1">
-                <div className="w-8 h-8 rounded-full bg-teal-100 text-totc-teal font-black text-xs flex items-center justify-center mx-auto">2</div>
-                <p className="text-xs font-bold text-totc-navy mt-1">80% დარიცხვა</p>
-                <p className="text-[11px] text-totc-gray">თანხის 80% მომენტალურად აღირიცხება თქვენს ბალანსზე.</p>
+                <div className="w-8 h-8 rounded-full bg-teal-100 text-unar-teal font-black text-xs flex items-center justify-center mx-auto">2</div>
+                <p className="text-xs font-bold text-unar-navy mt-1">80% დარიცხვა</p>
+                <p className="text-[11px] text-unar-gray">თანხის 80% მომენტალურად აღირიცხება თქვენს ბალანსზე.</p>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-slate-100 text-center space-y-1">
-                <div className="w-8 h-8 rounded-full bg-teal-100 text-totc-teal font-black text-xs flex items-center justify-center mx-auto">3</div>
-                <p className="text-xs font-bold text-totc-navy mt-1">თვის ბოლო რეესტრი</p>
-                <p className="text-[11px] text-totc-gray">თვის ბოლო დღეს ავტომატურად ჯამდება თვის ბალანსი.</p>
+                <div className="w-8 h-8 rounded-full bg-teal-100 text-unar-teal font-black text-xs flex items-center justify-center mx-auto">3</div>
+                <p className="text-xs font-bold text-unar-navy mt-1">თვის ბოლო რეესტრი</p>
+                <p className="text-[11px] text-unar-gray">თვის ბოლო დღეს ავტომატურად ჯამდება თვის ბალანსი.</p>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-slate-100 text-center space-y-1">
                 <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 font-black text-xs flex items-center justify-center mx-auto">4</div>
                 <p className="text-xs font-bold text-emerald-700 mt-1">IBAN ჩარიცხვა</p>
-                <p className="text-[11px] text-totc-gray">5-10 რიცხვში თანხა ირიცხება თქვენს საბანკო ანგარიშზე.</p>
+                <p className="text-[11px] text-unar-gray">5-10 რიცხვში თანხა ირიცხება თქვენს საბანკო ანგარიშზე.</p>
               </div>
             </div>
           </div>
@@ -700,8 +700,8 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-poppins font-bold text-base text-totc-navy">საბანკო რეკვიზიტები</h4>
-                  <p className="text-xs text-totc-gray">თანხის ჩასარიცხი IBAN ანგარიში</p>
+                  <h4 className="font-poppins font-bold text-base text-unar-navy">საბანკო რეკვიზიტები</h4>
+                  <p className="text-xs text-unar-gray">თანხის ჩასარიცხი IBAN ანგარიში</p>
                 </div>
               </div>
               {isSaved && (
@@ -714,13 +714,13 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
 
             <form onSubmit={handleSaveBankDetails} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-totc-navy mb-1.5 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-unar-navy mb-1.5 uppercase tracking-wider">
                   ბანკი *
                 </label>
                 <select
                   value={bankDetails.bankName}
                   onChange={(e) => { setBankDetails({ ...bankDetails, bankName: e.target.value }); setIsSaved(false); }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-bold text-totc-navy bg-white focus:outline-none focus:border-totc-teal cursor-pointer"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-bold text-unar-navy bg-white focus:outline-none focus:border-unar-teal cursor-pointer"
                 >
                   <option value="TBC Bank (თიბისი ბანკი)">TBC Bank (თიბისი ბანკი)</option>
                   <option value="Bank of Georgia (საქართველოს ბანკი)">Bank of Georgia (საქართველოს ბანკი)</option>
@@ -733,7 +733,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-totc-navy mb-1.5 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-unar-navy mb-1.5 uppercase tracking-wider">
                   მიმღების სრული სახელი და გვარი *
                 </label>
                 <input
@@ -742,12 +742,12 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                   value={bankDetails.recipientName}
                   onChange={(e) => { setBankDetails({ ...bankDetails, recipientName: e.target.value }); setIsSaved(false); }}
                   placeholder="მაგ: დავით გლონტი"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-totc-navy mb-1.5 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-unar-navy mb-1.5 uppercase tracking-wider">
                   პირადი ნომერი / საიდენტ. კოდი
                 </label>
                 <input
@@ -755,12 +755,12 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                   value={bankDetails.personalId}
                   onChange={(e) => { setBankDetails({ ...bankDetails, personalId: e.target.value }); setIsSaved(false); }}
                   placeholder="მაგ: 01024089765"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-totc-navy mb-1.5 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-unar-navy mb-1.5 uppercase tracking-wider">
                   IBAN საბანკო ანგარიშის ნომერი (GEL) *
                 </label>
                 <input
@@ -769,9 +769,9 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                   value={bankDetails.iban}
                   onChange={(e) => { setBankDetails({ ...bankDetails, iban: e.target.value.toUpperCase() }); setIsSaved(false); }}
                   placeholder="მაგ: GE00TB0000000000000000"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-mono uppercase font-bold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-mono uppercase font-bold"
                 />
-                <p className="text-[10px] text-totc-gray mt-1">
+                <p className="text-[10px] text-unar-gray mt-1">
                   გთხოვთ მიუთითოთ 22-ნიშნა ქართული IBAN ანგარიში ლარში (GEL).
                 </p>
               </div>
@@ -779,7 +779,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
               <div className="pt-2 flex items-center gap-3">
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-totc-navy hover:bg-slate-800 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-unar-navy hover:bg-slate-800 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>რეკვიზიტების შენახვა</span>
@@ -811,7 +811,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
             <button
               type="button"
               onClick={handleRequestPayout}
-              className="w-full py-3 px-4 rounded-xl bg-totc-teal hover:bg-[#3da5a7] text-white font-bold text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+              className="w-full py-3 px-4 rounded-xl bg-unar-teal hover:bg-[#3da5a7] text-white font-bold text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
             >
               <DollarSign className="w-4 h-4" />
               <span>განაღდების მოთხოვნა</span>
@@ -820,9 +820,9 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
 
           {/* Support / Help Card */}
           <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-teal-150 flex items-start gap-3">
-            <Info className="w-4 h-4 text-totc-teal shrink-0 mt-0.5" />
-            <div className="text-xs text-totc-navy leading-relaxed">
-              <span className="font-bold">ფინანსური მხარდაჭერა:</span> კითხვების ან ინვოისის მოთხოვნის შემთხვევაში დაუკავშირდით ფინანსურ განყოფილებას ელ-ფოსტაზე: <a href="mailto:finance@unarai.ge" className="text-totc-teal font-bold underline">finance@unarai.ge</a>
+            <Info className="w-4 h-4 text-unar-teal shrink-0 mt-0.5" />
+            <div className="text-xs text-unar-navy leading-relaxed">
+              <span className="font-bold">ფინანსური მხარდაჭერა:</span> კითხვების ან ინვოისის მოთხოვნის შემთხვევაში დაუკავშირდით ფინანსურ განყოფილებას ელ-ფოსტაზე: <a href="mailto:finance@unarai.ge" className="text-unar-teal font-bold underline">finance@unarai.ge</a>
             </div>
           </div>
 
@@ -833,8 +833,8 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
       {/* Frequently Asked Questions (FAQ) Accordion */}
       <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-4">
         <div className="flex items-center gap-2.5 pb-2">
-          <HelpCircle className="w-5 h-5 text-totc-teal" />
-          <h4 className="font-poppins font-bold text-lg text-totc-navy">
+          <HelpCircle className="w-5 h-5 text-unar-teal" />
+          <h4 className="font-poppins font-bold text-lg text-unar-navy">
             ხშირად დასმული კითხვები ანაზღაურებაზე (FAQ)
           </h4>
         </div>
@@ -845,15 +845,15 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
               <button
                 type="button"
                 onClick={() => toggleFaq(idx)}
-                className="w-full flex items-center justify-between gap-4 text-left font-bold text-xs sm:text-sm text-totc-navy hover:text-totc-teal transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between gap-4 text-left font-bold text-xs sm:text-sm text-unar-navy hover:text-unar-teal transition-colors cursor-pointer"
               >
                 <span>{faq.q}</span>
-                <span className="text-totc-gray text-base shrink-0 font-mono">
+                <span className="text-unar-gray text-base shrink-0 font-mono">
                   {activeFaq === idx ? '−' : '+'}
                 </span>
               </button>
               {activeFaq === idx && (
-                <p className="mt-2 text-xs text-totc-gray leading-relaxed pl-2 border-l-2 border-totc-teal animate-in fade-in">
+                <p className="mt-2 text-xs text-unar-gray leading-relaxed pl-2 border-l-2 border-unar-teal animate-in fade-in">
                   {faq.a}
                 </p>
               )}

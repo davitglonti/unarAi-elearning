@@ -35,10 +35,10 @@ export default class ErrorBoundary extends React.Component {
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-2xl font-black text-totc-navy tracking-tight">
+              <h2 className="text-2xl font-black text-unar-navy tracking-tight">
                 Something went wrong
               </h2>
-              <p className="text-sm text-totc-gray leading-relaxed">
+              <p className="text-sm text-unar-gray leading-relaxed">
                 An unexpected interface error occurred. You can reload the page or return to the home screen.
               </p>
             </div>
@@ -59,7 +59,7 @@ export default class ErrorBoundary extends React.Component {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <button
                 onClick={this.handleReload}
-                className="w-full sm:w-auto px-6 py-3 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-3 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Reload Page</span>
@@ -67,7 +67,7 @@ export default class ErrorBoundary extends React.Component {
 
               <button
                 onClick={this.handleGoHome}
-                className="w-full sm:w-auto px-6 py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-totc-navy font-bold text-xs transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-unar-navy font-bold text-xs transition-all flex items-center justify-center gap-2"
               >
                 <Home className="w-4 h-4" />
                 <span>Back to Home</span>

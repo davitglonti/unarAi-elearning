@@ -129,12 +129,12 @@ export function NotificationBell({ currentUser, setActivePage }) {
     const handleCustomRefresh = () => fetchNotifications(false);
 
     window.addEventListener('focus', handleFocus);
-    window.addEventListener('totc-notifications-refresh', handleCustomRefresh);
+    window.addEventListener('unar-notifications-refresh', handleCustomRefresh);
 
     return () => {
       window.clearInterval(intervalId);
       window.removeEventListener('focus', handleFocus);
-      window.removeEventListener('totc-notifications-refresh', handleCustomRefresh);
+      window.removeEventListener('unar-notifications-refresh', handleCustomRefresh);
     };
   }, [isAuthenticated, currentUserId, fetchNotifications]);
 

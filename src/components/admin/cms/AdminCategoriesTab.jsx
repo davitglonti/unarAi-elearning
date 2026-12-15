@@ -79,14 +79,14 @@ export function CategoryIcon({ iconUrl, name, className = "w-9 h-9" }) {
 
   if (IconComponent) {
     return (
-      <div className={`${className} rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-totc-teal shrink-0 shadow-xs`}>
+      <div className={`${className} rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-unar-teal shrink-0 shadow-xs`}>
         <IconComponent className="w-4 h-4" />
       </div>
     );
   }
 
   return (
-    <div className={`${className} rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-totc-teal font-black text-xs shrink-0 shadow-xs`}>
+    <div className={`${className} rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-unar-teal font-black text-xs shrink-0 shadow-xs`}>
       {name ? name.charAt(0).toUpperCase() : 'C'}
     </div>
   );
@@ -139,11 +139,11 @@ export function AdminCategoriesTab({
       <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="font-poppins font-bold text-xl text-totc-navy flex items-center gap-2">
-              <Layers className="w-5 h-5 text-totc-teal" />
+            <h3 className="font-poppins font-bold text-xl text-unar-navy flex items-center gap-2">
+              <Layers className="w-5 h-5 text-unar-teal" />
               <span>კურსების კატეგორიების მართვა</span>
             </h3>
-            <p className="text-xs text-totc-gray mt-1">
+            <p className="text-xs text-unar-gray mt-1">
               დაამატეთ ახალი მიმართულებები, ატვირთეთ ფოტოები/ხატულები, დაარედაქტირეთ ან წაშალეთ არსებული კატეგორიები.
             </p>
           </div>
@@ -153,7 +153,7 @@ export function AdminCategoriesTab({
               setIconUploadError('');
               handleOpenCategoryModal();
             }}
-            className="px-5 py-2.5 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs transition-all shadow-md flex items-center gap-2 self-start sm:self-auto"
+            className="px-5 py-2.5 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs transition-all shadow-md flex items-center gap-2 self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             <span>ახალი კატეგორიის დამატება</span>
@@ -168,7 +168,7 @@ export function AdminCategoriesTab({
             placeholder="მოძებნეთ კატეგორია სახელით ან სლაგით..."
             value={categorySearch}
             onChange={(e) => setCategorySearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal"
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal"
           />
         </div>
 
@@ -176,7 +176,7 @@ export function AdminCategoriesTab({
         <div className="overflow-x-auto rounded-2xl border border-[#E2E8F0]">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F4F4F6] text-totc-gray font-bold border-b border-[#E2E8F0]">
+              <tr className="bg-[#F4F4F6] text-unar-gray font-bold border-b border-[#E2E8F0]">
                 <th className="py-3 px-4">ხატულა / ლოგო</th>
                 <th className="py-3 px-4">დასახელება</th>
                 <th className="py-3 px-4">Slug (იდენტიფიკატორი)</th>
@@ -195,14 +195,14 @@ export function AdminCategoriesTab({
                     <td className="py-3.5 px-4">
                       <CategoryIcon iconUrl={cat.iconUrl} name={cat.name} className="w-9 h-9" />
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-totc-navy">
+                    <td className="py-3.5 px-4 font-bold text-unar-navy">
                       {cat.name}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[11px] text-totc-gray">
+                    <td className="py-3.5 px-4 font-mono text-[11px] text-unar-gray">
                       {cat.slug}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-1 rounded-full bg-[#F4F4F6] text-totc-teal font-bold text-[11px]">
+                      <span className="px-2.5 py-1 rounded-full bg-[#F4F4F6] text-unar-teal font-bold text-[11px]">
                         {cat.coursesCount || 0} კურსი
                       </span>
                     </td>
@@ -232,7 +232,7 @@ export function AdminCategoriesTab({
                 ))}
               {categoriesList.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="py-8 text-center text-totc-gray">
+                  <td colSpan="5" className="py-8 text-center text-unar-gray">
                     კატეგორიები არ მოიძებნა. დააჭირეთ „ახალი კატეგორიის დამატება“-ს დასაწყებად.
                   </td>
                 </tr>
@@ -247,8 +247,8 @@ export function AdminCategoriesTab({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-[28px] max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-[#E2E8F0] space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
-              <h3 className="font-poppins font-bold text-lg text-totc-navy flex items-center gap-2">
-                <Layers className="w-5 h-5 text-totc-teal" />
+              <h3 className="font-poppins font-bold text-lg text-unar-navy flex items-center gap-2">
+                <Layers className="w-5 h-5 text-unar-teal" />
                 <span>{categoryModal.mode === 'create' ? 'ახალი კატეგორიის დამატება' : 'კატეგორიის რედაქტირება'}</span>
               </h3>
               <button
@@ -263,7 +263,7 @@ export function AdminCategoriesTab({
             <form onSubmit={handleSaveCategory} className="space-y-5">
               {/* Category Name */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy">კატეგორიის დასახელება *</label>
+                <label className="text-xs font-bold text-unar-navy">კატეგორიის დასახელება *</label>
                 <input
                   type="text"
                   required
@@ -276,19 +276,19 @@ export function AdminCategoriesTab({
                       : categoryForm.slug;
                     setCategoryForm({ ...categoryForm, name: newName, slug: autoSlug });
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal"
                 />
               </div>
 
               {/* Slug */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy">Slug (იდენტიფიკატორი URL-ისთვის)</label>
+                <label className="text-xs font-bold text-unar-navy">Slug (იდენტიფიკატორი URL-ისთვის)</label>
                 <input
                   type="text"
                   placeholder="მაგ: artificial-intelligence"
                   value={categoryForm.slug}
                   onChange={(e) => setCategoryForm({ ...categoryForm, slug: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-mono"
                 />
               </div>
 
@@ -297,7 +297,7 @@ export function AdminCategoriesTab({
                 <CategoryIcon iconUrl={categoryForm.iconUrl} name={categoryForm.name || 'კატეგორია'} className="w-12 h-12" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">ვიზუალური გადახედვა</div>
-                  <div className="font-bold text-totc-navy text-sm truncate">{categoryForm.name || 'კატეგორიის სახელი'}</div>
+                  <div className="font-bold text-unar-navy text-sm truncate">{categoryForm.name || 'კატეგორიის სახელი'}</div>
                   <div className="text-[11px] font-mono text-slate-500 truncate">
                     {categoryForm.iconUrl 
                       ? (categoryForm.iconUrl.startsWith('/') ? 'ატვირთული ფაილი' : categoryForm.iconUrl) 
@@ -317,12 +317,12 @@ export function AdminCategoriesTab({
 
               {/* Photo Upload Area */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy flex items-center justify-between">
+                <label className="text-xs font-bold text-unar-navy flex items-center justify-between">
                   <span>ფოტოს / ლოგოს ატვირთვა კომპიუტერიდან</span>
                   <span className="text-[11px] text-slate-400 font-normal">PNG, JPG, WEBP, GIF (მაქს. 10MB)</span>
                 </label>
                 <label className={`w-full p-5 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2 cursor-pointer transition-all ${
-                  uploadingIcon ? 'border-totc-teal bg-[#F4F4F6]/20' : 'border-[#E2E8F0] hover:border-totc-teal hover:bg-[#F4F4F6]'
+                  uploadingIcon ? 'border-unar-teal bg-[#F4F4F6]/20' : 'border-[#E2E8F0] hover:border-unar-teal hover:bg-[#F4F4F6]'
                 }`}>
                   <input
                     type="file"
@@ -332,17 +332,17 @@ export function AdminCategoriesTab({
                     className="hidden"
                   />
                   {uploadingIcon ? (
-                    <div className="flex items-center gap-2 text-totc-teal text-xs font-bold py-2">
+                    <div className="flex items-center gap-2 text-unar-teal text-xs font-bold py-2">
                       <Loader2 className="w-5 h-5 animate-spin" />
                       <span>სურათი იტვირთება სერვერზე...</span>
                     </div>
                   ) : (
                     <>
-                      <div className="w-10 h-10 rounded-xl bg-[#F4F4F6] text-totc-teal flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-[#F4F4F6] text-unar-teal flex items-center justify-center">
                         <Upload className="w-5 h-5" />
                       </div>
                       <div className="text-center">
-                        <span className="text-xs font-bold text-totc-navy">დააჭირეთ ფოტოს ასატვირთად</span>
+                        <span className="text-xs font-bold text-unar-navy">დააჭირეთ ფოტოს ასატვირთად</span>
                         <p className="text-[11px] text-slate-400">ან გადმოიტანეთ ფაილი აქ</p>
                       </div>
                     </>
@@ -355,7 +355,7 @@ export function AdminCategoriesTab({
 
               {/* Preset Icons Selection */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">ან აირჩიეთ მზა თემატური ხატულა</label>
+                <label className="text-xs font-bold text-unar-navy">ან აირჩიეთ მზა თემატური ხატულა</label>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {PRESET_ICONS.map((preset) => {
                     const IconComp = preset.icon;
@@ -370,7 +370,7 @@ export function AdminCategoriesTab({
                         }}
                         className={`p-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all text-center ${
                           isSelected
-                            ? 'bg-totc-teal text-white border-totc-teal shadow-xs'
+                            ? 'bg-unar-teal text-white border-unar-teal shadow-xs'
                             : 'bg-white hover:bg-[#F4F4F6] text-slate-600 border-[#E2E8F0]'
                         }`}
                         title={preset.label}
@@ -391,7 +391,7 @@ export function AdminCategoriesTab({
                   placeholder="https://example.com/icon.png"
                   value={categoryForm.iconUrl && categoryForm.iconUrl.startsWith('http') ? categoryForm.iconUrl : ''}
                   onChange={(e) => setCategoryForm({ ...categoryForm, iconUrl: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal"
                 />
               </div>
 
@@ -399,14 +399,14 @@ export function AdminCategoriesTab({
                 <button
                   type="button"
                   onClick={() => setCategoryModal({ isOpen: false, mode: 'create', category: null })}
-                  className="px-5 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-totc-navy hover:bg-gray-200 transition-colors"
+                  className="px-5 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-unar-navy hover:bg-gray-200 transition-colors"
                 >
                   გაუქმება
                 </button>
                 <button
                   type="submit"
                   disabled={savingCategory || uploadingIcon}
-                  className="px-6 py-2.5 rounded-full font-bold text-xs bg-totc-teal text-white hover:bg-totc-teal-dark transition-all shadow-md disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-6 py-2.5 rounded-full font-bold text-xs bg-unar-teal text-white hover:bg-unar-teal-dark transition-all shadow-md disabled:opacity-50 flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   <span>{savingCategory ? 'ინახება...' : categoryModal.mode === 'create' ? 'დამატება' : 'განახლება'}</span>

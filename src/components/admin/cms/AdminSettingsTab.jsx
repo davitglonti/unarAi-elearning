@@ -78,10 +78,10 @@ export function AdminSettingsTab({
     <div className="space-y-8">
       <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
         <div>
-          <h3 className="font-poppins font-bold text-xl text-totc-navy flex items-center gap-2">
+          <h3 className="font-poppins font-bold text-xl text-unar-navy flex items-center gap-2">
             {mode === 'revenue' ? (
               <>
-                <Percent className="w-5 h-5 text-totc-teal" />
+                <Percent className="w-5 h-5 text-unar-teal" />
                 <span>ფინანსური წესები და შემოსავლის გაყოფა (80/20)</span>
               </>
             ) : (
@@ -91,7 +91,7 @@ export function AdminSettingsTab({
               </>
             )}
           </h3>
-          <p className="text-xs text-totc-gray mt-1">
+          <p className="text-xs text-unar-gray mt-1">
             {mode === 'revenue'
               ? 'მართეთ ინსტრუქტორთა ანაზღაურების პროცენტები, საერთო გამოწერის ფონდი (Subscription Pool), გატანის მინიმალური ზღვარი და Refund ბუფერი.'
               : 'მართეთ პლატფორმის ლოგო, საიტის დასახელება, მთავარი გვერდის სათაურები და საკონტაქტო მონაცემები. ცვლილებები მომენტალურად აისახება საიტზე.'}
@@ -104,7 +104,7 @@ export function AdminSettingsTab({
           {/* 1. Logo, Dark Logo, Favicon & Watermark Management */}
           <div className="p-5 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-poppins font-bold text-sm text-totc-navy flex items-center gap-2">
+              <h4 className="font-poppins font-bold text-sm text-unar-navy flex items-center gap-2">
                 <Image className="w-4 h-4 text-[#6C2BFF]" />
                 <span>პლატფორმის ლოგოები, ფავიკონი და ვიდეო Watermark</span>
               </h4>
@@ -193,8 +193,8 @@ export function AdminSettingsTab({
           {/* 2. Brand & Platform Identity */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-xs font-bold text-totc-navy flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-totc-teal" />
+              <label className="text-xs font-bold text-unar-navy flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-unar-teal" />
                 <span>საიტის დასახელება (Brand / Site Name)</span>
               </label>
               <input
@@ -203,14 +203,14 @@ export function AdminSettingsTab({
                 value={settingsForm.siteName}
                 onChange={(e) => setSettingsForm({ ...settingsForm, siteName: e.target.value })}
                 placeholder="მაგ: UnarAi"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
               />
-              <p className="text-[10px] text-totc-gray">ჩნდება ნავბარში, ფუტერში და ბრაუზერის სათაურში.</p>
+              <p className="text-[10px] text-unar-gray">ჩნდება ნავბარში, ფუტერში და ბრაუზერის სათაურში.</p>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-totc-navy flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-totc-teal" />
+              <label className="text-xs font-bold text-unar-navy flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-unar-teal" />
                 <span>ფუტერის ქვესათაური / აღწერა</span>
               </label>
               <input
@@ -218,34 +218,34 @@ export function AdminSettingsTab({
                 value={settingsForm.footerText}
                 onChange={(e) => setSettingsForm({ ...settingsForm, footerText: e.target.value })}
                 placeholder="მაგ: ვირტუალური საკლასო ოთახი და ონლაინ განათლების სისტემა"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
               />
             </div>
           </div>
 
           {/* 3. Hero Headlines */}
           <div className="space-y-4 pt-2 border-t border-[#E2E8F0]">
-            <h4 className="font-poppins font-bold text-sm text-totc-navy">მთავარი გვერდის სათაურები</h4>
+            <h4 className="font-poppins font-bold text-sm text-unar-navy">მთავარი გვერდის სათაურები</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">მთავარი სარეკლამო სათაური (Hero Title)</label>
+                <label className="text-xs font-bold text-unar-navy">მთავარი სარეკლამო სათაური (Hero Title)</label>
                 <input
                   type="text"
                   value={settingsForm.heroTitle}
                   onChange={(e) => setSettingsForm({ ...settingsForm, heroTitle: e.target.value })}
                   placeholder="მაგ: ისწავლეთ ონლაინ შეუზღუდავად"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">ქვესათაური / აღწერა (Hero Subtitle)</label>
+                <label className="text-xs font-bold text-unar-navy">ქვესათაური / აღწერა (Hero Subtitle)</label>
                 <input
                   type="text"
                   value={settingsForm.heroSubtitle}
                   onChange={(e) => setSettingsForm({ ...settingsForm, heroSubtitle: e.target.value })}
                   placeholder="მაგ: თანამედროვე საგანმანათლებლო პლატფორმა..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                 />
               </div>
             </div>
@@ -253,11 +253,11 @@ export function AdminSettingsTab({
 
           {/* 4. Support Contacts */}
           <div className="space-y-4 pt-2 border-t border-[#E2E8F0]">
-            <h4 className="font-poppins font-bold text-sm text-totc-navy">საკონტაქტო ინფორმაცია</h4>
+            <h4 className="font-poppins font-bold text-sm text-unar-navy">საკონტაქტო ინფორმაცია</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-totc-teal" />
+                <label className="text-xs font-bold text-unar-navy flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-unar-teal" />
                   <span>მხარდაჭერის ელ-ფოსტა</span>
                 </label>
                 <input
@@ -265,13 +265,13 @@ export function AdminSettingsTab({
                   value={settingsForm.contactEmail}
                   onChange={(e) => setSettingsForm({ ...settingsForm, contactEmail: e.target.value })}
                   placeholder="support@unarai.ge"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-totc-teal" />
+                <label className="text-xs font-bold text-unar-navy flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-unar-teal" />
                   <span>მხარდაჭერის ტელეფონი</span>
                 </label>
                 <input
@@ -279,15 +279,15 @@ export function AdminSettingsTab({
                   value={settingsForm.contactPhone}
                   onChange={(e) => setSettingsForm({ ...settingsForm, contactPhone: e.target.value })}
                   placeholder="+995 32 200 00 00"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                 />
               </div>
             </div>
 
             <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h5 className="font-poppins font-bold text-xs text-totc-navy">სოციალური ქსელების ბმულები (Footer)</h5>
-                <span className="text-[11px] text-totc-gray">ცარიელი ველი ფუტერში არ გამოჩნდება</span>
+                <h5 className="font-poppins font-bold text-xs text-unar-navy">სოციალური ქსელების ბმულები (Footer)</h5>
+                <span className="text-[11px] text-unar-gray">ცარიელი ველი ფუტერში არ გამოჩნდება</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[
@@ -298,7 +298,7 @@ export function AdminSettingsTab({
                   { key: 'discord', label: 'Discord URL', placeholder: 'https://discord.gg/...' },
                 ].map((item) => (
                   <div key={item.key} className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-totc-navy">{item.label}</label>
+                    <label className="text-[11px] font-bold text-unar-navy">{item.label}</label>
                     <input
                       type="url"
                       value={settingsForm.socialLinks?.[item.key] ?? ''}
@@ -312,7 +312,7 @@ export function AdminSettingsTab({
                         })
                       }
                       placeholder={item.placeholder}
-                      className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                     />
                   </div>
                 ))}
@@ -328,11 +328,11 @@ export function AdminSettingsTab({
             {showBranding && (
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Percent className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Percent className="w-4 h-4 text-unar-teal" />
                   <span>ფინანსური წესები და შემოსავლის გაყოფა (Revenue Share)</span>
                 </h4>
-                <p className="text-xs text-totc-gray mt-0.5">
+                <p className="text-xs text-unar-gray mt-0.5">
                   მართეთ ინსტრუქტორთა ანაზღაურების პროცენტები, გაყოფის წესები და გატანის პირობები.
                 </p>
               </div>
@@ -531,7 +531,7 @@ export function AdminSettingsTab({
             <button
               type="submit"
               disabled={savingSettings}
-              className="px-8 py-3 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="px-8 py-3 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>{savingSettings ? 'ინახება...' : 'პარამეტრების შენახვა და გააქტიურება'}</span>

@@ -128,11 +128,11 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
       loadMyOrders();
     };
 
-    window.addEventListener('totc-lesson-completed', handleProgressUpdate);
+    window.addEventListener('unarai-lesson-completed', handleProgressUpdate);
     window.addEventListener('focus', handleProgressUpdate);
 
     return () => {
-      window.removeEventListener('totc-lesson-completed', handleProgressUpdate);
+      window.removeEventListener('unarai-lesson-completed', handleProgressUpdate);
       window.removeEventListener('focus', handleProgressUpdate);
     };
   }, []);
@@ -306,8 +306,8 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
 
   const handleOpenAchievementsPage = (badgeKey) => {
     try {
-      if (badgeKey) sessionStorage.setItem('totc_focus_badge_key', badgeKey);
-      else sessionStorage.removeItem('totc_focus_badge_key');
+      if (badgeKey) sessionStorage.setItem('unarai_focus_badge_key', badgeKey);
+      else sessionStorage.removeItem('unarai_focus_badge_key');
     } catch {}
     setActivePage('achievements');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -337,7 +337,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
             )}
             <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-totc-teal-light text-totc-teal text-xs font-bold tracking-wide uppercase">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-unar-teal-light text-unar-teal text-xs font-bold tracking-wide uppercase">
                 <Sparkles className="w-3.5 h-3.5" />
                 სტუდენტის სასწავლო სივრცე
               </div>
@@ -369,8 +369,8 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               )}
 
               {(watchStats?.mostWatchedCourseTitle || watchStats?.MostWatchedCourseTitle || watchStats?.mostActiveCourseTitle || watchStats?.MostActiveCourseTitle) && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F4F6] text-totc-teal text-xs font-bold tracking-wide border border-[#C7C4D8]/60 shadow-2xs">
-                  <span className="text-totc-gray">ყველაზე აქტიური კურსი:</span>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F4F6] text-unar-teal text-xs font-bold tracking-wide border border-[#C7C4D8]/60 shadow-2xs">
+                  <span className="text-unar-gray">ყველაზე აქტიური კურსი:</span>
                   <span className="font-extrabold">
                     {watchStats.mostWatchedCourseTitle || watchStats.MostWatchedCourseTitle || watchStats.mostActiveCourseTitle || watchStats.MostActiveCourseTitle}
                   </span>
@@ -395,10 +395,10 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               </button>
             </div>
 
-            <h1 className="font-poppins font-bold text-2xl sm:text-3xl lg:text-4xl text-totc-navy">
+            <h1 className="font-poppins font-bold text-2xl sm:text-3xl lg:text-4xl text-unar-navy">
               გამარჯობა, {currentUser?.fullName || 'სტუდენტო'}! 👋
             </h1>
-            <p className="font-poppins text-totc-gray text-sm sm:text-base">
+            <p className="font-poppins text-unar-gray text-sm sm:text-base">
               განაგრძეთ სწავლა იქიდან, სადაც გაჩერდით და მიაღწიეთ ახალ შედეგებს.
             </p>
             </div>
@@ -433,7 +433,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
             {!currentUser?.isSubscribed && !currentUser?.hasActiveOrganizationAccess && (
               <button
                 onClick={() => setActivePage('membership')}
-                className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold text-xs sm:text-sm bg-white border border-[#E2E8F0] text-totc-navy hover:bg-[#F4F4F6] transition-all shadow-sm whitespace-nowrap cursor-pointer"
+                className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold text-xs sm:text-sm bg-white border border-[#E2E8F0] text-unar-navy hover:bg-[#F4F4F6] transition-all shadow-sm whitespace-nowrap cursor-pointer"
               >
                 Pro პაკეტზე გადასვლა
               </button>
@@ -690,8 +690,8 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               />
             ) : loading ? (
               <div className="py-20 text-center space-y-4">
-                <div className="w-10 h-10 border-4 border-totc-teal border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="text-totc-gray text-sm">იტვირთება თქვენი სასწავლო პროგრამა...</p>
+                <div className="w-10 h-10 border-4 border-unar-teal border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-unar-gray text-sm">იტვირთება თქვენი სასწავლო პროგრამა...</p>
               </div>
             ) : activeTab === 'certificates' ? (
               <StudentCertificatesTab
@@ -730,23 +730,23 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
 
                     <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold text-totc-teal uppercase tracking-wider">
+                        <p className="text-xs font-semibold text-unar-teal uppercase tracking-wider">
                           ინსტრუქტორი: {course.instructorName}
                         </p>
-                        <h3 className="font-poppins font-bold text-lg text-totc-navy line-clamp-2 leading-snug group-hover:text-totc-teal transition-colors">
+                        <h3 className="font-poppins font-bold text-lg text-unar-navy line-clamp-2 leading-snug group-hover:text-unar-teal transition-colors">
                           {course.title}
                         </h3>
                       </div>
 
                       <div className="space-y-2 pt-2 border-t border-gray-50">
-                        <div className="flex items-center justify-between text-xs text-totc-gray font-medium">
+                        <div className="flex items-center justify-between text-xs text-unar-gray font-medium">
                           <span>{course.completedLessonsCount || 0} / {course.totalLessonsCount || 10} ლექცია</span>
-                          <span className="font-bold text-totc-navy">{course.progressPercentage || 0}%</span>
+                          <span className="font-bold text-unar-navy">{course.progressPercentage || 0}%</span>
                         </div>
                         <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
-                              course.progressPercentage === 100 ? 'bg-emerald-500' : 'bg-totc-teal'
+                              course.progressPercentage === 100 ? 'bg-emerald-500' : 'bg-unar-teal'
                             }`}
                             style={{ width: `${Math.max(4, course.progressPercentage || 0)}%` }}
                           />
@@ -757,7 +757,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                         <div className="grid grid-cols-2 gap-2 pt-1">
                           <button
                             onClick={() => handleStartLearning(course)}
-                            className="py-2.5 px-3 rounded-full font-semibold text-xs bg-slate-100 text-totc-navy hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="py-2.5 px-3 rounded-full font-semibold text-xs bg-slate-100 text-unar-navy hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                             title="კურსის მასალების გადახედვა"
                           >
                             <Play className="w-3.5 h-3.5" />
@@ -787,7 +787,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                       ) : (
                         <button
                           onClick={() => handleStartLearning(course)}
-                          className="w-full py-3 rounded-full font-semibold text-sm bg-totc-teal-light text-totc-teal hover:bg-totc-teal hover:text-white transition-all flex items-center justify-center gap-2 group/btn cursor-pointer"
+                          className="w-full py-3 rounded-full font-semibold text-sm bg-unar-teal-light text-unar-teal hover:bg-unar-teal hover:text-white transition-all flex items-center justify-center gap-2 group/btn cursor-pointer"
                         >
                           <Play className="w-4 h-4 fill-current ml-0.5" />
                           <span>სწავლის გაგრძელება</span>
@@ -806,10 +806,10 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                 />
 
                 <div className="space-y-2">
-                  <h3 className="font-poppins font-bold text-2xl text-totc-navy">
+                  <h3 className="font-poppins font-bold text-2xl text-unar-navy">
                     თქვენ ჯერ არ გაქვთ კურსები
                   </h3>
-                  <p className="font-poppins text-totc-gray text-base max-w-md mx-auto">
+                  <p className="font-poppins text-unar-gray text-base max-w-md mx-auto">
                     გაეცანით ჩვენს კატალოგს, აირჩიეთ სასურველი მიმართულება და დაიწყეთ სწავლა დღესვე!
                   </p>
                 </div>
@@ -826,7 +826,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                   {!currentUser?.isSubscribed && !currentUser?.hasActiveOrganizationAccess && (
                     <button
                       onClick={() => setActivePage('membership')}
-                      className="w-full sm:w-auto px-6 py-3 rounded-full font-bold text-xs sm:text-sm bg-totc-orange text-white hover:bg-[#e07f04] transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+                      className="w-full sm:w-auto px-6 py-3 rounded-full font-bold text-xs sm:text-sm bg-unar-orange text-white hover:bg-[#e07f04] transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4 shrink-0" />
                       <span>Pro გამოწერაზე გადასვლა</span>

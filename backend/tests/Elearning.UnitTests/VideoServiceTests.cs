@@ -52,8 +52,8 @@ public class VideoServiceTests
     public async Task GetAuthorizedPlaybackAsync_WhenLessonIsFreePreview_AllowsAccessWithoutEnrollment()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst@totc.com" };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Guest Student", Email = "guest@totc.com" };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst@unarai.com" };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Guest Student", Email = "guest@unarai.com" };
         var course = new Course { Id = Guid.NewGuid(), Title = "Preview Course", InstructorId = instructor.Id, Instructor = instructor };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Intro" };
         var lesson = new Lesson
@@ -85,8 +85,8 @@ public class VideoServiceTests
     public async Task GetAuthorizedPlaybackAsync_WhenUserIsAdmin_AllowsAccess()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Course Creator", Email = "creator@totc.com" };
-        var admin = new User { Id = Guid.NewGuid(), FullName = "Admin User", Email = "admin@totc.com", Role = UserRole.Admin };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Course Creator", Email = "creator@unarai.com" };
+        var admin = new User { Id = Guid.NewGuid(), FullName = "Admin User", Email = "admin@unarai.com", Role = UserRole.Admin };
         var course = new Course { Id = Guid.NewGuid(), Title = "Secured Course", InstructorId = instructor.Id, Instructor = instructor };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Core" };
         var lesson = new Lesson
@@ -117,8 +117,8 @@ public class VideoServiceTests
     public async Task GetAuthorizedPlaybackAsync_WhenUserIsEnrolled_AllowsAccess()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst2@totc.com" };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Enrolled Student", Email = "student2@totc.com" };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst2@unarai.com" };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Enrolled Student", Email = "student2@unarai.com" };
         var course = new Course { Id = Guid.NewGuid(), Title = "Paid Course", InstructorId = instructor.Id, Instructor = instructor };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Core" };
         var lesson = new Lesson
@@ -158,12 +158,12 @@ public class VideoServiceTests
     public async Task GetAuthorizedPlaybackAsync_WhenUserHasActiveSubscription_AllowsAccess()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst3@totc.com" };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst3@unarai.com" };
         var subscriber = new User
         {
             Id = Guid.NewGuid(),
             FullName = "Subscribed Student",
-            Email = "sub3@totc.com",
+            Email = "sub3@unarai.com",
             IsSubscribed = true,
             SubscriptionExpiresAt = DateTime.UtcNow.AddDays(30)
         };
@@ -197,8 +197,8 @@ public class VideoServiceTests
     public async Task GetAuthorizedPlaybackAsync_WhenUserHasNoAccess_ThrowsUnauthorizedAccessException()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst4@totc.com" };
-        var unauthorizedUser = new User { Id = Guid.NewGuid(), FullName = "Unauthorized User", Email = "unauth4@totc.com" };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst4@unarai.com" };
+        var unauthorizedUser = new User { Id = Guid.NewGuid(), FullName = "Unauthorized User", Email = "unauth4@unarai.com" };
         var course = new Course { Id = Guid.NewGuid(), Title = "Secured Course", InstructorId = instructor.Id, Instructor = instructor };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Core" };
         var lesson = new Lesson

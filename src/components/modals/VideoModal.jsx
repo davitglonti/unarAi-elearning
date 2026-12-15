@@ -35,8 +35,8 @@ export function VideoModal({
         {/* Header Bar */}
         <div className="px-5 py-3.5 bg-slate-900 border-b border-white/10 flex items-center justify-between text-white z-20">
           <div className="flex items-center gap-2.5 min-w-0 pr-4">
-            <span className="w-8 h-8 rounded-xl bg-teal-500/20 text-totc-teal flex items-center justify-center shrink-0">
-              <Video className="w-4 h-4 text-totc-teal" />
+            <span className="w-8 h-8 rounded-xl bg-teal-500/20 text-unar-teal flex items-center justify-center shrink-0">
+              <Video className="w-4 h-4 text-unar-teal" />
             </span>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-white truncate">
@@ -74,7 +74,7 @@ export function VideoModal({
           ) : (
             <div className="flex flex-col items-center justify-center p-8 text-center text-white/80 space-y-3">
               <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
-                <Play className="w-7 h-7 text-totc-teal fill-totc-teal ml-1" />
+                <Play className="w-7 h-7 text-unar-teal fill-unar-teal ml-1" />
               </div>
               <p className="font-semibold text-base">
                 ამ კურსზე საცდელი ვიდეო ჯერ არ არის ატვირთული

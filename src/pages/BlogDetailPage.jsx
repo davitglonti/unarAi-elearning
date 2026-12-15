@@ -79,7 +79,7 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
       return;
     }
     try {
-      const raw = window.localStorage.getItem(`totc_blog_bookmarks_${resolvedUser.id}`);
+      const raw = window.localStorage.getItem(`unarai_blog_bookmarks_${resolvedUser.id}`);
       const list = raw ? JSON.parse(raw) : [];
       setBookmarked(Array.isArray(list) && list.includes(article.slug));
     } catch {
@@ -112,7 +112,7 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
       return;
     }
     try {
-      const key = `totc_blog_bookmarks_${resolvedUser.id}`;
+      const key = `unarai_blog_bookmarks_${resolvedUser.id}`;
       const raw = window.localStorage.getItem(key);
       const list = Array.isArray(raw ? JSON.parse(raw) : []) ? JSON.parse(raw || '[]') : [];
       const next = list.includes(article.slug)
@@ -172,7 +172,7 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
             setActivePage('blog');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="inline-flex items-center gap-2 text-totc-teal hover:text-totc-navy transition-colors font-medium text-sm mb-8 cursor-pointer"
+          className="inline-flex items-center gap-2 text-unar-teal hover:text-unar-navy transition-colors font-medium text-sm mb-8 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>ყველა სტატიაზე დაბრუნება</span>
@@ -180,24 +180,24 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
 
         {/* Article Header */}
         <div className="space-y-4 mb-8">
-          <span className="px-3.5 py-1 rounded-full bg-totc-teal-light text-totc-teal font-semibold text-xs uppercase tracking-wider">
+          <span className="px-3.5 py-1 rounded-full bg-unar-teal-light text-unar-teal font-semibold text-xs uppercase tracking-wider">
             {article.category}
           </span>
 
-          <h1 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-totc-navy leading-tight">
+          <h1 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-unar-navy leading-tight">
             {article.title}
           </h1>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-b border-[#E2E8F0] pb-6 text-sm text-totc-gray">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-b border-[#E2E8F0] pb-6 text-sm text-unar-gray">
             <div className="flex items-center gap-3">
               <img
                 src={article.authorAvatar}
                 alt={article.author}
-                className="w-10 h-10 rounded-full object-cover border border-totc-teal"
+                className="w-10 h-10 rounded-full object-cover border border-unar-teal"
               />
               <div>
-                <span className="font-semibold text-totc-navy block">{article.author}</span>
-                <span className="text-xs text-totc-gray">{article.authorRole}</span>
+                <span className="font-semibold text-unar-navy block">{article.author}</span>
+                <span className="text-xs text-unar-gray">{article.authorRole}</span>
               </div>
             </div>
 
@@ -219,8 +219,8 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
         </div>
 
         {/* Article Body */}
-        <div className="prose prose-lg max-w-none text-totc-gray space-y-6 leading-relaxed font-nunito text-base sm:text-lg">
-          <p className="font-semibold text-totc-navy text-xl leading-relaxed">
+        <div className="prose prose-lg max-w-none text-unar-gray space-y-6 leading-relaxed font-nunito text-base sm:text-lg">
+          <p className="font-semibold text-unar-navy text-xl leading-relaxed">
             {article.desc}
           </p>
 
@@ -229,14 +229,14 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
           ))}
 
           {article.quote && (
-            <div className="my-8 p-8 rounded-2xl bg-totc-teal-light border-l-4 border-totc-teal text-totc-navy font-poppins font-medium text-lg sm:text-xl italic">
+            <div className="my-8 p-8 rounded-2xl bg-unar-teal-light border-l-4 border-unar-teal text-unar-navy font-poppins font-medium text-lg sm:text-xl italic">
               {article.quote}
             </div>
           )}
 
           {article.highlights && article.highlights.length > 0 && (
             <>
-              <h2 className="font-poppins font-bold text-2xl sm:text-3xl text-totc-navy pt-4">
+              <h2 className="font-poppins font-bold text-2xl sm:text-3xl text-unar-navy pt-4">
                 მთავარი აქცენტები
               </h2>
               <ul className="list-disc pl-6 space-y-2">
@@ -292,11 +292,11 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                   copiedLink
                     ? 'bg-[#ECFDF5] border-[#10B981]/40 text-[#006C49]'
-                    : 'bg-white hover:bg-[#F4F4F6] border-[#E2E8F0] text-totc-navy'
+                    : 'bg-white hover:bg-[#F4F4F6] border-[#E2E8F0] text-unar-navy'
                 }`}
                 title="სტატიის ბმულის კოპირება"
               >
-                {copiedLink ? <Check className="w-3.5 h-3.5 text-[#006C49]" /> : <Copy className="w-3.5 h-3.5 text-totc-teal" />}
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-[#006C49]" /> : <Copy className="w-3.5 h-3.5 text-unar-teal" />}
                 <span>{copiedLink ? 'ბმული დაკოპირდა!' : 'ბმულის კოპირება'}</span>
               </button>
 
@@ -317,7 +317,7 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setShowShareMenu(false)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-totc-navy hover:bg-[#F4F4F6]"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-unar-navy hover:bg-[#F4F4F6]"
                   >
                     <span>Facebook-ზე გაზიარება</span>
                     <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
@@ -327,7 +327,7 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setShowShareMenu(false)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-totc-navy hover:bg-[#F4F4F6]"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-unar-navy hover:bg-[#F4F4F6]"
                   >
                     <span>LinkedIn-ზე გაზიარება</span>
                     <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
@@ -337,7 +337,7 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setShowShareMenu(false)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-totc-navy hover:bg-[#F4F4F6]"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-unar-navy hover:bg-[#F4F4F6]"
                   >
                     <span>Telegram-ზე გაზიარება</span>
                     <ExternalLink className="w-3.5 h-3.5 text-slate-400" />

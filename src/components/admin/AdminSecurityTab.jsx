@@ -160,7 +160,7 @@ export function AdminSecurityTab({
               <ShieldAlert className="w-5 h-5" />
             </div>
           </div>
-          <div className="text-2xl font-black text-totc-navy">{summary.highRiskUsersCount}</div>
+          <div className="text-2xl font-black text-unar-navy">{summary.highRiskUsersCount}</div>
           <p className="text-[11px] text-slate-500 mt-1">
             საშუალო რისკი: {summary.mediumRiskUsersCount}
           </p>
@@ -173,7 +173,7 @@ export function AdminSecurityTab({
               <Activity className="w-5 h-5" />
             </div>
           </div>
-          <div className="text-2xl font-black text-totc-navy">{summary.concurrentBlocks7d}</div>
+          <div className="text-2xl font-black text-unar-navy">{summary.concurrentBlocks7d}</div>
           <p className="text-[11px] text-slate-500 mt-1">
             მოწყობილობის გადმორთვა: {summary.takeovers7d}
           </p>
@@ -186,7 +186,7 @@ export function AdminSecurityTab({
               <Monitor className="w-5 h-5" />
             </div>
           </div>
-          <div className="text-2xl font-black text-totc-navy">{summary.deviceLimitBlocks7d}</div>
+          <div className="text-2xl font-black text-unar-navy">{summary.deviceLimitBlocks7d}</div>
           <p className="text-[11px] text-slate-500 mt-1">მე-5+ მოწყობილობის მცდელობა (7დ)</p>
         </div>
 
@@ -197,7 +197,7 @@ export function AdminSecurityTab({
               <Ban className="w-5 h-5" />
             </div>
           </div>
-          <div className="text-2xl font-black text-totc-navy">{summary.suspendedAccountsCount}</div>
+          <div className="text-2xl font-black text-unar-navy">{summary.suspendedAccountsCount}</div>
           <p className="text-[11px] text-slate-500 mt-1">
             სულ მონიტორინგში: {summary.totalMonitoredAccounts}
           </p>
@@ -213,7 +213,7 @@ export function AdminSecurityTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ძებნა სახელით, ელ-ფოსტით ან IP-ით..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] text-xs sm:text-sm text-totc-navy outline-none focus:border-[#7C3AED]"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] text-xs sm:text-sm text-unar-navy outline-none focus:border-[#7C3AED]"
           />
         </div>
 
@@ -230,7 +230,7 @@ export function AdminSecurityTab({
               onClick={() => setRiskFilter(f.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                 riskFilter === f.id
-                  ? 'bg-totc-navy text-white'
+                  ? 'bg-unar-navy text-white'
                   : 'bg-[#FAFAFB] text-slate-600 hover:bg-slate-100 border border-[#E2E8F0]'
               }`}
             >
@@ -255,7 +255,7 @@ export function AdminSecurityTab({
         {filteredAccounts.length === 0 ? (
           <div className="p-10 text-center space-y-2">
             <Users className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="text-sm font-bold text-totc-navy">საეჭვო აქტივობა არ ფიქსირდება</p>
+            <p className="text-sm font-bold text-unar-navy">საეჭვო აქტივობა არ ფიქსირდება</p>
             <p className="text-xs text-slate-500">
               შერჩეული ფილტრით ან ბოლო 7 დღის განმავლობაში ანგარიშებზე ანომალია ვერ მოიძებნა.
             </p>
@@ -280,7 +280,7 @@ export function AdminSecurityTab({
                   return (
                     <tr key={acc.userId} className="hover:bg-[#FAFAFB]/70 transition-colors">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-totc-navy">{acc.fullName}</div>
+                        <div className="font-bold text-unar-navy">{acc.fullName}</div>
                         <div className="text-[11px] text-slate-500">{acc.email}</div>
                         <div className="text-[10px] text-slate-400 mt-0.5">
                           ბოლო IP: {acc.lastIpAddress || '—'}
@@ -385,7 +385,7 @@ export function AdminSecurityTab({
           <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-[#E2E8F0] overflow-hidden">
             <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between bg-[#FAFAFB]">
               <div>
-                <h3 className="text-base font-extrabold text-totc-navy">
+                <h3 className="text-base font-extrabold text-unar-navy">
                   {detailModal.data?.userSummary?.fullName || 'უსაფრთხოების დეტალები'}
                 </h3>
                 <p className="text-xs text-slate-500">{detailModal.data?.userSummary?.email}</p>
@@ -432,7 +432,7 @@ export function AdminSecurityTab({
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-bold text-totc-navy inline-flex items-center gap-1.5">
+                                <span className="font-bold text-unar-navy inline-flex items-center gap-1.5">
                                   <DevIcon className="w-4 h-4 text-[#7C3AED]" />
                                   {dev.deviceName}
                                 </span>
@@ -469,7 +469,7 @@ export function AdminSecurityTab({
                         {detailModal.data.recentEvents.map((ev) => (
                           <div key={ev.id} className="p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white">
                             <div className="space-y-0.5">
-                              <div className="font-bold text-totc-navy">{ev.eventLabel}</div>
+                              <div className="font-bold text-unar-navy">{ev.eventLabel}</div>
                               {ev.details && <div className="text-[11px] text-slate-500">{ev.details}</div>}
                               <div className="text-[10px] text-slate-400">
                                 {ev.deviceName || '—'} {ev.ipAddress ? `• IP: ${ev.ipAddress}` : ''}
@@ -500,7 +500,7 @@ export function AdminSecurityTab({
                   <Ban className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-totc-navy">ანგარიშის დროებითი დაბლოკვა</h3>
+                  <h3 className="text-sm font-extrabold text-unar-navy">ანგარიშის დროებითი დაბლოკვა</h3>
                   <p className="text-xs text-slate-500">{suspendDialog.fullName} ({suspendDialog.email})</p>
                 </div>
               </div>
@@ -514,7 +514,7 @@ export function AdminSecurityTab({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-totc-navy mb-1">დაბლოკვის მიზეზი</label>
+              <label className="block text-xs font-bold text-unar-navy mb-1">დაბლოკვის მიზეზი</label>
               <input
                 type="text"
                 value={suspendReason}

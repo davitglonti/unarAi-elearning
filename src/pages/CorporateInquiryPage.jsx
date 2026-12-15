@@ -97,7 +97,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
         <div className="mb-6">
           <button
             onClick={() => setActivePage('membership')}
-            className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-totc-teal transition-colors"
+            className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-unar-teal transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>გამოწერების პაკეტებზე დაბრუნება</span>
@@ -115,10 +115,10 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold uppercase tracking-wider">
                 ✓ მოთხოვნა მიღებულია
               </div>
-              <h2 className="font-poppins font-black text-2xl sm:text-3xl text-totc-navy">
+              <h2 className="font-poppins font-black text-2xl sm:text-3xl text-unar-navy">
                 გმადლობთ დაინტერესებისთვის!
               </h2>
-              <p className="text-sm text-totc-gray max-w-lg mx-auto leading-relaxed">
+              <p className="text-sm text-unar-gray max-w-lg mx-auto leading-relaxed">
                 კომპანია <strong>„{formData.companyName}“</strong>-სთვის კორპორატიული პაკეტის მოთხოვნა წარმატებით დარეგისტრირდა. ჩვენი B2B დანერგვის მენეჯერი დაგიკავშირდებათ <strong>24 საათში</strong> პერსონალური შეთავაზებითა და ტარიფით.
               </p>
             </div>
@@ -132,13 +132,13 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
             <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
               <button
                 onClick={() => setActivePage('home')}
-                className="px-8 py-3.5 rounded-full bg-totc-navy text-white hover:bg-slate-800 font-bold text-xs transition-all shadow-md"
+                className="px-8 py-3.5 rounded-full bg-unar-navy text-white hover:bg-slate-800 font-bold text-xs transition-all shadow-md"
               >
                 მთავარ გვერდზე დაბრუნება
               </button>
               <button
                 onClick={() => setActivePage('courses')}
-                className="px-8 py-3.5 rounded-full bg-totc-teal text-white hover:bg-[#6D28D9] font-bold text-xs transition-all shadow-md"
+                className="px-8 py-3.5 rounded-full bg-unar-teal text-white hover:bg-[#6D28D9] font-bold text-xs transition-all shadow-md"
               >
                 კურსების კატალოგი
               </button>
@@ -152,16 +152,16 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
             <div className="lg:col-span-5 space-y-6">
               
               <div className="space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-totc-teal/10 border border-totc-teal/20 text-totc-teal text-xs font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-unar-teal/10 border border-unar-teal/20 text-unar-teal text-xs font-bold uppercase tracking-wider">
                   <Building2 className="w-3.5 h-3.5" />
                   <span>ორგანიზაცია & კამპუსი</span>
                 </div>
                 
-                <h1 className="font-poppins font-black text-3xl sm:text-4xl text-totc-navy tracking-tight leading-tight">
+                <h1 className="font-poppins font-black text-3xl sm:text-4xl text-unar-navy tracking-tight leading-tight">
                   გააძლიერეთ თქვენი გუნდი UnarAi-ს კორპორატიული აკადემიით
                 </h1>
                 
-                <p className="text-sm text-totc-gray leading-relaxed">
+                <p className="text-sm text-unar-gray leading-relaxed">
                   ჩვენ ვქმნით პერსონალურ საგანმანათლებლო ეკოსისტემას კომპანიებისთვის, სკოლებისა და უნივერსიტეტებისთვის — შეუზღუდავი წვდომით, LMS ინტეგრაციითა და ინდივიდუალური ტარიფით.
                 </p>
               </div>
@@ -169,12 +169,12 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
               {/* Benefit Cards */}
               <div className="space-y-3.5">
                 <div className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#F4F4F6] text-totc-teal flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#F4F4F6] text-unar-teal flex items-center justify-center shrink-0">
                     <Laptop className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs text-totc-navy">მორგებული სასწავლო ტრეკები</h4>
-                    <p className="text-[11px] text-totc-gray mt-0.5">
+                    <h4 className="font-bold text-xs text-unar-navy">მორგებული სასწავლო ტრეკები</h4>
+                    <p className="text-[11px] text-unar-gray mt-0.5">
                       თქვენი თანამშრომლების კვალიფიკაციასა და ბიზნეს-ამოცანებზე მორგებული სპეციალური პროგრამები.
                     </p>
                   </div>
@@ -185,8 +185,8 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                     <Cpu className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs text-totc-navy">სრული Zoom API & LMS ინტეგრაცია</h4>
-                    <p className="text-[11px] text-totc-gray mt-0.5">
+                    <h4 className="font-bold text-xs text-unar-navy">სრული Zoom API & LMS ინტეგრაცია</h4>
+                    <p className="text-[11px] text-unar-gray mt-0.5">
                       მარტივი სინქრონიზაცია Canvas, Blackboard და კორპორატიულ SSO სისტემებთან.
                     </p>
                   </div>
@@ -197,8 +197,8 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                     <Award className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs text-totc-navy">ვერიფიცირებული სერტიფიკატები</h4>
-                    <p className="text-[11px] text-totc-gray mt-0.5">
+                    <h4 className="font-bold text-xs text-unar-navy">ვერიფიცირებული სერტიფიკატები</h4>
+                    <p className="text-[11px] text-unar-gray mt-0.5">
                       ოფიციალური დიპლომები QR კოდითა და ავთენტურობის შემოწმებით ყოველი კურსის დასრულებისას.
                     </p>
                   </div>
@@ -209,8 +209,8 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs text-totc-navy">პერსონალური მენეჯერი & 24/7 SLA</h4>
-                    <p className="text-[11px] text-totc-gray mt-0.5">
+                    <h4 className="font-bold text-xs text-unar-navy">პერსონალური მენეჯერი & 24/7 SLA</h4>
+                    <p className="text-[11px] text-unar-gray mt-0.5">
                       გამოყოფილი დანერგვის მენეჯერი, ინვოისირება და პრიორიტეტული ტექნიკური მხარდაჭერა.
                     </p>
                   </div>
@@ -224,10 +224,10 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
               <div className="bg-white rounded-[32px] p-6 sm:p-9 border border-gray-150 shadow-md space-y-6">
                 
                 <div className="border-b border-[#E2E8F0] pb-4">
-                  <h2 className="font-poppins font-black text-2xl text-totc-navy">
+                  <h2 className="font-poppins font-black text-2xl text-unar-navy">
                     მოითხოვეთ კორპორატიული შეთავაზება
                   </h2>
-                  <p className="text-xs text-totc-gray mt-1">
+                  <p className="text-xs text-unar-gray mt-1">
                     შეავსეთ მოკლე ინფორმაცია და ჩვენი გუნდი მოგიმზადებთ თქვენს ორგანიზაციაზე მორგებულ საუკეთესო პირობებს.
                   </p>
                 </div>
@@ -243,7 +243,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                   {/* Row 1: Company & Team Size */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-bold text-totc-navy block mb-1.5">
+                      <label className="text-xs font-bold text-unar-navy block mb-1.5">
                         კომპანიის / ორგანიზაციის დასახელება *
                       </label>
                       <div className="relative">
@@ -254,13 +254,13 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                           placeholder="მაგ: TBC, საქართველოს ბანკი, BTU..."
                           value={formData.companyName}
                           onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                          className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-totc-teal focus:ring-1 focus:ring-totc-teal"
+                          className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-unar-teal focus:ring-1 focus:ring-unar-teal"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-totc-navy block mb-1.5">
+                      <label className="text-xs font-bold text-unar-navy block mb-1.5">
                         საკონტაქტო პირის სახელი და გვარი *
                       </label>
                       <div className="relative">
@@ -271,7 +271,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                           placeholder="მაგ: ნინო კალანდაძე"
                           value={formData.contactPerson}
                           onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
-                          className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-totc-teal focus:ring-1 focus:ring-totc-teal"
+                          className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-unar-teal focus:ring-1 focus:ring-unar-teal"
                         />
                       </div>
                     </div>
@@ -280,7 +280,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                   {/* Row 2: Email & Phone */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-bold text-totc-navy block mb-1.5">
+                      <label className="text-xs font-bold text-unar-navy block mb-1.5">
                         სამუშაო ელ-ფოსტა *
                       </label>
                       <div className="relative">
@@ -291,13 +291,13 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                           placeholder="name@company.com"
                           value={formData.email}
                           onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-totc-teal focus:ring-1 focus:ring-totc-teal"
+                          className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-unar-teal focus:ring-1 focus:ring-unar-teal"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-totc-navy block mb-1.5">
+                      <label className="text-xs font-bold text-unar-navy block mb-1.5">
                         ტელეფონის ნომერი *
                       </label>
                       <div className="relative">
@@ -308,7 +308,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                           placeholder="+995 599 00 00 00"
                           value={formData.phone}
                           onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-totc-teal focus:ring-1 focus:ring-totc-teal"
+                          className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-unar-teal focus:ring-1 focus:ring-unar-teal"
                         />
                       </div>
                     </div>
@@ -316,7 +316,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
 
                   {/* Team Size Selector */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-totc-navy block">
+                    <label className="text-xs font-bold text-unar-navy block">
                       თანამშრომელთა / სტუდენტთა სავარაუდო რაოდენობა *
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -329,7 +329,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                             onClick={() => setFormData({ ...formData, teamSize: size.id })}
                             className={`p-2.5 rounded-xl text-center text-xs font-bold transition-all border ${
                               isSelected
-                                ? 'bg-totc-navy text-white border-totc-navy shadow-sm'
+                                ? 'bg-unar-navy text-white border-unar-navy shadow-sm'
                                 : 'bg-[#F4F4F6] text-slate-700 border-[#E2E8F0] hover:bg-slate-100'
                             }`}
                           >
@@ -342,7 +342,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
 
                   {/* Areas of Interest Tags */}
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-totc-navy block">
+                    <label className="text-xs font-bold text-unar-navy block">
                       დაინტერესების სფეროები (აირჩიეთ ერთი ან რამდენიმე):
                     </label>
                     <div className="flex flex-wrap gap-2">
@@ -355,7 +355,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                             onClick={() => toggleInterest(topic)}
                             className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 border ${
                               selected
-                                ? 'bg-totc-teal text-white border-totc-teal shadow-xs'
+                                ? 'bg-unar-teal text-white border-unar-teal shadow-xs'
                                 : 'bg-white text-slate-600 border-[#E2E8F0] hover:bg-[#F4F4F6]'
                             }`}
                           >
@@ -369,7 +369,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
 
                   {/* Additional Notes */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-totc-navy block">
+                    <label className="text-xs font-bold text-unar-navy block">
                       დამატებითი მოთხოვნები ან კომენტარი (სურვილისამებრ)
                     </label>
                     <textarea
@@ -377,7 +377,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                       placeholder="მაგ: გვსურს თანამშრომლებისთვის Python-ის და React-ის ინტენსიური კურსი პრაქტიკული გამოცდით..."
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-totc-teal focus:ring-1 focus:ring-totc-teal"
+                      className="w-full p-3 rounded-xl border border-[#E2E8F0] text-xs font-medium focus:outline-none focus:border-unar-teal focus:ring-1 focus:ring-unar-teal"
                     />
                   </div>
 
@@ -386,7 +386,7 @@ export default function CorporateInquiryPage({ setActivePage, currentUser }) {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full py-4 rounded-full bg-totc-teal hover:bg-[#6D28D9] text-white font-bold text-sm transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="w-full py-4 rounded-full bg-unar-teal hover:bg-[#6D28D9] text-white font-bold text-sm transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       {loading ? (
                         <span className="flex items-center gap-2">

@@ -270,19 +270,19 @@ export default function LandingPage({
   const handleOpenCourses = (searchQuery = '') => {
     const clean = typeof searchQuery === 'string' ? searchQuery.trim() : '';
     try {
-      sessionStorage.removeItem('totc_courses_initial_filter');
-      if (clean) sessionStorage.setItem('totc_courses_initial_search', clean);
-      else sessionStorage.removeItem('totc_courses_initial_search');
+      sessionStorage.removeItem('unarai_courses_initial_filter');
+      if (clean) sessionStorage.setItem('unarai_courses_initial_search', clean);
+      else sessionStorage.removeItem('unarai_courses_initial_search');
     } catch {}
-    window.dispatchEvent(new CustomEvent('totc-courses-search', { detail: { search: clean } }));
+    window.dispatchEvent(new CustomEvent('unarai-courses-search', { detail: { search: clean } }));
     setActivePage('courses');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleIntentGoal = (preset) => {
     try {
-      sessionStorage.removeItem('totc_courses_initial_search');
-      sessionStorage.setItem('totc_courses_initial_filter', JSON.stringify(preset || {}));
+      sessionStorage.removeItem('unarai_courses_initial_search');
+      sessionStorage.setItem('unarai_courses_initial_filter', JSON.stringify(preset || {}));
     } catch {}
     setActivePage('courses');
     window.scrollTo({ top: 0, behavior: 'smooth' });

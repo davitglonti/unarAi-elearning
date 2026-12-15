@@ -38,14 +38,14 @@ public class DatabaseSecurityTests
     [InlineData("admin")]
     [InlineData("123456")]
     [InlineData("elearning")]
-    [InlineData("totc")]
+    [InlineData("unarai")]
     [InlineData("changeme")]
     [InlineData("postgres_secure_password_replace_in_prod")]
     [InlineData("replace_with_generated_32char_admin_secret")]
     [InlineData("your_strong_db_password")]
     public void ValidateConnectionString_Production_BlocksDefaultOrPlaceholderPasswords(string weakPassword)
     {
-        var connStr = $"Host=postgres;Port=5432;Database=elearning;Username=totc_app;Password={weakPassword}";
+        var connStr = $"Host=postgres;Port=5432;Database=elearning;Username=unarai_app;Password={weakPassword}";
 
         Action act = () => DatabaseSecurityValidator.ValidateConnectionString(connStr, isProduction: true);
         act.Should().Throw<InvalidOperationException>()
@@ -55,7 +55,7 @@ public class DatabaseSecurityTests
     [Fact]
     public void ValidateConnectionString_Production_BlocksMissingPassword()
     {
-        var connStr = "Host=postgres;Port=5432;Database=elearning;Username=totc_app";
+        var connStr = "Host=postgres;Port=5432;Database=elearning;Username=unarai_app";
 
         Action act = () => DatabaseSecurityValidator.ValidateConnectionString(connStr, isProduction: true);
         act.Should().Throw<InvalidOperationException>()
@@ -67,7 +67,7 @@ public class DatabaseSecurityTests
     [InlineData("ShortPwd9!")]
     public void ValidateConnectionString_Production_BlocksShortPasswords(string shortPassword)
     {
-        var connStr = $"Host=postgres;Port=5432;Database=elearning;Username=totc_app;Password={shortPassword}";
+        var connStr = $"Host=postgres;Port=5432;Database=elearning;Username=unarai_app;Password={shortPassword}";
 
         Action act = () => DatabaseSecurityValidator.ValidateConnectionString(connStr, isProduction: true);
         act.Should().Throw<InvalidOperationException>()
@@ -77,7 +77,7 @@ public class DatabaseSecurityTests
     [Fact]
     public void ValidateConnectionString_Production_BlocksLowDiversityPassword()
     {
-        var connStr = "Host=postgres;Port=5432;Database=elearning;Username=totc_app;Password=aaaaaaaaaaaaaaaa";
+        var connStr = "Host=postgres;Port=5432;Database=elearning;Username=unarai_app;Password=aaaaaaaaaaaaaaaa";
 
         Action act = () => DatabaseSecurityValidator.ValidateConnectionString(connStr, isProduction: true);
         act.Should().Throw<InvalidOperationException>()
@@ -87,7 +87,7 @@ public class DatabaseSecurityTests
     [Fact]
     public void ValidateConnectionString_Production_BlocksPasswordMatchingUsername()
     {
-        var connStr = "Host=postgres;Port=5432;Database=elearning;Username=totc_app_long_user;Password=totc_app_long_user";
+        var connStr = "Host=postgres;Port=5432;Database=elearning;Username=unarai_app_long_user;Password=unarai_app_long_user";
 
         Action act = () => DatabaseSecurityValidator.ValidateConnectionString(connStr, isProduction: true);
         act.Should().Throw<InvalidOperationException>()
@@ -131,7 +131,7 @@ public class DatabaseSecurityTests
     [InlineData("a9f8c7e6b5d40123456789abcdef9876")]
     public void ValidateConnectionString_Production_AcceptsLeastPrivilegeUserWithStrongSecret(string strongPassword)
     {
-        var connStr = $"Host=postgres;Port=5432;Database=elearning;Username=totc_app;Password={strongPassword}";
+        var connStr = $"Host=postgres;Port=5432;Database=elearning;Username=unarai_app;Password={strongPassword}";
 
         Action act = () => DatabaseSecurityValidator.ValidateConnectionString(connStr, isProduction: true);
         act.Should().NotThrow();
@@ -159,7 +159,7 @@ public class DatabaseSecurityTests
         string expectedViolation)
     {
         Action act = () => DatabaseSecurityValidator.ValidateRolePrivileges(
-            isSuperuser, canCreateDb, canCreateRole, bypassRls, "totc_test");
+            isSuperuser, canCreateDb, canCreateRole, bypassRls, "unarai_test");
 
         act.Should().Throw<InvalidOperationException>()
             .WithMessage($"*{expectedViolation}*");
@@ -173,7 +173,7 @@ public class DatabaseSecurityTests
             canCreateDb: false,
             canCreateRole: false,
             bypassRls: false,
-            roleName: "totc_app");
+            roleName: "unarai_app");
 
         act.Should().NotThrow();
     }

@@ -115,7 +115,7 @@ export function AiMentorChatPanel({
           disabled={isQuotaExhausted}
           onChange={(e) => setInput(e.target.value)}
           placeholder={isQuotaExhausted ? 'დღიური კვოტა ამოიწურა — სცადეთ ხვალ' : 'დაწერეთ კითხვა ვიდეოს ან თქვენი პროექტის შესახებ...'}
-          className="flex-1 min-w-0 px-3.5 sm:px-4 py-3 rounded-full bg-[#F4F4F6] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-totc-cyan disabled:opacity-60 disabled:cursor-not-allowed"
+          className="flex-1 min-w-0 px-3.5 sm:px-4 py-3 rounded-full bg-[#F4F4F6] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-unar-cyan disabled:opacity-60 disabled:cursor-not-allowed"
         />
         <button
           type="submit"

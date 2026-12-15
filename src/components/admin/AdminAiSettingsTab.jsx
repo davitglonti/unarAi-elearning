@@ -72,7 +72,7 @@ export function AdminAiSettingsTab() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-[28px] p-10 border border-[#E2E8F0] text-center text-sm text-totc-gray">
+      <div className="bg-white rounded-[28px] p-10 border border-[#E2E8F0] text-center text-sm text-unar-gray">
         იტვირთება AI პარამეტრები...
       </div>
     );
@@ -94,12 +94,12 @@ export function AdminAiSettingsTab() {
       {/* Telemetry Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-sm flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-[#F4F4F6] text-totc-teal flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-[#F4F4F6] text-unar-teal flex items-center justify-center">
             <Bot className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs text-totc-gray">API სტატუსი</p>
-            <p className="font-bold text-sm text-totc-navy">
+            <p className="text-xs text-unar-gray">API სტატუსი</p>
+            <p className="font-bold text-sm text-unar-navy">
               {form.hasApiKey ? `აქტიური (${form.maskedApiKey})` : 'გასაღები არ არის მითითებული'}
             </p>
           </div>
@@ -110,8 +110,8 @@ export function AdminAiSettingsTab() {
             <Activity className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs text-totc-gray">დღევანდელი მოთხოვნები</p>
-            <p className="font-poppins font-black text-xl text-totc-navy">{form.totalRequestsToday}</p>
+            <p className="text-xs text-unar-gray">დღევანდელი მოთხოვნები</p>
+            <p className="font-poppins font-black text-xl text-unar-navy">{form.totalRequestsToday}</p>
           </div>
         </div>
 
@@ -120,8 +120,8 @@ export function AdminAiSettingsTab() {
             <Sparkles className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs text-totc-gray">სულ AI მოთხოვნა</p>
-            <p className="font-poppins font-black text-xl text-totc-navy">{form.totalRequestsAllTime}</p>
+            <p className="text-xs text-unar-gray">სულ AI მოთხოვნა</p>
+            <p className="font-poppins font-black text-xl text-unar-navy">{form.totalRequestsAllTime}</p>
           </div>
         </div>
       </div>
@@ -130,18 +130,18 @@ export function AdminAiSettingsTab() {
       <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
           <div>
-            <h3 className="font-poppins font-bold text-lg text-totc-navy">Google Gemini AI კონფიგურაცია</h3>
-            <p className="text-xs text-totc-gray">
+            <h3 className="font-poppins font-bold text-lg text-unar-navy">Google Gemini AI კონფიგურაცია</h3>
+            <p className="text-xs text-unar-gray">
               მართეთ AI მენტორის API გასაღები, მოდელი, დღიური ლიმიტები და გამოწერის წვდომა.
             </p>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-full bg-[#F4F4F6] border border-[#E2E8F0] text-xs font-bold text-totc-navy">
+          <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-full bg-[#F4F4F6] border border-[#E2E8F0] text-xs font-bold text-unar-navy">
             <input
               type="checkbox"
               checked={form.isEnabled}
               onChange={(e) => setForm(prev => ({ ...prev, isEnabled: e.target.checked }))}
-              className="rounded text-totc-teal focus:ring-totc-teal"
+              className="rounded text-unar-teal focus:ring-unar-teal"
             />
             <span>AI ასისტენტი ჩართულია</span>
           </label>
@@ -149,8 +149,8 @@ export function AdminAiSettingsTab() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-totc-navy uppercase tracking-wider flex items-center gap-1.5">
-              <Key className="w-3.5 h-3.5 text-totc-teal" />
+            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider flex items-center gap-1.5">
+              <Key className="w-3.5 h-3.5 text-unar-teal" />
               <span>Gemini API Key {form.hasApiKey && <span className="text-emerald-600 font-normal">(შენახულია: {form.maskedApiKey})</span>}</span>
             </label>
             <input
@@ -158,18 +158,18 @@ export function AdminAiSettingsTab() {
               value={form.apiKey}
               onChange={(e) => setForm(prev => ({ ...prev, apiKey: e.target.value }))}
               placeholder={form.hasApiKey ? 'ახალი გასაღების ჩასაწერად შეიყვანეთ აქ (ცარიელი = ძველი რჩება)' : 'AIzaSy...'}
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-mono focus:outline-none focus:border-totc-teal"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-mono focus:outline-none focus:border-unar-teal"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-totc-navy uppercase tracking-wider">
+            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
               Gemini მოდელი
             </label>
             <select
               value={form.model}
               onChange={(e) => setForm(prev => ({ ...prev, model: e.target.value }))}
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm bg-white font-semibold focus:outline-none focus:border-totc-teal"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm bg-white font-semibold focus:outline-none focus:border-unar-teal"
             >
               {GEMINI_MODELS.map(m => (
                 <option key={m.id} value={m.id}>{m.label}</option>
@@ -178,7 +178,7 @@ export function AdminAiSettingsTab() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-totc-navy uppercase tracking-wider">
+            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
               დღიური ლიმიტი თითო სტუდენტზე (მოთხოვნა / დღე)
             </label>
             <input
@@ -187,7 +187,7 @@ export function AdminAiSettingsTab() {
               max="1000"
               value={form.dailyLimitPerUser}
               onChange={(e) => setForm(prev => ({ ...prev, dailyLimitPerUser: parseInt(e.target.value, 10) || 1 }))}
-              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-bold text-totc-navy focus:outline-none focus:border-totc-teal"
+              className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-bold text-unar-navy focus:outline-none focus:border-unar-teal"
             />
           </div>
 
@@ -197,14 +197,14 @@ export function AdminAiSettingsTab() {
                 type="checkbox"
                 checked={form.requireAiSubscription}
                 onChange={(e) => setForm(prev => ({ ...prev, requireAiSubscription: e.target.checked }))}
-                className="mt-0.5 rounded text-totc-teal focus:ring-totc-teal"
+                className="mt-0.5 rounded text-unar-teal focus:ring-unar-teal"
               />
               <div>
-                <span className="text-xs font-bold text-totc-navy flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-totc-teal" />
+                <span className="text-xs font-bold text-unar-navy flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-unar-teal" />
                   <span>მხოლოდ Pro + AI გამომწერებისთვის</span>
                 </span>
-                <p className="text-[11px] text-totc-gray mt-0.5">
+                <p className="text-[11px] text-unar-gray mt-0.5">
                   თუ გათიშულია, ნებისმიერ დარეგისტრირებულ სტუდენტს შეეძლება AI-ს ტესტირება დღიური ლიმიტის ფარგლებში.
                 </p>
               </div>
@@ -213,14 +213,14 @@ export function AdminAiSettingsTab() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-totc-navy uppercase tracking-wider">
+          <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
             სისტემური ინსტრუქცია (System Prompt)
           </label>
           <textarea
             rows={4}
             value={form.systemPrompt}
             onChange={(e) => setForm(prev => ({ ...prev, systemPrompt: e.target.value }))}
-            className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-totc-teal"
+            className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-unar-teal"
           />
         </div>
 
@@ -228,7 +228,7 @@ export function AdminAiSettingsTab() {
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-2.5 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white text-xs font-bold shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="px-6 py-2.5 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white text-xs font-bold shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>{saving ? 'ინახება...' : 'AI პარამეტრების შენახვა'}</span>

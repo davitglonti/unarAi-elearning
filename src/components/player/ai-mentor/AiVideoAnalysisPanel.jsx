@@ -42,7 +42,7 @@ export function AiVideoAnalysisPanel({
   if (!analysis) {
     return (
       <div className="p-7 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] text-center space-y-3.5">
-        <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] border border-[#7C3AED]/25 text-totc-cyan flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] border border-[#7C3AED]/25 text-unar-cyan flex items-center justify-center mx-auto">
           <Video className="w-6 h-6" />
         </div>
         <div className="space-y-1">
@@ -230,7 +230,7 @@ export function AiVideoAnalysisPanel({
                       <button
                         type="button"
                         onClick={() => handleSeekToTime && handleSeekToTime(ts.seconds)}
-                        className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 hover:bg-cyan-400 hover:text-[#0B0719] text-totc-cyan font-mono text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 hover:bg-cyan-400 hover:text-[#0B0719] text-unar-cyan font-mono text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Play className="w-2.5 h-2.5 fill-current" />
                         <span>{ts.timestamp}</span>
@@ -245,7 +245,7 @@ export function AiVideoAnalysisPanel({
                     disabled={savedTimestampMap[`ts_${idx}`]}
                     className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#F4F4F6] border border-[#E2E8F0] text-[11px] font-bold text-[#0B0719] inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60 transition-colors"
                   >
-                    <BookmarkPlus className="w-3.5 h-3.5 text-totc-cyan" />
+                    <BookmarkPlus className="w-3.5 h-3.5 text-unar-cyan" />
                     <span>{savedTimestampMap[`ts_${idx}`] ? 'ჩანაწერებშია ✓' : '+ ჩანაწერად შენახვა'}</span>
                   </button>
                 </div>

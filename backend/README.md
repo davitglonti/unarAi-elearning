@@ -1,88 +1,44 @@
-# TOTC E-Learning (LMS) Backend - ASP.NET Core 9 Web API
+# UnarAi E-Learning Backend — ASP.NET Core 9 Web API
 
-Enterprise-grade Learning Management System (LMS) backend built with **ASP.NET Core 9 Web API**, **Entity Framework Core (EF Core)**, and **Clean Architecture**.
+Backend services for **UnarAi** built with **ASP.NET Core 9**, **Entity Framework Core 9**, **PostgreSQL / SQLite**, and **Clean Architecture**.
 
 ---
 
-## 🏛️ Solution Architecture (Clean Architecture)
+## Solution Structure
 
 ```
 backend/
 ├── Elearning.sln
-└── src/
-    ├── Elearning.Domain/            # Enterprise Entities, Enums & Domain Rules
-    │   ├── Entities/                # User, Course, Section, Lesson, Enrollment, LessonProgress, Review, Order, Category
-    │   └── Enums/                   # UserRole, CourseLevel, PaymentStatus
-    │
-    ├── Elearning.Application/       # Application Logic, Interfaces & DTOs
-    │   ├── DTOs/                    # AuthDtos, CourseDtos, CurriculumDtos, LearningDtos, ReviewDtos, PaymentDtos
-    │   └── Interfaces/              # IAuthService, ICourseService, IEnrollmentService, IPaymentService, IMediaService, ITokenService
-    │
-    ├── Elearning.Infrastructure/    # Data Access, Persistence & External Services
-    │   ├── Data/                    # ElearningDbContext, SeedData (Initial courses, instructors, lessons)
-    │   └── Services/                # AuthService, CourseService, EnrollmentService, PaymentService, TokenService, LocalMediaService
-    │
-    └── Elearning.API/               # REST Presentation Layer, Controllers & Configurations
-        ├── Controllers/             # AuthController, UsersController, CoursesController, InstructorCoursesController, etc.
-        ├── Properties/              # launchSettings.json (http://localhost:5000)
-        ├── appsettings.json         # Connection strings, JWT settings
-        └── Program.cs               # DI container, JWT auth, Swagger UI, CORS policy
+├── src/
+│   ├── Elearning.Domain/            # Domain Entities, Enums, Audit & Soft-Delete Base Classes
+│   ├── Elearning.Application/       # DTOs & Service Contracts (IAuthService, IUnarHireService, etc.)
+│   ├── Elearning.Infrastructure/    # Persistence (EF Core), Gemini AI, UnarHire Relay, Bunny Stream, SEO, Security
+│   └── Elearning.API/               # Controllers, Middleware, Signal/SSE Streams, WebSocket Endpoints
+└── tests/
+    └── Elearning.UnitTests/         # xUnit + FluentAssertions unit & security test suite
 ```
 
 ---
 
-## 🗄️ Database Entities & Relationships
+## Key Backend Services
 
-| Entity | Primary Attributes | Relationships |
-|---|---|---|
-| **User** | `Id`, `FullName`, `Email`, `PasswordHash`, `Role`, `AvatarUrl`, `Bio` | Author of Courses, Enrollments, Reviews, Orders |
-| **Category** | `Id`, `Name`, `Slug`, `IconUrl` | 1-to-many with Courses |
-| **Course** | `Id`, `Title`, `Description`, `ThumbnailUrl`, `Price`, `Level`, `IsPublished` | Belongs to Category & Instructor; has Sections, Reviews, Enrollments |
-| **Section** | `Id`, `CourseId`, `Title`, `OrderIndex` | Belongs to Course; has Lessons (Module 1, Module 2) |
-| **Lesson** | `Id`, `SectionId`, `Title`, `VideoUrl`, `DurationMinutes`, `ContentText`, `IsFreePreview` | Belongs to Section; tracks LessonProgress |
-| **Enrollment** | `Id`, `UserId`, `CourseId`, `EnrolledAt`, `IsCompleted` | Junction between User and Course |
-| **LessonProgress** | `Id`, `UserId`, `LessonId`, `IsCompleted`, `LastWatchedPositionSeconds` | Tracks video timestamp and completion |
-| **Review** | `Id`, `UserId`, `CourseId`, `Rating` (1-5), `Comment`, `CreatedAt` | Verified student ratings |
-| **Order** | `Id`, `UserId`, `CourseId`, `Amount`, `Currency`, `PaymentStatus`, `TransactionId` | Financial checkout logs & webhooks |
+- **Auth & Sessions (`AuthService`, `TokenService`):** JWT bearer tokens, Google OAuth verification, email verification, password reset, and FIFO multi-device session capping with automatic 30-day stale session cleanup.
+- **Learning & Streaming (`CourseService`, `EnrollmentService`, `BunnyStreamService`, `VideoAccessService`):** Signed HLS playback URLs, watch-time verification, quizzes/exams, and QR-verifiable certificates.
+- **AI Classroom Assistant (`AiAssistantService.*`):** Per-minute video frame & audio study materials, cheat-sheets, quiz generation, and quota-enforced Q&A.
+- **UnarHire Voice Interviews (`UnarHireService.*`):**
+  - Georgian cascade WebSocket relay (`gemini-3.5-transcribe-live` + `gemini-3.5-flash-lite` + `gemini-3.8-flash-tts` Voice Design).
+  - English live WebSocket relay (`gemini-3.8-live-extended-thinking`).
+  - Anti-cheat telemetry, server-side authentic transcripts, Readiness Scorecard, AI CV, and public UnarPass profiles.
+- **SEO & Sitemap (`SeoMetaService`, `SitemapService`):** Cached metadata rendering and JSON-LD injection (`unarai-page-jsonld`) for courses, instructors, and blog posts.
 
 ---
 
-## 🔑 Pre-seeded Accounts for Testing
+## Development Commands
 
-| Role | Email | Password | Access Rights |
-|---|---|---|---|
-| **Administrator** | `admin@totc.com` | `Password123!` | Full platform administration & management |
-| **Instructor** | `lina@totc.com` | `Password123!` | Create & edit courses, sections, lessons, uploads |
-| **Instructor** | `marcus@totc.com` | `Password123!` | Create & edit courses, sections, lessons, uploads |
-| **Student** | `student@totc.com` | `Password123!` | Enrolled in sample courses, leaves reviews, tracks progress |
-
----
-
-## 🚀 Running the Backend
-
-### 1. Requirements
-- [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
-
-### 2. Start the API Server
 ```powershell
+# Run API locally (uses SQLite elearning.db when PostgreSQL is not configured)
 dotnet run --project backend\src\Elearning.API --launch-profile http
+
+# Run full unit & security test suite
+dotnet test backend\Elearning.sln
 ```
-The API starts on: **`http://localhost:5000`**
-
-### 3. Interactive Swagger Documentation
-Open your browser at:
-👉 **[http://localhost:5000/swagger](http://localhost:5000/swagger)**
-
----
-
-## 🔌 Switching to Microsoft SQL Server / PostgreSQL
-
-By default, the backend runs in zero-configuration SQLite mode (`elearning.db`) for immediate out-of-the-box local development.
-
-To switch to **Microsoft SQL Server**, update `backend/src/Elearning.API/appsettings.json`:
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=TOTCElearningDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
-}
-```
-The backend automatically detects the `Server=` keyword in `Program.cs` and activates `options.UseSqlServer(connectionString)`.

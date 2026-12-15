@@ -14,7 +14,7 @@ validate_secret() {
   eval "var_val=\$$var_name"
   lower_val="$(printf '%s' "$var_val" | tr '[:upper:]' '[:lower:]')"
   case "$lower_val" in
-    postgres|password|pass|admin|root|sa|123456|12345678|123456789|qwerty|elearning|totc|changeme|secret|default|test|dev)
+    postgres|password|pass|admin|root|sa|123456|12345678|123456789|qwerty|elearning|unarai|changeme|secret|default|test|dev)
       echo "FATAL SECURITY ERROR: $var_name cannot use a default or weak password." >&2
       exit 1
       ;;

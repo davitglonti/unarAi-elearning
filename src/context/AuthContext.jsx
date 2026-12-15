@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
         .then((profile) => {
           if (!mounted || !profile) return;
           setCurrentUser(profile);
-          localStorage.setItem('totc_user', JSON.stringify(profile));
+          localStorage.setItem('unarai_user', JSON.stringify(profile));
         })
         .catch(() => {
           // Handle 401 or network errors silently on mount sync
@@ -27,13 +27,13 @@ export function AuthProvider({ children }) {
     }
 
     const handleStorageChange = (e) => {
-      if (e.key === 'totc_user') {
+      if (e.key === 'unarai_user') {
         try {
           setCurrentUser(e.newValue ? JSON.parse(e.newValue) : null);
         } catch {
           setCurrentUser(null);
         }
-      } else if (e.key === 'totc_token' && !e.newValue) {
+      } else if (e.key === 'unarai_token' && !e.newValue) {
         setCurrentUser(null);
       }
     };
@@ -43,11 +43,11 @@ export function AuthProvider({ children }) {
     };
 
     window.addEventListener('storage', handleStorageChange);
-    window.addEventListener('totc-auth-changed', handleAuthChanged);
+    window.addEventListener('unarai-auth-changed', handleAuthChanged);
     return () => {
       mounted = false;
       window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('totc-auth-changed', handleAuthChanged);
+      window.removeEventListener('unarai-auth-changed', handleAuthChanged);
     };
   }, []);
 
@@ -56,7 +56,7 @@ export function AuthProvider({ children }) {
     const profile = await api.users.getProfile();
     if (profile) {
       setCurrentUser(profile);
-      localStorage.setItem('totc_user', JSON.stringify(profile));
+      localStorage.setItem('unarai_user', JSON.stringify(profile));
     }
     return profile;
   }, []);
@@ -93,9 +93,9 @@ export function AuthProvider({ children }) {
   const updateUser = useCallback((updatedUser) => {
     setCurrentUser(updatedUser);
     if (updatedUser) {
-      localStorage.setItem('totc_user', JSON.stringify(updatedUser));
+      localStorage.setItem('unarai_user', JSON.stringify(updatedUser));
     } else {
-      localStorage.removeItem('totc_user');
+      localStorage.removeItem('unarai_user');
     }
   }, []);
 

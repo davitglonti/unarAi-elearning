@@ -31,7 +31,7 @@ public class AdminInstructorTests
         var dto = new CreateInstructorDto
         {
             FullName = "Dr. Alan Turing",
-            Email = "alan.turing@totc.com",
+            Email = "alan.turing@unarai.com",
             Password = "SecurePassword123!",
             Headline = "Distinguished Computer Scientist & Cryptanalyst",
             Bio = "Pioneer in artificial intelligence and modern computing.",
@@ -44,11 +44,11 @@ public class AdminInstructorTests
         // Assert
         result.Should().NotBeNull();
         result.FullName.Should().Be("Dr. Alan Turing");
-        result.Email.Should().Be("alan.turing@totc.com");
+        result.Email.Should().Be("alan.turing@unarai.com");
         result.Role.Should().Be("Instructor");
         result.AvatarUrl.Should().Be("https://images.unsplash.com/photo-custom");
 
-        var userInDb = await context.Users.FirstOrDefaultAsync(u => u.Email == "alan.turing@totc.com");
+        var userInDb = await context.Users.FirstOrDefaultAsync(u => u.Email == "alan.turing@unarai.com");
         userInDb.Should().NotBeNull();
         userInDb!.Role.Should().Be(UserRole.Instructor);
         userInDb.Headline.Should().Be("Distinguished Computer Scientist & Cryptanalyst");
@@ -66,7 +66,7 @@ public class AdminInstructorTests
         var dto = new CreateInstructorDto
         {
             FullName = "Grace Hopper",
-            Email = "grace.hopper@totc.com",
+            Email = "grace.hopper@unarai.com",
             Password = "CompilerMaster123!"
         };
 
@@ -78,7 +78,7 @@ public class AdminInstructorTests
         result.Role.Should().Be("Instructor");
         result.AvatarUrl.Should().NotBeNullOrWhiteSpace();
 
-        var userInDb = await context.Users.FirstOrDefaultAsync(u => u.Email == "grace.hopper@totc.com");
+        var userInDb = await context.Users.FirstOrDefaultAsync(u => u.Email == "grace.hopper@unarai.com");
         userInDb.Should().NotBeNull();
         userInDb!.Headline.Should().Be("EdTech Instructor");
         userInDb.Bio.Should().Be("Expert instructor at UnarAi.");
@@ -92,7 +92,7 @@ public class AdminInstructorTests
         context.Users.Add(new User
         {
             FullName = "Existing Instructor",
-            Email = "duplicate@totc.com",
+            Email = "duplicate@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor
         });
@@ -102,7 +102,7 @@ public class AdminInstructorTests
         var dto = new CreateInstructorDto
         {
             FullName = "New Instructor",
-            Email = "duplicate@totc.com",
+            Email = "duplicate@unarai.com",
             Password = "Password123!"
         };
 
@@ -115,12 +115,12 @@ public class AdminInstructorTests
     }
 
     [Theory]
-    [InlineData("", "test@totc.com", "Password123!", "Full name is required.")]
-    [InlineData("   ", "test@totc.com", "Password123!", "Full name is required.")]
+    [InlineData("", "test@unarai.com", "Password123!", "Full name is required.")]
+    [InlineData("   ", "test@unarai.com", "Password123!", "Full name is required.")]
     [InlineData("John Doe", "", "Password123!", "Email is required.")]
     [InlineData("John Doe", "   ", "Password123!", "Email is required.")]
-    [InlineData("John Doe", "test@totc.com", "", "Password must be at least 6 characters long.")]
-    [InlineData("John Doe", "test@totc.com", "12345", "Password must be at least 6 characters long.")]
+    [InlineData("John Doe", "test@unarai.com", "", "Password must be at least 6 characters long.")]
+    [InlineData("John Doe", "test@unarai.com", "12345", "Password must be at least 6 characters long.")]
     public async Task CreateInstructorAsync_InvalidInputs_ThrowsArgumentException(string name, string email, string password, string expectedMsg)
     {
         // Arrange
@@ -148,7 +148,7 @@ public class AdminInstructorTests
         var admin = new User
         {
             FullName = "Root Admin",
-            Email = "root.admin@totc.com",
+            Email = "root.admin@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Admin,
             TokenVersion = 1

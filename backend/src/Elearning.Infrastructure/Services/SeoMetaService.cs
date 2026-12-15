@@ -16,10 +16,10 @@ namespace Elearning.Infrastructure.Services;
 /// </summary>
 public class SeoMetaService : ISeoMetaService
 {
-    private const string IndexHtmlCacheKey = "totc:seo:index-html-template";
-    private const string CoursesCacheKey = "totc:seo:courses-snapshot";
-    private const string BlogPostsCacheKey = "totc:seo:blog-snapshot";
-    private const string InstructorsCacheKey = "totc:seo:instructors-snapshot";
+    private const string IndexHtmlCacheKey = "unarai:seo:index-html-template";
+    private const string CoursesCacheKey = "unarai:seo:courses-snapshot";
+    private const string BlogPostsCacheKey = "unarai:seo:blog-snapshot";
+    private const string InstructorsCacheKey = "unarai:seo:instructors-snapshot";
     private static readonly TimeSpan MetadataCacheDuration = TimeSpan.FromMinutes(2);
     private const string DefaultDescription =
         "ისწავლეთ პროგრამირება, დიზაინი და თანამედროვე ტექნოლოგიები UnarAi-ზე — HD ვიდეო გაკვეთილები, პერსონალური AI მენტორი, პრაქტიკული პროექტები და ვერიფიცირებული სერტიფიკატები.";
@@ -489,7 +489,7 @@ public class SeoMetaService : ISeoMetaService
         if (!string.IsNullOrWhiteSpace(meta.JsonLdJson))
         {
             var safeJsonLd = meta.JsonLdJson.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase);
-            var scriptTag = $"<script id=\"totc-page-jsonld\" type=\"application/ld+json\">{safeJsonLd}</script>\n  </head>";
+            var scriptTag = $"<script id=\"unarai-page-jsonld\" type=\"application/ld+json\">{safeJsonLd}</script>\n  </head>";
             html = HeadCloseRegex.Replace(html, _ => scriptTag, 1);
         }
 

@@ -37,8 +37,8 @@ public class StudentLearningInsightsServiceTests
     public async Task Flashcards_Sm2ReviewScheduling_UpdatesIntervalsLapsesAndStreak()
     {
         using var context = CreateDbContext();
-        var instructor = new User { Id = Guid.NewGuid(), Email = "inst@totc.ge", FullName = "Inst", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), Email = "stu@totc.ge", FullName = "Stu", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), Email = "inst@unarai.com", FullName = "Inst", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), Email = "stu@unarai.com", FullName = "Stu", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Web Dev", InstructorId = instructor.Id, Instructor = instructor, IsPublished = true, ApprovalStatus = "Approved" };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "HTML Basics" };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "DOM Tree" };
@@ -83,8 +83,8 @@ public class StudentLearningInsightsServiceTests
     public async Task SkillGapRadar_AggregatesMasteryMatchesTimestamps_AndCachesSnapshot()
     {
         using var context = CreateDbContext();
-        var instructor = new User { Id = Guid.NewGuid(), Email = "inst2@totc.ge", FullName = "Inst", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), Email = "stu2@totc.ge", FullName = "Stu", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), Email = "inst2@unarai.com", FullName = "Inst", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), Email = "stu2@unarai.com", FullName = "Stu", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "AWS Cloud", InstructorId = instructor.Id, Instructor = instructor, IsPublished = true, ApprovalStatus = "Approved" };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Networking" };
         var weakLesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "VPC & Subnets" };

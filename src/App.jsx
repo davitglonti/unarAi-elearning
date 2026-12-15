@@ -70,8 +70,8 @@ export default function App() {
     };
 
     syncEnrolledCourses();
-    window.addEventListener('totc-course-enrolled', syncEnrolledCourses);
-    return () => window.removeEventListener('totc-course-enrolled', syncEnrolledCourses);
+    window.addEventListener('unarai-course-enrolled', syncEnrolledCourses);
+    return () => window.removeEventListener('unarai-course-enrolled', syncEnrolledCourses);
   }, [currentUser]);
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function App() {
         const profile = await api.users.getProfile();
         if (mounted && profile) {
           setCurrentUser(profile);
-          localStorage.setItem('totc_user', JSON.stringify(profile));
+          localStorage.setItem('unarai_user', JSON.stringify(profile));
         }
         return profile;
       } catch {
@@ -107,7 +107,7 @@ export default function App() {
       const queryRefCode = (rawUrlParams.get('ref') || '').trim().toUpperCase();
       if (queryRefCode) {
         try {
-          localStorage.setItem('totc_referral_code', queryRefCode);
+          localStorage.setItem('unarai_referral_code', queryRefCode);
         } catch {}
       }
 
@@ -115,7 +115,7 @@ export default function App() {
         const pathRefCode = decodeURIComponent(cleanPath.replace('/ref/', '').replace(/\/$/, '')).trim().toUpperCase();
         if (pathRefCode) {
           try {
-            localStorage.setItem('totc_referral_code', pathRefCode);
+            localStorage.setItem('unarai_referral_code', pathRefCode);
           } catch {}
         }
         const activeUser = api.auth.getCurrentUser();
@@ -369,13 +369,13 @@ export default function App() {
     const handleAuthChanged = () => {
       setCurrentUser(api.auth.getCurrentUser());
     };
-    window.addEventListener('totc-auth-changed', handleAuthChanged);
+    window.addEventListener('unarai-auth-changed', handleAuthChanged);
 
     return () => {
       mounted = false;
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('totc-auth-changed', handleAuthChanged);
+      window.removeEventListener('unarai-auth-changed', handleAuthChanged);
     };
   }, []);
 
@@ -563,7 +563,7 @@ export default function App() {
   const renderAuthDecision = resolveAuthorizedRoute(activePage, effectiveRenderUser);
 
   return (
-    <div className="min-h-screen flex flex-col font-poppins text-totc-navy bg-white selection:bg-totc-teal selection:text-white">
+    <div className="min-h-screen flex flex-col font-poppins text-unar-navy bg-white selection:bg-unar-teal selection:text-white">
       {/* Sticky/Floating Responsive Navbar with User Dropdown (hidden on dedicated classroom, instructor studio & B2B console) */}
       {!['course-player', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard'].includes(activePage) && (
         <Navbar
@@ -650,7 +650,7 @@ export default function App() {
         activePage={activePage}
         onOpenAchievements={() => {
           handleSafePageTransition('achievements');
-          window.dispatchEvent(new CustomEvent('totc-achievements-focus-changed'));
+          window.dispatchEvent(new CustomEvent('unarai-achievements-focus-changed'));
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />

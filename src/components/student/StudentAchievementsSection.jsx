@@ -57,7 +57,7 @@ export const BADGE_VISUALS = {
   },
   cert: {
     icon: Award,
-    activeBg: 'bg-teal-100 text-totc-teal',
+    activeBg: 'bg-teal-100 text-unar-teal',
     ring: 'border-teal-200 bg-gradient-to-br from-teal-50/75 to-white',
   },
 };

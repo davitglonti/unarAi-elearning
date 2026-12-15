@@ -8,10 +8,10 @@ import BrandLogo from './BrandLogo';
 import NotificationBell from './NotificationBell';
 
 /**
- * Shared 1-to-1 TOTC Pro / Hub / Business sidebar + top header shell
+ * Shared 1-to-1 UnarAi Pro / Hub / Business sidebar + top header shell
  * matching the Stitch design system (#FAFAFB surface, #F4F4F6 sidebar, #7C3AED indigo).
  */
-export function TotcPortalShell({
+export function UnarPortalShell({
   variant = 'student', // 'student' | 'instructor' | 'b2b' | 'admin'
   activeNavId,
   onSelectNav,
@@ -272,4 +272,4 @@ export function TotcPortalShell({
   );
 }
 
-export default TotcPortalShell;
+export default UnarPortalShell;

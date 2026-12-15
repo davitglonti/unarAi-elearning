@@ -28,7 +28,7 @@ public class SecurityP0FixesTests
         var instructor = new User
         {
             FullName = "Inst",
-            Email = "inst_p0@totc.com",
+            Email = "inst_p0@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor
         };
@@ -81,7 +81,7 @@ public class SecurityP0FixesTests
         var user = new User
         {
             FullName = "Test Student",
-            Email = "student_p0@totc.com",
+            Email = "student_p0@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student
         };
@@ -138,7 +138,7 @@ public class SecurityP0FixesTests
         var instructor = new User
         {
             FullName = "Instructor",
-            Email = "inst_del@totc.com",
+            Email = "inst_del@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor
         };
@@ -193,7 +193,7 @@ public class SecurityP0FixesTests
         var instructor = new User
         {
             FullName = "Instructor",
-            Email = "instructor_edit@totc.com",
+            Email = "instructor_edit@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor
         };

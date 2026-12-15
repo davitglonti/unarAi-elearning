@@ -90,7 +90,7 @@ public class EmailServiceTests
             {
                 { "ASPNETCORE_ENVIRONMENT", "Development" },
                 { "Email:Provider", "Console" },
-                { "Email:FrontendUrl", "https://totc.ge" }
+                { "Email:FrontendUrl", "https://unarai.com" }
             })
             .Build();
 
@@ -149,7 +149,7 @@ public class EmailServiceTests
         const string resetToken = "prod-secret-token-resend-missing-key";
 
         // Act
-        var act = async () => await emailService.SendPasswordResetEmailAsync("user@totc.ge", resetToken, "Test User");
+        var act = async () => await emailService.SendPasswordResetEmailAsync("user@unarai.com", resetToken, "Test User");
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();
@@ -174,7 +174,7 @@ public class EmailServiceTests
         const string resetToken = "prod-secret-token-smtp-missing-host";
 
         // Act
-        var act = async () => await emailService.SendPasswordResetEmailAsync("user@totc.ge", resetToken, "Test User");
+        var act = async () => await emailService.SendPasswordResetEmailAsync("user@unarai.com", resetToken, "Test User");
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();
@@ -200,7 +200,7 @@ public class EmailServiceTests
         const string resetToken = "prod-secret-token-console-provider";
 
         // Act
-        var act = async () => await emailService.SendPasswordResetEmailAsync("user@totc.ge", resetToken, "Test User");
+        var act = async () => await emailService.SendPasswordResetEmailAsync("user@unarai.com", resetToken, "Test User");
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();
@@ -225,7 +225,7 @@ public class EmailServiceTests
         const string resetToken = "prod-secret-token-delivery-failure";
 
         // Act
-        var act = async () => await emailService.SendPasswordResetEmailAsync("user@totc.ge", resetToken, "Test User");
+        var act = async () => await emailService.SendPasswordResetEmailAsync("user@unarai.com", resetToken, "Test User");
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();

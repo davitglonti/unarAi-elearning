@@ -19,7 +19,7 @@ namespace Elearning.UnitTests;
 
 public class JwtRevocationAndCourseVisibilitySecurityTests
 {
-    private const string TestJwtSecret = "totc_test_jwt_secret_minimum_64_characters_long_1234567890abcdef";
+    private const string TestJwtSecret = "unarai_test_jwt_secret_minimum_64_characters_long_1234567890abcdef";
 
     private static ElearningDbContext CreateDbContext()
     {
@@ -34,8 +34,8 @@ public class JwtRevocationAndCourseVisibilitySecurityTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Jwt:Secret"] = TestJwtSecret,
-                ["Jwt:Issuer"] = "TOTC-LMS",
-                ["Jwt:Audience"] = "TOTC-Students",
+                ["Jwt:Issuer"] = "UnarAi-LMS",
+                ["Jwt:Audience"] = "UnarAi-Students",
                 ["Jwt:ExpiresInDays"] = "7"
             })
             .Build();
@@ -77,7 +77,7 @@ public class JwtRevocationAndCourseVisibilitySecurityTests
         var user = new User
         {
             FullName = "Student User",
-            Email = "reset_revocation@totc.com",
+            Email = "reset_revocation@unarai.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("OldPass123!"),
             Role = UserRole.Student,
             TokenVersion = 1,
@@ -121,7 +121,7 @@ public class JwtRevocationAndCourseVisibilitySecurityTests
         var user = new User
         {
             FullName = "Profile User",
-            Email = "profile_revocation@totc.com",
+            Email = "profile_revocation@unarai.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("OldPass123!"),
             Role = UserRole.Student,
             TokenVersion = 1
@@ -158,7 +158,7 @@ public class JwtRevocationAndCourseVisibilitySecurityTests
         var user = new User
         {
             FullName = "Promoted Instructor",
-            Email = "role_revocation@totc.com",
+            Email = "role_revocation@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor,
             TokenVersion = 1
@@ -183,7 +183,7 @@ public class JwtRevocationAndCourseVisibilitySecurityTests
         var user = new User
         {
             FullName = "Legacy Claim User",
-            Email = "legacy@totc.com",
+            Email = "legacy@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student,
             TokenVersion = 1
@@ -215,14 +215,14 @@ public class JwtRevocationAndCourseVisibilitySecurityTests
         string approvalStatus)
     {
         await using var db = CreateDbContext();
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Author", Email = "vid_author@totc.com", Role = UserRole.Instructor };
-        var admin = new User { Id = Guid.NewGuid(), FullName = "Admin", Email = "vid_admin@totc.com", Role = UserRole.Admin };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Student", Email = "vid_student@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Author", Email = "vid_author@unarai.com", Role = UserRole.Instructor };
+        var admin = new User { Id = Guid.NewGuid(), FullName = "Admin", Email = "vid_admin@unarai.com", Role = UserRole.Admin };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Student", Email = "vid_student@unarai.com", Role = UserRole.Student };
         var subscriber = new User
         {
             Id = Guid.NewGuid(),
             FullName = "Pro",
-            Email = "vid_pro@totc.com",
+            Email = "vid_pro@unarai.com",
             Role = UserRole.Student,
             IsSubscribed = true,
             SubscriptionExpiresAt = DateTime.UtcNow.AddDays(30)
@@ -283,7 +283,7 @@ public class JwtRevocationAndCourseVisibilitySecurityTests
         {
             Id = Guid.NewGuid(),
             FullName = "Visible Instructor",
-            Email = "vis_inst@totc.com",
+            Email = "vis_inst@unarai.com",
             Role = UserRole.Instructor
         };
 

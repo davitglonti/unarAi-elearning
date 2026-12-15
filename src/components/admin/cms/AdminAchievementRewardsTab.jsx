@@ -41,11 +41,11 @@ export function AdminAchievementRewardsTab({ setActivePage }) {
       <form onSubmit={handleSaveRewards} className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
           <div>
-            <h3 className="font-poppins font-bold text-xl text-totc-navy flex items-center gap-2">
-              <Gift className="w-5 h-5 text-totc-teal" />
+            <h3 className="font-poppins font-bold text-xl text-unar-navy flex items-center gap-2">
+              <Gift className="w-5 h-5 text-unar-teal" />
               <span>მიღწევების დონეების ჯილდოები (დონე 1 → დონე 5)</span>
             </h3>
-            <p className="text-xs text-totc-gray mt-1">
+            <p className="text-xs text-unar-gray mt-1">
               მართეთ თითოეული დონის დახურვის შემდეგ გასაცემი ჯილდო: დატოვეთ ღიად („ჯილდო მალე დაემატება“), გაზარდეთ AI Pro დღიური ლიმიტი ავტომატურად, ან მიუთითეთ სპეციალური ბონუსი.
             </p>
           </div>
@@ -55,16 +55,16 @@ export function AdminAchievementRewardsTab({ setActivePage }) {
               <button
                 type="button"
                 onClick={() => setActivePage('achievements')}
-                className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-totc-navy font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-unar-navy font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
               >
-                <ExternalLink className="w-3.5 h-3.5 text-totc-teal" />
+                <ExternalLink className="w-3.5 h-3.5 text-unar-teal" />
                 <span>მიღწევების გვერდის ნახვა</span>
               </button>
             )}
             <button
               type="submit"
               disabled={savingRewards}
-              className="px-6 py-2.5 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>{savingRewards ? 'ინახება...' : 'ჯილდოების შენახვა'}</span>
@@ -90,10 +90,10 @@ export function AdminAchievementRewardsTab({ setActivePage }) {
                   <span className="px-2.5 py-1 rounded-lg bg-[#6D28D9] text-white text-xs font-extrabold">
                     დონე {lvl.levelNumber}
                   </span>
-                  <span className="text-sm font-bold text-totc-navy">{lvl.levelTitle}</span>
+                  <span className="text-sm font-bold text-unar-navy">{lvl.levelTitle}</span>
                 </div>
 
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-totc-navy cursor-pointer bg-white px-3.5 py-1.5 rounded-xl border border-[#E2E8F0]">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-unar-navy cursor-pointer bg-white px-3.5 py-1.5 rounded-xl border border-[#E2E8F0]">
                   <input
                     type="checkbox"
                     checked={Boolean(lvl.rewardEnabled)}
@@ -102,7 +102,7 @@ export function AdminAchievementRewardsTab({ setActivePage }) {
                       next[idx] = { ...next[idx], rewardEnabled: e.target.checked };
                       setRewardsForm(next);
                     }}
-                    className="accent-totc-teal"
+                    className="accent-unar-teal"
                   />
                   <span>ჯილდო გააქტიურებულია</span>
                 </label>
@@ -110,7 +110,7 @@ export function AdminAchievementRewardsTab({ setActivePage }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-totc-navy">ჯილდოს ტიპი</label>
+                  <label className="text-[11px] font-bold text-unar-navy">ჯილდოს ტიპი</label>
                   <select
                     value={lvl.rewardType || 'open'}
                     onChange={(e) => {
@@ -141,7 +141,7 @@ export function AdminAchievementRewardsTab({ setActivePage }) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-totc-navy">ჯილდოს სათაური</label>
+                  <label className="text-[11px] font-bold text-unar-navy">ჯილდოს სათაური</label>
                   <input
                     type="text"
                     value={lvl.rewardTitle || ''}
@@ -155,7 +155,7 @@ export function AdminAchievementRewardsTab({ setActivePage }) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-totc-navy">
+                  <label className="text-[11px] font-bold text-unar-navy">
                     {lvl.rewardType === 'ai_limit' ? 'დამატებითი AI მოთხოვნა/დღეში' : 'რიცხვითი მნიშვნელობა (არასავალდებულო)'}
                   </label>
                   <input
@@ -174,7 +174,7 @@ export function AdminAchievementRewardsTab({ setActivePage }) {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-totc-navy">აღწერა სტუდენტისთვის</label>
+                <label className="text-[11px] font-bold text-unar-navy">აღწერა სტუდენტისთვის</label>
                 <input
                   type="text"
                   value={lvl.rewardDescription || ''}

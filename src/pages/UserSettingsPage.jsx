@@ -37,9 +37,9 @@ export default function UserSettingsPage({ currentUser, setActivePage, onUserUpd
   const fileInputRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState(() => {
-    const requested = sessionStorage.getItem('totc_settings_tab');
+    const requested = sessionStorage.getItem('unarai_settings_tab');
     if (requested) {
-      sessionStorage.removeItem('totc_settings_tab');
+      sessionStorage.removeItem('unarai_settings_tab');
       if (SETTINGS_TABS.some((t) => t.id === requested)) {
         return requested;
       }

@@ -51,7 +51,7 @@ export function ContinueLearningBanner({
     : '';
 
   return (
-    <div className="bg-gradient-to-br from-[#0F172A] via-totc-navy to-[#1e2746] rounded-[28px] p-5 sm:p-7 text-white mb-8 shadow-xl relative overflow-hidden border border-white/10">
+    <div className="bg-gradient-to-br from-[#0F172A] via-unar-navy to-[#1e2746] rounded-[28px] p-5 sm:p-7 text-white mb-8 shadow-xl relative overflow-hidden border border-white/10">
       <div className="relative z-10 grid grid-cols-1 xl:grid-cols-12 gap-6 items-center">
         {/* Left Column: Course Info & Exact Resume Details */}
         <div className="xl:col-span-6 space-y-3.5 min-w-0">
@@ -109,7 +109,7 @@ export function ContinueLearningBanner({
             </div>
             <div className="w-full h-2 bg-white/15 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#00C896] to-totc-teal rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-[#00C896] to-unar-teal rounded-full transition-all duration-500"
                 style={{ width: `${Math.max(4, continueCourse.progressPercentage || 0)}%` }}
               />
             </div>
@@ -119,7 +119,7 @@ export function ContinueLearningBanner({
             <button
               type="button"
               onClick={() => onStartLearning(continueCourse)}
-              className="px-6 py-3 rounded-full font-bold text-xs sm:text-sm bg-totc-teal text-white hover:bg-totc-teal-dark transition-all shadow-lg hover:shadow-xl flex items-center gap-2.5 group cursor-pointer"
+              className="px-6 py-3 rounded-full font-bold text-xs sm:text-sm bg-unar-teal text-white hover:bg-unar-teal-dark transition-all shadow-lg hover:shadow-xl flex items-center gap-2.5 group cursor-pointer"
             >
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Play className="w-3.5 h-3.5 fill-white text-white ml-0.5" />
@@ -181,7 +181,7 @@ export function ContinueLearningBanner({
             </div>
 
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center group-hover:bg-totc-teal group-hover:border-totc-teal group-hover:scale-110 transition-all shadow-2xl">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center group-hover:bg-unar-teal group-hover:border-unar-teal group-hover:scale-110 transition-all shadow-2xl">
                 <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-white text-white ml-1" />
               </div>
             </div>
@@ -286,7 +286,7 @@ export function ContinueLearningBanner({
                       onStartLearning(rc);
                     }}
                     title="პირდაპირ გაგრძელება"
-                    className="w-7 h-7 rounded-full bg-white/15 hover:bg-totc-teal text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                    className="w-7 h-7 rounded-full bg-white/15 hover:bg-unar-teal text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                   >
                     <Play className="w-3 h-3 fill-white ml-0.5" />
                   </button>
@@ -297,7 +297,7 @@ export function ContinueLearningBanner({
         </div>
       )}
 
-      <div className="absolute -top-16 -right-16 w-64 h-64 bg-totc-teal/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-16 -right-16 w-64 h-64 bg-unar-teal/20 rounded-full blur-3xl pointer-events-none" />
     </div>
   );
 }

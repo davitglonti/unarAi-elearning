@@ -16,7 +16,7 @@ export default {
           obsidian: "#0B0719",
           surface: "#FAFAFB",
         },
-        totc: {
+        unar: {
           teal: "#6C2BFF",
           'teal-light': "#F4F4F6",
           'teal-dark': "#5218E5",
@@ -55,9 +55,9 @@ export default {
         nunito: ['"Inter"', '"Noto Sans Georgian"', 'sans-serif'],
       },
       boxShadow: {
-        'totc-card': '0 1px 3px 0 rgba(11, 7, 25, 0.04), 0 1px 2px -1px rgba(11, 7, 25, 0.03)',
-        'totc-float': '0 10px 18px -3px rgba(108, 43, 255, 0.16), 0 4px 8px -4px rgba(108, 43, 255, 0.08)',
-        'totc-subtle': '0 20px 25px -5px rgba(11, 7, 25, 0.07), 0 8px 10px -6px rgba(11, 7, 25, 0.04)',
+        'unar-card': '0 1px 3px 0 rgba(11, 7, 25, 0.04), 0 1px 2px -1px rgba(11, 7, 25, 0.03)',
+        'unar-float': '0 10px 18px -3px rgba(108, 43, 255, 0.16), 0 4px 8px -4px rgba(108, 43, 255, 0.08)',
+        'unar-subtle': '0 20px 25px -5px rgba(11, 7, 25, 0.07), 0 8px 10px -6px rgba(11, 7, 25, 0.04)',
       },
       borderRadius: {
         '20': '20px',

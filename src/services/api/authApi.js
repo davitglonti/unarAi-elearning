@@ -2,7 +2,7 @@ import { request } from './httpClient';
 
 const notifyAuthChanged = () => {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('totc-auth-changed'));
+    window.dispatchEvent(new Event('unarai-auth-changed'));
   }
 };
 
@@ -18,8 +18,8 @@ export const authApi = {
       }),
     });
     if (result.token) {
-      localStorage.setItem('totc_token', result.token);
-      localStorage.setItem('totc_user', JSON.stringify(result.user));
+      localStorage.setItem('unarai_token', result.token);
+      localStorage.setItem('unarai_user', JSON.stringify(result.user));
       notifyAuthChanged();
     }
     return result;
@@ -47,8 +47,8 @@ export const authApi = {
       }),
     });
     if (result.token) {
-      localStorage.setItem('totc_token', result.token);
-      localStorage.setItem('totc_user', JSON.stringify(result.user));
+      localStorage.setItem('unarai_token', result.token);
+      localStorage.setItem('unarai_user', JSON.stringify(result.user));
       notifyAuthChanged();
     }
     return result;
@@ -71,8 +71,8 @@ export const authApi = {
       }),
     });
     if (result.token) {
-      localStorage.setItem('totc_token', result.token);
-      localStorage.setItem('totc_user', JSON.stringify(result.user));
+      localStorage.setItem('unarai_token', result.token);
+      localStorage.setItem('unarai_user', JSON.stringify(result.user));
       notifyAuthChanged();
     }
     return result;
@@ -81,14 +81,14 @@ export const authApi = {
   async getAuthConfig() {
     try {
       const config = await request('/auth/config');
-      const localOverride = localStorage.getItem('totc_google_client_id');
+      const localOverride = localStorage.getItem('unarai_google_client_id');
       if (localOverride) {
         config.googleClientId = localOverride;
         config.isGoogleAuthEnabled = true;
       }
       return config;
     } catch (e) {
-      const localOverride = localStorage.getItem('totc_google_client_id');
+      const localOverride = localStorage.getItem('unarai_google_client_id');
       return {
         googleClientId: localOverride || '',
         isGoogleAuthEnabled: Boolean(localOverride)
@@ -98,21 +98,21 @@ export const authApi = {
 
   setLocalGoogleClientId(clientId) {
     if (clientId) {
-      localStorage.setItem('totc_google_client_id', clientId.trim());
+      localStorage.setItem('unarai_google_client_id', clientId.trim());
     } else {
-      localStorage.removeItem('totc_google_client_id');
+      localStorage.removeItem('unarai_google_client_id');
     }
   },
 
   logout() {
-    localStorage.removeItem('totc_token');
-    localStorage.removeItem('totc_user');
+    localStorage.removeItem('unarai_token');
+    localStorage.removeItem('unarai_user');
     notifyAuthChanged();
     request('/auth/logout', { method: 'POST' }).catch(() => {});
   },
 
   getCurrentUser() {
-    const userStr = localStorage.getItem('totc_user');
+    const userStr = localStorage.getItem('unarai_user');
     if (!userStr) return null;
     try {
       return JSON.parse(userStr);
@@ -122,7 +122,7 @@ export const authApi = {
   },
 
   getToken() {
-    return localStorage.getItem('totc_token');
+    return localStorage.getItem('unarai_token');
   },
 
   async forgotPassword(email) {
@@ -145,8 +145,8 @@ export const authApi = {
       body: JSON.stringify({ token }),
     });
     if (result?.token) {
-      localStorage.setItem('totc_token', result.token);
-      localStorage.setItem('totc_user', JSON.stringify(result.user));
+      localStorage.setItem('unarai_token', result.token);
+      localStorage.setItem('unarai_user', JSON.stringify(result.user));
       notifyAuthChanged();
     }
     return result;
@@ -175,11 +175,11 @@ export const usersApi = {
       body: JSON.stringify(profileData),
     });
     if (data?.newToken) {
-      localStorage.setItem('totc_token', data.newToken);
+      localStorage.setItem('unarai_token', data.newToken);
     }
     if (data && data.id) {
       const { newToken, ...cleanProfile } = data;
-      localStorage.setItem('totc_user', JSON.stringify(cleanProfile));
+      localStorage.setItem('unarai_user', JSON.stringify(cleanProfile));
       notifyAuthChanged();
     }
     return data;
@@ -190,7 +190,7 @@ export const usersApi = {
       body: JSON.stringify(onboardingData),
     });
     if (data && data.id) {
-      localStorage.setItem('totc_user', JSON.stringify(data));
+      localStorage.setItem('unarai_user', JSON.stringify(data));
       notifyAuthChanged();
     }
     return data;
@@ -203,7 +203,7 @@ export const usersApi = {
       body: formData,
     });
     if (data && data.id) {
-      localStorage.setItem('totc_user', JSON.stringify(data));
+      localStorage.setItem('unarai_user', JSON.stringify(data));
       notifyAuthChanged();
     }
     return data;
@@ -224,7 +224,7 @@ export const usersApi = {
       method: 'POST',
     });
     if (res?.newToken) {
-      localStorage.setItem('totc_token', res.newToken);
+      localStorage.setItem('unarai_token', res.newToken);
     }
     return res;
   },

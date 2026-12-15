@@ -47,12 +47,12 @@ export function PlayerExamHeroView({
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Exam Hero Banner */}
       <div className="bg-slate-900/90 rounded-3xl p-6 md:p-8 border border-slate-700/80 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-totc-teal/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-80 h-80 bg-unar-teal/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="px-3 py-1 rounded-full bg-totc-teal/15 text-totc-teal border border-totc-teal/30 text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+              <span className="px-3 py-1 rounded-full bg-unar-teal/15 text-unar-teal border border-unar-teal/30 text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5" />
                 <span>🎓 ფინალური გამოცდა (Final Examination)</span>
               </span>
@@ -80,12 +80,12 @@ export function PlayerExamHeroView({
                 <span>ხანგრძლივობა: <strong>{activeLesson?.durationMinutes || 20} წუთი</strong></span>
               </span>
               <span className="flex items-center gap-1.5 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/80">
-                <HelpCircle className="w-3.5 h-3.5 text-totc-cyan" />
+                <HelpCircle className="w-3.5 h-3.5 text-unar-cyan" />
                 <span>შეკითხვები: <strong>{quizData?.questions?.length || 3}</strong></span>
               </span>
               <span className="flex items-center gap-1.5 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/80">
                 <Award className="w-3.5 h-3.5 text-emerald-400" />
-                <span>ბარიერი: <strong className="text-totc-teal">{quizData?.passingScorePercentage || 70}%</strong></span>
+                <span>ბარიერი: <strong className="text-unar-teal">{quizData?.passingScorePercentage || 70}%</strong></span>
               </span>
             </div>
           </div>
@@ -102,8 +102,8 @@ export function PlayerExamHeroView({
                 <span>საგამოცდო პაუზა</span>
               </div>
             ) : (
-              <div className="px-4 py-2.5 rounded-2xl bg-totc-teal/20 text-totc-teal border border-totc-teal/40 text-xs font-bold flex items-center gap-2 shadow-lg">
-                <Sparkles className="w-4 h-4 text-totc-teal" />
+              <div className="px-4 py-2.5 rounded-2xl bg-unar-teal/20 text-unar-teal border border-unar-teal/40 text-xs font-bold flex items-center gap-2 shadow-lg">
+                <Sparkles className="w-4 h-4 text-unar-teal" />
                 <span>მზადაა ჩასაბარებლად</span>
               </div>
             )}

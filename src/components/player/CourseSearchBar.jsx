@@ -19,7 +19,7 @@ export function CourseSearchBar({
   handleSeekToTime,
 }) {
   return (
-    <div className="bg-white p-3 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-totc-card space-y-3">
+    <div className="bg-white p-3 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-unar-card space-y-3">
       <form
         onSubmit={async (e) => {
           e.preventDefault();

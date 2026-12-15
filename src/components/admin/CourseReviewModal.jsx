@@ -64,11 +64,11 @@ export function CourseReviewModal({
                       {reviewModalCourse.approvalStatus === 'Approved' ? '✓ დამტკიცებული' : reviewModalCourse.approvalStatus === 'PendingApproval' ? '● განხილვის მოლოდინში' : '✕ უარყოფილი'}
                     </span>
                   </div>
-                  <h2 className="font-poppins font-black text-xl sm:text-2xl text-totc-navy mt-1 truncate">
+                  <h2 className="font-poppins font-black text-xl sm:text-2xl text-unar-navy mt-1 truncate">
                     {reviewModalCourse.title}
                   </h2>
-                  <p className="text-xs text-totc-gray flex flex-wrap items-center gap-2 mt-0.5">
-                    <span>ინსტრუქტორი: <strong className="text-totc-navy">{reviewModalCourse.instructorName}</strong></span>
+                  <p className="text-xs text-unar-gray flex flex-wrap items-center gap-2 mt-0.5">
+                    <span>ინსტრუქტორი: <strong className="text-unar-navy">{reviewModalCourse.instructorName}</strong></span>
                     <span>•</span>
                     <span className="text-slate-500 font-mono text-[11px]">{reviewModalCourse.instructorEmail}</span>
                   </p>
@@ -91,24 +91,24 @@ export function CourseReviewModal({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-2xl bg-[#F4F4F6] border border-slate-100 text-xs">
               <div>
                 <span className="text-slate-400 font-medium block text-[11px]">კატეგორია და დონე</span>
-                <p className="font-bold text-totc-navy mt-0.5 truncate">
+                <p className="font-bold text-unar-navy mt-0.5 truncate">
                   {reviewModalCourse.categoryName} • {reviewModalCourse.level}
                 </p>
               </div>
               <div>
                 <span className="text-slate-400 font-medium block text-[11px]">საფასური</span>
-                <p className="font-black text-totc-teal mt-0.5">₾{reviewModalCourse.price}</p>
+                <p className="font-black text-unar-teal mt-0.5">₾{reviewModalCourse.price}</p>
               </div>
               <div>
                 <span className="text-slate-400 font-medium block text-[11px]">მოცულობა</span>
-                <p className="font-bold text-totc-navy mt-0.5">
+                <p className="font-bold text-unar-navy mt-0.5">
                   {reviewModalCourse.sections?.length || 0} მოდული • {allLessons.length} ლექცია
                 </p>
               </div>
               <div>
                 <span className="text-slate-400 font-medium block text-[11px]">საერთო ხანგრძლივობა</span>
-                <p className="font-bold text-totc-navy mt-0.5 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-totc-teal" />
+                <p className="font-bold text-unar-navy mt-0.5 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-unar-teal" />
                   <span>{totalDurationMinutes} წუთი</span>
                 </p>
               </div>
@@ -146,16 +146,16 @@ export function CourseReviewModal({
                   <div className="p-5 rounded-2xl bg-white border border-gray-150 shadow-sm space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-wider text-totc-teal">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-unar-teal">
                           {activeSection?.title || 'მიმდინარე მოდული'}
                         </span>
-                        <h3 className="font-poppins font-black text-lg text-totc-navy">
+                        <h3 className="font-poppins font-black text-lg text-unar-navy">
                           {activeLesson.title}
                         </h3>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-totc-gray" />
+                          <Clock className="w-3.5 h-3.5 text-unar-gray" />
                           <span>{activeLesson.durationMinutes} წუთი</span>
                         </span>
                         {activeLesson.isFreePreview ? (
@@ -174,7 +174,7 @@ export function CourseReviewModal({
                     {activeLesson.videoUrl && (
                       <div className="p-2.5 rounded-xl bg-[#F4F4F6] border border-slate-150 flex items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2 min-w-0">
-                          <Video className="w-4 h-4 text-totc-teal shrink-0" />
+                          <Video className="w-4 h-4 text-unar-teal shrink-0" />
                           <span className="font-mono text-[11px] text-slate-600 truncate">
                             {activeLesson.videoUrl}
                           </span>
@@ -183,7 +183,7 @@ export function CourseReviewModal({
                           href={activeLesson.videoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] text-totc-navy hover:text-totc-teal text-[11px] font-bold flex items-center gap-1 shrink-0 transition-colors shadow-2xs"
+                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] text-unar-navy hover:text-unar-teal text-[11px] font-bold flex items-center gap-1 shrink-0 transition-colors shadow-2xs"
                           title="ვიდეოს პირდაპირი ბმულის გახსნა"
                         >
                           <span>გახსნა</span>
@@ -195,11 +195,11 @@ export function CourseReviewModal({
                     {/* Lesson Notes / Content Description */}
                     {activeLesson.contentText ? (
                       <div className="space-y-1.5 pt-1">
-                        <span className="text-[11px] font-bold text-totc-navy flex items-center gap-1.5 uppercase tracking-wider">
-                          <FileText className="w-3.5 h-3.5 text-totc-teal" />
+                        <span className="text-[11px] font-bold text-unar-navy flex items-center gap-1.5 uppercase tracking-wider">
+                          <FileText className="w-3.5 h-3.5 text-unar-teal" />
                           <span>ლექციის შენიშვნები და მასალები:</span>
                         </span>
-                        <p className="text-xs text-totc-gray bg-[#F4F4F6] p-3 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-wrap">
+                        <p className="text-xs text-unar-gray bg-[#F4F4F6] p-3 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-wrap">
                           {activeLesson.contentText}
                         </p>
                       </div>
@@ -217,8 +217,8 @@ export function CourseReviewModal({
                 {/* Course Syllabus & Lecture Switcher */}
                 <div className="bg-[#F4F4F6]/80 rounded-2xl p-4 border border-[#E2E8F0]/80 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-poppins font-black text-sm text-totc-navy flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-totc-teal" />
+                    <h4 className="font-poppins font-black text-sm text-unar-navy flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-unar-teal" />
                       <span>კურსის სილაბუსი და ლექციები</span>
                     </h4>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-[#E2E8F0]">
@@ -235,8 +235,8 @@ export function CourseReviewModal({
                     {reviewModalCourse.sections && reviewModalCourse.sections.map((section, sIdx) => (
                       <div key={section.id} className="p-3 bg-white rounded-xl border border-gray-250 shadow-2xs space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-xs text-totc-navy flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-md bg-totc-navy text-white text-[10px] flex items-center justify-center font-bold">
+                          <span className="font-bold text-xs text-unar-navy flex items-center gap-2">
+                            <span className="w-5 h-5 rounded-md bg-unar-navy text-white text-[10px] flex items-center justify-center font-bold">
                               {sIdx + 1}
                             </span>
                             <span className="truncate">{section.title}</span>
@@ -256,18 +256,18 @@ export function CourseReviewModal({
                                 onClick={() => setActiveLessonId(lesson.id)}
                                 className={`w-full p-2.5 rounded-xl text-left transition-all flex items-center justify-between gap-2 ${
                                   isSelected 
-                                    ? 'bg-totc-navy text-white shadow-md border-l-4 border-totc-teal' 
-                                    : 'bg-[#F4F4F6] hover:bg-slate-100/90 text-totc-navy border border-slate-150'
+                                    ? 'bg-unar-navy text-white shadow-md border-l-4 border-unar-teal' 
+                                    : 'bg-[#F4F4F6] hover:bg-slate-100/90 text-unar-navy border border-slate-150'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                                    isSelected ? 'bg-totc-teal text-white' : 'bg-white text-slate-600 shadow-2xs'
+                                    isSelected ? 'bg-unar-teal text-white' : 'bg-white text-slate-600 shadow-2xs'
                                   }`}>
                                     {isSelected ? <Play className="w-3 h-3 fill-white" /> : <Video className="w-3 h-3" />}
                                   </div>
                                   <div className="min-w-0">
-                                    <p className={`text-xs font-bold truncate ${isSelected ? 'text-white' : 'text-totc-navy'}`}>
+                                    <p className={`text-xs font-bold truncate ${isSelected ? 'text-white' : 'text-unar-navy'}`}>
                                       {lIdx + 1}. {lesson.title}
                                     </p>
                                     <p className={`text-[10px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
@@ -277,7 +277,7 @@ export function CourseReviewModal({
                                 </div>
 
                                 {isSelected && (
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-totc-teal shrink-0">
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-unar-teal shrink-0">
                                     უკრავს
                                   </span>
                                 )}
@@ -323,7 +323,7 @@ export function CourseReviewModal({
 
             {/* Modal Actions Footer (Pinned Bottom) */}
             <div className="p-4 sm:px-6 bg-[#F4F4F6] border-t border-gray-150 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-              <div className="text-xs text-totc-gray flex items-center gap-2">
+              <div className="text-xs text-unar-gray flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span>კურსი მზადაა ვერიფიკაციისთვის. მიიღეთ გადაწყვეტილება:</span>
               </div>
@@ -331,7 +331,7 @@ export function CourseReviewModal({
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={() => setReviewModalCourse(null)}
-                  className="px-5 py-2.5 rounded-full font-bold text-xs bg-white text-totc-navy hover:bg-gray-100 transition-colors border border-[#E2E8F0]"
+                  className="px-5 py-2.5 rounded-full font-bold text-xs bg-white text-unar-navy hover:bg-gray-100 transition-colors border border-[#E2E8F0]"
                 >
                   დახურვა
                 </button>
@@ -365,7 +365,7 @@ export function CourseReviewModal({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-[24px] max-w-md w-full p-6 shadow-2xl border border-[#E2E8F0] space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-poppins font-bold text-lg text-totc-navy flex items-center gap-2">
+              <h3 className="font-poppins font-bold text-lg text-unar-navy flex items-center gap-2">
                 <AlertCircle className="w-5 h-5 text-red-600" />
                 <span>პროგრამაში ცვლილებების მოთხოვნა</span>
               </h3>
@@ -374,8 +374,8 @@ export function CourseReviewModal({
               </button>
             </div>
 
-            <p className="text-xs text-totc-gray">
-              მიუთითეთ კონსტრუქციული უკუკავშირი ინსტრუქტორისთვის <strong className="text-totc-navy">{rejectDialogCourse.instructorName}</strong> კურსზე <strong>„{rejectDialogCourse.title}“</strong>:
+            <p className="text-xs text-unar-gray">
+              მიუთითეთ კონსტრუქციული უკუკავშირი ინსტრუქტორისთვის <strong className="text-unar-navy">{rejectDialogCourse.instructorName}</strong> კურსზე <strong>„{rejectDialogCourse.title}“</strong>:
             </p>
 
             <textarea
@@ -383,13 +383,13 @@ export function CourseReviewModal({
               placeholder="მაგ: გთხოვთ ატვირთოთ მინიმუმ 720p ხარისხის ვიდეო ლექციები და დაამატოთ კოდის ფაილები მეორე მოდულში..."
               value={rejectionFeedback}
               onChange={(e) => setRejectionFeedback(e.target.value)}
-              className="w-full p-3 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-red-500"
+              className="w-full p-3 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-red-500"
             />
 
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 onClick={() => setRejectDialogCourse(null)}
-                className="px-4 py-2 rounded-full font-bold text-xs bg-gray-100 text-totc-navy hover:bg-gray-200"
+                className="px-4 py-2 rounded-full font-bold text-xs bg-gray-100 text-unar-navy hover:bg-gray-200"
               >
                 გაუქმება
               </button>

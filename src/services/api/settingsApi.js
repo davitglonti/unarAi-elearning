@@ -77,9 +77,9 @@ export const subscriptionsApi = {
     });
 
     if (result.user) {
-      localStorage.setItem('totc_user', JSON.stringify(result.user));
+      localStorage.setItem('unarai_user', JSON.stringify(result.user));
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('totc-auth-changed'));
+        window.dispatchEvent(new Event('unarai-auth-changed'));
       }
     }
     return result;

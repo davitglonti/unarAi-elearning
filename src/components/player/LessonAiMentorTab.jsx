@@ -181,7 +181,7 @@ export function LessonAiMentorTab({
     try {
       const res = await api.ai.analyzeLessonVideo(lessonId, false);
       setAnalysis(res);
-      window.dispatchEvent(new CustomEvent('totc-lesson-analysis-updated', { detail: { lessonId, analysis: res } }));
+      window.dispatchEvent(new CustomEvent('unar-lesson-analysis-updated', { detail: { lessonId, analysis: res } }));
     } catch (err) {
       setError(err.message || 'ვიდეოს AI ანალიზი ვერ მოხერხდა.');
     } finally {
@@ -362,7 +362,7 @@ export function LessonAiMentorTab({
     return (
       <div className="p-10 text-center space-y-3">
         <div className="w-10 h-10 rounded-2xl bg-[#F4F4F6] border border-[#7C3AED]/25 flex items-center justify-center mx-auto animate-pulse">
-          <Bot className="w-5 h-5 text-totc-cyan" />
+          <Bot className="w-5 h-5 text-unar-cyan" />
         </div>
         <p className="text-xs text-[#464555]">იტვირთება AI სასწავლო სტუდია...</p>
       </div>
@@ -474,9 +474,9 @@ export function LessonAiMentorTab({
                   ? 'bg-rose-50 border-rose-200 text-rose-700'
                   : 'bg-[#F4F4F6] border-[#E2E8F0] text-[#464555]'
               }`}>
-                <Cpu className={`w-3 h-3 ${isQuotaExhausted ? 'text-rose-600' : 'text-totc-cyan'}`} />
+                <Cpu className={`w-3 h-3 ${isQuotaExhausted ? 'text-rose-600' : 'text-unar-cyan'}`} />
                 <span>
-                  კვოტა: <strong className={isQuotaExhausted ? 'text-rose-700' : 'text-totc-cyan'}>{status.remainingToday}/{status.dailyLimitPerUser}</strong>
+                  კვოტა: <strong className={isQuotaExhausted ? 'text-rose-700' : 'text-unar-cyan'}>{status.remainingToday}/{status.dailyLimitPerUser}</strong>
                 </span>
               </div>
             )}

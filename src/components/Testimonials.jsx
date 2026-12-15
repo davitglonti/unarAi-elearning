@@ -50,17 +50,17 @@ export default function Testimonials({ openAssessmentModal }) {
           {/* Left Text Column */}
           <div className="lg:col-span-5 space-y-7 text-center lg:text-left">
             <div className="flex items-center justify-center lg:justify-start gap-4">
-              <span className="w-16 h-0.5 bg-totc-purple inline-block" />
-              <span className="font-poppins font-medium text-totc-purple text-base sm:text-lg tracking-widest uppercase">
+              <span className="w-16 h-0.5 bg-unar-purple inline-block" />
+              <span className="font-poppins font-medium text-unar-purple text-base sm:text-lg tracking-widest uppercase">
                 {t.badge || 'შეფასებები'}
               </span>
             </div>
 
-            <h2 className="font-poppins font-bold text-4xl sm:text-5xl text-totc-purple leading-tight tracking-tight">
+            <h2 className="font-poppins font-bold text-4xl sm:text-5xl text-unar-purple leading-tight tracking-tight">
               {t.title || 'რას ამბობენ ჩვენზე?'}
             </h2>
 
-            <div className="space-y-4 text-totc-gray text-base sm:text-lg leading-relaxed max-w-lg mx-auto lg:mx-0">
+            <div className="space-y-4 text-unar-gray text-base sm:text-lg leading-relaxed max-w-lg mx-auto lg:mx-0">
               <p>
                 {t.description || 'UnarAi-ს უკვე 100,000-ზე მეტი დადებითი შეფასება აქვს მთელი მსოფლიოდან. ათასობით სტუდენტმა და ლექტორმა გააუმჯობესა სასწავლო გამოცდილება ჩვენი პლატფორმით.'}
               </p>
@@ -69,10 +69,10 @@ export default function Testimonials({ openAssessmentModal }) {
             <div className="pt-2">
               <button
                 onClick={openAssessmentModal}
-                className="group inline-flex items-center gap-4 px-8 py-4 rounded-full border border-totc-teal text-totc-teal hover:bg-totc-teal hover:text-white transition-all duration-300 font-medium text-base sm:text-lg shadow-sm hover:shadow-md"
+                className="group inline-flex items-center gap-4 px-8 py-4 rounded-full border border-unar-teal text-unar-teal hover:bg-unar-teal hover:text-white transition-all duration-300 font-medium text-base sm:text-lg shadow-sm hover:shadow-md"
               >
                 <span>{t.buttonText || 'დაწერეთ შეფასება'}</span>
-                <div className="w-8 h-8 rounded-full border border-totc-teal flex items-center justify-center group-hover:border-white transition-colors">
+                <div className="w-8 h-8 rounded-full border border-unar-teal flex items-center justify-center group-hover:border-white transition-colors">
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </button>
@@ -97,7 +97,7 @@ export default function Testimonials({ openAssessmentModal }) {
                 
                 {/* Border left accent line matching Figma Line 3 */}
                 <div className="border-l-4 border-[#F67766] pl-4 space-y-3">
-                  <p className="font-nunito font-normal text-totc-gray-sub text-sm sm:text-base leading-relaxed italic">
+                  <p className="font-nunito font-normal text-unar-gray-sub text-sm sm:text-base leading-relaxed italic">
                     "{current.quote}"
                   </p>
                 </div>
@@ -105,10 +105,10 @@ export default function Testimonials({ openAssessmentModal }) {
                 {/* Author & Rating Row */}
                 <div className="flex items-center justify-between pt-2">
                   <div>
-                    <h4 className="font-poppins font-semibold text-lg sm:text-xl text-totc-navy">
+                    <h4 className="font-poppins font-semibold text-lg sm:text-xl text-unar-navy">
                       {current.author}
                     </h4>
-                    <span className="font-poppins font-normal text-xs sm:text-sm text-totc-gray">
+                    <span className="font-poppins font-normal text-xs sm:text-sm text-unar-gray">
                       {current.reviews}
                     </span>
                   </div>
@@ -124,7 +124,7 @@ export default function Testimonials({ openAssessmentModal }) {
                 <div className="absolute -right-5 top-1/2 -translate-y-1/2 flex flex-col gap-2">
                   <button
                     onClick={nextTestimonial}
-                    className="w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-totc-teal hover:bg-totc-teal hover:text-white transition-all duration-200 active:scale-95"
+                    className="w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-unar-teal hover:bg-unar-teal hover:text-white transition-all duration-200 active:scale-95"
                     aria-label="Next testimonial"
                   >
                     <ChevronRight className="w-6 h-6" />

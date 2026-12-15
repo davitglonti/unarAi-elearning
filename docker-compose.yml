@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: totc-lms-postgres
+    container_name: unarai-postgres
     restart: unless-stopped
     # Security: PostgreSQL is isolated from host and public networks (db-internal only).
     environment:
@@ -28,7 +28,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: totc-lms-db-migrate
+    container_name: unarai-db-migrate
     restart: "no"
     command: ["--migrate-only"]
     environment:
@@ -46,7 +46,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: totc-lms-backend
+    container_name: unarai-backend
     restart: unless-stopped
     expose:
       - "5000"
@@ -55,8 +55,8 @@ services:
       - ASPNETCORE_URLS=http://+:5000
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${POSTGRES_DB:-elearning};Username=${POSTGRES_APP_USER:?POSTGRES_APP_USER must be set};Password=${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD must be set}
       - Jwt__Secret=${Jwt__Secret:?Jwt__Secret must be set via environment secrets}
-      - Jwt__Issuer=${Jwt__Issuer:-TOTC-LMS}
-      - Jwt__Audience=${Jwt__Audience:-TOTC-Students}
+      - Jwt__Issuer=${Jwt__Issuer:-UnarAi-LMS}
+      - Jwt__Audience=${Jwt__Audience:-UnarAi-Students}
       - Jwt__ExpiresInDays=${Jwt__ExpiresInDays:-7}
       - BunnyStream__LibraryId=${BunnyStream__LibraryId:?BunnyStream__LibraryId must be set via environment secrets}
       - BunnyStream__ApiKey=${BunnyStream__ApiKey:?BunnyStream__ApiKey must be set via environment secrets}
@@ -90,7 +90,7 @@ services:
         condition: service_completed_successfully
     networks:
       - db-internal
-      - totc-edge
+      - unarai-edge
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -106,7 +106,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
-    container_name: totc-lms-frontend
+    container_name: unarai-frontend
     restart: unless-stopped
     expose:
       - "80"
@@ -114,7 +114,7 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - totc-edge
+      - unarai-edge
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -126,7 +126,7 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    container_name: totc-lms-caddy
+    container_name: unarai-caddy
     restart: unless-stopped
     ports:
       - "80:80"
@@ -139,7 +139,7 @@ services:
       frontend:
         condition: service_healthy
     networks:
-      - totc-edge
+      - unarai-edge
     security_opt:
       - no-new-privileges:true
 
@@ -159,5 +159,5 @@ networks:
   db-internal:
     driver: bridge
     internal: true
-  totc-edge:
+  unarai-edge:
     driver: bridge

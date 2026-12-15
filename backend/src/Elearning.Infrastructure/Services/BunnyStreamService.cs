@@ -59,7 +59,7 @@ public class BunnyStreamService : IBunnyStreamService
             Directory.CreateDirectory(_protectedUploadRoot);
         }
 
-        _tempStagingRoot = Path.Combine(Path.GetTempPath(), "totc_video_uploads");
+        _tempStagingRoot = Path.Combine(Path.GetTempPath(), "unarai_video_uploads");
         if (!Directory.Exists(_tempStagingRoot))
         {
             Directory.CreateDirectory(_tempStagingRoot);

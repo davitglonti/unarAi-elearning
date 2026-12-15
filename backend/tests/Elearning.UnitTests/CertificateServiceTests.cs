@@ -27,8 +27,8 @@ public class CertificateServiceTests
     public async Task IssueCertificateAsync_WhenAllLessonsCompleted_CreatesCertificateWithSerialAndHash()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Dr. Instructor", Email = "inst@totc.com", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Graduating Student", Email = "grad@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Dr. Instructor", Email = "inst@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Graduating Student", Email = "grad@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Mastering Clean Architecture", InstructorId = instructor.Id, Instructor = instructor };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Module 1" };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Lesson 1" };
@@ -63,8 +63,8 @@ public class CertificateServiceTests
     public async Task VerifyCertificateAsync_ValidHash_ReturnsValidCertificateDetails()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Xavier", Email = "xavier@totc.com", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Peter Parker", Email = "spidey@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Xavier", Email = "xavier@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Peter Parker", Email = "spidey@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Web Slinging 101", InstructorId = instructor.Id, Instructor = instructor };
 
         var cert = new Certificate
@@ -74,7 +74,7 @@ public class CertificateServiceTests
             User = student,
             CourseId = course.Id,
             Course = course,
-            CertificateNumber = "TOTC-2026-TEST1234",
+            CertificateNumber = "UNARAI-2026-TEST1234",
             VerificationHash = "ABCDEF1234567890ABCDEF1234567890",
             IssuedAt = DateTime.UtcNow,
             IsPublic = true
@@ -91,7 +91,7 @@ public class CertificateServiceTests
         // Assert
         result.Should().NotBeNull();
         result.IsValid.Should().BeTrue();
-        result.CertificateNumber.Should().Be("TOTC-2026-TEST1234");
+        result.CertificateNumber.Should().Be("UNARAI-2026-TEST1234");
         result.StudentName.Should().Be("Peter Parker");
         result.CourseTitle.Should().Be("Web Slinging 101");
         result.InstructorName.Should().Be("Prof. Xavier");
@@ -113,8 +113,8 @@ public class CertificateServiceTests
     public async Task GenerateCertificateHtmlAsync_WhenCertificateExists_ReturnsFormattedHtmlDocument()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Xavier", Email = "xavier2@totc.com", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Peter Parker", Email = "spidey2@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Xavier", Email = "xavier2@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Peter Parker", Email = "spidey2@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Advanced Web Slinging", InstructorId = instructor.Id, Instructor = instructor };
 
         var cert = new Certificate
@@ -124,7 +124,7 @@ public class CertificateServiceTests
             User = student,
             CourseId = course.Id,
             Course = course,
-            CertificateNumber = "TOTC-2026-HTML999",
+            CertificateNumber = "UNARAI-2026-HTML999",
             VerificationHash = "ABCDEF1234567890ABCDEF1234567899",
             IssuedAt = DateTime.UtcNow
         };
@@ -135,14 +135,14 @@ public class CertificateServiceTests
         await _context.SaveChangesAsync();
 
         // Act
-        var html = await _service.GenerateCertificateHtmlAsync("TOTC-2026-HTML999");
+        var html = await _service.GenerateCertificateHtmlAsync("UNARAI-2026-HTML999");
 
         // Assert
         html.Should().NotBeNullOrEmpty();
         html.Should().Contain("<!DOCTYPE html>");
         html.Should().Contain("Peter Parker");
         html.Should().Contain("Advanced Web Slinging");
-        html.Should().Contain("TOTC-2026-HTML999");
+        html.Should().Contain("UNARAI-2026-HTML999");
         html.Should().Contain("სერტიფიკატი"); // Georgian localization check
     }
 
@@ -160,8 +160,8 @@ public class CertificateServiceTests
     public async Task GenerateCertificateHtmlAsync_WhenInputContainsScriptTags_HtmlEncodesDynamicFields()
     {
         // Arrange
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Dr. <script>alert('xss1')</script>", Email = "inst@totc.com", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Student <script>alert('xss2')</script>", Email = "stud@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Dr. <script>alert('xss1')</script>", Email = "inst@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Student <script>alert('xss2')</script>", Email = "stud@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Course <b>Bold</b> & <script>alert('xss3')</script>", InstructorId = instructor.Id, Instructor = instructor };
 
         var cert = new Certificate
@@ -171,7 +171,7 @@ public class CertificateServiceTests
             User = student,
             CourseId = course.Id,
             Course = course,
-            CertificateNumber = "TOTC-2026-<script>",
+            CertificateNumber = "UNARAI-2026-<script>",
             VerificationHash = "HASH<img src=x onerror=alert(1)>",
             IssuedAt = DateTime.UtcNow
         };
@@ -199,8 +199,8 @@ public class CertificateServiceTests
     [Fact]
     public async Task VerifyCertificateAsync_WhenPrivate_BlocksVerificationUntilOwnerEnablesPublic()
     {
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst_priv@totc.com", Role = UserRole.Instructor };
-        var student = new User { Id = Guid.NewGuid(), FullName = "Private Student", Email = "priv@totc.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst_priv@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Private Student", Email = "priv@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Privacy Course", InstructorId = instructor.Id, Instructor = instructor };
 
         var cert = new Certificate

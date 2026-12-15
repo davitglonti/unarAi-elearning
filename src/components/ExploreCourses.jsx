@@ -59,10 +59,10 @@ export default function ExploreCourses({ setActivePage }) {
         
         {/* Section Header */}
         <div className="space-y-3 mb-14 md:mb-16">
-          <h2 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-totc-dark tracking-tight">
+          <h2 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-unar-dark tracking-tight">
             აღმოაჩინეთ კურსები
           </h2>
-          <p className="font-poppins font-normal text-totc-gray text-base sm:text-lg">
+          <p className="font-poppins font-normal text-unar-gray text-base sm:text-lg">
             შეარჩიეთ თქვენთვის სასურველი მიმართულება და დაიწყეთ სწავლა პროფესიონალებთან.
           </p>
         </div>
@@ -75,8 +75,8 @@ export default function ExploreCourses({ setActivePage }) {
               onClick={() => setActiveTab(idx)}
               className={`pb-4 px-2 font-poppins text-lg sm:text-xl transition-all duration-200 border-b-2 font-medium relative focus:outline-none ${
                 activeTab === idx
-                  ? 'border-totc-teal text-totc-teal font-semibold'
-                  : 'border-transparent text-totc-gray hover:text-totc-navy'
+                  ? 'border-unar-teal text-unar-teal font-semibold'
+                  : 'border-transparent text-unar-gray hover:text-unar-navy'
               }`}
             >
               {cat.name}
@@ -88,13 +88,13 @@ export default function ExploreCourses({ setActivePage }) {
         <div className="space-y-12">
           {/* Header row with See All link */}
           <div className="flex items-center justify-between">
-            <h3 className="font-poppins font-semibold text-2xl text-totc-navy flex items-center gap-3">
-              <span className="w-3 h-3 rounded-full bg-totc-teal inline-block" />
+            <h3 className="font-poppins font-semibold text-2xl text-unar-navy flex items-center gap-3">
+              <span className="w-3 h-3 rounded-full bg-unar-teal inline-block" />
               {categories[activeTab].name}
             </h3>
             <button
               onClick={handleSeeAll}
-              className="group flex items-center gap-2 text-totc-cyan hover:text-totc-teal font-semibold text-base sm:text-lg tracking-wider uppercase transition-colors"
+              className="group flex items-center gap-2 text-unar-cyan hover:text-unar-teal font-semibold text-base sm:text-lg tracking-wider uppercase transition-colors"
             >
               <span>ყველას ნახვა</span>
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -112,7 +112,7 @@ export default function ExploreCourses({ setActivePage }) {
               className="w-full h-auto object-contain select-none transition-transform duration-300 group-hover:scale-[1.008]"
             />
             {/* Click to explore pill badge */}
-            <div className="absolute bottom-6 right-8 hidden sm:flex items-center gap-2 px-6 py-2.5 rounded-full bg-totc-cyan text-white font-medium text-sm shadow-md group-hover:bg-totc-teal transition-colors">
+            <div className="absolute bottom-6 right-8 hidden sm:flex items-center gap-2 px-6 py-2.5 rounded-full bg-unar-cyan text-white font-medium text-sm shadow-md group-hover:bg-unar-teal transition-colors">
               <span>კურსის დეტალები</span>
               <ArrowRight className="w-4 h-4" />
             </div>
@@ -129,21 +129,21 @@ export default function ExploreCourses({ setActivePage }) {
                 window.scrollTo({ top: 5000, behavior: 'smooth' });
               }}
               className={`p-6 rounded-2xl bg-white border cursor-pointer transition-all duration-300 hover:shadow-lg ${
-                activeTab === i ? 'border-totc-teal shadow-md' : 'border-gray-200'
+                activeTab === i ? 'border-unar-teal shadow-md' : 'border-gray-200'
               }`}
             >
-              <span className="text-xs font-semibold uppercase tracking-wider text-totc-teal">
+              <span className="text-xs font-semibold uppercase tracking-wider text-unar-teal">
                 კოლექცია {i + 1}
               </span>
-              <h4 className="font-poppins font-semibold text-xl text-totc-navy mt-1 mb-2">
+              <h4 className="font-poppins font-semibold text-xl text-unar-navy mt-1 mb-2">
                 {c.name}
               </h4>
-              <p className="text-sm text-totc-gray line-clamp-2">
+              <p className="text-sm text-unar-gray line-clamp-2">
                 {c.featured.desc}
               </p>
               <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
-                <span className="font-bold text-totc-purple">{c.featured.price}</span>
-                <span className="text-xs text-totc-cyan font-medium flex items-center gap-1">
+                <span className="font-bold text-unar-purple">{c.featured.price}</span>
+                <span className="text-xs text-unar-cyan font-medium flex items-center gap-1">
                   დათვალიერება <ArrowRight className="w-3 h-3" />
                 </span>
               </div>

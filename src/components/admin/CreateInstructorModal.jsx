@@ -100,7 +100,7 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-totc-teal shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-unar-teal shrink-0">
               <UserPlus className="w-6 h-6" />
             </div>
             <div>
@@ -108,10 +108,10 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
                 <Sparkles className="w-3 h-3" />
                 ინსტრუქტორის რეგისტრაცია
               </div>
-              <h3 className="font-poppins font-black text-xl text-totc-navy">
+              <h3 className="font-poppins font-black text-xl text-unar-navy">
                 ახალი ინსტრუქტორის დამატება
               </h3>
-              <p className="text-xs text-totc-gray">
+              <p className="text-xs text-unar-gray">
                 შექმენით ინსტრუქტორის ანგარიში პირდაპირი უფლებამოსილებით
               </p>
             </div>
@@ -139,36 +139,36 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
           
           {/* Full Name */}
           <div>
-            <label className="block text-xs font-bold text-totc-navy mb-1.5">
+            <label className="block text-xs font-bold text-unar-navy mb-1.5">
               სრული სახელი და გვარი <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <User className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 required
                 placeholder="მაგ: გიორგი ბერიძე"
                 value={formData.fullName}
                 onChange={(e) => handleChange('fullName', e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/10 transition-all font-medium"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/10 transition-all font-medium"
               />
             </div>
           </div>
 
           {/* Email */}
           <div>
-            <label className="block text-xs font-bold text-totc-navy mb-1.5">
+            <label className="block text-xs font-bold text-unar-navy mb-1.5">
               ელფოსტის მისამართი <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
                 placeholder="მაგ: g.beridze@unarai.ge"
                 value={formData.email}
                 onChange={(e) => handleChange('email', e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/10 transition-all font-medium"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/10 transition-all font-medium"
               />
             </div>
           </div>
@@ -176,32 +176,32 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
           {/* Temporary Password & Generator */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold text-totc-navy">
+              <label className="block text-xs font-bold text-unar-navy">
                 დროებითი პაროლი <span className="text-red-500">*</span>
               </label>
               <button
                 type="button"
                 onClick={generateRandomPassword}
-                className="text-[11px] font-bold text-totc-teal hover:text-[#389496] flex items-center gap-1 transition-colors"
+                className="text-[11px] font-bold text-unar-teal hover:text-[#389496] flex items-center gap-1 transition-colors"
               >
                 <Sparkles className="w-3 h-3" />
                 <span>ავტომატური გენერირება</span>
               </button>
             </div>
             <div className="relative">
-              <Lock className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
                 placeholder="მინიმუმ 6 სიმბოლო"
                 value={formData.password}
                 onChange={(e) => handleChange('password', e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/10 transition-all font-medium font-mono"
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/10 transition-all font-medium font-mono"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(prev => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-totc-gray hover:text-totc-navy"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-unar-gray hover:text-unar-navy"
                 title={showPassword ? 'დამალვა' : 'ჩვენება'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -217,59 +217,59 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
 
           {/* Headline / Specialty */}
           <div>
-            <label className="block text-xs font-bold text-totc-navy mb-1.5">
-              სპეციალობა / Headline <span className="text-totc-gray font-normal">(არასავალდებულო)</span>
+            <label className="block text-xs font-bold text-unar-navy mb-1.5">
+              სპეციალობა / Headline <span className="text-unar-gray font-normal">(არასავალდებულო)</span>
             </label>
             <div className="relative">
-              <Briefcase className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Briefcase className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="მაგ: Senior Fullstack Engineer & AI Researcher"
                 value={formData.headline}
                 onChange={(e) => handleChange('headline', e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/10 transition-all font-medium"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/10 transition-all font-medium"
               />
             </div>
           </div>
 
           {/* Avatar URL with live preview */}
           <div>
-            <label className="block text-xs font-bold text-totc-navy mb-1.5">
-              ავატარის URL <span className="text-totc-gray font-normal">(არასავალდებულო)</span>
+            <label className="block text-xs font-bold text-unar-navy mb-1.5">
+              ავატარის URL <span className="text-unar-gray font-normal">(არასავალდებულო)</span>
             </label>
             <div className="flex items-center gap-3">
               <div className="relative flex-1">
-                <Image className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Image className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="url"
                   placeholder="https://images.unsplash.com/photo-..."
                   value={formData.avatarUrl}
                   onChange={(e) => handleChange('avatarUrl', e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/10 transition-all font-medium"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/10 transition-all font-medium"
                 />
               </div>
               <img
                 src={formData.avatarUrl || '/assets/testimonial_avatar.png'}
                 alt="Avatar Preview"
                 onError={(e) => { e.target.src = '/assets/testimonial_avatar.png'; }}
-                className="w-10 h-10 rounded-full object-cover border-2 border-totc-teal/40 shrink-0 bg-[#F4F4F6]"
+                className="w-10 h-10 rounded-full object-cover border-2 border-unar-teal/40 shrink-0 bg-[#F4F4F6]"
               />
             </div>
           </div>
 
           {/* Bio */}
           <div>
-            <label className="block text-xs font-bold text-totc-navy mb-1.5">
-              ბიოგრაფია & გამოცდილება <span className="text-totc-gray font-normal">(არასავალდებულო)</span>
+            <label className="block text-xs font-bold text-unar-navy mb-1.5">
+              ბიოგრაფია & გამოცდილება <span className="text-unar-gray font-normal">(არასავალდებულო)</span>
             </label>
             <div className="relative">
-              <FileText className="w-4 h-4 text-totc-gray absolute left-3.5 top-3" />
+              <FileText className="w-4 h-4 text-unar-gray absolute left-3.5 top-3" />
               <textarea
                 rows={3}
                 placeholder="მოკლე ინფორმაცია ინსტრუქტორის შესახებ..."
                 value={formData.bio}
                 onChange={(e) => handleChange('bio', e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/10 transition-all font-medium resize-none"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/10 transition-all font-medium resize-none"
               />
             </div>
           </div>
@@ -280,14 +280,14 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-5 py-2.5 rounded-full text-xs font-bold text-totc-gray hover:text-totc-navy hover:bg-gray-100 transition-colors"
+              className="px-5 py-2.5 rounded-full text-xs font-bold text-unar-gray hover:text-unar-navy hover:bg-gray-100 transition-colors"
             >
               გაუქმება
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 rounded-full text-xs font-bold bg-totc-teal hover:bg-[#6D28D9] text-white shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="px-6 py-2.5 rounded-full text-xs font-bold bg-unar-teal hover:bg-[#6D28D9] text-white shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
                 <>

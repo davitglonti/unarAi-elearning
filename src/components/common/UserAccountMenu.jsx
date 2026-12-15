@@ -87,11 +87,11 @@ export default function UserAccountMenu({
         {!compact && (
           <>
             <div className="text-left hidden sm:block">
-              <div className="text-xs font-bold text-totc-navy leading-tight truncate max-w-[140px]">
+              <div className="text-xs font-bold text-unar-navy leading-tight truncate max-w-[140px]">
                 {displayName}
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-[10px] text-totc-gray font-semibold">
+                <span className="text-[10px] text-unar-gray font-semibold">
                   {roleLabel}
                 </span>
                 {currentUser.isSubscribed && (
@@ -112,7 +112,7 @@ export default function UserAccountMenu({
               </div>
             </div>
             <ChevronDown
-              className={`hidden sm:block w-4 h-4 text-totc-gray group-hover:text-totc-navy transition-transform duration-200 ${
+              className={`hidden sm:block w-4 h-4 text-unar-gray group-hover:text-unar-navy transition-transform duration-200 ${
                 open ? 'rotate-180' : ''
               }`}
             />
@@ -123,9 +123,9 @@ export default function UserAccountMenu({
       {open && (
         <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="px-4 py-3 border-b border-gray-100">
-            <p className="text-xs text-totc-gray font-medium">შესული ხართ როგორც</p>
-            <p className="text-sm font-bold text-totc-navy truncate">{currentUser.fullName}</p>
-            <p className="text-xs text-totc-gray truncate">{currentUser.email}</p>
+            <p className="text-xs text-unar-gray font-medium">შესული ხართ როგორც</p>
+            <p className="text-sm font-bold text-unar-navy truncate">{currentUser.fullName}</p>
+            <p className="text-xs text-unar-gray truncate">{currentUser.email}</p>
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
               <span
                 className="px-2 py-0.5 rounded-full text-white text-[10px] font-bold shadow-2xs"
@@ -133,7 +133,7 @@ export default function UserAccountMenu({
               >
                 დონე {userLevel} · {frameMeta.name}
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-totc-teal-light text-totc-teal text-[10px] font-bold uppercase">
+              <span className="px-2 py-0.5 rounded-full bg-unar-teal-light text-unar-teal text-[10px] font-bold uppercase">
                 {currentUser.role}
               </span>
               {currentUser.isSubscribed && (
@@ -161,8 +161,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('admin-dashboard')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'admin-dashboard'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Shield className="w-4 h-4 text-indigo-600" />
@@ -174,11 +174,11 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('dashboard')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'dashboard'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
-                  <LayoutDashboard className="w-4 h-4 text-totc-teal" />
+                  <LayoutDashboard className="w-4 h-4 text-unar-teal" />
                   <span>ჩემი სწავლა</span>
                 </button>
 
@@ -187,8 +187,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('achievements')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'achievements'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Trophy className="w-4 h-4 text-amber-500" />
@@ -200,8 +200,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('hire')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'hire'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Mic className="w-4 h-4 text-violet-600" />
@@ -211,9 +211,9 @@ export default function UserAccountMenu({
                 <button
                   type="button"
                   onClick={() => handleNavClick('courses')}
-                  className="w-full px-4 py-2 text-left text-sm text-totc-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
+                  className="w-full px-4 py-2 text-left text-sm text-unar-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
                 >
-                  <BookOpen className="w-4 h-4 text-totc-teal" />
+                  <BookOpen className="w-4 h-4 text-unar-teal" />
                   <span>კურსების კატალოგი</span>
                 </button>
 
@@ -222,8 +222,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('instructor-dashboard')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'instructor-dashboard'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Sparkles className="w-4 h-4 text-purple-600" />
@@ -239,8 +239,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('instructor-dashboard')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'instructor-dashboard'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Sparkles className="w-4 h-4 text-purple-600" />
@@ -252,11 +252,11 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('dashboard')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'dashboard'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
-                  <LayoutDashboard className="w-4 h-4 text-totc-teal" />
+                  <LayoutDashboard className="w-4 h-4 text-unar-teal" />
                   <span>ჩემი სწავლა</span>
                 </button>
 
@@ -265,8 +265,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('achievements')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'achievements'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Trophy className="w-4 h-4 text-amber-500" />
@@ -278,8 +278,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('hire')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'hire'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Mic className="w-4 h-4 text-violet-600" />
@@ -289,9 +289,9 @@ export default function UserAccountMenu({
                 <button
                   type="button"
                   onClick={() => handleNavClick('courses')}
-                  className="w-full px-4 py-2 text-left text-sm text-totc-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
+                  className="w-full px-4 py-2 text-left text-sm text-unar-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
                 >
-                  <BookOpen className="w-4 h-4 text-totc-teal" />
+                  <BookOpen className="w-4 h-4 text-unar-teal" />
                   <span>კურსების კატალოგი</span>
                 </button>
               </>
@@ -304,11 +304,11 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('dashboard')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'dashboard'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
-                  <LayoutDashboard className="w-4 h-4 text-totc-teal" />
+                  <LayoutDashboard className="w-4 h-4 text-unar-teal" />
                   <span>ჩემი სწავლა</span>
                 </button>
 
@@ -317,8 +317,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('achievements')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'achievements'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Trophy className="w-4 h-4 text-amber-500" />
@@ -330,8 +330,8 @@ export default function UserAccountMenu({
                   onClick={() => handleNavClick('hire')}
                   className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                     activePage === 'hire'
-                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                      : 'text-totc-navy hover:bg-gray-50'
+                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                      : 'text-unar-navy hover:bg-gray-50'
                   }`}
                 >
                   <Mic className="w-4 h-4 text-violet-600" />
@@ -341,9 +341,9 @@ export default function UserAccountMenu({
                 <button
                   type="button"
                   onClick={() => handleNavClick('courses')}
-                  className="w-full px-4 py-2 text-left text-sm text-totc-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
+                  className="w-full px-4 py-2 text-left text-sm text-unar-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
                 >
-                  <BookOpen className="w-4 h-4 text-totc-cyan" />
+                  <BookOpen className="w-4 h-4 text-unar-cyan" />
                   <span>კურსების დათვალიერება</span>
                 </button>
 
@@ -351,9 +351,9 @@ export default function UserAccountMenu({
                   <button
                     type="button"
                     onClick={() => handleNavClick('membership')}
-                    className="w-full px-4 py-2 text-left text-sm text-totc-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
+                    className="w-full px-4 py-2 text-left text-sm text-unar-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
                   >
-                    <CreditCard className="w-4 h-4 text-totc-orange" />
+                    <CreditCard className="w-4 h-4 text-unar-orange" />
                     <span>გამოწერა და გადახდა</span>
                   </button>
                 )}
@@ -366,8 +366,8 @@ export default function UserAccountMenu({
                 onClick={() => handleNavClick('company-dashboard')}
                 className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                   activePage === 'company-dashboard'
-                    ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                    : 'text-totc-navy hover:bg-gray-50'
+                    ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                    : 'text-unar-navy hover:bg-gray-50'
                 }`}
               >
                 <Building2 className="w-4 h-4 text-indigo-600" />
@@ -380,8 +380,8 @@ export default function UserAccountMenu({
               onClick={() => handleNavClick('settings')}
               className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
                 activePage === 'settings'
-                  ? 'bg-totc-teal-light text-totc-teal font-semibold'
-                  : 'text-totc-navy hover:bg-gray-50'
+                  ? 'bg-unar-teal-light text-unar-teal font-semibold'
+                  : 'text-unar-navy hover:bg-gray-50'
               }`}
             >
               <Settings className="w-4 h-4 text-[#7C3AED]" />
@@ -402,8 +402,8 @@ export default function UserAccountMenu({
                     onClick={() => handleNavClick(navItem.id)}
                     className={`w-full px-4 py-1.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                       activePage === navItem.id
-                        ? 'text-totc-teal bg-totc-teal-light/60'
-                        : 'text-totc-gray hover:text-totc-navy hover:bg-gray-50'
+                        ? 'text-unar-teal bg-unar-teal-light/60'
+                        : 'text-unar-gray hover:text-unar-navy hover:bg-gray-50'
                     }`}
                   >
                     {navItem.label}

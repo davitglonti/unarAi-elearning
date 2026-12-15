@@ -136,7 +136,7 @@ export function ExamEnvironmentView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto text-left">
           <div className="p-3.5 bg-[#F4F4F6] rounded-xl border border-[#E2E8F0] space-y-1">
             <p className="text-xs font-bold text-[#0B0719] flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5 text-totc-teal" />
+              <BookOpen className="w-3.5 h-3.5 text-unar-teal" />
               <span>გადახედეთ მასალებს</span>
             </p>
             <p className="text-[11px] text-[#464555]">
@@ -162,7 +162,7 @@ export function ExamEnvironmentView({
                 const idx = allLessons.findIndex(l => l.id === activeLesson?.id);
                 handleLessonSwitch(allLessons[idx - 1]);
               }}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
             >
               <BookOpen className="w-4 h-4" />
               <span>📖 წინა მასალების გადამეორება</span>
@@ -170,7 +170,7 @@ export function ExamEnvironmentView({
           ) : (
             <button
               onClick={() => setActiveTab('overview')}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
             >
               <BookOpen className="w-4 h-4" />
               <span>📖 მასალების გადამეორება (Overview)</span>
@@ -188,7 +188,7 @@ export function ExamEnvironmentView({
         {/* Briefing Top Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-totc-teal/15 text-totc-teal border border-totc-teal/30 text-xs font-bold mb-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-unar-teal/15 text-unar-teal border border-unar-teal/30 text-xs font-bold mb-1">
               <Award className="w-3.5 h-3.5" />
               <span>ოფიციალური შემაჯამებელი ტესტირება</span>
             </div>
@@ -202,7 +202,7 @@ export function ExamEnvironmentView({
 
           <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0">
             <span className="text-[11px] text-[#464555] font-medium">საგამოცდო ბარიერი:</span>
-            <span className="px-3.5 py-1.5 rounded-xl bg-totc-teal/15 text-totc-teal border border-totc-teal/30 text-xs font-black">
+            <span className="px-3.5 py-1.5 rounded-xl bg-unar-teal/15 text-unar-teal border border-unar-teal/30 text-xs font-black">
               გამსვლელი: {quizData.passingScorePercentage || 70}%
             </span>
           </div>
@@ -212,7 +212,7 @@ export function ExamEnvironmentView({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           <div className="p-3.5 sm:p-4 bg-[#F4F4F6] rounded-2xl border border-[#E2E8F0]/70 space-y-1 min-w-0">
             <span className="text-[11px] text-[#464555] uppercase font-semibold flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-totc-cyan shrink-0" />
+              <HelpCircle className="w-3.5 h-3.5 text-unar-cyan shrink-0" />
               <span className="truncate">კითხვები</span>
             </span>
             <p className="text-sm sm:text-base lg:text-lg font-black text-[#0B0719] leading-tight">
@@ -257,25 +257,25 @@ export function ExamEnvironmentView({
 
         {/* Rules and Security Regulations Box */}
         <div className="p-5 bg-[#FAFAFB] rounded-2xl border border-slate-800 space-y-3">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-totc-cyan flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-totc-cyan" />
+          <h4 className="text-xs font-bold uppercase tracking-wider text-unar-cyan flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-unar-cyan" />
             <span>საგამოცდო წესები და უსაფრთხოების რეგულაციები:</span>
           </h4>
           <ul className="text-xs text-[#464555] space-y-2.5 pl-1">
             <li className="flex items-start gap-2">
-              <span className="text-totc-teal font-bold shrink-0">1.</span>
+              <span className="text-unar-teal font-bold shrink-0">1.</span>
               <span><strong>ჩანართის დატოვება აკრძალულია:</strong> გამოცდის მსვლელობისას სხვა ჩანართზე გადასვლა, ფანჯრის მინიმიზაცია ან სხვა პროგრამაზე გადართვა ფიქსირდება როგორც დარღვევა (მაქსიმუმ 3 გაფრთხილება დისკვალიფიკაციამდე).</span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="text-totc-teal font-bold shrink-0">2.</span>
+              <span className="text-unar-teal font-bold shrink-0">2.</span>
               <span><strong>კოპირებისა და კონტექსტური მენიუს ბლოკირება:</strong> ტექსტის მონიშვნა, კოპირება (Ctrl+C), ჩასმა (Ctrl+V) და დეველოპერის პანელი (F12) ავტომატურად დაბლოკილია.</span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="text-totc-teal font-bold shrink-0">3.</span>
+              <span className="text-unar-teal font-bold shrink-0">3.</span>
               <span><strong>1-საათიანი ლიმიტი წარუმატებლობის შემთხვევაში:</strong> თუ ვერ გადალახავთ {quizData.passingScorePercentage || 70}%-იან ბარიერს, შემდეგი ცდა ხელმისაწვდომი იქნება ზუსტად 1 საათის შემდეგ.</span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="text-totc-teal font-bold shrink-0">4.</span>
+              <span className="text-unar-teal font-bold shrink-0">4.</span>
               <span><strong>დროის ათვლა:</strong> ტაიმერი დაიწყებს ათვლას მხოლოდ მას შემდეგ, რაც დააჭერთ ღილაკს <strong>„გამოცდის დაწყება“</strong>.</span>
             </li>
           </ul>
@@ -289,7 +289,7 @@ export function ExamEnvironmentView({
 
           <button
             onClick={handleStartExam}
-            className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-totc-teal to-emerald-500 hover:from-totc-teal-dark hover:to-emerald-600 text-[#0B0719] font-black text-sm shadow-xl shadow-totc-teal/25 hover:shadow-totc-teal/40 transition-all flex items-center justify-center gap-2.5 transform hover:scale-[1.02] active:scale-[0.98]"
+            className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-unar-teal to-emerald-500 hover:from-unar-teal-dark hover:to-emerald-600 text-[#0B0719] font-black text-sm shadow-xl shadow-unar-teal/25 hover:shadow-unar-teal/40 transition-all flex items-center justify-center gap-2.5 transform hover:scale-[1.02] active:scale-[0.98]"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>🚀 გამოცდის დაწყება (Start Examination)</span>
@@ -345,7 +345,7 @@ export function ExamEnvironmentView({
                 ? 'bg-red-500/20 text-red-300 border-red-500/40 animate-pulse'
                 : 'bg-[#EEEEF2] text-[#0B0719] border-[#E2E8F0]'
             }`}>
-              <Timer className="w-4 h-4 text-totc-teal" />
+              <Timer className="w-4 h-4 text-unar-teal" />
               <span>⏱️ {formatExamTime(examTimerSeconds)}</span>
             </div>
 
@@ -380,7 +380,7 @@ export function ExamEnvironmentView({
         </div>
 
         {quizData && (
-          <div className="px-3 py-1 rounded-full bg-totc-teal/15 text-totc-teal text-xs font-bold shrink-0">
+          <div className="px-3 py-1 rounded-full bg-unar-teal/15 text-unar-teal text-xs font-bold shrink-0">
             გამსვლელი: {quizData.passingScorePercentage || 70}%
           </div>
         )}
@@ -605,7 +605,7 @@ export function ExamEnvironmentView({
                   return (
                     <button
                       onClick={() => handleLessonSwitch(nextLessonObj)}
-                      className="px-6 py-3 rounded-full text-xs font-bold bg-totc-teal hover:bg-totc-teal-dark text-white transition-all shadow-lg shadow-teal-500/20 flex items-center gap-2 group cursor-pointer active:scale-98"
+                      className="px-6 py-3 rounded-full text-xs font-bold bg-unar-teal hover:bg-unar-teal-dark text-white transition-all shadow-lg shadow-teal-500/20 flex items-center gap-2 group cursor-pointer active:scale-98"
                     >
                       <span>შემდეგ ლექციაზე გადასვლა</span>
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

@@ -28,21 +28,21 @@ public class LessonRatingTests
         {
             Id = Guid.NewGuid(),
             FullName = "Prof. Ada",
-            Email = "ada@totc.ge",
+            Email = "ada@unarai.com",
             Role = UserRole.Instructor
         };
         var student1 = new User
         {
             Id = Guid.NewGuid(),
             FullName = "Nino Student",
-            Email = "nino@totc.ge",
+            Email = "nino@unarai.com",
             Role = UserRole.Student
         };
         var student2 = new User
         {
             Id = Guid.NewGuid(),
             FullName = "Giorgi Student",
-            Email = "giorgi@totc.ge",
+            Email = "giorgi@unarai.com",
             Role = UserRole.Student
         };
         var category = new Category

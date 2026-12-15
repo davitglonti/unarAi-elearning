@@ -265,7 +265,7 @@ export default function CourseDetailPage({
       try {
         await api.enrollments.enroll(courseId);
         onCourseEnrolled?.(courseId);
-        window.dispatchEvent(new CustomEvent('totc-course-enrolled', { detail: { courseId } }));
+        window.dispatchEvent(new CustomEvent('unarai-course-enrolled', { detail: { courseId } }));
       } catch (err) {
         console.warn('Could not register course start:', err?.message);
       } finally {
@@ -570,10 +570,10 @@ export default function CourseDetailPage({
             <div className="space-y-4 bg-white p-5 sm:p-8 rounded-2xl border border-[#E2E8F0] shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
                 <div>
-                  <h3 className="font-poppins font-bold text-xl sm:text-2xl text-totc-navy">
+                  <h3 className="font-poppins font-bold text-xl sm:text-2xl text-unar-navy">
                     სასწავლო გეგმა
                   </h3>
-                  <p className="text-xs text-totc-gray mt-1">
+                  <p className="text-xs text-unar-gray mt-1">
                     {sections.length > 0
                       ? `${sections.length} მოდული • ${totalLessonsCount} ლექცია • ${formattedDuration}`
                       : 'გაეცანით კურსის სტრუქტურასა და გაკვეთილებს.'}
@@ -583,7 +583,7 @@ export default function CourseDetailPage({
                 {isEnrolled && (
                   <button
                     onClick={() => handleStartClassroom()}
-                    className="px-4 py-2.5 rounded-full bg-totc-teal text-white font-bold text-xs hover:bg-totc-teal-dark transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm self-start sm:self-auto cursor-pointer"
+                    className="px-4 py-2.5 rounded-full bg-unar-teal text-white font-bold text-xs hover:bg-unar-teal-dark transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm self-start sm:self-auto cursor-pointer"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     <span>დაწყება 1-ლი ლექციიდან</span>
@@ -592,7 +592,7 @@ export default function CourseDetailPage({
               </div>
 
               {loadingDetails && sections.length === 0 ? (
-                <div className="py-10 text-center text-xs text-totc-gray">იტვირთება სილაბუსი...</div>
+                <div className="py-10 text-center text-xs text-unar-gray">იტვირთება სილაბუსი...</div>
               ) : sections.length > 0 ? (
                 sections.map((section, sIdx) => {
                   const isOpen = expandedSections[sIdx] !== false;
@@ -611,10 +611,10 @@ export default function CourseDetailPage({
                         className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F4F6] transition-colors cursor-pointer"
                       >
                         <div className="min-w-0">
-                          <h4 className="font-semibold text-totc-navy text-sm sm:text-base leading-snug">
+                          <h4 className="font-semibold text-unar-navy text-sm sm:text-base leading-snug">
                             {section.title}
                           </h4>
-                          <span className="text-[11px] text-totc-gray font-medium">
+                          <span className="text-[11px] text-unar-gray font-medium">
                             {section.lessons?.length || 0} ლექცია • {formatDurationKa(sectionMins)}
                           </span>
                         </div>
@@ -652,7 +652,7 @@ export default function CourseDetailPage({
                                 }}
                                 className={`p-3 rounded-xl flex items-center justify-between gap-3 transition-all ${
                                   canPlay
-                                    ? 'bg-white hover:bg-[#F4F4F6]/70 border border-[#E2E8F0] hover:border-totc-teal/40 cursor-pointer shadow-xs group'
+                                    ? 'bg-white hover:bg-[#F4F4F6]/70 border border-[#E2E8F0] hover:border-unar-teal/40 cursor-pointer shadow-xs group'
                                     : 'bg-white/60 border border-[#E2E8F0] text-gray-400 cursor-not-allowed opacity-80'
                                 }`}
                               >
@@ -660,7 +660,7 @@ export default function CourseDetailPage({
                                   <div
                                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                                       canPlay
-                                        ? 'bg-[#F4F4F6] text-totc-teal group-hover:bg-totc-teal group-hover:text-white transition-colors'
+                                        ? 'bg-[#F4F4F6] text-unar-teal group-hover:bg-unar-teal group-hover:text-white transition-colors'
                                         : 'bg-gray-100 text-gray-400'
                                     }`}
                                   >
@@ -670,13 +670,13 @@ export default function CourseDetailPage({
                                     <span
                                       className={`text-xs sm:text-sm font-medium block leading-snug line-clamp-2 sm:truncate ${
                                         canPlay
-                                          ? 'text-totc-navy group-hover:text-totc-teal transition-colors'
+                                          ? 'text-unar-navy group-hover:text-unar-teal transition-colors'
                                           : 'text-gray-400'
                                       }`}
                                     >
                                       {lesson.title}
                                     </span>
-                                    <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-totc-gray">
+                                    <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-unar-gray">
                                       <span className="inline-flex items-center gap-1 whitespace-nowrap">
                                         <Clock className="w-3 h-3 text-gray-400 shrink-0" />
                                         <span>{lesson.durationMinutes || 15} წთ</span>
@@ -689,7 +689,7 @@ export default function CourseDetailPage({
                                         </span>
                                       )}
                                       {lesson.isFreePreview && !isEnrolled && (
-                                        <span className="text-totc-teal font-bold bg-[#F4F4F6] px-1.5 py-0.5 rounded text-[10px] whitespace-nowrap">
+                                        <span className="text-unar-teal font-bold bg-[#F4F4F6] px-1.5 py-0.5 rounded text-[10px] whitespace-nowrap">
                                           უფასო ნახვა
                                         </span>
                                       )}
@@ -808,7 +808,7 @@ export default function CourseDetailPage({
 
                   <button
                     onClick={() => handleStartClassroom()}
-                    className="w-full py-3.5 sm:py-4 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-totc-teal/20 flex items-center justify-center gap-2 group cursor-pointer"
+                    className="w-full py-3.5 sm:py-4 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-unar-teal/20 flex items-center justify-center gap-2 group cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-white group-hover:scale-110 transition-transform" />
                     <span>სასწავლო ოთახის გახსნა</span>
@@ -824,7 +824,7 @@ export default function CourseDetailPage({
 
                   <button
                     onClick={() => setActivePage('instructor-dashboard')}
-                    className="w-full py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-totc-navy font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-unar-navy font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>ინსტრუქტორის სტუდიაში დაბრუნება</span>
@@ -844,7 +844,7 @@ export default function CourseDetailPage({
 
                   <button
                     onClick={() => handleStartClassroom()}
-                    className="w-full py-3.5 sm:py-4 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-totc-teal/20 flex items-center justify-center gap-2 group cursor-pointer"
+                    className="w-full py-3.5 sm:py-4 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-unar-teal/20 flex items-center justify-center gap-2 group cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-white group-hover:scale-110 transition-transform" />
                     <span>სასწავლო ფლეიერის გახსნა</span>
@@ -852,7 +852,7 @@ export default function CourseDetailPage({
 
                   <button
                     onClick={() => setActivePage('admin-dashboard')}
-                    className="w-full py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-totc-navy font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-unar-navy font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>ადმინ პანელში დაბრუნება</span>
@@ -885,7 +885,7 @@ export default function CourseDetailPage({
                   <button
                     disabled={startingCourse}
                     onClick={() => handleStartClassroom()}
-                    className="w-full py-3.5 sm:py-4 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-totc-teal/20 flex items-center justify-center gap-2 group disabled:opacity-60 cursor-pointer"
+                    className="w-full py-3.5 sm:py-4 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-unar-teal/20 flex items-center justify-center gap-2 group disabled:opacity-60 cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-white group-hover:scale-110 transition-transform" />
                     <span>

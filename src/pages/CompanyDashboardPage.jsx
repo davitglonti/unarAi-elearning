@@ -28,7 +28,7 @@ import {
   TrendingDown
 } from 'lucide-react';
 import { api } from '../services/api';
-import TotcPortalShell from '../components/common/TotcPortalShell';
+import UnarPortalShell from '../components/common/UnarPortalShell';
 
 const MEMBER_STATUS_CONFIG = {
   Active: {
@@ -421,8 +421,8 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
     return (
       <div className="pt-28 pb-24 bg-[#FAFAFB] min-h-screen">
         <div className="max-w-[1440px] mx-auto px-6 md:px-12 flex flex-col items-center justify-center min-h-[55vh] space-y-4">
-          <div className="w-12 h-12 border-4 border-totc-teal border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm font-semibold text-totc-gray">
+          <div className="w-12 h-12 border-4 border-unar-teal border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm font-semibold text-unar-gray">
             კომპანიის პანელი იტვირთება...
           </p>
         </div>
@@ -439,16 +439,16 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
               <AlertCircle className="w-7 h-7" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="font-poppins font-bold text-xl text-totc-navy">
+              <h2 className="font-poppins font-bold text-xl text-unar-navy">
                 კომპანიის პანელის ჩატვირთვა ვერ მოხერხდა
               </h2>
-              <p className="text-sm text-totc-gray">{error}</p>
+              <p className="text-sm text-unar-gray">{error}</p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => loadCompanyData(selectedOrgId)}
-                className="px-6 py-2.5 rounded-full bg-totc-teal text-white font-bold text-xs hover:bg-totc-teal-dark transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-full bg-unar-teal text-white font-bold text-xs hover:bg-unar-teal-dark transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>ხელახლა ცდა</span>
@@ -456,7 +456,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
               <button
                 type="button"
                 onClick={() => setActivePage && setActivePage('dashboard')}
-                className="px-6 py-2.5 rounded-full bg-slate-100 text-totc-navy font-bold text-xs hover:bg-slate-200 transition-colors cursor-pointer"
+                className="px-6 py-2.5 rounded-full bg-slate-100 text-unar-navy font-bold text-xs hover:bg-slate-200 transition-colors cursor-pointer"
               >
                 ჩემს სწავლაზე დაბრუნება
               </button>
@@ -470,7 +470,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
   const seatPercent = usagePercentage;
 
   return (
-    <TotcPortalShell
+    <UnarPortalShell
       variant="b2b"
       activeNavId={activeTab === 'billing' ? 'billing' : 'overview'}
       onSelectNav={(navId) => {
@@ -516,7 +516,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                   <span>{orgStatusBadge.label}</span>
                 </span>
 
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F4F6] text-totc-teal border border-[#C7C4D8]/60 text-xs font-bold">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F4F6] text-unar-teal border border-[#C7C4D8]/60 text-xs font-bold">
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>
                     {dashboard?.accessType === 'SelectedCourses'
@@ -540,15 +540,15 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 )}
               </div>
 
-              <h1 className="font-poppins font-extrabold text-2xl sm:text-3xl text-totc-navy tracking-tight">
+              <h1 className="font-poppins font-extrabold text-2xl sm:text-3xl text-unar-navy tracking-tight">
                 {dashboard?.organizationName || 'ორგანიზაცია'}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-totc-gray font-medium">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-unar-gray font-medium">
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-totc-teal" />
+                  <Calendar className="w-4 h-4 text-unar-teal" />
                   <span>
-                    ლიცენზიის პერიოდი: {formatDate(dashboard?.subscriptionStartAt)} — <strong className="text-totc-navy">{formatDate(dashboard?.subscriptionEndAt)}</strong>
+                    ლიცენზიის პერიოდი: {formatDate(dashboard?.subscriptionStartAt)} — <strong className="text-unar-navy">{formatDate(dashboard?.subscriptionEndAt)}</strong>
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -566,7 +566,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                     aria-label="ორგანიზაციის არჩევა"
                     value={activeOrgId || ''}
                     onChange={(e) => setSelectedOrgId(e.target.value)}
-                    className="appearance-none pl-4 pr-10 py-2.5 rounded-full border border-[#E2E8F0] bg-[#F4F4F6] hover:bg-white text-xs font-bold text-totc-navy focus:outline-none focus:border-totc-teal cursor-pointer transition-colors"
+                    className="appearance-none pl-4 pr-10 py-2.5 rounded-full border border-[#E2E8F0] bg-[#F4F4F6] hover:bg-white text-xs font-bold text-unar-navy focus:outline-none focus:border-unar-teal cursor-pointer transition-colors"
                   >
                     {managedOrganizations.map((org) => (
                       <option key={org.organizationId} value={org.organizationId}>
@@ -574,7 +574,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-totc-gray absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-unar-gray absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               )}
 
@@ -582,9 +582,9 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 type="button"
                 onClick={() => loadCompanyData(activeOrgId, true)}
                 disabled={refreshing}
-                className="px-4 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#F4F4F6] text-xs font-bold text-totc-navy transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="px-4 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#F4F4F6] text-xs font-bold text-unar-navy transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-totc-teal' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-unar-teal' : ''}`} />
                 <span>განახლება</span>
               </button>
             </div>
@@ -639,20 +639,20 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
           <div className="lg:col-span-6 bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm flex flex-col justify-between space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-totc-gray">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-unar-gray">
                   ადგილების გამოყენება (Seats)
                 </span>
                 <div className="flex items-baseline gap-2">
-                  <span className="font-poppins font-black text-3xl sm:text-4xl text-totc-navy">
+                  <span className="font-poppins font-black text-3xl sm:text-4xl text-unar-navy">
                     {usedSeats} / {seatLimit}
                   </span>
-                  <span className="text-xs font-bold text-totc-gray">
+                  <span className="text-xs font-bold text-unar-gray">
                     ({usagePercentage}% დაკავებული)
                   </span>
                 </div>
               </div>
 
-              <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] text-totc-teal flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] text-unar-teal flex items-center justify-center shrink-0">
                 <Users className="w-6 h-6" />
               </div>
             </div>
@@ -666,12 +666,12 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                       ? 'bg-rose-500'
                       : usagePercentage >= 80
                       ? 'bg-amber-500'
-                      : 'bg-gradient-to-r from-totc-teal to-totc-cyan'
+                      : 'bg-gradient-to-r from-unar-teal to-unar-cyan'
                   }`}
                   style={{ width: `${usagePercentage}%` }}
                 />
               </div>
-              <p className="text-[11px] text-totc-gray">
+              <p className="text-[11px] text-unar-gray">
                 გამოყენებული ადგილები აერთიანებს აქტიურ თანამშრომლებსა და მოლოდინში მყოფ მოწვევებს.
               </p>
             </div>
@@ -691,10 +691,10 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 <p className="text-xl font-black text-amber-900 mt-0.5">{pendingInvites}</p>
               </div>
               <div className="p-3.5 rounded-2xl bg-[#F4F4F6]/70 border border-[#E2E8F0]">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-totc-teal">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-unar-teal">
                   Available Seats
                 </p>
-                <p className="text-xl font-black text-totc-navy mt-0.5">{availableSeats}</p>
+                <p className="text-xl font-black text-unar-navy mt-0.5">{availableSeats}</p>
               </div>
             </div>
 
@@ -702,7 +702,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
             <div className="p-3.5 rounded-2xl bg-[#F4F4F6] border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-totc-navy">
+                  <span className="text-[11px] font-bold text-unar-navy">
                     {isMeteredBilling ? 'ბილინგი: მხოლოდ აქტიური ადგილებით' : 'ბილინგი: ფიქსირებული ლიმიტით (Prepaid)'}
                   </span>
                   {revokedMembersCount > 0 && isMeteredBilling && (
@@ -712,17 +712,17 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-totc-gray">
-                  გადასახდელი ადგილები: <strong className="text-totc-navy">{billableSeatsCount}</strong> • ტარიფი:{' '}
-                  <strong className="text-totc-navy">{Number(pricePerSeatMonthly).toLocaleString('ka-GE')} {billingCurrency}</strong> / თვე ({billingCycle === 'annual' ? 'წლიური' : 'თვიური'})
+                <p className="text-[11px] text-unar-gray">
+                  გადასახდელი ადგილები: <strong className="text-unar-navy">{billableSeatsCount}</strong> • ტარიფი:{' '}
+                  <strong className="text-unar-navy">{Number(pricePerSeatMonthly).toLocaleString('ka-GE')} {billingCurrency}</strong> / თვე ({billingCycle === 'annual' ? 'წლიური' : 'თვიური'})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveTab('billing')}
-                className="px-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-totc-teal text-xs font-bold text-totc-navy transition-colors flex items-center gap-2 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-unar-teal text-xs font-bold text-unar-navy transition-colors flex items-center gap-2 cursor-pointer"
               >
-                <Receipt className="w-3.5 h-3.5 text-totc-teal" />
+                <Receipt className="w-3.5 h-3.5 text-unar-teal" />
                 <span>შემდეგი ინვოისი: ~{Number(estimatedNextInvoiceAmount).toLocaleString('ka-GE')} {billingCurrency}</span>
               </button>
             </div>
@@ -732,13 +732,13 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
           <div className="lg:col-span-6 bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm flex flex-col justify-between space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-totc-gray">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-unar-gray">
                   გუნდის გაფართოება
                 </span>
-                <h2 className="font-poppins font-bold text-xl text-totc-navy">
+                <h2 className="font-poppins font-bold text-xl text-unar-navy">
                   თანამშრომლის დამატება ელ-ფოსტით
                 </h2>
-                <p className="text-xs text-totc-gray leading-relaxed">
+                <p className="text-xs text-unar-gray leading-relaxed">
                   თანამშრომელს გაეგზავნება მოწვევის ბმული. რეგისტრაციის ან შესვლის შემდეგ ის ავტომატურად მიიღებს ორგანიზაციულ წვდომას.
                 </p>
               </div>
@@ -750,10 +750,10 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
             {/* Domain Hint */}
             {dashboard?.allowedDomain && (
               <div className="px-3.5 py-2.5 rounded-xl bg-[#F4F4F6] border border-slate-200 text-xs text-slate-700 flex items-center gap-2">
-                <Globe className="w-4 h-4 text-totc-teal shrink-0" />
+                <Globe className="w-4 h-4 text-unar-teal shrink-0" />
                 <span>
                   დასაშვებია მხოლოდ კორპორატიული დომენი:{' '}
-                  <strong className="text-totc-navy">{normalizeDomainDisplay(dashboard.allowedDomain)}</strong>
+                  <strong className="text-unar-navy">{normalizeDomainDisplay(dashboard.allowedDomain)}</strong>
                 </span>
               </div>
             )}
@@ -787,14 +787,14 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                         ? `employee${normalizeDomainDisplay(dashboard.allowedDomain)}`
                         : 'employee@company.ge'
                     }
-                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#E2E8F0] bg-[#F4F4F6]/70 focus:bg-white text-xs sm:text-sm text-totc-navy focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/20 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#E2E8F0] bg-[#F4F4F6]/70 focus:bg-white text-xs sm:text-sm text-unar-navy focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/20 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={!canAddMembers || submittingInvite || !inviteEmail.trim()}
-                  className="h-11 px-6 rounded-xl bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs sm:text-sm transition-all shadow-sm hover:shadow flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-11 px-6 rounded-xl bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs sm:text-sm transition-all shadow-sm hover:shadow flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {submittingInvite ? (
                     <>
@@ -822,14 +822,14 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 onClick={() => setActiveTab('members')}
                 className={`px-4 py-2.5 rounded-full text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer ${
                   activeTab === 'members'
-                    ? 'bg-totc-navy text-white shadow-sm'
-                    : 'bg-slate-100 text-totc-gray hover:text-totc-navy'
+                    ? 'bg-unar-navy text-white shadow-sm'
+                    : 'bg-slate-100 text-unar-gray hover:text-unar-navy'
                 }`}
               >
                 <Users className="w-4 h-4" />
                 <span>თანამშრომლები</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-                  activeTab === 'members' ? 'bg-white/20 text-white' : 'bg-white text-totc-navy'
+                  activeTab === 'members' ? 'bg-white/20 text-white' : 'bg-white text-unar-navy'
                 }`}>
                   {members.length}
                 </span>
@@ -840,14 +840,14 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 onClick={() => setActiveTab('audit-logs')}
                 className={`px-4 py-2.5 rounded-full text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer ${
                   activeTab === 'audit-logs'
-                    ? 'bg-totc-navy text-white shadow-sm'
-                    : 'bg-slate-100 text-totc-gray hover:text-totc-navy'
+                    ? 'bg-unar-navy text-white shadow-sm'
+                    : 'bg-slate-100 text-unar-gray hover:text-unar-navy'
                 }`}
               >
                 <History className="w-4 h-4" />
                 <span>აუდიტის ჟურნალი</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-                  activeTab === 'audit-logs' ? 'bg-white/20 text-white' : 'bg-white text-totc-navy'
+                  activeTab === 'audit-logs' ? 'bg-white/20 text-white' : 'bg-white text-unar-navy'
                 }`}>
                   {auditLogs.length}
                 </span>
@@ -858,8 +858,8 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 onClick={() => setActiveTab('billing')}
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                   activeTab === 'billing'
-                    ? 'bg-totc-navy text-white shadow-sm'
-                    : 'bg-slate-100 text-totc-gray hover:text-totc-navy'
+                    ? 'bg-unar-navy text-white shadow-sm'
+                    : 'bg-slate-100 text-unar-gray hover:text-unar-navy'
                 }`}
               >
                 <Receipt className="w-4 h-4" />
@@ -869,7 +869,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                     ? 'bg-white/20 text-white'
                     : pendingInvoicesCount > 0
                       ? 'bg-amber-100 text-amber-800'
-                      : 'bg-white text-totc-navy'
+                      : 'bg-white text-unar-navy'
                 }`}>
                   {pendingInvoicesCount > 0 ? `${pendingInvoicesCount} გადასახდელი` : invoices.length}
                 </span>
@@ -879,13 +879,13 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
             {activeTab === 'members' ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="ძებნა სახელით ან ელ-ფოსტით..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-9 pr-4 py-2 rounded-full border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal w-56 sm:w-64"
+                    className="pl-9 pr-4 py-2 rounded-full border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal w-56 sm:w-64"
                   />
                 </div>
 
@@ -893,7 +893,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                   aria-label="სტატუსის ფილტრი"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-4 py-2 rounded-full border border-[#E2E8F0] text-xs font-bold text-totc-navy bg-white focus:outline-none focus:border-totc-teal cursor-pointer"
+                  className="px-4 py-2 rounded-full border border-[#E2E8F0] text-xs font-bold text-unar-navy bg-white focus:outline-none focus:border-unar-teal cursor-pointer"
                 >
                   <option value="ALL">ყველა სტატუსი ({statusCounts.ALL})</option>
                   <option value="Active">Active ({statusCounts.Active})</option>
@@ -906,20 +906,20 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 type="button"
                 disabled={generatingInvoice}
                 onClick={handleGenerateInvoice}
-                className="px-4 py-2.5 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white text-xs font-bold transition-colors flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2.5 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white text-xs font-bold transition-colors flex items-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {generatingInvoice ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Receipt className="w-3.5 h-3.5" />}
                 <span>მიმდინარე ციკლის ინვოისის გენერირება ({billableSeatsCount} ადგილი)</span>
               </button>
             ) : (
               <div className="relative">
-                <Search className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="ძებნა აუდიტის ჟურნალში..."
                   value={auditSearch}
                   onChange={(e) => setAuditSearch(e.target.value)}
-                  className="pl-9 pr-4 py-2 rounded-full border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal w-56 sm:w-64"
+                  className="pl-9 pr-4 py-2 rounded-full border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal w-56 sm:w-64"
                 />
               </div>
             )}
@@ -930,8 +930,8 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
               {filteredMembers.length === 0 ? (
                 <div className="py-12 text-center space-y-2">
                   <Users className="w-10 h-10 text-slate-300 mx-auto" />
-                  <p className="text-sm font-bold text-totc-navy">წევრები ვერ მოიძებნა</p>
-                  <p className="text-xs text-totc-gray">
+                  <p className="text-sm font-bold text-unar-navy">წევრები ვერ მოიძებნა</p>
+                  <p className="text-xs text-unar-gray">
                     შეცვალეთ ძებნის პარამეტრები ან მოიწვიეთ ახალი თანამშრომელი ზემოთ მოცემული ფორმით.
                   </p>
                 </div>
@@ -939,7 +939,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-totc-gray font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="border-b border-[#E2E8F0] text-unar-gray font-bold uppercase tracking-wider text-[10px]">
                       <th className="py-3 px-4">თანამშრომელი</th>
                       <th className="py-3 px-4">როლი</th>
                       <th className="py-3 px-4">სტატუსი</th>
@@ -957,10 +957,10 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                         <tr key={member.id} className="hover:bg-[#F4F4F6]/70 transition-colors">
                           <td className="py-3.5 px-4">
                             <div className="min-w-0">
-                              <p className="font-bold text-totc-navy truncate">
+                              <p className="font-bold text-unar-navy truncate">
                                 {member.fullName || 'რეგისტრაციის მოლოდინში'}
                               </p>
-                              <p className="text-[11px] text-totc-gray truncate">{member.email}</p>
+                              <p className="text-[11px] text-unar-gray truncate">{member.email}</p>
                             </div>
                           </td>
 
@@ -970,7 +970,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                                 className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                                   member.orgRole === 'OrgAdmin'
                                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                    : 'bg-[#F4F4F6] text-totc-teal border-[#C7C4D8]/60'
+                                    : 'bg-[#F4F4F6] text-unar-teal border-[#C7C4D8]/60'
                                 }`}
                               >
                                 {member.orgRole}
@@ -1017,7 +1017,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-4 text-totc-gray">
+                          <td className="py-3.5 px-4 text-unar-gray">
                             {formatDate(member.assignedAt)}
                           </td>
 
@@ -1074,8 +1074,8 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
             <div className="space-y-4">
               <div className={`p-4 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                 isMeteredBilling
-                  ? 'bg-[#F4F4F6]/70 border-[#C7C4D8]/60 text-totc-navy'
-                  : 'bg-[#F4F4F6] border-slate-200 text-totc-navy'
+                  ? 'bg-[#F4F4F6]/70 border-[#C7C4D8]/60 text-unar-navy'
+                  : 'bg-[#F4F4F6] border-slate-200 text-unar-navy'
               }`}>
                 <div className="space-y-1">
                   <p className="font-bold">
@@ -1083,17 +1083,17 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                       ? 'აქტიური ადგილებით ბილინგი (Active-Seat Metered)'
                       : 'ფიქსირებული ლიმიტით ბილინგი (Prepaid Seats)'}
                   </p>
-                  <p className="text-totc-gray leading-relaxed">
+                  <p className="text-unar-gray leading-relaxed">
                     {isMeteredBilling
                       ? `თუ თანამშრომელს წვდომას გაუუქმებთ, ის მყისიერად კარგავს კურსებზე წვდომას და მომდევნო ინვოისში აღარ ჩაითვლება. ამჟამად გადასახდელია ${billableSeatsCount} აქტიური ადგილი (გაუქმებული: ${revokedMembersCount}, მოლოდინში: ${pendingInvites}).`
                       : `ორგანიზაცია იხდის სრული Seat Limit პაკეტის (${seatLimit} ადგილი) ღირებულებას ყოველ ${billingCycle === 'annual' ? 'წლიურ' : 'თვიურ'} ციკლში.`}
                   </p>
                 </div>
                 <div className="text-left sm:text-right shrink-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-totc-gray block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-unar-gray block">
                     მომდევნო ინვოისის შეფასება
                   </span>
-                  <span className="font-poppins font-black text-lg text-totc-teal">
+                  <span className="font-poppins font-black text-lg text-unar-teal">
                     {Number(estimatedNextInvoiceAmount).toLocaleString('ka-GE')} {billingCurrency}
                   </span>
                 </div>
@@ -1102,8 +1102,8 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
               {invoices.length === 0 ? (
                 <div className="py-12 text-center space-y-2 border border-dashed border-[#E2E8F0] rounded-2xl">
                   <Receipt className="w-10 h-10 text-slate-300 mx-auto" />
-                  <p className="text-sm font-bold text-totc-navy">ინვოისები ჯერ არ შექმნილა</p>
-                  <p className="text-xs text-totc-gray">
+                  <p className="text-sm font-bold text-unar-navy">ინვოისები ჯერ არ შექმნილა</p>
+                  <p className="text-xs text-unar-gray">
                     დააჭირეთ „მიმდინარე ციკლის ინვოისის გენერირებას“, რათა დააფიქსიროთ {billableSeatsCount} ადგილის ინვოისი.
                   </p>
                 </div>
@@ -1111,7 +1111,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] text-totc-gray font-bold uppercase tracking-wider text-[10px]">
+                      <tr className="border-b border-[#E2E8F0] text-unar-gray font-bold uppercase tracking-wider text-[10px]">
                         <th className="py-3 px-4">ინვოისი</th>
                         <th className="py-3 px-4">პერიოდი</th>
                         <th className="py-3 px-4">ადგილების ფიქსაცია</th>
@@ -1134,25 +1134,25 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                         return (
                           <tr key={inv.id} className="hover:bg-[#F4F4F6]/70 transition-colors">
                             <td className="py-3.5 px-4">
-                              <div className="font-poppins font-bold text-totc-navy">{inv.invoiceNumber}</div>
-                              <div className="text-[10px] text-totc-gray">
+                              <div className="font-poppins font-bold text-unar-navy">{inv.invoiceNumber}</div>
+                              <div className="text-[10px] text-unar-gray">
                                 {inv.billingModel === 'ActiveSeatMetered' ? 'Active-Seat Metered' : 'Prepaid Seats'}
                               </div>
                             </td>
-                            <td className="py-3.5 px-4 text-totc-gray whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-unar-gray whitespace-nowrap">
                               {formatDate(inv.billingPeriodStart)} — {formatDate(inv.billingPeriodEnd)}
                             </td>
                             <td className="py-3.5 px-4">
-                              <span className="font-bold text-totc-navy">{inv.billableSeatsCount} გადასახდელი</span>
-                              <div className="text-[10px] text-totc-gray">
+                              <span className="font-bold text-unar-navy">{inv.billableSeatsCount} გადასახდელი</span>
+                              <div className="text-[10px] text-unar-gray">
                                 აქტიური: {inv.activeSeatsSnapshot} • მოწვეული: {inv.pendingSeatsSnapshot} • გაუქმებული: {inv.revokedSeatsSnapshot}
                               </div>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              <div className="font-poppins font-black text-totc-navy">
+                              <div className="font-poppins font-black text-unar-navy">
                                 {Number(inv.totalAmount || 0).toLocaleString('ka-GE')} {inv.currency || 'GEL'}
                               </div>
-                              <div className="text-[10px] text-totc-gray">
+                              <div className="text-[10px] text-unar-gray">
                                 {Number(inv.unitPricePerSeat || 0).toLocaleString('ka-GE')} × {inv.billableSeatsCount}
                               </div>
                             </td>
@@ -1178,7 +1178,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                                   <span>{payingInvoiceId === inv.id ? 'იხდის...' : 'გადახდა'}</span>
                                 </button>
                               ) : (
-                                <span className="text-[11px] text-totc-gray font-medium">
+                                <span className="text-[11px] text-unar-gray font-medium">
                                   {inv.paymentReference || '—'}
                                 </span>
                               )}
@@ -1204,8 +1204,8 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 {filteredAuditLogs.length === 0 ? (
                   <div className="py-12 text-center space-y-2">
                     <History className="w-10 h-10 text-slate-300 mx-auto" />
-                    <p className="text-sm font-bold text-totc-navy">აუდიტის ჩანაწერები არ არის</p>
-                    <p className="text-xs text-totc-gray">
+                    <p className="text-sm font-bold text-unar-navy">აუდიტის ჩანაწერები არ არის</p>
+                    <p className="text-xs text-unar-gray">
                       ორგანიზაციაში განხორციელებული ქმედებები აქ გამოჩნდება.
                     </p>
                   </div>
@@ -1213,7 +1213,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                   <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] text-totc-gray font-bold uppercase tracking-wider text-[10px]">
+                      <tr className="border-b border-[#E2E8F0] text-unar-gray font-bold uppercase tracking-wider text-[10px]">
                         <th className="py-3 px-4">ქმედება</th>
                         <th className="py-3 px-4">სამიზნე ელ-ფოსტა</th>
                         <th className="py-3 px-4">შემსრულებელი</th>
@@ -1236,21 +1236,21 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                                 {log.action}
                               </span>
                             </td>
-                            <td className="py-3.5 px-4 font-semibold text-totc-navy">
+                            <td className="py-3.5 px-4 font-semibold text-unar-navy">
                               {log.targetEmail || '—'}
                             </td>
                             <td className="py-3.5 px-4">
                               <div>
-                                <p className="font-semibold text-totc-navy">{log.actorName || 'სისტემა'}</p>
+                                <p className="font-semibold text-unar-navy">{log.actorName || 'სისტემა'}</p>
                                 {log.actorEmail && (
-                                  <p className="text-[11px] text-totc-gray">{log.actorEmail}</p>
+                                  <p className="text-[11px] text-unar-gray">{log.actorEmail}</p>
                                 )}
                               </div>
                             </td>
                             <td className="py-3.5 px-4 text-slate-600 max-w-md">
                               {log.details || actionMeta.label}
                             </td>
-                            <td className="py-3.5 px-4 text-right text-totc-gray whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-right text-unar-gray whitespace-nowrap">
                               {formatDate(log.createdAt, true)}
                             </td>
                           </tr>
@@ -1275,12 +1275,12 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 <XCircle className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-poppins font-bold text-lg text-totc-navy">
+                <h3 className="font-poppins font-bold text-lg text-unar-navy">
                   თანამშრომლის წვდომის გაუქმება
                 </h3>
-                <p className="text-xs text-totc-gray leading-relaxed">
+                <p className="text-xs text-unar-gray leading-relaxed">
                   დარწმუნებული ხართ, რომ გსურთ გააუქმოთ{' '}
-                  <strong className="text-totc-navy">{revokeTarget.email}</strong>-ის კორპორატიული წვდომა?
+                  <strong className="text-unar-navy">{revokeTarget.email}</strong>-ის კორპორატიული წვდომა?
                   {revokeTarget.status === 'Active'
                     ? ' თანამშრომელი დაკარგავს წვდომას ორგანიზაციის კურსებზე და ადგილი გათავისუფლდება.'
                     : ' გაგზავნილი მოწვევის ბმული გაუქმდება და ადგილი გათავისუფლდება.'}
@@ -1293,7 +1293,7 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
                 type="button"
                 disabled={rowActionId === revokeTarget.id}
                 onClick={() => setRevokeTarget(null)}
-                className="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-totc-navy text-xs font-bold transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-unar-navy text-xs font-bold transition-colors cursor-pointer"
               >
                 გაუქმება
               </button>
@@ -1319,6 +1319,6 @@ export default function CompanyDashboardPage({ currentUser, setActivePage, onLog
           </div>
         </div>
       )}
-    </TotcPortalShell>
+    </UnarPortalShell>
   );
 }

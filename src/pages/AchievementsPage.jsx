@@ -19,9 +19,9 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
   const [loading, setLoading] = useState(true);
   const [selectedLevelNumber, setSelectedLevelNumber] = useState(() => {
     try {
-      const raw = sessionStorage.getItem('totc_focus_level_number');
+      const raw = sessionStorage.getItem('unarai_focus_level_number');
       if (raw) {
-        sessionStorage.removeItem('totc_focus_level_number');
+        sessionStorage.removeItem('unarai_focus_level_number');
         const num = Number(raw);
         if (Number.isFinite(num) && num > 0) return num;
       }
@@ -34,8 +34,8 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
   const [copiedBadgeKey, setCopiedBadgeKey] = useState(null);
   const [focusedBadgeKey, setFocusedBadgeKey] = useState(() => {
     try {
-      const k = sessionStorage.getItem('totc_focus_badge_key');
-      if (k) sessionStorage.removeItem('totc_focus_badge_key');
+      const k = sessionStorage.getItem('unarai_focus_badge_key');
+      if (k) sessionStorage.removeItem('unarai_focus_badge_key');
       return k || null;
     } catch {
       return null;
@@ -67,27 +67,27 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
     };
     const handleFocusRequest = () => {
       try {
-        const k = sessionStorage.getItem('totc_focus_badge_key');
+        const k = sessionStorage.getItem('unarai_focus_badge_key');
         if (k) {
-          sessionStorage.removeItem('totc_focus_badge_key');
+          sessionStorage.removeItem('unarai_focus_badge_key');
           setFocusedBadgeKey(k);
         }
-        const lvl = sessionStorage.getItem('totc_focus_level_number');
+        const lvl = sessionStorage.getItem('unarai_focus_level_number');
         if (lvl) {
-          sessionStorage.removeItem('totc_focus_level_number');
+          sessionStorage.removeItem('unarai_focus_level_number');
           const num = Number(lvl);
           if (Number.isFinite(num) && num > 0) setSelectedLevelNumber(num);
         }
       } catch {}
     };
-    window.addEventListener('totc-lesson-completed', handleRefresh);
-    window.addEventListener('totc-achievements-updated', handleLiveStats);
-    window.addEventListener('totc-achievements-focus-changed', handleFocusRequest);
+    window.addEventListener('unarai-lesson-completed', handleRefresh);
+    window.addEventListener('unar-achievements-updated', handleLiveStats);
+    window.addEventListener('unarai-achievements-focus-changed', handleFocusRequest);
     window.addEventListener('focus', handleRefresh);
     return () => {
-      window.removeEventListener('totc-lesson-completed', handleRefresh);
-      window.removeEventListener('totc-achievements-updated', handleLiveStats);
-      window.removeEventListener('totc-achievements-focus-changed', handleFocusRequest);
+      window.removeEventListener('unarai-lesson-completed', handleRefresh);
+      window.removeEventListener('unar-achievements-updated', handleLiveStats);
+      window.removeEventListener('unarai-achievements-focus-changed', handleFocusRequest);
       window.removeEventListener('focus', handleRefresh);
     };
   }, []);
@@ -165,7 +165,7 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
       }
       setActivePage('courses');
     } else if (actionKey === 'settings-goal') {
-      sessionStorage.setItem('totc_settings_tab', 'goal');
+      sessionStorage.setItem('unarai_settings_tab', 'goal');
       setActivePage('settings');
     } else if (actionKey === 'certificates') {
       if (certificates[0]) {
@@ -215,8 +215,8 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
         </div>
 
         {/* Hero XP & Active Level Banner */}
-        <div className="bg-gradient-to-br from-[#0F172A] via-totc-navy to-[#6D28D9] rounded-[28px] p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-white/10">
-          <div className="absolute -top-20 -right-20 w-72 h-72 bg-totc-teal/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="bg-gradient-to-br from-[#0F172A] via-unar-navy to-[#6D28D9] rounded-[28px] p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-white/10">
+          <div className="absolute -top-20 -right-20 w-72 h-72 bg-unar-teal/20 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">

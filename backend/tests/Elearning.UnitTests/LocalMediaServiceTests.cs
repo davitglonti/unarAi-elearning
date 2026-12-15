@@ -14,7 +14,7 @@ public class LocalMediaServiceTests
 
     public LocalMediaServiceTests()
     {
-        _testUploadDir = Path.Combine(Path.GetTempPath(), "totc_test_uploads_" + Guid.NewGuid().ToString("N"));
+        _testUploadDir = Path.Combine(Path.GetTempPath(), "unarai_test_uploads_" + Guid.NewGuid().ToString("N"));
         var inMemorySettings = new Dictionary<string, string?>
         {
             { "Media:UploadPath", _testUploadDir }

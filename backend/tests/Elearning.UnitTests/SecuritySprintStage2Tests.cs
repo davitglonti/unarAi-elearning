@@ -24,8 +24,8 @@ public class SecuritySprintStage2Tests
     {
         // Arrange
         using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Alice Student", Email = "alice@totc.com" };
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Bob", Email = "bob@totc.com", Role = UserRole.Instructor };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Alice Student", Email = "alice@unarai.com" };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Bob", Email = "bob@unarai.com", Role = UserRole.Instructor };
         var course = new Course { Id = Guid.NewGuid(), Title = "Cybersecurity 101", InstructorId = instructor.Id, Price = 0 };
         var section = new Section { Id = Guid.NewGuid(), Course = course, Title = "Section 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), Section = section, Title = "Lesson with Quiz", OrderIndex = 1 };
@@ -54,8 +54,8 @@ public class SecuritySprintStage2Tests
     {
         // Arrange
         using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Alice Student", Email = "alice@totc.com" };
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Bob", Email = "bob@totc.com", Role = UserRole.Instructor };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Alice Student", Email = "alice@unarai.com" };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Bob", Email = "bob@unarai.com", Role = UserRole.Instructor };
         var course = new Course { Id = Guid.NewGuid(), Title = "Cybersecurity 101", InstructorId = instructor.Id, Price = 0 };
         var section = new Section { Id = Guid.NewGuid(), Course = course, Title = "Section 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), Section = section, Title = "Lesson with Quiz", OrderIndex = 1 };
@@ -88,8 +88,8 @@ public class SecuritySprintStage2Tests
     {
         // Arrange
         using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Charlie Student", Email = "charlie@totc.com" };
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Bob", Email = "bob@totc.com", Role = UserRole.Instructor };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Charlie Student", Email = "charlie@unarai.com" };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Bob", Email = "bob@unarai.com", Role = UserRole.Instructor };
         var course = new Course { Id = Guid.NewGuid(), Title = "AI Foundations", InstructorId = instructor.Id };
         var section = new Section { Id = Guid.NewGuid(), Course = course, Title = "Section 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), Section = section, Title = "Intro Lesson", OrderIndex = 1 };
@@ -120,8 +120,8 @@ public class SecuritySprintStage2Tests
     {
         // Arrange
         using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Charlie Student", Email = "charlie@totc.com" };
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Bob", Email = "bob@totc.com", Role = UserRole.Instructor };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Charlie Student", Email = "charlie@unarai.com" };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Bob", Email = "bob@unarai.com", Role = UserRole.Instructor };
         var course = new Course { Id = Guid.NewGuid(), Title = "AI Foundations", InstructorId = instructor.Id };
         var section = new Section { Id = Guid.NewGuid(), Course = course, Title = "Section 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), Section = section, Title = "Intro Lesson", OrderIndex = 1 };

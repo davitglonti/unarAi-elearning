@@ -1,16 +1,16 @@
-# TOTC E-Learning Platform — Production Deployment Checklist
+# UnarAi E-Learning Platform — Production Deployment Checklist
 
 **Document Reference**: `OPS-CHK-2026-FINAL`  
 **Evaluation Date**: November 12, 2026  
 **Auditor / Author**: Lead Enterprise Architect (`architect`)  
-**Target System**: TOTC E-Learning Platform  
+**Target System**: UnarAi E-Learning Platform  
 **Target Environment**: Live Production  
 
 ---
 
 ## 1. Overview & Operational Principles
 
-This checklist establishes the mandatory, step-by-step pre-flight and cutover procedures for transitioning the TOTC E-Learning Platform from the Staging verification environment into live Production.
+This checklist establishes the mandatory, step-by-step pre-flight and cutover procedures for transitioning the UnarAi E-Learning Platform from the Staging verification environment into live Production.
 
 Every gate in this checklist must be executed and explicitly checked off by the designated role (DevOps, SecOps, Lead Backend Engineer, or Lead Architect). **No steps may be bypassed.**
 
@@ -34,7 +34,7 @@ flowchart LR
   - **Action**: Access the BunnyCDN web management portal (`dash.bunny.net`).
   - **Action**: Navigate to `Stream` $\rightarrow$ `API Access` and rotate the Primary API Key.
   - **Action**: In the Stream Library Security settings, enable **Token Authentication** (SHA-256 URL token signing).
-  - **Action**: Set allowed referrers to the production domain only: `https://totc.edu`, `https://*.totc.edu`.
+  - **Action**: Set allowed referrers to the production domain only: `https://unarai.com`, `https://*.unarai.com`.
   - **Assigned Role**: SecOps / DevOps.
 
 - [ ] **1.2 Cryptographic JWT Signing Key Generation**
@@ -43,13 +43,13 @@ flowchart LR
     openssl rand -base64 48
     ```
   - **Action**: Inject key into production environment variable `Jwt__Key`.
-  - **Action**: Verify that `Jwt__Issuer` and `Jwt__Audience` are configured to `https://totc.edu`.
+  - **Action**: Verify that `Jwt__Issuer` and `Jwt__Audience` are configured to `https://unarai.com`.
   - **Assigned Role**: DevOps.
 
 - [ ] **1.3 Stripe Production API Credentials & Webhook Secret**
   - **Action**: Log in to Stripe Dashboard in **Live Mode**.
   - **Action**: Generate a restricted API secret key with minimum necessary permissions (`charges:write`, `checkout_sessions:write`, `customers:write`).
-  - **Action**: Create a live webhook endpoint pointing to `https://api.totc.edu/api/payments/webhook`.
+  - **Action**: Create a live webhook endpoint pointing to `https://api.unarai.com/api/payments/webhook`.
   - **Action**: Subscribe to events: `checkout.session.completed`, `payment_intent.succeeded`, `customer.subscription.deleted`.
   - **Action**: Copy the webhook signing secret (`whsec_...`) and store in `Stripe__WebhookSecret`.
   - **Assigned Role**: Lead Backend / DevOps.
@@ -100,8 +100,8 @@ flowchart LR
   - **Action**: Build production container images via GitHub Actions `.github/workflows/cd.yml`.
   - **Action**: Scan images for OS and package vulnerabilities using Trivy / Grype:
     ```bash
-    trivy image ghcr.io/totc/elearning-backend:v1.0.0 --severity HIGH,CRITICAL --exit-code 1
-    trivy image ghcr.io/totc/elearning-frontend:v1.0.0 --severity HIGH,CRITICAL --exit-code 1
+    trivy image ghcr.io/unarai/elearning-backend:v1.0.0 --severity HIGH,CRITICAL --exit-code 1
+    trivy image ghcr.io/unarai/elearning-frontend:v1.0.0 --severity HIGH,CRITICAL --exit-code 1
     ```
   - **Action**: Sign container images with Cosign.
   - **Assigned Role**: DevOps / SecOps.
@@ -118,9 +118,9 @@ flowchart LR
 
 - [ ] **4.3 TLS/SSL & DNS Verification**
   - **Action**: Ensure valid TLS 1.3 certificates are provisioned for:
-    * `https://totc.edu` (Frontend)
-    * `https://api.totc.edu` (Backend API)
-    * `https://cdn.totc.edu` (Static Assets)
+    * `https://unarai.com` (Frontend)
+    * `https://api.unarai.com` (Backend API)
+    * `https://cdn.unarai.com` (Static Assets)
   - **Action**: Enable Cloudflare / CDN edge proxying with WAF rules blocking known attack signatures (SQLi, XSS, rate-burst abusers).
   - **Assigned Role**: DevOps.
 
@@ -137,7 +137,7 @@ flowchart LR
 
 - [ ] **5.2 Centralized Telemetry & Log Ingestion**
   - **Action**: Confirm JSON log forwarding to centralized logging service (Datadog, AWS CloudWatch, or Grafana Loki).
-  - **Action**: Validate log fields: `Timestamp`, `LogLevel`, `TraceId`, `SpanId`, `ServiceName = "TOTC-LMS-API"`.
+  - **Action**: Validate log fields: `Timestamp`, `LogLevel`, `TraceId`, `SpanId`, `ServiceName = "UNARAI-LMS-API"`.
   - **Assigned Role**: DevOps.
 
 - [ ] **5.3 Real-Time Pager Alerting Rules**
@@ -156,9 +156,9 @@ Execute the following manual and automated smoke tests immediately following ini
 
 - [ ] **6.1 Smoke Test — Health Endpoints**
   ```bash
-  curl -I https://api.totc.edu/health/live
+  curl -I https://api.unarai.com/health/live
   # Expected: HTTP/2 200 OK
-  curl -I https://api.totc.edu/health/ready
+  curl -I https://api.unarai.com/health/ready
   # Expected: HTTP/2 200 OK
   ```
 
@@ -180,7 +180,7 @@ Execute the following manual and automated smoke tests immediately following ini
   - Confirm user enrollment status updates to `Active` in database.
 
 - [ ] **6.5 Smoke Test — Public Certificate Verification**
-  - Access public verification URL: `https://totc.edu/verify/{certificateHash}`.
+  - Access public verification URL: `https://unarai.com/verify/{certificateHash}`.
   - Confirm certificate badge renders recipient name, course name, and accredited issue date without requiring authentication.
 
 ---
@@ -204,8 +204,8 @@ flowchart TD
 ### Rollback Commands & Execution:
 1. **Traffic Shift**: Route 100% of ingress traffic to previous container revision:
    ```bash
-   kubectl rollout undo deployment/totc-backend -n production
-   kubectl rollout undo deployment/totc-frontend -n production
+   kubectl rollout undo deployment/unarai-backend -n production
+   kubectl rollout undo deployment/unarai-frontend -n production
    ```
 2. **Database Reversion**:
    - If backward-incompatible schema changes occurred, initiate Point-in-Time Recovery (PITR) to pre-deployment timestamp.

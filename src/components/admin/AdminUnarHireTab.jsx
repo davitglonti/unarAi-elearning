@@ -92,10 +92,10 @@ export function AdminUnarHireTab({ courses = [] }) {
               <Mic className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-poppins font-bold text-lg text-totc-navy">
+              <h3 className="font-poppins font-bold text-lg text-unar-navy">
                 UnarHire კანდიდატების ბაზა (მაღალი ქულებით)
               </h3>
-              <p className="text-xs text-totc-gray">
+              <p className="text-xs text-unar-gray">
                 გასაუბრებაგავლილი სტუდენტები დალაგებულია ქულის კლებადობით — მზად დამსაქმებლებთან გასაგზავნად.
               </p>
             </div>

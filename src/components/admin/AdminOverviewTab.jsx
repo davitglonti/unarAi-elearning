@@ -53,7 +53,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
         
         {/* Role Distribution breakdown */}
         <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-5">
-          <h3 className="font-poppins font-bold text-lg text-totc-navy flex items-center gap-2">
+          <h3 className="font-poppins font-bold text-lg text-unar-navy flex items-center gap-2">
             <Users className="w-5 h-5 text-indigo-600" />
             <span>პლატფორმის დემოგრაფია</span>
           </h3>
@@ -80,7 +80,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
                 <p className="text-xs font-semibold text-teal-900">🏢 B2B ორგანიზაციები & სტუდენტები</p>
                 <p className="text-[11px] text-teal-700">{stats?.totalOrganizations || 0} ორგანიზაცია • აქტიური ადგილებით</p>
               </div>
-              <span className="font-poppins font-black text-xl text-totc-teal">{stats?.organizationStudentsCount || 0}</span>
+              <span className="font-poppins font-black text-xl text-unar-teal">{stats?.organizationStudentsCount || 0}</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-purple-50/60 border border-purple-100/60 flex items-center justify-between">
@@ -96,13 +96,13 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
         {/* Recent Orders Overview */}
         <div className="lg:col-span-2 bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-5">
           <div className="flex items-center justify-between">
-            <h3 className="font-poppins font-bold text-lg text-totc-navy flex items-center gap-2">
+            <h3 className="font-poppins font-bold text-lg text-unar-navy flex items-center gap-2">
               <DollarSign className="w-5 h-5 text-emerald-600" />
               <span>ბოლო ფინანსური ტრანზაქციები</span>
             </h3>
             <button 
               onClick={() => setActiveTab('orders')}
-              className="text-xs font-bold text-totc-teal hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-unar-teal hover:underline flex items-center gap-1"
             >
               <span>ყველას ნახვა ({ordersList.length})</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -114,7 +114,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
               const paidOrders = ordersList.filter(o => String(o.paymentStatus).toLowerCase() === 'paid');
               if (paidOrders.length === 0) {
                 return (
-                  <div className="p-8 text-center text-totc-gray text-xs bg-[#F4F4F6]/50 rounded-2xl border border-dashed border-[#E2E8F0]">
+                  <div className="p-8 text-center text-unar-gray text-xs bg-[#F4F4F6]/50 rounded-2xl border border-dashed border-[#E2E8F0]">
                     დადასტურებული ფინანსური ტრანზაქციები ჯერ არ არის.
                   </div>
                 );
@@ -122,11 +122,11 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
               return paidOrders.slice(0, 4).map(order => (
                 <div key={order.id} className="p-4 bg-[#F4F4F6]/80 rounded-2xl border border-[#E2E8F0] flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-totc-navy truncate">
+                    <p className="text-xs font-bold text-unar-navy truncate">
                       {order.orderType === 'Subscription' ? '⭐ Pro გამოწერა' : order.itemTitle}
                     </p>
-                    <p className="text-[11px] text-totc-gray truncate">
-                      მყიდველი: <span className="text-totc-navy font-semibold">{order.userEmail}</span> • {new Date(order.createdAt).toLocaleDateString('ka-GE')}
+                    <p className="text-[11px] text-unar-gray truncate">
+                      მყიდველი: <span className="text-unar-navy font-semibold">{order.userEmail}</span> • {new Date(order.createdAt).toLocaleDateString('ka-GE')}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
@@ -151,15 +151,15 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
         {/* Widget 1: ტოპ კურსები ყურების დროის მიხედვით */}
         <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 className="font-poppins font-bold text-lg text-totc-navy flex items-center gap-2">
-              <Clock className="w-5 h-5 text-totc-teal shrink-0" />
+            <h3 className="font-poppins font-bold text-lg text-unar-navy flex items-center gap-2">
+              <Clock className="w-5 h-5 text-unar-teal shrink-0" />
               <span>ტოპ კურსები ყურების დროის მიხედვით</span>
             </h3>
-            <span className="self-start sm:self-auto text-xs font-bold text-totc-teal bg-[#F4F4F6] px-2.5 py-1 rounded-full border border-[#E2E8F0]">
+            <span className="self-start sm:self-auto text-xs font-bold text-unar-teal bg-[#F4F4F6] px-2.5 py-1 rounded-full border border-[#E2E8F0]">
               ჯამში ⏱️ {formatDuration(totalPlatformSeconds, totalPlatformHours)}
             </span>
           </div>
-          <p className="text-xs text-totc-gray">
+          <p className="text-xs text-unar-gray">
             სტუდენტების რეალური აქტივობა და ნანახი ვიდეოების საერთო ხანგრძლივობა კურსებზე ({activeWatchers} აქტიური მსმენელი).
           </p>
 
@@ -184,21 +184,21 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
                       <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${
                         idx === 0 ? 'bg-amber-100 text-amber-800' :
                         idx === 1 ? 'bg-slate-200 text-slate-700' :
-                        idx === 2 ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-totc-gray'
+                        idx === 2 ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-unar-gray'
                       }`}>
                         #{idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-totc-navy truncate" title={courseTitle}>
+                        <p className="text-xs font-bold text-unar-navy truncate" title={courseTitle}>
                           {courseTitle}
                         </p>
-                        <p className="text-[11px] text-totc-gray truncate">
-                          ავტორი: <span className="font-medium text-totc-navy">{instructorName}</span> • {studentsCount} მსმენელი
+                        <p className="text-[11px] text-unar-gray truncate">
+                          ავტორი: <span className="font-medium text-unar-navy">{instructorName}</span> • {studentsCount} მსმენელი
                         </p>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-[#F4F4F6] text-totc-teal border border-[#C7C4D8]/60">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-[#F4F4F6] text-unar-teal border border-[#C7C4D8]/60">
                         ⏱️ {formatDuration(watchedSeconds, watchHours)}
                       </span>
                     </div>
@@ -206,7 +206,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
                   {/* Visual watch time bar */}
                   <div className="w-full bg-gray-200/70 h-1.5 rounded-full overflow-hidden">
                     <div 
-                      className="bg-totc-teal h-full rounded-full transition-all duration-500" 
+                      className="bg-unar-teal h-full rounded-full transition-all duration-500" 
                       style={{ width: `${Math.max(5, percent)}%` }}
                     />
                   </div>
@@ -215,7 +215,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
             })}
 
             {topCourses.length === 0 && (
-              <div className="p-8 text-center text-totc-gray text-xs bg-[#F4F4F6]/50 rounded-2xl border border-dashed border-[#E2E8F0]">
+              <div className="p-8 text-center text-unar-gray text-xs bg-[#F4F4F6]/50 rounded-2xl border border-dashed border-[#E2E8F0]">
                 ყურების დროის მონაცემები ჯერ არ არის დაფიქსირებული.
               </div>
             )}
@@ -225,7 +225,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
         {/* Widget 2: ლექტორების საათობრივი სააბონენტო ფონდი */}
         <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 className="font-poppins font-bold text-lg text-totc-navy flex items-center gap-2">
+            <h3 className="font-poppins font-bold text-lg text-unar-navy flex items-center gap-2">
               <Award className="w-5 h-5 text-purple-600 shrink-0" />
               <span>ლექტორების საათობრივი სააბონენტო ფონდი</span>
             </h3>
@@ -233,7 +233,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
               PRO სააბონენტო აუზი
             </span>
           </div>
-          <p className="text-xs text-totc-gray">
+          <p className="text-xs text-unar-gray">
             სააბონენტო შემოსავლის განაწილება ინსტრუქტორებზე მათი კურსების ყურების საათების პროპორციულად.
           </p>
 
@@ -250,10 +250,10 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
                 <div key={inst.instructorId || inst.InstructorId || idx} className="p-4 bg-[#F4F4F6]/80 rounded-2xl border border-[#E2E8F0]/80 space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-totc-navy truncate">
+                      <p className="text-xs font-bold text-unar-navy truncate">
                         {name}
                       </p>
-                      <p className="text-[11px] text-totc-gray truncate">
+                      <p className="text-[11px] text-unar-gray truncate">
                         {email} • <span className="font-semibold text-purple-700">⏱️ {formatDuration(watchedSeconds, watchHours)}</span>
                       </p>
                     </div>
@@ -278,7 +278,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
             })}
 
             {instructorShares.length === 0 && (
-              <div className="p-8 text-center text-totc-gray text-xs bg-[#F4F4F6]/50 rounded-2xl border border-dashed border-[#E2E8F0]">
+              <div className="p-8 text-center text-unar-gray text-xs bg-[#F4F4F6]/50 rounded-2xl border border-dashed border-[#E2E8F0]">
                 სააბონენტო ფონდის განაწილების მონაცემები ჯერ არ არის დაფიქსირებული.
               </div>
             )}

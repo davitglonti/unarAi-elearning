@@ -76,7 +76,7 @@ export default function BunnyPlayer({
   const [showChaptersMenu, setShowChaptersMenu] = useState(false);
   const [showChapterSegments, setShowChapterSegments] = useState(() => {
     try {
-      return window.localStorage.getItem('totc_player_chapter_segments') !== 'false';
+      return window.localStorage.getItem('unarai_player_chapter_segments') !== 'false';
     } catch {
       return true;
     }
@@ -95,7 +95,7 @@ export default function BunnyPlayer({
   const playbackTabSessionIdRef = useRef(null);
   if (!playbackTabSessionIdRef.current) {
     try {
-      const storageKey = 'totc_playback_session_id';
+      const storageKey = 'unarai_playback_session_id';
       let existing = window.sessionStorage.getItem(storageKey);
       if (!existing) {
         existing = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -114,7 +114,7 @@ export default function BunnyPlayer({
       : `mnt-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
   );
   const hasAuthToken = Boolean(
-    typeof window !== 'undefined' && window.localStorage.getItem('totc_token')
+    typeof window !== 'undefined' && window.localStorage.getItem('unarai_token')
   );
   const [playbackLockStatus, setPlaybackLockStatus] = useState(() =>
     src && hasAuthToken ? 'checking' : 'allowed'
@@ -125,7 +125,7 @@ export default function BunnyPlayer({
   const [isRetryingLock, setIsRetryingLock] = useState(false);
 
   const sendPlaybackHeartbeat = useCallback(async (forceTakeover = false) => {
-    if (!src || !window.localStorage.getItem('totc_token')) {
+    if (!src || !window.localStorage.getItem('unarai_token')) {
       setPlaybackLockStatus('allowed');
       return { allowed: true };
     }
@@ -158,7 +158,7 @@ export default function BunnyPlayer({
   }, [src]);
 
   useEffect(() => {
-    if (!src || !window.localStorage.getItem('totc_token')) {
+    if (!src || !window.localStorage.getItem('unarai_token')) {
       setPlaybackLockStatus('allowed');
       return undefined;
     }
@@ -171,7 +171,7 @@ export default function BunnyPlayer({
     })();
 
     const releaseLease = () => {
-      if (!window.localStorage.getItem('totc_token')) return;
+      if (!window.localStorage.getItem('unarai_token')) return;
       api.learning.releasePlaybackSession(
         {
           sessionId: playbackTabSessionIdRef.current,
@@ -193,7 +193,7 @@ export default function BunnyPlayer({
   }, [src, sendPlaybackHeartbeat]);
 
   useEffect(() => {
-    if (playbackLockStatus !== 'allowed' || !src || !window.localStorage.getItem('totc_token')) {
+    if (playbackLockStatus !== 'allowed' || !src || !window.localStorage.getItem('unarai_token')) {
       return undefined;
     }
 
@@ -730,7 +730,7 @@ export default function BunnyPlayer({
       const next = !prev;
       if (!next) setShowChaptersMenu(false);
       try {
-        window.localStorage.setItem('totc_player_chapter_segments', String(next));
+        window.localStorage.setItem('unarai_player_chapter_segments', String(next));
       } catch {}
       return next;
     });

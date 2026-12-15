@@ -75,13 +75,13 @@ export default function ResetPasswordPage({
         
         {/* Header Icon & Title */}
         <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-[#F4F4F6] border border-totc-teal/20 text-totc-teal mx-auto flex items-center justify-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#F4F4F6] border border-unar-teal/20 text-unar-teal mx-auto flex items-center justify-center shadow-xs">
             <Key className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-black text-totc-navy tracking-tight">
+          <h2 className="text-2xl font-black text-unar-navy tracking-tight">
             ახალი პაროლის დაყენება
           </h2>
-          <p className="text-xs text-totc-gray max-w-xs mx-auto leading-relaxed">
+          <p className="text-xs text-unar-gray max-w-xs mx-auto leading-relaxed">
             შეიყვანეთ თქვენი ახალი პაროლი. განახლების შემდეგ შეძლებთ ახალი პაროლით ავტორიზაციას.
           </p>
         </div>
@@ -100,7 +100,7 @@ export default function ResetPasswordPage({
               <button
                 type="button"
                 onClick={() => setActivePage ? setActivePage('login') : null}
-                className="font-bold text-totc-teal hover:underline inline-flex items-center gap-1"
+                className="font-bold text-unar-teal hover:underline inline-flex items-center gap-1"
               >
                 ← ავტორიზაციის გვერდზე გადასვლა
               </button>
@@ -133,7 +133,7 @@ export default function ResetPasswordPage({
             <button
               type="button"
               onClick={handleGoToLogin}
-              className="w-full py-3 rounded-xl bg-totc-teal text-white font-bold text-xs hover:bg-totc-teal-dark transition-colors shadow-md flex items-center justify-center gap-1.5"
+              className="w-full py-3 rounded-xl bg-unar-teal text-white font-bold text-xs hover:bg-unar-teal-dark transition-colors shadow-md flex items-center justify-center gap-1.5"
             >
               <span>სისტემაში შესვლა</span>
               <ArrowRight className="w-4 h-4" />
@@ -145,7 +145,7 @@ export default function ResetPasswordPage({
             
             {/* New Password */}
             <div>
-              <label className="block text-xs font-bold text-totc-navy uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-unar-navy uppercase tracking-wider mb-1.5">
                 ახალი პაროლი *
               </label>
               <div className="relative">
@@ -157,12 +157,12 @@ export default function ResetPasswordPage({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="•••••••• (მინიმუმ 6 სიმბოლო)"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/20"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-gray-400 hover:text-totc-navy transition-colors"
+                  className="absolute right-3 top-2.5 text-gray-400 hover:text-unar-navy transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -171,7 +171,7 @@ export default function ResetPasswordPage({
 
             {/* Confirm Password */}
             <div>
-              <label className="block text-xs font-bold text-totc-navy uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-unar-navy uppercase tracking-wider mb-1.5">
                 გაიმეორეთ ახალი პაროლი *
               </label>
               <div className="relative">
@@ -183,12 +183,12 @@ export default function ResetPasswordPage({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="•••••••• (მინიმუმ 6 სიმბოლო)"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/20"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-2.5 text-gray-400 hover:text-totc-navy transition-colors"
+                  className="absolute right-3 top-2.5 text-gray-400 hover:text-unar-navy transition-colors"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -199,7 +199,7 @@ export default function ResetPasswordPage({
             <button
               type="submit"
               disabled={loading || !token}
-              className="w-full py-3 rounded-xl bg-totc-teal text-white font-bold text-xs sm:text-sm hover:bg-totc-teal-dark transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+              className="w-full py-3 rounded-xl bg-unar-teal text-white font-bold text-xs sm:text-sm hover:bg-unar-teal-dark transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
             >
               {loading ? (
                 <>
@@ -219,7 +219,7 @@ export default function ResetPasswordPage({
               <button
                 type="button"
                 onClick={handleGoToLogin}
-                className="text-xs font-semibold text-totc-teal hover:underline inline-flex items-center gap-1"
+                className="text-xs font-semibold text-unar-teal hover:underline inline-flex items-center gap-1"
               >
                 ← ავტორიზაციაზე დაბრუნება
               </button>

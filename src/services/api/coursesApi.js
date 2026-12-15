@@ -60,7 +60,7 @@ export const categoriesApi = {
   },
 
   async uploadIcon(file) {
-    const token = localStorage.getItem('totc_token');
+    const token = localStorage.getItem('unarai_token');
     const formData = new FormData();
     formData.append('file', file);
 

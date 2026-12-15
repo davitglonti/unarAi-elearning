@@ -34,8 +34,8 @@ const SupportLegalPage = lazy(() => import('../pages/SupportLegalPage'));
 function PageLoadingFallback() {
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-4 font-poppins">
-      <div className="w-12 h-12 border-4 border-totc-teal border-t-transparent rounded-full animate-spin" />
-      <p className="text-xs font-semibold text-totc-gray tracking-wide uppercase">
+      <div className="w-12 h-12 border-4 border-unar-teal border-t-transparent rounded-full animate-spin" />
+      <p className="text-xs font-semibold text-unar-gray tracking-wide uppercase">
         იტვირთება...
       </p>
     </div>
@@ -116,7 +116,7 @@ export function AppRoutes({
             if (updatedUser) {
               const { newToken, ...clean } = updatedUser;
               setCurrentUser(clean);
-              localStorage.setItem('totc_user', JSON.stringify(clean));
+              localStorage.setItem('unarai_user', JSON.stringify(clean));
             }
           }}
         />
@@ -187,11 +187,11 @@ export function AppRoutes({
           onUserUpdated={(updatedUser) => {
             setCurrentUser(updatedUser);
             if (updatedUser) {
-              localStorage.setItem('totc_user', JSON.stringify(updatedUser));
+              localStorage.setItem('unarai_user', JSON.stringify(updatedUser));
             } else {
-              localStorage.removeItem('totc_user');
+              localStorage.removeItem('unarai_user');
             }
-            window.dispatchEvent(new Event('totc-auth-changed'));
+            window.dispatchEvent(new Event('unarai-auth-changed'));
           }}
           onLogout={() => {
             api.auth.logout();
@@ -211,12 +211,12 @@ export function AppRoutes({
         ) : (
           <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-center space-y-4">
             <div className="max-w-md w-full bg-amber-50 border border-amber-200 rounded-2xl p-6 space-y-4 shadow-sm">
-              <h2 className="text-lg font-bold text-totc-navy">წვდომა შეზღუდულია</h2>
-              <p className="text-sm text-totc-gray">{renderAuthDecision.notice}</p>
+              <h2 className="text-lg font-bold text-unar-navy">წვდომა შეზღუდულია</h2>
+              <p className="text-sm text-unar-gray">{renderAuthDecision.notice}</p>
               <button
                 type="button"
                 onClick={() => handleSafePageTransition(renderAuthDecision.page)}
-                className="px-5 py-2.5 rounded-full bg-totc-teal text-white text-xs font-bold hover:bg-totc-teal-dark transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-unar-teal text-white text-xs font-bold hover:bg-unar-teal-dark transition-colors cursor-pointer"
               >
                 კაბინეტში დაბრუნება
               </button>

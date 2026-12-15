@@ -29,8 +29,8 @@ public class TokenService : ITokenService
         {
             throw new InvalidOperationException("FATAL SECURITY CONFIGURATION ERROR: 'Jwt:Secret' is missing, empty, or insecure.");
         }
-        var issuer = _config["Jwt:Issuer"] ?? "TOTC-LMS";
-        var audience = _config["Jwt:Audience"] ?? "TOTC-Students";
+        var issuer = _config["Jwt:Issuer"] ?? "UnarAi-LMS";
+        var audience = _config["Jwt:Audience"] ?? "UnarAi-Students";
         var expiresDays = int.TryParse(_config["Jwt:ExpiresInDays"], out var days) ? days : 7;
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));

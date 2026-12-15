@@ -139,12 +139,12 @@ export function AdminOrganizationsTab({
       {/* Top Telemetry KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#F4F4F6] flex items-center justify-center text-totc-teal shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-[#F4F4F6] flex items-center justify-center text-unar-teal shrink-0">
             <Building2 className="w-6 h-6" />
           </div>
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">სულ ორგანიზაცია</p>
-            <h3 className="font-poppins font-black text-2xl text-totc-navy">{metrics.totalCount}</h3>
+            <h3 className="font-poppins font-black text-2xl text-unar-navy">{metrics.totalCount}</h3>
             <p className="text-[10px] text-emerald-600 font-bold">{metrics.activeCount} აქტიური ლიცენზია</p>
           </div>
         </div>
@@ -155,10 +155,10 @@ export function AdminOrganizationsTab({
           </div>
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">ლიცენზირებული ადგილები</p>
-            <h3 className="font-poppins font-black text-2xl text-totc-navy">
+            <h3 className="font-poppins font-black text-2xl text-unar-navy">
               {metrics.totalUsedSeats} <span className="text-sm font-bold text-slate-400">/ {metrics.totalSeatLimit}</span>
             </h3>
-            <p className="text-[10px] text-totc-gray font-medium">
+            <p className="text-[10px] text-unar-gray font-medium">
               {metrics.totalActiveSeats} აქტიური • {metrics.totalPendingInvites} მოწვეული
             </p>
           </div>
@@ -171,7 +171,7 @@ export function AdminOrganizationsTab({
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">HR ადმინისტრატორები</p>
             <h3 className="font-poppins font-black text-2xl text-indigo-700">{metrics.totalAdmins}</h3>
-            <p className="text-[10px] text-totc-gray font-medium">კომპანიის პანელზე წვდომით</p>
+            <p className="text-[10px] text-unar-gray font-medium">კომპანიის პანელზე წვდომით</p>
           </div>
         </div>
 
@@ -184,7 +184,7 @@ export function AdminOrganizationsTab({
             <h3 className="font-poppins font-black text-2xl text-amber-600">
               {metrics.expiredCount + metrics.inactiveCount}
             </h3>
-            <p className="text-[10px] text-totc-gray font-medium">
+            <p className="text-[10px] text-unar-gray font-medium">
               {metrics.expiredCount} ვადაგასული • {metrics.inactiveCount} არააქტიური
             </p>
           </div>
@@ -201,14 +201,14 @@ export function AdminOrganizationsTab({
               placeholder="ძებნა ორგანიზაციის სახელით, დომენით ან HR ადმინის ელ-ფოსტით..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-medium text-totc-navy focus:outline-none focus:border-totc-teal transition-colors"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-medium text-unar-navy focus:outline-none focus:border-unar-teal transition-colors"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto">
               {[
-                { id: 'ALL', label: `ყველა (${metrics.totalCount})`, activeClass: 'bg-totc-navy text-white' },
+                { id: 'ALL', label: `ყველა (${metrics.totalCount})`, activeClass: 'bg-unar-navy text-white' },
                 { id: 'Active', label: `აქტიური (${metrics.activeCount})`, activeClass: 'bg-emerald-600 text-white' },
                 { id: 'Expired', label: `ვადაგასული (${metrics.expiredCount})`, activeClass: 'bg-rose-600 text-white' },
                 { id: 'Inactive', label: `არააქტიური (${metrics.inactiveCount})`, activeClass: 'bg-slate-700 text-white' },
@@ -231,7 +231,7 @@ export function AdminOrganizationsTab({
             <button
               type="button"
               onClick={() => setFormModal({ isOpen: true, mode: 'create', org: null })}
-              className="px-4 py-2.5 rounded-full font-bold text-xs bg-totc-teal text-white hover:bg-[#6D28D9] transition-all shadow-sm hover:shadow flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-4 py-2.5 rounded-full font-bold text-xs bg-unar-teal text-white hover:bg-[#6D28D9] transition-all shadow-sm hover:shadow flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>ახალი ორგანიზაცია</span>
@@ -247,10 +247,10 @@ export function AdminOrganizationsTab({
             <Building2 className="w-8 h-8" />
           </div>
           <div className="space-y-1">
-            <h4 className="font-poppins font-bold text-lg text-totc-navy">
+            <h4 className="font-poppins font-bold text-lg text-unar-navy">
               ორგანიზაციები ვერ მოიძებნა
             </h4>
-            <p className="text-xs text-totc-gray max-w-md mx-auto">
+            <p className="text-xs text-unar-gray max-w-md mx-auto">
               {searchTerm || statusFilter !== 'ALL'
                 ? 'არჩეული ფილტრის ან ძებნის პარამეტრებით ორგანიზაციები არ იძებნება.'
                 : 'ჯერ არც ერთი B2B ორგანიზაცია არ არის დამატებული. შექმენით პირველი კორპორატიული ლიცენზია.'}
@@ -263,7 +263,7 @@ export function AdminOrganizationsTab({
                 setSearchTerm('');
                 setStatusFilter('ALL');
               }}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-totc-teal text-white hover:bg-totc-teal-dark transition-colors inline-block"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-unar-teal text-white hover:bg-unar-teal-dark transition-colors inline-block"
             >
               ფილტრების გასუფთავება
             </button>
@@ -271,7 +271,7 @@ export function AdminOrganizationsTab({
             <button
               type="button"
               onClick={() => setFormModal({ isOpen: true, mode: 'create', org: null })}
-              className="px-5 py-2.5 rounded-full text-xs font-bold bg-totc-teal text-white hover:bg-[#6D28D9] transition-colors inline-flex items-center gap-2 shadow-sm"
+              className="px-5 py-2.5 rounded-full text-xs font-bold bg-unar-teal text-white hover:bg-[#6D28D9] transition-colors inline-flex items-center gap-2 shadow-sm"
             >
               <Plus className="w-4 h-4" />
               <span>პირველი ორგანიზაციის შექმნა</span>

@@ -145,7 +145,7 @@ export function QuizBuilderModal({
                   setSections(updated);
                 }}
                 placeholder="მაგ: ცოდნის შემოწმება: ქლაუდ არქიტექტურა"
-                className="w-full px-3 py-1.5 bg-white rounded-lg border border-purple-200 text-xs font-semibold text-totc-navy"
+                className="w-full px-3 py-1.5 bg-white rounded-lg border border-purple-200 text-xs font-semibold text-unar-navy"
               />
             </div>
             <div className="space-y-1">
@@ -160,7 +160,7 @@ export function QuizBuilderModal({
                   updated[sIdx].lessons[lIdx].quiz.passingScorePercentage = parseInt(e.target.value, 10) || 70;
                   setSections(updated);
                 }}
-                className="w-full px-3 py-1.5 bg-white rounded-lg border border-purple-200 text-xs font-bold text-totc-navy"
+                className="w-full px-3 py-1.5 bg-white rounded-lg border border-purple-200 text-xs font-bold text-unar-navy"
               />
             </div>
           </div>
@@ -179,7 +179,7 @@ export function QuizBuilderModal({
                       value={q.questionText}
                       onChange={(e) => handleQuizQuestionChange(sIdx, lIdx, qIdx, 'questionText', e.target.value)}
                       placeholder="ჩაწერეთ კითხვის ტექსტი აქ..."
-                      className="flex-1 px-2.5 py-1 rounded-lg border border-[#E2E8F0] focus:border-purple-600 outline-none text-xs font-semibold text-totc-navy"
+                      className="flex-1 px-2.5 py-1 rounded-lg border border-[#E2E8F0] focus:border-purple-600 outline-none text-xs font-semibold text-unar-navy"
                     />
                   </div>
                   <button
@@ -215,7 +215,7 @@ export function QuizBuilderModal({
                         className={`flex-1 px-2.5 py-1 rounded-lg border text-xs ${
                           opt.isCorrect 
                             ? 'border-emerald-400 bg-emerald-50/50 text-emerald-950 font-bold'
-                            : 'border-[#E2E8F0] text-totc-navy'
+                            : 'border-[#E2E8F0] text-unar-navy'
                         }`}
                       />
                       {opt.isCorrect && (
@@ -249,7 +249,7 @@ export function QuizBuilderModal({
                     value={q.explanation || ''}
                     onChange={(e) => handleQuizQuestionChange(sIdx, lIdx, qIdx, 'explanation', e.target.value)}
                     placeholder="განმარტება სტუდენტებისთვის პასუხის გაცემის შემდეგ (არასავალდებულო)..."
-                    className="w-full px-2.5 py-1 rounded-lg border border-purple-100 bg-purple-50/30 text-[11px] text-totc-gray"
+                    className="w-full px-2.5 py-1 rounded-lg border border-purple-100 bg-purple-50/30 text-[11px] text-unar-gray"
                   />
                 </div>
               </div>
@@ -274,7 +274,7 @@ export function QuizBuilderModal({
                 <select
                   value={aiQuestionCount}
                   onChange={(e) => setAiQuestionCount(parseInt(e.target.value, 10) || 4)}
-                  className="px-2 py-0.5 rounded-lg border border-purple-200 bg-white text-[11px] font-bold text-totc-navy outline-none"
+                  className="px-2 py-0.5 rounded-lg border border-purple-200 bg-white text-[11px] font-bold text-unar-navy outline-none"
                 >
                   <option value={4}>4</option>
                   <option value={6}>6</option>
@@ -298,7 +298,7 @@ export function QuizBuilderModal({
                 type="button"
                 onClick={handleGenerateAiQuizForLesson}
                 disabled={generatingAiQuiz || isAiAnalyzing}
-                className="w-full py-2 rounded-xl bg-gradient-to-r from-totc-teal to-cyan-600 hover:brightness-110 text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="w-full py-2 rounded-xl bg-gradient-to-r from-unar-teal to-cyan-600 hover:brightness-110 text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {generatingAiQuiz ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

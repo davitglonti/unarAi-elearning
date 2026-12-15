@@ -35,14 +35,14 @@ export function CourseMetadataForm({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Basic Info Card (7 cols) */}
       <div className="lg:col-span-7 bg-white p-5 sm:p-7 rounded-2xl border border-[#E2E8F0] shadow-xs space-y-5">
-        <h3 className="font-poppins font-bold text-lg text-totc-navy flex items-center gap-2">
-          <FileText className="w-4 h-4 text-totc-teal" />
+        <h3 className="font-poppins font-bold text-lg text-unar-navy flex items-center gap-2">
+          <FileText className="w-4 h-4 text-unar-teal" />
           <span>კურსის ძირითადი მონაცემები</span>
         </h3>
 
         {/* Title */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-totc-navy uppercase tracking-wider">
+          <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
             კურსის სათაური <span className="text-red-500">*</span>
           </label>
           <input
@@ -50,7 +50,7 @@ export function CourseMetadataForm({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="მაგ: AWS Cloud არქიტექტურა და DevOps"
-            className={`w-full px-4 py-3 rounded-xl border focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/20 outline-none text-sm font-medium transition-all ${
+            className={`w-full px-4 py-3 rounded-xl border focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/20 outline-none text-sm font-medium transition-all ${
               validationErrors.title ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
             }`}
             required
@@ -59,7 +59,7 @@ export function CourseMetadataForm({
 
         {/* Description */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-totc-navy uppercase tracking-wider">
+          <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
             მიმოხილვა / აღწერა <span className="text-red-500">*</span>
           </label>
           <textarea
@@ -68,7 +68,7 @@ export function CourseMetadataForm({
             placeholder="მოკლედ აღწერეთ რას ისწავლიან სტუდენტები ამ კურსში..."
             rows={3}
             required
-            className={`w-full px-4 py-3 rounded-xl border focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/20 outline-none text-sm transition-all ${
+            className={`w-full px-4 py-3 rounded-xl border focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/20 outline-none text-sm transition-all ${
               validationErrors.description ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
             }`}
           />
@@ -76,14 +76,14 @@ export function CourseMetadataForm({
 
         {/* Category */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-totc-navy uppercase tracking-wider">
+          <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
             მიმართულება / კატეგორია <span className="text-red-500">*</span>
           </label>
           <select
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             required
-            className={`w-full px-4 py-3 rounded-xl border focus:border-totc-teal focus:ring-2 focus:ring-totc-teal/20 outline-none text-sm font-medium transition-all bg-white ${
+            className={`w-full px-4 py-3 rounded-xl border focus:border-unar-teal focus:ring-2 focus:ring-unar-teal/20 outline-none text-sm font-medium transition-all bg-white ${
               validationErrors.categoryId ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
             }`}
           >
@@ -101,14 +101,14 @@ export function CourseMetadataForm({
         {/* Level & Price */}
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-totc-navy uppercase tracking-wider">
+            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
               სირთულის დონე <span className="text-red-500">*</span>
             </label>
             <select
               value={level}
               onChange={(e) => setLevel(e.target.value)}
               required
-              className={`w-full px-3 py-3 rounded-xl border focus:border-totc-teal outline-none text-xs font-medium transition-all bg-white ${
+              className={`w-full px-3 py-3 rounded-xl border focus:border-unar-teal outline-none text-xs font-medium transition-all bg-white ${
                 validationErrors.level ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
               }`}
             >
@@ -120,7 +120,7 @@ export function CourseMetadataForm({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-totc-navy uppercase tracking-wider">
+            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
               ფასი (₾ GEL) <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -132,7 +132,7 @@ export function CourseMetadataForm({
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 required
-                className={`w-full pl-8 pr-3 py-3 rounded-xl border focus:border-totc-teal outline-none text-xs font-bold text-totc-navy transition-all ${
+                className={`w-full pl-8 pr-3 py-3 rounded-xl border focus:border-unar-teal outline-none text-xs font-bold text-unar-navy transition-all ${
                   validationErrors.price ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
                 }`}
               />
@@ -143,9 +143,9 @@ export function CourseMetadataForm({
         {/* Course Access Mode */}
         <div className="pt-3 border-t border-[#E2E8F0] space-y-2.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-totc-navy uppercase tracking-wider flex items-center gap-1.5">
+            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider flex items-center gap-1.5">
               {isOpenAccess ? (
-                <Unlock className="w-3.5 h-3.5 text-totc-teal" />
+                <Unlock className="w-3.5 h-3.5 text-unar-teal" />
               ) : (
                 <Lock className="w-3.5 h-3.5 text-amber-500" />
               )}
@@ -153,7 +153,7 @@ export function CourseMetadataForm({
             </label>
             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full transition-all ${
               isOpenAccess 
-                ? 'bg-[#F4F4F6] text-totc-teal border border-[#C7C4D8]/60' 
+                ? 'bg-[#F4F4F6] text-unar-teal border border-[#C7C4D8]/60' 
                 : 'bg-amber-50 text-amber-700 border border-amber-200'
             }`}>
               {isOpenAccess ? 'სრულად ღია' : 'თანმიმდევრული'}
@@ -178,7 +178,7 @@ export function CourseMetadataForm({
                 className="mt-0.5 text-amber-500 focus:ring-amber-400 cursor-pointer shrink-0"
               />
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-xs text-totc-navy">
+                <div className="flex items-center gap-1.5 font-bold text-xs text-unar-navy">
                   <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                   <span>ეტაპობრივი გავლა</span>
                 </div>
@@ -205,7 +205,7 @@ export function CourseMetadataForm({
                 className="mt-0.5 text-[#7C3AED] focus:ring-[#7C3AED] cursor-pointer shrink-0"
               />
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-xs text-totc-navy">
+                <div className="flex items-center gap-1.5 font-bold text-xs text-unar-navy">
                   <Unlock className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
                   <span>სრულად ღია კურსი</span>
                 </div>
@@ -222,8 +222,8 @@ export function CourseMetadataForm({
       <div className={`lg:col-span-5 bg-white p-5 sm:p-7 rounded-2xl border shadow-xs space-y-4 ${
         validationErrors.thumbnailUrl ? 'border-rose-400 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
       }`}>
-        <h3 className="font-poppins font-bold text-lg text-totc-navy flex items-center gap-2">
-          <ImageIcon className="w-4 h-4 text-totc-teal" />
+        <h3 className="font-poppins font-bold text-lg text-unar-navy flex items-center gap-2">
+          <ImageIcon className="w-4 h-4 text-unar-teal" />
           <span>კურსის გარეკანი <span className="text-red-500">*</span></span>
         </h3>
 
@@ -241,17 +241,17 @@ export function CourseMetadataForm({
           <label className={`cursor-pointer w-full p-4 rounded-xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-1.5 text-center ${
             uploadingArtwork
               ? 'bg-amber-50 border-amber-300 pointer-events-none'
-              : 'bg-[#F4F4F6]/40 hover:bg-[#F4F4F6] border-[#C7C4D8]/60 hover:border-totc-teal'
+              : 'bg-[#F4F4F6]/40 hover:bg-[#F4F4F6] border-[#C7C4D8]/60 hover:border-unar-teal'
           }`}>
-            <div className="w-9 h-9 rounded-xl bg-teal-100 text-totc-teal flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-teal-100 text-unar-teal flex items-center justify-center shrink-0">
               {uploadingArtwork ? (
                 <Loader2 className="w-5 h-5 animate-spin text-amber-600" />
               ) : (
-                <UploadCloud className="w-5 h-5 text-totc-teal" />
+                <UploadCloud className="w-5 h-5 text-unar-teal" />
               )}
             </div>
             <div>
-              <p className="text-xs font-bold text-totc-navy">
+              <p className="text-xs font-bold text-unar-navy">
                 {uploadingArtwork ? 'იტვირთება გარეკანის ფოტო...' : 'ატვირთე საჩვენებელი ფოტო'}
               </p>
               <p className="text-[10px] text-gray-500">
@@ -274,7 +274,7 @@ export function CourseMetadataForm({
 
         {/* Presets */}
         <div className="space-y-2">
-          <label className="text-[11px] font-bold text-totc-gray uppercase tracking-wider">
+          <label className="text-[11px] font-bold text-unar-gray uppercase tracking-wider">
             აირჩიეთ მზა სურათი
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -285,8 +285,8 @@ export function CourseMetadataForm({
                 onClick={() => setThumbnailUrl(p.url)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium text-left truncate border transition-all ${
                   thumbnailUrl === p.url
-                    ? 'border-totc-teal bg-totc-teal-light text-totc-teal font-bold'
-                    : 'border-[#E2E8F0] hover:border-gray-300 text-totc-navy'
+                    ? 'border-unar-teal bg-unar-teal-light text-unar-teal font-bold'
+                    : 'border-[#E2E8F0] hover:border-gray-300 text-unar-navy'
                 }`}
               >
                 {p.label}
@@ -297,7 +297,7 @@ export function CourseMetadataForm({
 
         {/* Custom URL */}
         <div className="space-y-1 pt-1">
-          <label className="text-[11px] font-bold text-totc-gray uppercase tracking-wider">
+          <label className="text-[11px] font-bold text-unar-gray uppercase tracking-wider">
             ან ჩასვით სურათის ბმული (URL) <span className="text-red-500">*</span>
           </label>
           <input
@@ -306,7 +306,7 @@ export function CourseMetadataForm({
             onChange={(e) => setThumbnailUrl(e.target.value)}
             placeholder="https://..."
             required
-            className={`w-full px-3 py-2 rounded-xl border focus:border-totc-teal outline-none text-xs text-totc-navy transition-all ${
+            className={`w-full px-3 py-2 rounded-xl border focus:border-unar-teal outline-none text-xs text-unar-navy transition-all ${
               validationErrors.thumbnailUrl ? 'border-rose-400 bg-rose-50/40' : 'border-[#E2E8F0]'
             }`}
           />

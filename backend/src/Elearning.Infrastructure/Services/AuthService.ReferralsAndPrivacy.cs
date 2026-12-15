@@ -255,7 +255,7 @@ public partial class AuthService
         user.AiSubscriptionExpiresAt = null;
         user.TokenVersion++;
         user.FullName = "Deleted User";
-        user.Email = $"deleted-{user.Id:N}@deleted.totc.local";
+        user.Email = $"deleted-{user.Id:N}@deleted.unarai.local";
         user.AvatarUrl = null;
         user.Headline = null;
         user.Bio = null;

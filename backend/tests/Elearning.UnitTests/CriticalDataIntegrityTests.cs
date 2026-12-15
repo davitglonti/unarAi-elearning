@@ -41,14 +41,14 @@ public class CriticalDataIntegrityTests
             var instructor = new User
             {
                 FullName = "Instructor One",
-                Email = "inst_c02@totc.com",
+                Email = "inst_c02@unarai.com",
                 PasswordHash = "hash",
                 Role = UserRole.Instructor
             };
             var student = new User
             {
                 FullName = "Student One",
-                Email = "student_c02@totc.com",
+                Email = "student_c02@unarai.com",
                 PasswordHash = "hash",
                 Role = UserRole.Student
             };
@@ -194,7 +194,7 @@ public class CriticalDataIntegrityTests
                 }
             };
 
-            await service.UpdateFullCourseAsync(courseId, instructorId, "inst_c02@totc.com", isAdmin: false, updateDto);
+            await service.UpdateFullCourseAsync(courseId, instructorId, "inst_c02@unarai.com", isAdmin: false, updateDto);
         }
 
         // Assert
@@ -267,14 +267,14 @@ public class CriticalDataIntegrityTests
             var instructor = new User
             {
                 FullName = "Instructor Two",
-                Email = "inst2_c02@totc.com",
+                Email = "inst2_c02@unarai.com",
                 PasswordHash = "hash",
                 Role = UserRole.Instructor
             };
             var student = new User
             {
                 FullName = "Student Two",
-                Email = "student2_c02@totc.com",
+                Email = "student2_c02@unarai.com",
                 PasswordHash = "hash",
                 Role = UserRole.Student
             };
@@ -471,7 +471,7 @@ public class CriticalDataIntegrityTests
             var instructor = new User
             {
                 FullName = "Author",
-                Email = "author_c09@totc.com",
+                Email = "author_c09@unarai.com",
                 PasswordHash = "hash",
                 Role = UserRole.Instructor
             };
@@ -525,7 +525,7 @@ public class CriticalDataIntegrityTests
             var user = new User
             {
                 FullName = "Initial Name",
-                Email = "user_c09@totc.com",
+                Email = "user_c09@unarai.com",
                 PasswordHash = "hash",
                 Role = UserRole.Student
             };

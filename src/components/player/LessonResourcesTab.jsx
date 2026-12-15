@@ -9,7 +9,7 @@ export function LessonResourcesTab({ activeLesson, resolveVideoUrl }) {
 
   const handleDownload = async (e, res) => {
     if (!res.fileUrl || res.fileUrl === '#') return;
-    const token = localStorage.getItem('totc_token');
+    const token = localStorage.getItem('unarai_token');
     const resolved = resolveVideoUrl ? resolveVideoUrl(res.fileUrl) : res.fileUrl;
 
     if (resolved.includes('/api/media/secure') || resolved.includes('/media/secure')) {
@@ -102,7 +102,7 @@ export function LessonResourcesTab({ activeLesson, resolveVideoUrl }) {
                   download={res.name}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-5 py-2.5 rounded-full bg-slate-700 hover:bg-totc-teal hover:text-white text-xs font-bold text-slate-200 transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-slate-700 hover:bg-unar-teal hover:text-white text-xs font-bold text-slate-200 transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   <span>ფაილის ჩამოტვირთვა</span>
@@ -110,7 +110,7 @@ export function LessonResourcesTab({ activeLesson, resolveVideoUrl }) {
               ) : (
                 <button
                   onClick={() => alert(`მიმდინარეობს ჩამოტვირთვა: ${res.name}`)}
-                  className="px-5 py-2.5 rounded-full bg-slate-700 hover:bg-totc-teal hover:text-white text-xs font-bold text-slate-200 transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto"
+                  className="px-5 py-2.5 rounded-full bg-slate-700 hover:bg-unar-teal hover:text-white text-xs font-bold text-slate-200 transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto"
                 >
                   <Download className="w-4 h-4" />
                   <span>ჩამოტვირთვა</span>
@@ -135,13 +135,13 @@ export function LessonResourcesTab({ activeLesson, resolveVideoUrl }) {
       <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-800 to-indigo-950/60 border border-slate-700 flex items-center justify-between gap-4">
         <div className="space-y-1">
           <p className="font-bold text-xs text-white">Course GitHub Repository</p>
-          <p className="text-[11px] text-slate-400">Clone the complete repo: git clone https://github.com/davitglonti/totc-elearning.git</p>
+          <p className="text-[11px] text-slate-400">Clone the complete repo: git clone https://github.com/davitglonti/unar-elearning.git</p>
         </div>
         <a
-          href="https://github.com/davitglonti/totc-elearning"
+          href="https://github.com/davitglonti/unar-elearning"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-bold text-totc-teal hover:underline flex items-center gap-1 shrink-0"
+          className="text-xs font-bold text-unar-teal hover:underline flex items-center gap-1 shrink-0"
         >
           <span>View Repository</span>
           <ExternalLink className="w-3.5 h-3.5" />

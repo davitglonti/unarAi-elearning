@@ -240,7 +240,7 @@ export function StudentSidebarWidgets({
             <button
               type="button"
               onClick={() => {
-                sessionStorage.setItem('totc_settings_tab', 'goal');
+                sessionStorage.setItem('unarai_settings_tab', 'goal');
                 setActivePage('settings');
               }}
               title="კვირის მიზნის შეცვლა სეთინგებში"

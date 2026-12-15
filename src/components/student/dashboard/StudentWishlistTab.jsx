@@ -13,7 +13,7 @@ export function StudentWishlistTab({ wishlistCourses, searchTerm, currentUser, s
           size={152}
           className="mx-auto max-sm:!w-[112px] max-sm:!h-[112px]"
         />
-        <h3 className="font-poppins font-bold text-xl text-totc-navy">შენახული კურსები ჯერ არ გაქვთ</h3>
+        <h3 className="font-poppins font-bold text-xl text-unar-navy">შენახული კურსები ჯერ არ გაქვთ</h3>
         <p className="text-sm text-[#464555] max-w-md mx-auto">
           დააჭირეთ გულის იკონკას ნებისმიერ კურსზე კატალოგში, რომ მოგვიანებით მარტივად დაუბრუნდეთ.
         </p>

@@ -23,7 +23,7 @@ export const certificatesApi = {
   },
 
   async downloadHtml(certificateNumber) {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('totc_token') : null;
+    const token = typeof window !== 'undefined' ? localStorage.getItem('unarai_token') : null;
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
     const res = await fetch(`${API_BASE}/certificates/${encodeURIComponent(certificateNumber)}/download`, {
       headers,

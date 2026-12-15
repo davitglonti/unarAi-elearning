@@ -37,7 +37,7 @@ export const instructorApi = {
   },
 
   async uploadMedia(file, isPublic = false) {
-    const token = localStorage.getItem('totc_token');
+    const token = localStorage.getItem('unarai_token');
     const formData = new FormData();
     formData.append('file', file);
 
@@ -71,7 +71,7 @@ export const instructorApi = {
   },
 
   async uploadVideo(file, title, onProgress) {
-    const token = localStorage.getItem('totc_token');
+    const token = localStorage.getItem('unarai_token');
     const formData = new FormData();
     formData.append('file', file);
     if (title) formData.append('title', title);

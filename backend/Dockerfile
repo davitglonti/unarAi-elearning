@@ -1,5 +1,5 @@
 # ==============================================================================
-# Multi-Stage Dockerfile for TOTC LMS ASP.NET Core 9 Web API
+# Multi-Stage Dockerfile for UnarAi LMS ASP.NET Core 9 Web API
 # Compliant with CIS Docker Benchmarks (Alpine Linux, non-root user, multi-stage)
 # ==============================================================================
 

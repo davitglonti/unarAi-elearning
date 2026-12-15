@@ -1,7 +1,7 @@
-# TOTC Learning Management System (LMS)
+# UnarAi Learning Management System (LMS)
 ## Comprehensive Enterprise Production Audit & Architectural Assessment
 
-**Target Solution:** TOTC E-Learning Full-Stack Platform  
+**Target Solution:** UnarAi E-Learning Full-Stack Platform  
 **Technology Stack:** React 19, Vite, Tailwind CSS, ASP.NET Core 9, Entity Framework Core 9, SQLite / Microsoft SQL Server, Bunny Stream CDN  
 **Evaluation Date:** November 2026  
 **Audit Conducted By:** Lead Enterprise Architect & Technical Audit Swarm (@architect, @backend, @frontend, @database, @security, @qa_devops)  
@@ -12,7 +12,7 @@
 ## 1. Executive Summary & Production Readiness Scorecard
 
 ### 1.1 Executive Summary
-The TOTC E-Learning platform is a full-stack learning management prototype modeled after industry-standard EdTech platforms (Udemy, Coursera, Skillshare). The system features a responsive React 19 single-page application frontend and an ASP.NET Core 9 Web API backend organized according to Clean Architecture conventions.
+The UnarAi E-Learning platform is a full-stack learning management prototype modeled after industry-standard EdTech platforms (Udemy, Coursera, Skillshare). The system features a responsive React 19 single-page application frontend and an ASP.NET Core 9 Web API backend organized according to Clean Architecture conventions.
 
 Following an exhaustive, multi-disciplinary code and infrastructure audit across all application tiers (Domain, Application, Infrastructure, API, Frontend, Database, and DevOps), the platform is currently evaluated as **UNFIT FOR PRODUCTION (FAIL)**. While the user interface demonstrates high visual fidelity to the original Figma design specifications and core happy-path CRUD capabilities exist, the platform exhibits severe systemic vulnerabilities in financial processing, access control, credential management, database integrity, and operational resilience.
 
@@ -239,7 +239,7 @@ erDiagram
 ### 2.4 Missing Core Domain Entities
 The current domain model completely lacks four essential e-learning entities:
 1. `Certificate`: No table or model exists to record student graduation, certificate serial numbers, issue timestamps, or cryptographic verification hashes.
-2. `PromoCode`: Promo codes are hardcoded strings in C# (`"totc"`, `"totc2026"` in `PaymentService.cs`), preventing dynamic marketing campaign management, expiration dates, usage limits, or percentage/fixed discount rules.
+2. `PromoCode`: Promo codes are hardcoded strings in C# (`"unarai"`, `"unarai2026"` in `PaymentService.cs`), preventing dynamic marketing campaign management, expiration dates, usage limits, or percentage/fixed discount rules.
 3. `QuizAttempt`: No table exists to store student quiz attempts, answers submitted, strike warnings, or historical test scores. Submissions are graded ephemerally in memory.
 4. `LessonResource`: Lesson downloadable attachments are serialized as raw JSON inside a database string column (`Lesson.ResourcesJson`), preventing referential integrity, indexing, and attachment access control.
 
@@ -541,7 +541,7 @@ flowchart TD
 ---
 
 ## 7. Audit Conclusion & Sign-Off
-The TOTC LMS codebase contains solid visual design foundations and well-intentioned architecture, but suffers from severe security, financial, database, and operational deficiencies that strictly prohibit production deployment.
+The UnarAi LMS codebase contains solid visual design foundations and well-intentioned architecture, but suffers from severe security, financial, database, and operational deficiencies that strictly prohibit production deployment.
 
 Implementation of the remediation steps detailed in the accompanying **Implementation Roadmap (`IMPLEMENTATION_ROADMAP.md`)** is required before the platform can be considered production-ready.
 

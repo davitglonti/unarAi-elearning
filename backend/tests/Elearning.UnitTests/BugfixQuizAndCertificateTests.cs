@@ -27,8 +27,8 @@ public class BugfixQuizAndCertificateTests
     {
         // Arrange
         await using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Student One", Email = "seq@totc.com", Role = UserRole.Student };
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst@totc.com", Role = UserRole.Instructor };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Student One", Email = "seq@unarai.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst@unarai.com", Role = UserRole.Instructor };
         var course = new Course { Id = Guid.NewGuid(), Title = "Sequential Course", InstructorId = instructor.Id, IsOpenAccess = false };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Module 1", OrderIndex = 1 };
         var lesson1 = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Lesson 1 (Incomplete)", OrderIndex = 1 };
@@ -86,7 +86,7 @@ public class BugfixQuizAndCertificateTests
     {
         // Arrange
         await using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Student Two", Email = "fail@totc.com", Role = UserRole.Student };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Student Two", Email = "fail@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Security 101" };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Section 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Lesson 1", OrderIndex = 1 };
@@ -167,7 +167,7 @@ public class BugfixQuizAndCertificateTests
     {
         // Arrange
         await using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Student Three", Email = "pass@totc.com", Role = UserRole.Student };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Student Three", Email = "pass@unarai.com", Role = UserRole.Student };
         var course = new Course { Id = Guid.NewGuid(), Title = "Security 101" };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Section 1", OrderIndex = 1 };
         var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Lesson 1", OrderIndex = 1 };
@@ -233,11 +233,11 @@ public class BugfixQuizAndCertificateTests
         {
             Id = Guid.NewGuid(),
             FullName = "Outsider",
-            Email = "outsider@totc.com",
+            Email = "outsider@unarai.com",
             Role = UserRole.Student,
             IsSubscribed = false
         };
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst2@totc.com", Role = UserRole.Instructor };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Instructor", Email = "inst2@unarai.com", Role = UserRole.Instructor };
         var course = new Course { Id = Guid.NewGuid(), Title = "Paid Course", InstructorId = instructor.Id, Price = 99 };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Final Exam Section", OrderIndex = 1 };
 
@@ -286,8 +286,8 @@ public class BugfixQuizAndCertificateTests
     {
         // Arrange
         await using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Graduate", Email = "grad@totc.com", Role = UserRole.Student };
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Ada", Email = "ada@totc.com", Role = UserRole.Instructor };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Graduate", Email = "grad@unarai.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Ada", Email = "ada@unarai.com", Role = UserRole.Instructor };
         var course = new Course { Id = Guid.NewGuid(), Title = "Full Stack Architecture", InstructorId = instructor.Id };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Core", OrderIndex = 1 };
         var lesson1 = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Lesson 1", OrderIndex = 1 };
@@ -334,8 +334,8 @@ public class BugfixQuizAndCertificateTests
     {
         // Arrange
         await using var context = CreateInMemoryDbContext();
-        var user = new User { Id = Guid.NewGuid(), FullName = "Repeat Caller", Email = "repeat@totc.com", Role = UserRole.Student };
-        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Ada", Email = "ada2@totc.com", Role = UserRole.Instructor };
+        var user = new User { Id = Guid.NewGuid(), FullName = "Repeat Caller", Email = "repeat@unarai.com", Role = UserRole.Student };
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Prof. Ada", Email = "ada2@unarai.com", Role = UserRole.Instructor };
         var course = new Course { Id = Guid.NewGuid(), Title = "Single Lesson Course", InstructorId = instructor.Id };
         var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "Core", OrderIndex = 1 };
         var finalLesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Only Lesson", OrderIndex = 1 };

@@ -52,12 +52,12 @@ export function LessonQaTab({
       <form onSubmit={handleAddQuestion} className="bg-[#F4F4F6] p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] space-y-3">
         <div className="flex items-center justify-between">
           <span className="font-bold text-xs text-[#0B0719] uppercase tracking-wider">დასვით კითხვა</span>
-          <label className="flex items-center gap-2 text-xs text-totc-cyan cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-unar-cyan cursor-pointer">
             <input
               type="checkbox"
               checked={includeTimestampInQuestion}
               onChange={(e) => setIncludeTimestampInQuestion(e.target.checked)}
-              className="rounded border-[#E2E8F0] text-totc-teal focus:ring-0"
+              className="rounded border-[#E2E8F0] text-unar-teal focus:ring-0"
             />
             <span>მიმდინარე დროის მონიშვნა ({formatSeconds(currentVideoTime)})</span>
           </label>
@@ -69,13 +69,13 @@ export function LessonQaTab({
           placeholder="დაუსვით კითხვა ინსტრუქტორს ამ ლექციასთან დაკავშირებით..."
           value={newQuestionText}
           onChange={(e) => setNewQuestionText(e.target.value)}
-          className="w-full px-4 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-totc-teal"
+          className="w-full px-4 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-unar-teal"
         />
 
         <div className="flex justify-end">
           <button
             type="submit"
-            className="px-5 py-2 rounded-full font-bold text-xs bg-totc-teal text-white hover:bg-totc-teal-dark shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2 rounded-full font-bold text-xs bg-unar-teal text-white hover:bg-unar-teal-dark shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>კითხვის გაგზავნა</span>
@@ -137,7 +137,7 @@ export function LessonQaTab({
                   <button
                     type="button"
                     onClick={() => handleSeekToTime(q.timeSeconds)}
-                    className="px-2.5 py-1 rounded-full bg-totc-cyan/15 text-totc-cyan font-mono text-[11px] font-bold hover:bg-totc-cyan hover:text-[#0B0719] transition-colors flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-unar-cyan/15 text-unar-cyan font-mono text-[11px] font-bold hover:bg-unar-cyan hover:text-[#0B0719] transition-colors flex items-center gap-1 cursor-pointer"
                   >
                     <Play className="w-2.5 h-2.5 fill-current" />
                     <span>{q.timestamp}</span>
@@ -247,7 +247,7 @@ export function LessonQaTab({
                           isPro={Boolean(reply.isPro)}
                         />
                       </div>
-                      <span className="font-bold text-xs text-totc-cyan">{reply.author}</span>
+                      <span className="font-bold text-xs text-unar-cyan">{reply.author}</span>
                       <span className="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-700 text-[9px] font-bold uppercase">
                         Instructor
                       </span>

@@ -1,10 +1,10 @@
 import { BLOG_POSTS } from '../data/blogPosts';
 
 export const SESSION_KEYS = {
-  SELECTED_COURSE: 'totc_selected_course',
-  ACTIVE_COURSE: 'totc_active_course',
-  COURSE_TO_EDIT: 'totc_course_to_edit',
-  BLOG_POST: 'totc_selected_blog_post',
+  SELECTED_COURSE: 'unarai_selected_course',
+  ACTIVE_COURSE: 'unarai_active_course',
+  COURSE_TO_EDIT: 'unarai_course_to_edit',
+  BLOG_POST: 'unarai_selected_blog_post',
 };
 
 export const readSessionJson = (key) => {

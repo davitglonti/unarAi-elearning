@@ -144,9 +144,9 @@ function formatDurationLabel(totalMinutes) {
 export default function CoursesPage({ setActivePage, setSelectedCourse, currentUser, enrolledCourseIds }) {
   const initialPreset = useMemo(() => {
     try {
-      const rawFilter = sessionStorage.getItem('totc_courses_initial_filter');
+      const rawFilter = sessionStorage.getItem('unarai_courses_initial_filter');
       if (rawFilter) {
-        sessionStorage.removeItem('totc_courses_initial_filter');
+        sessionStorage.removeItem('unarai_courses_initial_filter');
         return JSON.parse(rawFilter);
       }
     } catch {}
@@ -157,8 +157,8 @@ export default function CoursesPage({ setActivePage, setSelectedCourse, currentU
   const proPricing = useMemo(() => getProPlanPricing(settings), [settings]);
   const [searchTerm, setSearchTerm] = useState(() => {
     try {
-      const initial = sessionStorage.getItem('totc_courses_initial_search') || initialPreset.search || '';
-      if (initial) sessionStorage.removeItem('totc_courses_initial_search');
+      const initial = sessionStorage.getItem('unarai_courses_initial_search') || initialPreset.search || '';
+      if (initial) sessionStorage.removeItem('unarai_courses_initial_search');
       return initial;
     } catch {
       return initialPreset.search || '';
@@ -174,8 +174,8 @@ export default function CoursesPage({ setActivePage, setSelectedCourse, currentU
         setPage(1);
       }
     };
-    window.addEventListener('totc-courses-search', handleExternalSearch);
-    return () => window.removeEventListener('totc-courses-search', handleExternalSearch);
+    window.addEventListener('unarai-courses-search', handleExternalSearch);
+    return () => window.removeEventListener('unarai-courses-search', handleExternalSearch);
   }, []);
   const [selectedLevel, setSelectedLevel] = useState(initialPreset.level || '');
   const [pricePreset, setPricePreset] = useState('all');

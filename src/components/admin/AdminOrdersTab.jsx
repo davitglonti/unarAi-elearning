@@ -113,12 +113,12 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
     <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-poppins font-bold text-xl text-totc-navy">ფინანსური რეესტრი და შეკვეთები</h3>
-          <p className="text-xs text-totc-gray">დადასტურებული Pro გამოწერები, კურსების შესყიდვები და 14-დღიანი დაბრუნების ბუფერი.</p>
+          <h3 className="font-poppins font-bold text-xl text-unar-navy">ფინანსური რეესტრი და შეკვეთები</h3>
+          <p className="text-xs text-unar-gray">დადასტურებული Pro გამოწერები, კურსების შესყიდვები და 14-დღიანი დაბრუნების ბუფერი.</p>
         </div>
 
         <div className="text-right">
-          <span className="text-xs font-bold text-totc-gray">სულ დამუშავებული: </span>
+          <span className="text-xs font-bold text-unar-gray">სულ დამუშავებული: </span>
           <span className="font-poppins font-black text-lg text-emerald-600">
             ₾{stats ? Number(stats.totalRevenue).toLocaleString() : '0'}
           </span>
@@ -129,11 +129,11 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
       <div className="flex flex-wrap items-center gap-2">
         {filterTabs.map(tab => {
           const isActive = statusFilter === tab.id;
-          let cls = 'bg-white text-totc-gray border-[#E2E8F0] hover:border-gray-300';
+          let cls = 'bg-white text-unar-gray border-[#E2E8F0] hover:border-gray-300';
           if (isActive) {
             cls = tab.isAlert
               ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
-              : 'bg-totc-navy text-white border-totc-navy';
+              : 'bg-unar-navy text-white border-unar-navy';
           } else if (tab.isAlert) {
             cls = 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 shadow-2xs';
           }
@@ -157,7 +157,7 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#E2E8F0] text-totc-gray font-bold uppercase tracking-wider text-[10px]">
+            <tr className="border-b border-[#E2E8F0] text-unar-gray font-bold uppercase tracking-wider text-[10px]">
               <th className="py-3 px-4">ტრანზაქცია / თარიღი</th>
               <th className="py-3 px-4">მომხმარებელი</th>
               <th className="py-3 px-4">პროდუქტი / თანხა</th>
@@ -180,21 +180,21 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
               return (
                 <tr key={order.id} className="hover:bg-[#F4F4F6]/60 transition-colors">
                   <td className="py-3.5 px-4">
-                    <div className="font-mono text-[11px] text-totc-navy font-semibold">
+                    <div className="font-mono text-[11px] text-unar-navy font-semibold">
                       {order.transactionId ? order.transactionId.substring(0, 14) + '...' : order.id.substring(0, 8)}
                     </div>
-                    <div className="text-[10px] text-totc-gray mt-0.5">
+                    <div className="text-[10px] text-unar-gray mt-0.5">
                       {new Date(order.createdAt).toLocaleString('ka-GE')}
                     </div>
                   </td>
 
                   <td className="py-3.5 px-4">
-                    <p className="font-bold text-totc-navy">{order.userFullName}</p>
-                    <p className="text-[10px] text-totc-gray">{order.userEmail}</p>
+                    <p className="font-bold text-unar-navy">{order.userFullName}</p>
+                    <p className="text-[10px] text-unar-gray">{order.userEmail}</p>
                   </td>
 
                   <td className="py-3.5 px-4 max-w-[220px]">
-                    <p className="font-semibold text-totc-navy truncate" title={isSub ? 'Pro სრული წვდომა' : order.itemTitle}>
+                    <p className="font-semibold text-unar-navy truncate" title={isSub ? 'Pro სრული წვდომა' : order.itemTitle}>
                       {isSub ? '⭐ Pro სრული წვდომა' : order.itemTitle}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
@@ -227,10 +227,10 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
                       <>
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[11px]">
-                            <span className={`font-bold ${consumption >= 20 ? 'text-emerald-700' : 'text-totc-navy'}`}>
+                            <span className={`font-bold ${consumption >= 20 ? 'text-emerald-700' : 'text-unar-navy'}`}>
                               {consumption.toFixed(0)}% ნანახი
                             </span>
-                            <span className="text-totc-gray inline-flex items-center gap-1 font-medium">
+                            <span className="text-unar-gray inline-flex items-center gap-1 font-medium">
                               <Clock className="w-3 h-3 text-slate-400" />
                               ⏱️ {formatWatchedTime(order.watchedSeconds)}
                             </span>
@@ -238,7 +238,7 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
                           <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all ${
-                                consumption >= 20 ? 'bg-emerald-500' : 'bg-totc-teal'
+                                consumption >= 20 ? 'bg-emerald-500' : 'bg-unar-teal'
                               }`}
                               style={{ width: `${Math.min(100, Math.max(consumption > 0 ? 4 : 0, consumption))}%` }}
                             />
@@ -386,7 +386,7 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
                               value={adminNotes[order.id] || ''}
                               onChange={(e) => setAdminNotes(prev => ({ ...prev, [order.id]: e.target.value }))}
                               placeholder="ადმინის შენიშვნა (არასავალდებულო)..."
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-[11px] text-totc-navy focus:outline-none focus:border-totc-teal"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-[11px] text-unar-navy focus:outline-none focus:border-unar-teal"
                             />
 
                             <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
         </table>
 
         {filteredOrders.length === 0 && (
-          <div className="py-12 text-center text-totc-gray text-xs">
+          <div className="py-12 text-center text-unar-gray text-xs">
             {statusFilter === 'Paid'
               ? 'დადასტურებული შეკვეთები ჯერ არ დაფიქსირებულა.'
               : statusFilter === 'PendingRefund'

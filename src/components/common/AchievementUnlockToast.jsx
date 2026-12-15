@@ -3,7 +3,7 @@ import { Award, CheckCircle, Sparkles, Trophy, X, ArrowRight } from 'lucide-reac
 import { api } from '../../services/api';
 import { getBadgeVisual, normalizeLevels } from '../student/StudentAchievementsSection';
 
-const STORAGE_PREFIX = 'totc_seen_achievements_v1_';
+const STORAGE_PREFIX = 'unarai_seen_achievements_v1_';
 const TOAST_AUTO_DISMISS_MS = 7000;
 const MAX_VISIBLE_TOASTS = 3;
 const PASSIVE_CHECK_THROTTLE_MS = 10000;
@@ -150,10 +150,10 @@ export default function AchievementUnlockToast({ currentUser, activePage, onOpen
       dismissToast(toast.toastId);
       try {
         if (toast.key && toast.kind !== 'level') {
-          sessionStorage.setItem('totc_focus_badge_key', toast.key);
+          sessionStorage.setItem('unarai_focus_badge_key', toast.key);
         }
         if (toast.levelNumber) {
-          sessionStorage.setItem('totc_focus_level_number', String(toast.levelNumber));
+          sessionStorage.setItem('unarai_focus_level_number', String(toast.levelNumber));
         }
       } catch {
         // Ignore sessionStorage errors
@@ -178,7 +178,7 @@ export default function AchievementUnlockToast({ currentUser, activePage, onOpen
       const stats = await api.learning.getStudentWatchStats();
       if (!stats) return;
 
-      window.dispatchEvent(new CustomEvent('totc-achievements-updated', { detail: stats }));
+      window.dispatchEvent(new CustomEvent('unar-achievements-updated', { detail: stats }));
 
       const levels = normalizeLevels(stats);
       const unlockedQuests = [];
@@ -282,17 +282,17 @@ export default function AchievementUnlockToast({ currentUser, activePage, onOpen
       scheduleImmediateCheck();
     };
 
-    window.addEventListener('totc-achievement-check', scheduleImmediateCheck);
-    window.addEventListener('totc-lesson-completed', scheduleImmediateCheck);
-    window.addEventListener('totc-lesson-rating-updated', scheduleImmediateCheck);
+    window.addEventListener('unarai-achievement-check', scheduleImmediateCheck);
+    window.addEventListener('unarai-lesson-completed', scheduleImmediateCheck);
+    window.addEventListener('unar-lesson-rating-updated', scheduleImmediateCheck);
     window.addEventListener('focus', handlePassiveCheck);
     document.addEventListener('visibilitychange', handlePassiveCheck);
 
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-      window.removeEventListener('totc-achievement-check', scheduleImmediateCheck);
-      window.removeEventListener('totc-lesson-completed', scheduleImmediateCheck);
-      window.removeEventListener('totc-lesson-rating-updated', scheduleImmediateCheck);
+      window.removeEventListener('unarai-achievement-check', scheduleImmediateCheck);
+      window.removeEventListener('unarai-lesson-completed', scheduleImmediateCheck);
+      window.removeEventListener('unar-lesson-rating-updated', scheduleImmediateCheck);
       window.removeEventListener('focus', handlePassiveCheck);
       document.removeEventListener('visibilitychange', handlePassiveCheck);
     };

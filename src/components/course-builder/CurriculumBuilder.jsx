@@ -121,11 +121,11 @@ export function CurriculumBuilder({
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div>
-          <h3 className="font-poppins font-bold text-lg sm:text-xl text-totc-navy flex items-center gap-2">
+          <h3 className="font-poppins font-bold text-lg sm:text-xl text-unar-navy flex items-center gap-2">
             <Layers className="w-5 h-5 text-[#7C3AED]" />
             <span>სასწავლო გეგმა და ვიდეო ლექციები</span>
           </h3>
-          <p className="text-xs text-totc-gray mt-0.5">
+          <p className="text-xs text-unar-gray mt-0.5">
             დააკლიკეთ ლექციას ვიდეოს, მასალებისა და ტესტის რედაქტირებისთვის.
           </p>
         </div>
@@ -203,7 +203,7 @@ export function CurriculumBuilder({
                     onChange={(e) => handleSectionTitleChange(sIdx, e.target.value)}
                     placeholder={`მოდული ${sIdx + 1}-ის სათაური *`}
                     required
-                    className={`flex-1 min-w-0 px-3 py-2 bg-white rounded-xl border focus:border-[#7C3AED] outline-none text-sm font-bold text-totc-navy transition-all ${
+                    className={`flex-1 min-w-0 px-3 py-2 bg-white rounded-xl border focus:border-[#7C3AED] outline-none text-sm font-bold text-unar-navy transition-all ${
                       validationErrors[`section-${sIdx}-title`]
                         ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200'
                         : 'border-[#E2E8F0]'
@@ -397,7 +397,7 @@ export function CurriculumBuilder({
                                 onChange={(e) => handleLessonChange(sIdx, lIdx, 'title', e.target.value)}
                                 placeholder={isQuizOnly ? 'ფინალური გამოცდის სათაური *' : 'ლექციის სათაური *'}
                                 required
-                                className={`flex-1 px-3.5 py-2 rounded-xl border focus:border-[#7C3AED] outline-none text-xs sm:text-sm font-semibold text-totc-navy ${
+                                className={`flex-1 px-3.5 py-2 rounded-xl border focus:border-[#7C3AED] outline-none text-xs sm:text-sm font-semibold text-unar-navy ${
                                   validationErrors[`lesson-${sIdx}-${lIdx}-title`]
                                     ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200'
                                     : 'border-[#E2E8F0]'
@@ -405,7 +405,7 @@ export function CurriculumBuilder({
                               />
 
                               {!isQuizOnly && (
-                                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] cursor-pointer text-xs text-totc-navy font-semibold shrink-0 select-none">
+                                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] cursor-pointer text-xs text-unar-navy font-semibold shrink-0 select-none">
                                   <input
                                     type="checkbox"
                                     checked={lesson.isFreePreview}
@@ -431,7 +431,7 @@ export function CurriculumBuilder({
                                   : 'ლექციის მოკლე აღწერა *'
                               }
                               required
-                              className={`w-full px-3.5 py-2 rounded-xl border focus:bg-white focus:border-[#7C3AED] outline-none text-xs text-totc-gray transition-colors ${
+                              className={`w-full px-3.5 py-2 rounded-xl border focus:bg-white focus:border-[#7C3AED] outline-none text-xs text-unar-gray transition-colors ${
                                 validationErrors[`lesson-${sIdx}-${lIdx}-content`]
                                   ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200'
                                   : 'border-[#E2E8F0] bg-[#FAFAFB]'
@@ -540,7 +540,7 @@ export function CurriculumBuilder({
             type="button"
             onClick={() => handleSubmitCourse(false)}
             disabled={submitting || loadingCourse}
-            className="px-5 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-totc-navy hover:bg-gray-200 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-5 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-unar-navy hover:bg-gray-200 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" />
             <span>მონახაზად შენახვა</span>

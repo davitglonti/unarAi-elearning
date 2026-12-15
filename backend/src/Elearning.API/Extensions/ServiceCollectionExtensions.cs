@@ -70,7 +70,7 @@ public static class ServiceCollectionExtensions
         });
 
         services.AddHealthChecks()
-            .AddCheck("self", () => HealthCheckResult.Healthy("TOTC LMS API is alive."), tags: new[] { "live" })
+            .AddCheck("self", () => HealthCheckResult.Healthy("UnarAi LMS API is alive."), tags: new[] { "live" })
             .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready" });
 
         var bunnyApiKey = configuration["BunnyStream:ApiKey"];
@@ -113,9 +113,9 @@ public static class ServiceCollectionExtensions
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(key),
                 ValidateIssuer = true,
-                ValidIssuer = configuration["Jwt:Issuer"] ?? "TOTC-LMS",
+                ValidIssuer = configuration["Jwt:Issuer"] ?? "UnarAi-LMS",
                 ValidateAudience = true,
-                ValidAudience = configuration["Jwt:Audience"] ?? "TOTC-Students",
+                ValidAudience = configuration["Jwt:Audience"] ?? "UnarAi-Students",
                 ValidateLifetime = true,
                 ClockSkew = TimeSpan.Zero
             };

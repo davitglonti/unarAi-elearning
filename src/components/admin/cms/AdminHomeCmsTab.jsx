@@ -92,11 +92,11 @@ export function AdminHomeCmsTab({
         {/* Top Controls Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-6">
           <div>
-            <h3 className="font-poppins font-bold text-xl text-totc-navy flex items-center gap-2">
-              <Layout className="w-5 h-5 text-totc-teal" />
+            <h3 className="font-poppins font-bold text-xl text-unar-navy flex items-center gap-2">
+              <Layout className="w-5 h-5 text-unar-teal" />
               <span>მთავარი გვერდის მართვა (Landing Page CMS)</span>
             </h3>
-            <p className="text-xs text-totc-gray mt-1">
+            <p className="text-xs text-unar-gray mt-1">
               მართეთ Landing Page-ის ყველა სექცია, სათაური, ტექსტი, ღილაკი, სტატისტიკა და ილუსტრაცია ერთ სივრცეში. ცვლილებები მომენტალურად აისახება საიტზე.
             </p>
           </div>
@@ -105,9 +105,9 @@ export function AdminHomeCmsTab({
             <button
               type="button"
               onClick={() => setActivePage && setActivePage('home')}
-              className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-totc-navy font-bold text-xs transition-all flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-unar-navy font-bold text-xs transition-all flex items-center gap-1.5"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-totc-teal" />
+              <ExternalLink className="w-3.5 h-3.5 text-unar-teal" />
               <span>მთავარი გვერდის ნახვა</span>
             </button>
 
@@ -124,7 +124,7 @@ export function AdminHomeCmsTab({
               type="button"
               onClick={handleSaveHomeCms}
               disabled={savingHomeCms}
-              className="px-6 py-2.5 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
+              className="px-6 py-2.5 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>{savingHomeCms ? 'ინახება...' : 'შენახვა და გააქტიურება'}</span>
@@ -151,8 +151,8 @@ export function AdminHomeCmsTab({
                 onClick={() => setCmsSection(sec.id)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-all ${
                   isCurrent
-                    ? 'bg-totc-teal text-white shadow-sm'
-                    : 'bg-[#F4F4F6] text-totc-gray hover:text-totc-navy hover:bg-slate-100 border border-slate-200/60'
+                    ? 'bg-unar-teal text-white shadow-sm'
+                    : 'bg-[#F4F4F6] text-unar-gray hover:text-unar-navy hover:bg-slate-100 border border-slate-200/60'
                 }`}
               >
                 <SecIcon className="w-3.5 h-3.5" />
@@ -169,83 +169,83 @@ export function AdminHomeCmsTab({
           {cmsSection === 'hero' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Home className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Home className="w-4 h-4 text-unar-teal" />
                   <span>Hero ბანერის პარამეტრები (მთავარი ეკრანი)</span>
                 </h4>
-                <span className="text-[11px] font-semibold text-totc-gray">სექცია 1</span>
+                <span className="text-[11px] font-semibold text-unar-gray">სექცია 1</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">სათაურის 1-ლი ნაწილი (მუქი ლურჯი)</label>
+                  <label className="text-xs font-bold text-unar-navy">სათაურის 1-ლი ნაწილი (მუქი ლურჯი)</label>
                   <input
                     type="text"
                     value={homeCmsForm.hero?.titlePart1 || ''}
                     onChange={(e) => updateNestedCms('hero', 'titlePart1', e.target.value)}
                     placeholder="ონლაინ სწავლა"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
-                  <p className="text-[10px] text-totc-gray">გამოჩნდება მუქი ლურჯი შრიფტით.</p>
+                  <p className="text-[10px] text-unar-gray">გამოჩნდება მუქი ლურჯი შრიფტით.</p>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">სათაურის მე-2 ნაწილი (ნარინჯისფერი / ხაზგასმული)</label>
+                  <label className="text-xs font-bold text-unar-navy">სათაურის მე-2 ნაწილი (ნარინჯისფერი / ხაზგასმული)</label>
                   <input
                     type="text"
                     value={homeCmsForm.hero?.titlePart2 || ''}
                     onChange={(e) => updateNestedCms('hero', 'titlePart2', e.target.value)}
                     placeholder="ახლა ბევრად მარტივია"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
-                  <p className="text-[10px] text-totc-gray">გამოჩნდება ნარინჯისფერი აქცენტით.</p>
+                  <p className="text-[10px] text-unar-gray">გამოჩნდება ნარინჯისფერი აქცენტით.</p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">Hero ქვესათაური / სრული აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">Hero ქვესათაური / სრული აღწერა</label>
                 <textarea
                   rows={3}
                   value={homeCmsForm.hero?.description || ''}
                   onChange={(e) => updateNestedCms('hero', 'description', e.target.value)}
                   placeholder="UnarAi არის თანამედროვე საგანმანათლებლო პლატფორმა..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy leading-relaxed"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy leading-relaxed"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">მთავარი ღილაკის ტექსტი (CTA 1)</label>
+                  <label className="text-xs font-bold text-unar-navy">მთავარი ღილაკის ტექსტი (CTA 1)</label>
                   <input
                     type="text"
                     value={homeCmsForm.hero?.button1Text || ''}
                     onChange={(e) => updateNestedCms('hero', 'button1Text', e.target.value)}
                     placeholder="შეუერთდი უფასოდ"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">მეორე ღილაკის ტექსტი (ვიდეო/ინსტრუქცია CTA 2)</label>
+                  <label className="text-xs font-bold text-unar-navy">მეორე ღილაკის ტექსტი (ვიდეო/ინსტრუქცია CTA 2)</label>
                   <input
                     type="text"
                     value={homeCmsForm.hero?.button2Text || ''}
                     onChange={(e) => updateNestedCms('hero', 'button2Text', e.target.value)}
                     placeholder="ნახე როგორ მუშაობს"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">Hero სურათის ბმული (URL)</label>
+                <label className="text-xs font-bold text-unar-navy">Hero სურათის ბმული (URL)</label>
                 <div className="flex flex-col sm:flex-row items-center gap-4">
                   <input
                     type="text"
                     value={homeCmsForm.hero?.imageUrl || ''}
                     onChange={(e) => updateNestedCms('hero', 'imageUrl', e.target.value)}
                     placeholder="/assets/hero_student_cards.png"
-                    className="flex-1 w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                    className="flex-1 w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                   />
                   <div className="w-16 h-12 rounded-lg bg-white border border-[#E2E8F0] overflow-hidden flex items-center justify-center shrink-0">
                     <img
@@ -257,11 +257,11 @@ export function AdminHomeCmsTab({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 pt-1">
-                  <span className="text-[10px] text-totc-gray">სწრაფი არჩევანი:</span>
+                  <span className="text-[10px] text-unar-gray">სწრაფი არჩევანი:</span>
                   <button
                     type="button"
                     onClick={() => updateNestedCms('hero', 'imageUrl', '/assets/hero_student_cards.png')}
-                    className="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[10px] font-bold text-totc-navy hover:bg-gray-100"
+                    className="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[10px] font-bold text-unar-navy hover:bg-gray-100"
                   >
                     სტანდარტული UnarAi გრაფიკა
                   </button>
@@ -274,64 +274,64 @@ export function AdminHomeCmsTab({
           {cmsSection === 'stats' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-unar-teal" />
                   <span>წარმატების სტატისტიკა (Success Stats)</span>
                 </h4>
-                <span className="text-[11px] font-semibold text-totc-gray">სექცია 2</span>
+                <span className="text-[11px] font-semibold text-unar-gray">სექცია 2</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">სექციის სათაური</label>
+                  <label className="text-xs font-bold text-unar-navy">სექციის სათაური</label>
                   <input
                     type="text"
                     value={homeCmsForm.stats?.title || ''}
                     onChange={(e) => updateNestedCms('stats', 'title', e.target.value)}
                     placeholder="ჩვენი წარმატება"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">სექციის აღწერა</label>
+                  <label className="text-xs font-bold text-unar-navy">სექციის აღწერა</label>
                   <textarea
                     rows={2}
                     value={homeCmsForm.stats?.description || ''}
                     onChange={(e) => updateNestedCms('stats', 'description', e.target.value)}
                     placeholder="ათასობით სტუდენტმა უკვე გაიუმჯობესა კარიერა..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                   />
                 </div>
               </div>
 
               <div className="space-y-4 pt-2 border-t border-[#E2E8F0]/60">
-                <h5 className="font-poppins font-bold text-xs uppercase tracking-wider text-totc-navy">
+                <h5 className="font-poppins font-bold text-xs uppercase tracking-wider text-unar-navy">
                   5 სტატისტიკური ბლოკი (რიცხვი და წარწერა)
                 </h5>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                   {(homeCmsForm.stats?.items || defaultHomeContent.stats.items).map((item, idx) => (
                     <div key={idx} className="bg-white p-4 rounded-xl border border-[#E2E8F0] space-y-3 shadow-xs">
-                      <span className="text-[10px] font-bold text-totc-teal uppercase">ბლოკი #{idx + 1}</span>
+                      <span className="text-[10px] font-bold text-unar-teal uppercase">ბლოკი #{idx + 1}</span>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-totc-navy">რიცხვი</label>
+                        <label className="text-[11px] font-bold text-unar-navy">რიცხვი</label>
                         <input
                           type="text"
                           value={item.number || ''}
                           onChange={(e) => updateArrayCms('stats', 'items', idx, 'number', e.target.value)}
                           placeholder="15K+"
-                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-black text-totc-navy focus:border-totc-teal outline-none"
+                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-black text-unar-navy focus:border-unar-teal outline-none"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-totc-navy">წარწერა</label>
+                        <label className="text-[11px] font-bold text-unar-navy">წარწერა</label>
                         <input
                           type="text"
                           value={item.label || ''}
                           onChange={(e) => updateArrayCms('stats', 'items', idx, 'label', e.target.value)}
                           placeholder="აქტიური სტუდენტი"
-                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] font-medium text-totc-gray focus:border-totc-teal outline-none"
+                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] font-medium text-unar-gray focus:border-unar-teal outline-none"
                         />
                       </div>
                     </div>
@@ -345,85 +345,85 @@ export function AdminHomeCmsTab({
           {cmsSection === 'cloudSoftware' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Cloud className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Cloud className="w-4 h-4 text-unar-teal" />
                   <span>ღრუბლოვანი სასწავლო პროგრამა (All-in-One Cloud Software)</span>
                 </h4>
-                <span className="text-[11px] font-semibold text-totc-gray">სექცია 3</span>
+                <span className="text-[11px] font-semibold text-unar-gray">სექცია 3</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">სათაურის 1-ლი ნაწილი (მუქი ლურჯი)</label>
+                  <label className="text-xs font-bold text-unar-navy">სათაურის 1-ლი ნაწილი (მუქი ლურჯი)</label>
                   <input
                     type="text"
                     value={homeCmsForm.cloudSoftware?.titlePart1 || ''}
                     onChange={(e) => updateNestedCms('cloudSoftware', 'titlePart1', e.target.value)}
                     placeholder="ყველაფერი ერთ"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">სათაურის მე-2 ნაწილი (ფირუზისფერი)</label>
+                  <label className="text-xs font-bold text-unar-navy">სათაურის მე-2 ნაწილი (ფირუზისფერი)</label>
                   <input
                     type="text"
                     value={homeCmsForm.cloudSoftware?.titlePart2 || ''}
                     onChange={(e) => updateNestedCms('cloudSoftware', 'titlePart2', e.target.value)}
                     placeholder="ღრუბლოვან პროგრამაში"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">სექციის აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">სექციის აღწერა</label>
                 <textarea
                   rows={2}
                   value={homeCmsForm.cloudSoftware?.description || ''}
                   onChange={(e) => updateNestedCms('cloudSoftware', 'description', e.target.value)}
                   placeholder="UnarAi არის ერთიანი პლატფორმა..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                 />
               </div>
 
               <div className="space-y-4 pt-2 border-t border-[#E2E8F0]/60">
-                <h5 className="font-poppins font-bold text-xs uppercase tracking-wider text-totc-navy">
+                <h5 className="font-poppins font-bold text-xs uppercase tracking-wider text-unar-navy">
                   3 ფუნქციური ბარათი (Features Grid)
                 </h5>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {(homeCmsForm.cloudSoftware?.cards || defaultHomeContent.cloudSoftware.cards || []).map((feat, idx) => (
                     <div key={idx} className="bg-white p-4 rounded-xl border border-[#E2E8F0] space-y-3 shadow-xs">
-                      <span className="text-[10px] font-bold text-totc-teal uppercase">ბარათი #{idx + 1}</span>
+                      <span className="text-[10px] font-bold text-unar-teal uppercase">ბარათი #{idx + 1}</span>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-totc-navy">სათაური</label>
+                        <label className="text-[11px] font-bold text-unar-navy">სათაური</label>
                         <input
                           type="text"
                           value={feat.title || ''}
                           onChange={(e) => updateArrayCms('cloudSoftware', 'cards', idx, 'title', e.target.value)}
                           placeholder="ბარათის სათაური"
-                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-bold text-totc-navy focus:border-totc-teal outline-none"
+                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-bold text-unar-navy focus:border-unar-teal outline-none"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-totc-navy">აღწერა</label>
+                        <label className="text-[11px] font-bold text-unar-navy">აღწერა</label>
                         <textarea
                           rows={3}
                           value={feat.desc || ''}
                           onChange={(e) => updateArrayCms('cloudSoftware', 'cards', idx, 'desc', e.target.value)}
                           placeholder="დეტალური აღწერა..."
-                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs text-totc-gray focus:border-totc-teal outline-none"
+                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs text-unar-gray focus:border-unar-teal outline-none"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-totc-navy">ხატულის / სურათის URL</label>
+                        <label className="text-[11px] font-bold text-unar-navy">ხატულის / სურათის URL</label>
                         <input
                           type="text"
                           value={feat.icon || ''}
                           onChange={(e) => updateArrayCms('cloudSoftware', 'cards', idx, 'icon', e.target.value)}
                           placeholder="/assets/all_in_one_billing.png"
-                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] text-totc-navy focus:border-totc-teal outline-none"
+                          className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] text-unar-navy focus:border-unar-teal outline-none"
                         />
                       </div>
                     </div>
@@ -433,36 +433,36 @@ export function AdminHomeCmsTab({
             </div>
           )}
 
-          {/* 4. WHAT IS TOTC SECTION */}
-          {cmsSection === 'whatIsTotc' && (
+          {/* 4. WHAT IS UNARAI SECTION */}
+          {cmsSection === 'whatIsUnarAi' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-unar-teal" />
                   <span>რა არის UnarAi? (What is UnarAi Section)</span>
                 </h4>
-                <span className="text-[11px] font-semibold text-totc-gray">სექცია 4</span>
+                <span className="text-[11px] font-semibold text-unar-gray">სექცია 4</span>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">სექციის სათაური</label>
+                <label className="text-xs font-bold text-unar-navy">სექციის სათაური</label>
                 <input
                   type="text"
-                  value={homeCmsForm.whatIsTotc?.title || ''}
-                  onChange={(e) => updateNestedCms('whatIsTotc', 'title', e.target.value)}
+                  value={homeCmsForm.whatIsUnarAi?.title || ''}
+                  onChange={(e) => updateNestedCms('whatIsUnarAi', 'title', e.target.value)}
                   placeholder="რა არის UnarAi?"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">სექციის სრული აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">სექციის სრული აღწერა</label>
                 <textarea
                   rows={3}
-                  value={homeCmsForm.whatIsTotc?.description || ''}
-                  onChange={(e) => updateNestedCms('whatIsTotc', 'description', e.target.value)}
+                  value={homeCmsForm.whatIsUnarAi?.description || ''}
+                  onChange={(e) => updateNestedCms('whatIsUnarAi', 'description', e.target.value)}
                   placeholder="UnarAi არის ინოვაციური საგანმანათლებლო პლატფორმა..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy leading-relaxed"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy leading-relaxed"
                 />
               </div>
 
@@ -470,37 +470,37 @@ export function AdminHomeCmsTab({
                 {/* Instructor Card */}
                 <div className="bg-white p-5 rounded-xl border border-[#E2E8F0] space-y-4 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-totc-navy uppercase">1. ინსტრუქტორების ბარათი</span>
+                    <span className="text-xs font-bold text-unar-navy uppercase">1. ინსტრუქტორების ბარათი</span>
                     <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">ლექტორები</span>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-navy">ბარათის სათაური</label>
+                    <label className="text-[11px] font-bold text-unar-navy">ბარათის სათაური</label>
                     <input
                       type="text"
-                      value={homeCmsForm.whatIsTotc?.instructorCard?.title || ''}
-                      onChange={(e) => updateDeepCms('whatIsTotc', 'instructorCard', 'title', e.target.value)}
+                      value={homeCmsForm.whatIsUnarAi?.instructorCard?.title || ''}
+                      onChange={(e) => updateDeepCms('whatIsUnarAi', 'instructorCard', 'title', e.target.value)}
                       placeholder="ინსტრუქტორებისთვის"
-                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-bold text-totc-navy focus:border-totc-teal outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-bold text-unar-navy focus:border-unar-teal outline-none"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-navy">ღილაკის ტექსტი</label>
+                    <label className="text-[11px] font-bold text-unar-navy">ღილაკის ტექსტი</label>
                     <input
                       type="text"
-                      value={homeCmsForm.whatIsTotc?.instructorCard?.buttonText || ''}
-                      onChange={(e) => updateDeepCms('whatIsTotc', 'instructorCard', 'buttonText', e.target.value)}
+                      value={homeCmsForm.whatIsUnarAi?.instructorCard?.buttonText || ''}
+                      onChange={(e) => updateDeepCms('whatIsUnarAi', 'instructorCard', 'buttonText', e.target.value)}
                       placeholder="დაიწყე სწავლება დღესვე"
-                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs text-totc-navy focus:border-totc-teal outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs text-unar-navy focus:border-unar-teal outline-none"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-navy">სურათის URL</label>
+                    <label className="text-[11px] font-bold text-unar-navy">სურათის URL</label>
                     <input
                       type="text"
-                      value={homeCmsForm.whatIsTotc?.instructorCard?.image || ''}
-                      onChange={(e) => updateDeepCms('whatIsTotc', 'instructorCard', 'image', e.target.value)}
+                      value={homeCmsForm.whatIsUnarAi?.instructorCard?.image || ''}
+                      onChange={(e) => updateDeepCms('whatIsUnarAi', 'instructorCard', 'image', e.target.value)}
                       placeholder="/assets/instructor_card.png"
-                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] text-totc-navy focus:border-totc-teal outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] text-unar-navy focus:border-unar-teal outline-none"
                     />
                   </div>
                 </div>
@@ -508,37 +508,37 @@ export function AdminHomeCmsTab({
                 {/* Student Card */}
                 <div className="bg-white p-5 rounded-xl border border-[#E2E8F0] space-y-4 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-totc-navy uppercase">2. სტუდენტების ბარათი</span>
+                    <span className="text-xs font-bold text-unar-navy uppercase">2. სტუდენტების ბარათი</span>
                     <span className="px-2 py-0.5 rounded bg-cyan-50 text-cyan-700 text-[10px] font-bold">სტუდენტები</span>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-navy">ბარათის სათაური</label>
+                    <label className="text-[11px] font-bold text-unar-navy">ბარათის სათაური</label>
                     <input
                       type="text"
-                      value={homeCmsForm.whatIsTotc?.studentCard?.title || ''}
-                      onChange={(e) => updateDeepCms('whatIsTotc', 'studentCard', 'title', e.target.value)}
+                      value={homeCmsForm.whatIsUnarAi?.studentCard?.title || ''}
+                      onChange={(e) => updateDeepCms('whatIsUnarAi', 'studentCard', 'title', e.target.value)}
                       placeholder="სტუდენტებისთვის"
-                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-bold text-totc-navy focus:border-totc-teal outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-bold text-unar-navy focus:border-unar-teal outline-none"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-navy">ღილაკის ტექსტი</label>
+                    <label className="text-[11px] font-bold text-unar-navy">ღილაკის ტექსტი</label>
                     <input
                       type="text"
-                      value={homeCmsForm.whatIsTotc?.studentCard?.buttonText || ''}
-                      onChange={(e) => updateDeepCms('whatIsTotc', 'studentCard', 'buttonText', e.target.value)}
+                      value={homeCmsForm.whatIsUnarAi?.studentCard?.buttonText || ''}
+                      onChange={(e) => updateDeepCms('whatIsUnarAi', 'studentCard', 'buttonText', e.target.value)}
                       placeholder="დაიწყე სწავლა ახლავე"
-                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs text-totc-navy focus:border-totc-teal outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs text-unar-navy focus:border-unar-teal outline-none"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-navy">სურათის URL</label>
+                    <label className="text-[11px] font-bold text-unar-navy">სურათის URL</label>
                     <input
                       type="text"
-                      value={homeCmsForm.whatIsTotc?.studentCard?.image || ''}
-                      onChange={(e) => updateDeepCms('whatIsTotc', 'studentCard', 'image', e.target.value)}
+                      value={homeCmsForm.whatIsUnarAi?.studentCard?.image || ''}
+                      onChange={(e) => updateDeepCms('whatIsUnarAi', 'studentCard', 'image', e.target.value)}
                       placeholder="/assets/student_card.png"
-                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] text-totc-navy focus:border-totc-teal outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] text-unar-navy focus:border-unar-teal outline-none"
                     />
                   </div>
                 </div>
@@ -550,55 +550,55 @@ export function AdminHomeCmsTab({
           {cmsSection === 'classroom' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <School className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <School className="w-4 h-4 text-unar-teal" />
                   <span>ფიზიკური აუდიტორიის ფუნქციონალი (Classroom Feature)</span>
                 </h4>
-                <span className="text-[11px] font-semibold text-totc-gray">სექცია 5</span>
+                <span className="text-[11px] font-semibold text-unar-gray">სექცია 5</span>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">სექციის მთავარი სათაური</label>
+                <label className="text-xs font-bold text-unar-navy">სექციის მთავარი სათაური</label>
                 <input
                   type="text"
                   value={homeCmsForm.classroom?.title || ''}
                   onChange={(e) => updateNestedCms('classroom', 'title', e.target.value)}
                   placeholder="ყველაფერი, რაც ფიზიკურ აუდიტორიაშია შესაძლებელი, ხელმისაწვდომია UnarAi-ში"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">სრული აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">სრული აღწერა</label>
                 <textarea
                   rows={3}
                   value={homeCmsForm.classroom?.description || ''}
                   onChange={(e) => updateNestedCms('classroom', 'description', e.target.value)}
                   placeholder="UnarAi-ს სასწავლო მართვის სისტემა ეხმარება ტრადიციულ და ონლაინ სკოლებს..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy leading-relaxed"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy leading-relaxed"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">ღილაკის წარწერა (CTA)</label>
+                  <label className="text-xs font-bold text-unar-navy">ღილაკის წარწერა (CTA)</label>
                   <input
                     type="text"
                     value={homeCmsForm.classroom?.buttonText || ''}
                     onChange={(e) => updateNestedCms('classroom', 'buttonText', e.target.value)}
                     placeholder="გაიგეთ მეტი"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">ილუსტრაციის / სურათის ბმული</label>
+                  <label className="text-xs font-bold text-unar-navy">ილუსტრაციის / სურათის ბმული</label>
                   <input
                     type="text"
                     value={homeCmsForm.classroom?.image || ''}
                     onChange={(e) => updateNestedCms('classroom', 'image', e.target.value)}
                     placeholder="/assets/classroom_feature.png"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                   />
                 </div>
               </div>
@@ -609,56 +609,56 @@ export function AdminHomeCmsTab({
           {cmsSection === 'features' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Award className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Award className="w-4 h-4 text-unar-teal" />
                   <span>შესაძლებლობები და უპირატესობები (Features Showcase)</span>
                 </h4>
-                <span className="text-[11px] font-semibold text-totc-gray">სექცია 6</span>
+                <span className="text-[11px] font-semibold text-unar-gray">სექცია 6</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">სექციის სათაური</label>
+                  <label className="text-xs font-bold text-unar-navy">სექციის სათაური</label>
                   <input
                     type="text"
                     value={homeCmsForm.features?.title || ''}
                     onChange={(e) => updateNestedCms('features', 'title', e.target.value)}
                     placeholder="ჩვენი შესაძლებლობები"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">სექციის ქვესათაური / აღწერა</label>
+                  <label className="text-xs font-bold text-unar-navy">სექციის ქვესათაური / აღწერა</label>
                   <input
                     type="text"
                     value={homeCmsForm.features?.description || ''}
                     onChange={(e) => updateNestedCms('features', 'description', e.target.value)}
                     placeholder="უნიკალური ფუნქციონალი, რომელიც სასწავლო პროცესს..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                   />
                 </div>
               </div>
 
               {/* Feature 1 Details & Bullets */}
               <div className="bg-white p-5 rounded-xl border border-[#E2E8F0] space-y-4 shadow-xs">
-                <span className="text-xs font-bold text-totc-teal uppercase">1. ინტერფეისის ფუნქციონალი & Bullet პუნქტები</span>
+                <span className="text-xs font-bold text-unar-teal uppercase">1. ინტერფეისის ფუნქციონალი & Bullet პუნქტები</span>
                 <div className="space-y-2">
-                  <label className="text-[11px] font-bold text-totc-navy">პირველი ფუნქციის სათაური</label>
+                  <label className="text-[11px] font-bold text-unar-navy">პირველი ფუნქციის სათაური</label>
                   <input
                     type="text"
                     value={homeCmsForm.features?.feature1Title || ''}
                     onChange={(e) => updateNestedCms('features', 'feature1Title', e.target.value)}
                     placeholder="საკლასო ოთახზე მორგებული ინტერფეისი"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-bold text-totc-navy focus:border-totc-teal outline-none"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-bold text-unar-navy focus:border-unar-teal outline-none"
                   />
                 </div>
 
                 <div className="space-y-3 pt-2">
-                  <label className="text-[11px] font-bold text-totc-navy">3 პუნქტი (Bullet Points):</label>
+                  <label className="text-[11px] font-bold text-unar-navy">3 პუნქტი (Bullet Points):</label>
                   {[0, 1, 2].map((idx) => (
                     <div key={idx} className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-totc-gray shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-unar-gray shrink-0">
                         {idx + 1}
                       </span>
                       <input
@@ -666,7 +666,7 @@ export function AdminHomeCmsTab({
                         value={homeCmsForm.features?.feature1Bullets?.[idx] || ''}
                         onChange={(e) => updateBulletCms('features', 'feature1Bullets', idx, e.target.value)}
                         placeholder={`პუნქტი ${idx + 1}`}
-                        className="flex-1 px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs text-totc-navy focus:border-totc-teal outline-none"
+                        className="flex-1 px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs text-unar-navy focus:border-unar-teal outline-none"
                       />
                     </div>
                   ))}
@@ -675,25 +675,25 @@ export function AdminHomeCmsTab({
 
               {/* Feature 2 Details */}
               <div className="bg-white p-5 rounded-xl border border-[#E2E8F0] space-y-4 shadow-xs">
-                <span className="text-xs font-bold text-totc-teal uppercase">2. სასწავლო ინსტრუმენტების ფუნქციონალი</span>
+                <span className="text-xs font-bold text-unar-teal uppercase">2. სასწავლო ინსტრუმენტების ფუნქციონალი</span>
                 <div className="space-y-2">
-                  <label className="text-[11px] font-bold text-totc-navy">მეორე ფუნქციის სათაური</label>
+                  <label className="text-[11px] font-bold text-unar-navy">მეორე ფუნქციის სათაური</label>
                   <input
                     type="text"
                     value={homeCmsForm.features?.feature2Title || ''}
                     onChange={(e) => updateNestedCms('features', 'feature2Title', e.target.value)}
                     placeholder="ინსტრუმენტები ლექტორებისა და სტუდენტებისთვის"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-bold text-totc-navy focus:border-totc-teal outline-none"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-bold text-unar-navy focus:border-unar-teal outline-none"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[11px] font-bold text-totc-navy">დეტალური აღწერა</label>
+                  <label className="text-[11px] font-bold text-unar-navy">დეტალური აღწერა</label>
                   <textarea
                     rows={3}
                     value={homeCmsForm.features?.feature2Description || ''}
                     onChange={(e) => updateNestedCms('features', 'feature2Description', e.target.value)}
                     placeholder="სისტემა გთავაზობთ სასწავლო ინსტრუმენტების დინამიურ ნაკრებს..."
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs text-totc-navy focus:border-totc-teal outline-none leading-relaxed"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs text-unar-navy focus:border-unar-teal outline-none leading-relaxed"
                   />
                 </div>
               </div>
@@ -704,62 +704,62 @@ export function AdminHomeCmsTab({
           {cmsSection === 'testimonials' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-unar-teal" />
                   <span>შეფასებების სექცია (Testimonials)</span>
                 </h4>
-                <span className="text-[11px] font-semibold text-totc-gray">სექცია 7</span>
+                <span className="text-[11px] font-semibold text-unar-gray">სექცია 7</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">ბეიჯის წარწერა (მცირე სათაური)</label>
+                  <label className="text-xs font-bold text-unar-navy">ბეიჯის წარწერა (მცირე სათაური)</label>
                   <input
                     type="text"
                     value={homeCmsForm.testimonials?.badge || ''}
                     onChange={(e) => updateNestedCms('testimonials', 'badge', e.target.value)}
                     placeholder="შეფასებები"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold uppercase tracking-wider"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold uppercase tracking-wider"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-totc-navy">მთავარი სათაური</label>
+                  <label className="text-xs font-bold text-unar-navy">მთავარი სათაური</label>
                   <input
                     type="text"
                     value={homeCmsForm.testimonials?.title || ''}
                     onChange={(e) => updateNestedCms('testimonials', 'title', e.target.value)}
                     placeholder="რას ამბობენ ჩვენზე?"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">ტექსტი / აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">ტექსტი / აღწერა</label>
                 <textarea
                   rows={3}
                   value={homeCmsForm.testimonials?.description || ''}
                   onChange={(e) => updateNestedCms('testimonials', 'description', e.target.value)}
                   placeholder="UnarAi-ს უკვე 100,000-ზე მეტი დადებითი შეფასება აქვს მთელი მსოფლიოდან..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy leading-relaxed"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy leading-relaxed"
                 />
               </div>
 
               <div className="space-y-2 max-w-sm">
-                <label className="text-xs font-bold text-totc-navy">ღილაკის წარწერა (CTA)</label>
+                <label className="text-xs font-bold text-unar-navy">ღილაკის წარწერა (CTA)</label>
                 <input
                   type="text"
                   value={homeCmsForm.testimonials?.buttonText || ''}
                   onChange={(e) => updateNestedCms('testimonials', 'buttonText', e.target.value)}
                   placeholder="დაწერეთ შეფასება"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                 />
               </div>
 
               <div className="pt-3 border-t border-[#E2E8F0] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-totc-navy">
+                  <span className="text-xs font-bold text-unar-navy">
                     კურსდამთავრებულთა შეფასებები ({(homeCmsForm.testimonials?.items || defaultHomeContent.testimonials.items).length} / 10)
                   </span>
                   <button
@@ -781,7 +781,7 @@ export function AdminHomeCmsTab({
                         },
                       ]);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-totc-teal text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl bg-unar-teal text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>შეფასების დამატება</span>
@@ -791,7 +791,7 @@ export function AdminHomeCmsTab({
                 {(homeCmsForm.testimonials?.items || defaultHomeContent.testimonials.items).map((rev, idx) => (
                   <div key={idx} className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-totc-navy">შეფასება #{idx + 1}</span>
+                      <span className="text-xs font-extrabold text-unar-navy">შეფასება #{idx + 1}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -859,7 +859,7 @@ export function AdminHomeCmsTab({
                         base[idx] = { ...base[idx], quote: e.target.value };
                         updateNestedCms('testimonials', 'items', base);
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs text-totc-gray"
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs text-unar-gray"
                     />
                   </div>
                 ))}
@@ -871,32 +871,32 @@ export function AdminHomeCmsTab({
           {cmsSection === 'news' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Newspaper className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Newspaper className="w-4 h-4 text-unar-teal" />
                   <span>სიახლეების ბლოკი (Latest News & Resources)</span>
                 </h4>
-                <span className="text-[11px] font-semibold text-totc-gray">სექცია 8</span>
+                <span className="text-[11px] font-semibold text-unar-gray">სექცია 8</span>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">სექციის სათაური</label>
+                <label className="text-xs font-bold text-unar-navy">სექციის სათაური</label>
                 <input
                   type="text"
                   value={homeCmsForm.news?.title || ''}
                   onChange={(e) => updateNestedCms('news', 'title', e.target.value)}
                   placeholder="ბოლო სიახლეები და რესურსები"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy font-semibold"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy font-semibold"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-totc-navy">ქვესათაური / აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">ქვესათაური / აღწერა</label>
                 <textarea
                   rows={2}
                   value={homeCmsForm.news?.description || ''}
                   onChange={(e) => updateNestedCms('news', 'description', e.target.value)}
                   placeholder="გაეცანით UnarAi-ს განვითარებას და სიახლეებს საგანმანათლებლო ტექნოლოგიებში"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-totc-teal outline-none text-xs text-totc-navy"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
                 />
               </div>
             </div>
@@ -906,16 +906,16 @@ export function AdminHomeCmsTab({
           {cmsSection === 'learningPaths' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-unar-teal" />
                   <span>სასწავლო მიმართულებები (4 ბარათი)</span>
                 </h4>
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-totc-navy cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-unar-navy cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
                   <input
                     type="checkbox"
                     checked={homeCmsForm.learningPaths?.enabled !== false}
                     onChange={(e) => updateNestedCms('learningPaths', 'enabled', e.target.checked)}
-                    className="accent-totc-teal"
+                    className="accent-unar-teal"
                   />
                   <span>მთავარ გვერდზე ჩვენება</span>
                 </label>
@@ -923,50 +923,50 @@ export function AdminHomeCmsTab({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">ზედა ბეჯი</label>
+                  <label className="text-xs font-bold text-unar-navy">ზედა ბეჯი</label>
                   <input
                     type="text"
                     value={homeCmsForm.learningPaths?.badge ?? defaultHomeContent.learningPaths.badge}
                     onChange={(e) => updateNestedCms('learningPaths', 'badge', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">ღილაკის ტექსტი</label>
+                  <label className="text-xs font-bold text-unar-navy">ღილაკის ტექსტი</label>
                   <input
                     type="text"
                     value={homeCmsForm.learningPaths?.buttonText ?? defaultHomeContent.learningPaths.buttonText}
                     onChange={(e) => updateNestedCms('learningPaths', 'buttonText', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy">სექციის სათაური</label>
+                <label className="text-xs font-bold text-unar-navy">სექციის სათაური</label>
                 <input
                   type="text"
                   value={homeCmsForm.learningPaths?.title ?? defaultHomeContent.learningPaths.title}
                   onChange={(e) => updateNestedCms('learningPaths', 'title', e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy font-semibold outline-none focus:border-totc-teal"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy font-semibold outline-none focus:border-unar-teal"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy">აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">აღწერა</label>
                 <textarea
                   rows={2}
                   value={homeCmsForm.learningPaths?.subtitle ?? defaultHomeContent.learningPaths.subtitle}
                   onChange={(e) => updateNestedCms('learningPaths', 'subtitle', e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy outline-none focus:border-totc-teal"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy outline-none focus:border-unar-teal"
                 />
               </div>
 
               <div className="pt-2 border-t border-[#E2E8F0] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-xs font-bold text-totc-navy">ხელით მართული ბარათები (არასავალდებულო)</p>
-                    <p className="text-[11px] text-totc-gray">
+                    <p className="text-xs font-bold text-unar-navy">ხელით მართული ბარათები (არასავალდებულო)</p>
+                    <p className="text-[11px] text-unar-gray">
                       თუ ცარიელია, ავტომატურად აიღებს ბაზიდან 4 ყველაზე აქტიურ კატეგორიას. დამატების შემთხვევაში გამოჩნდება თქვენი ჩაწერილი ბარათები.
                     </p>
                   </div>
@@ -990,7 +990,7 @@ export function AdminHomeCmsTab({
                       ]);
                     }}
                     disabled={(homeCmsForm.learningPaths?.customCards?.length || 0) >= 4}
-                    className="px-3.5 py-2 rounded-xl bg-totc-teal text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl bg-unar-teal text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>ბარათის დამატება ({homeCmsForm.learningPaths?.customCards?.length || 0}/4)</span>
@@ -1000,7 +1000,7 @@ export function AdminHomeCmsTab({
                 {(homeCmsForm.learningPaths?.customCards || []).map((card, idx) => (
                   <div key={card.id || idx} className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-totc-navy">ბარათი #{idx + 1}</span>
+                      <span className="text-xs font-extrabold text-unar-navy">ბარათი #{idx + 1}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -1086,16 +1086,16 @@ export function AdminHomeCmsTab({
           {cmsSection === 'mentors' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Users className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Users className="w-4 h-4 text-unar-teal" />
                   <span>ტოპ ინსტრუქტორების სექცია (Featured Mentors)</span>
                 </h4>
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-totc-navy cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-unar-navy cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
                   <input
                     type="checkbox"
                     checked={homeCmsForm.mentors?.enabled !== false}
                     onChange={(e) => updateNestedCms('mentors', 'enabled', e.target.checked)}
-                    className="accent-totc-teal"
+                    className="accent-unar-teal"
                   />
                   <span>მთავარ გვერდზე ჩვენება</span>
                 </label>
@@ -1103,42 +1103,42 @@ export function AdminHomeCmsTab({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">ზედა ბეჯი</label>
+                  <label className="text-xs font-bold text-unar-navy">ზედა ბეჯი</label>
                   <input
                     type="text"
                     value={homeCmsForm.mentors?.badge ?? defaultHomeContent.mentors.badge}
                     onChange={(e) => updateNestedCms('mentors', 'badge', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">ვერიფიკაციის ბეჯი</label>
+                  <label className="text-xs font-bold text-unar-navy">ვერიფიკაციის ბეჯი</label>
                   <input
                     type="text"
                     value={homeCmsForm.mentors?.verificationText ?? defaultHomeContent.mentors.verificationText}
                     onChange={(e) => updateNestedCms('mentors', 'verificationText', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy">სექციის სათაური</label>
+                <label className="text-xs font-bold text-unar-navy">სექციის სათაური</label>
                 <input
                   type="text"
                   value={homeCmsForm.mentors?.title ?? defaultHomeContent.mentors.title}
                   onChange={(e) => updateNestedCms('mentors', 'title', e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy font-semibold outline-none focus:border-totc-teal"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy font-semibold outline-none focus:border-unar-teal"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy">აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">აღწერა</label>
                 <textarea
                   rows={2}
                   value={homeCmsForm.mentors?.subtitle ?? defaultHomeContent.mentors.subtitle}
                   onChange={(e) => updateNestedCms('mentors', 'subtitle', e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy outline-none focus:border-totc-teal"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy outline-none focus:border-unar-teal"
                 />
               </div>
 
@@ -1150,8 +1150,8 @@ export function AdminHomeCmsTab({
                       onClick={() => updateNestedCms('mentors', 'mode', 'auto')}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                         (homeCmsForm.mentors?.mode || 'auto') === 'auto'
-                          ? 'bg-totc-teal text-white'
-                          : 'bg-white text-totc-gray border border-[#E2E8F0]'
+                          ? 'bg-unar-teal text-white'
+                          : 'bg-white text-unar-gray border border-[#E2E8F0]'
                       }`}
                     >
                       ავტომატური (კურსებიდან)
@@ -1161,8 +1161,8 @@ export function AdminHomeCmsTab({
                       onClick={() => updateNestedCms('mentors', 'mode', 'custom')}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                         homeCmsForm.mentors?.mode === 'custom'
-                          ? 'bg-totc-teal text-white'
-                          : 'bg-white text-totc-gray border border-[#E2E8F0]'
+                          ? 'bg-unar-teal text-white'
+                          : 'bg-white text-unar-gray border border-[#E2E8F0]'
                       }`}
                     >
                       ხელით არჩეული სია
@@ -1191,7 +1191,7 @@ export function AdminHomeCmsTab({
                         ]);
                       }}
                       disabled={(homeCmsForm.mentors?.customMentors?.length || 0) >= 4}
-                      className="px-3.5 py-2 rounded-xl bg-totc-navy text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-2 rounded-xl bg-unar-navy text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>მენტორის დამატება ({homeCmsForm.mentors?.customMentors?.length || 0}/4)</span>
@@ -1203,7 +1203,7 @@ export function AdminHomeCmsTab({
                   (homeCmsForm.mentors?.customMentors || []).map((m, idx) => (
                     <div key={m.id || idx} className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-totc-navy">მენტორი #{idx + 1}</span>
+                        <span className="text-xs font-extrabold text-unar-navy">მენტორი #{idx + 1}</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -1288,16 +1288,16 @@ export function AdminHomeCmsTab({
           {cmsSection === 'faq' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-unar-teal" />
                   <span>ხშირი კითხვები (FAQ აკორდეონი)</span>
                 </h4>
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-totc-navy cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-unar-navy cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
                   <input
                     type="checkbox"
                     checked={homeCmsForm.faq?.enabled !== false}
                     onChange={(e) => updateNestedCms('faq', 'enabled', e.target.checked)}
-                    className="accent-totc-teal"
+                    className="accent-unar-teal"
                   />
                   <span>მთავარ გვერდზე ჩვენება</span>
                 </label>
@@ -1305,47 +1305,47 @@ export function AdminHomeCmsTab({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">ზედა ბეჯი</label>
+                  <label className="text-xs font-bold text-unar-navy">ზედა ბეჯი</label>
                   <input
                     type="text"
                     value={homeCmsForm.faq?.badge ?? defaultHomeContent.faq.badge}
                     onChange={(e) => updateNestedCms('faq', 'badge', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">სათაურის ნაწილი 1</label>
+                  <label className="text-xs font-bold text-unar-navy">სათაურის ნაწილი 1</label>
                   <input
                     type="text"
                     value={homeCmsForm.faq?.title ?? defaultHomeContent.faq.title}
                     onChange={(e) => updateNestedCms('faq', 'title', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">გამოკვეთილი ნაწილი</label>
+                  <label className="text-xs font-bold text-unar-navy">გამოკვეთილი ნაწილი</label>
                   <input
                     type="text"
                     value={homeCmsForm.faq?.highlightTitle ?? defaultHomeContent.faq.highlightTitle}
                     onChange={(e) => updateNestedCms('faq', 'highlightTitle', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy">ქვესათაური</label>
+                <label className="text-xs font-bold text-unar-navy">ქვესათაური</label>
                 <textarea
                   rows={2}
                   value={homeCmsForm.faq?.subtitle ?? defaultHomeContent.faq.subtitle}
                   onChange={(e) => updateNestedCms('faq', 'subtitle', e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs outline-none focus:border-totc-teal"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs outline-none focus:border-unar-teal"
                 />
               </div>
 
               <div className="pt-2 border-t border-[#E2E8F0] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-totc-navy">
+                  <span className="text-xs font-bold text-unar-navy">
                     კითხვების სია ({(homeCmsForm.faq?.items || defaultHomeContent.faq.items).length})
                   </span>
                   <button
@@ -1364,7 +1364,7 @@ export function AdminHomeCmsTab({
                         },
                       ]);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-totc-teal text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-unar-teal text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>კითხვის დამატება</span>
@@ -1416,7 +1416,7 @@ export function AdminHomeCmsTab({
                         base[idx] = { ...base[idx], question: e.target.value };
                         updateNestedCms('faq', 'items', base);
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-bold text-totc-navy"
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-bold text-unar-navy"
                     />
 
                     <textarea
@@ -1430,7 +1430,7 @@ export function AdminHomeCmsTab({
                         base[idx] = { ...base[idx], answer: e.target.value };
                         updateNestedCms('faq', 'items', base);
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs text-totc-gray"
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs text-unar-gray"
                     />
                   </div>
                 ))}
@@ -1442,16 +1442,16 @@ export function AdminHomeCmsTab({
           {cmsSection === 'aiStudio' && (
             <div className="p-6 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]/80 space-y-6 animate-in fade-in duration-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h4 className="font-poppins font-bold text-base text-totc-navy flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-totc-teal" />
+                <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-unar-teal" />
                   <span>AI სასწავლო სტუდიის სექცია (მთავარი გვერდი)</span>
                 </h4>
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-totc-navy cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-unar-navy cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
                   <input
                     type="checkbox"
                     checked={homeCmsForm.aiStudio?.enabled !== false}
                     onChange={(e) => updateNestedCms('aiStudio', 'enabled', e.target.checked)}
-                    className="accent-totc-teal"
+                    className="accent-unar-teal"
                   />
                   <span>მთავარ გვერდზე ჩვენება</span>
                 </label>
@@ -1459,70 +1459,70 @@ export function AdminHomeCmsTab({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">ზედა ბეჯი</label>
+                  <label className="text-xs font-bold text-unar-navy">ზედა ბეჯი</label>
                   <input
                     type="text"
                     value={homeCmsForm.aiStudio?.badge ?? defaultHomeContent.aiStudio.badge}
                     onChange={(e) => updateNestedCms('aiStudio', 'badge', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">მთავარი სათაური</label>
+                  <label className="text-xs font-bold text-unar-navy">მთავარი სათაური</label>
                   <input
                     type="text"
                     value={homeCmsForm.aiStudio?.title ?? defaultHomeContent.aiStudio.title}
                     onChange={(e) => updateNestedCms('aiStudio', 'title', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-totc-navy">ქვესათაური / აღწერა</label>
+                <label className="text-xs font-bold text-unar-navy">ქვესათაური / აღწერა</label>
                 <textarea
                   rows={2}
                   value={homeCmsForm.aiStudio?.subtitle ?? defaultHomeContent.aiStudio.subtitle}
                   onChange={(e) => updateNestedCms('aiStudio', 'subtitle', e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs outline-none focus:border-totc-teal"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs outline-none focus:border-unar-teal"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">მთავარი ღილაკი (სტუმარი)</label>
+                  <label className="text-xs font-bold text-unar-navy">მთავარი ღილაკი (სტუმარი)</label>
                   <input
                     type="text"
                     value={homeCmsForm.aiStudio?.primaryButtonGuest ?? defaultHomeContent.aiStudio.primaryButtonGuest}
                     onChange={(e) => updateNestedCms('aiStudio', 'primaryButtonGuest', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">მთავარი ღილაკი (ავტორიზებული)</label>
+                  <label className="text-xs font-bold text-unar-navy">მთავარი ღილაკი (ავტორიზებული)</label>
                   <input
                     type="text"
                     value={homeCmsForm.aiStudio?.primaryButtonAuth ?? defaultHomeContent.aiStudio.primaryButtonAuth}
                     onChange={(e) => updateNestedCms('aiStudio', 'primaryButtonAuth', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">მეორადი ღილაკი</label>
+                  <label className="text-xs font-bold text-unar-navy">მეორადი ღილაკი</label>
                   <input
                     type="text"
                     value={homeCmsForm.aiStudio?.secondaryButton ?? defaultHomeContent.aiStudio.secondaryButton}
                     onChange={(e) => updateNestedCms('aiStudio', 'secondaryButton', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
               </div>
 
               <div className="space-y-4 p-4 rounded-xl bg-white border border-[#E2E8F0]">
-                <h5 className="text-xs font-extrabold text-totc-navy uppercase tracking-wider">დიზაინი და სტილი</h5>
+                <h5 className="text-xs font-extrabold text-unar-navy uppercase tracking-wider">დიზაინი და სტილი</h5>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-gray">სექციის ფონი</label>
+                    <label className="text-[11px] font-bold text-unar-gray">სექციის ფონი</label>
                     <select
                       value={homeCmsForm.aiStudio?.style?.sectionBg || 'white'}
                       onChange={(e) => updateAiStudioStyle('sectionBg', e.target.value)}
@@ -1534,7 +1534,7 @@ export function AdminHomeCmsTab({
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-gray">სტუდიის ბარათის თემა</label>
+                    <label className="text-[11px] font-bold text-unar-gray">სტუდიის ბარათის თემა</label>
                     <select
                       value={homeCmsForm.aiStudio?.style?.theme || 'obsidian'}
                       onChange={(e) => updateAiStudioStyle('theme', e.target.value)}
@@ -1547,7 +1547,7 @@ export function AdminHomeCmsTab({
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-gray">აქცენტის ფერი</label>
+                    <label className="text-[11px] font-bold text-unar-gray">აქცენტის ფერი</label>
                     <select
                       value={homeCmsForm.aiStudio?.style?.accent || 'violet'}
                       onChange={(e) => updateAiStudioStyle('accent', e.target.value)}
@@ -1560,7 +1560,7 @@ export function AdminHomeCmsTab({
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-totc-gray">განლაგება</label>
+                    <label className="text-[11px] font-bold text-unar-gray">განლაგება</label>
                     <select
                       value={homeCmsForm.aiStudio?.style?.layout || 'split-5-7'}
                       onChange={(e) => updateAiStudioStyle('layout', e.target.value)}
@@ -1576,7 +1576,7 @@ export function AdminHomeCmsTab({
 
               <div className="space-y-3 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-totc-navy">ინტერაქტიული ბლოკები / სლაიდები (დამატება, რიგითობა, წაშლა)</p>
+                  <p className="text-xs font-bold text-unar-navy">ინტერაქტიული ბლოკები / სლაიდები (დამატება, რიგითობა, წაშლა)</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -1602,7 +1602,7 @@ export function AdminHomeCmsTab({
                       });
                       updateNestedCms('aiStudio', 'features', currentList);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-totc-teal hover:bg-totc-teal-dark text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    className="px-3 py-1.5 rounded-lg bg-unar-teal hover:bg-unar-teal-dark text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>+ ბლოკის დამატება</span>
@@ -1646,7 +1646,7 @@ export function AdminHomeCmsTab({
                   return (
                     <div key={feat.id || idx} className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-totc-teal">
+                        <span className="text-xs font-extrabold text-unar-teal">
                           {String(idx + 1).padStart(2, '0')} • {feat.shortTitle || feat.title}
                         </span>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1742,7 +1742,7 @@ export function AdminHomeCmsTab({
                         placeholder="აღწერა"
                         value={feat.description || ''}
                         onChange={(e) => updateFeature('description', e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs text-totc-gray"
+                        className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs text-unar-gray"
                       />
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <input
@@ -1763,7 +1763,7 @@ export function AdminHomeCmsTab({
 
                       {pType === 'custom' && (
                         <div className="mt-2 p-3.5 rounded-xl bg-slate-50 border border-[#E2E8F0] space-y-2.5">
-                          <span className="text-[11px] font-extrabold text-totc-navy block">ამ ბლოკის საკუთარი პრევიუ (მარჯვენა ეკრანი)</span>
+                          <span className="text-[11px] font-extrabold text-unar-navy block">ამ ბლოკის საკუთარი პრევიუ (მარჯვენა ეკრანი)</span>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                             <input
                               type="text"
@@ -1802,7 +1802,7 @@ export function AdminHomeCmsTab({
                               onChange={(e) => updateCustomPreview('imageUrl', e.target.value)}
                               className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white text-xs"
                             />
-                            <label className="px-3 py-2 rounded-lg bg-totc-navy text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                            <label className="px-3 py-2 rounded-lg bg-unar-navy text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
                               <Upload className="w-3.5 h-3.5" />
                               <span>{uploadingStudioImg ? 'იტვირთება...' : 'სურათის ატვირთვა'}</span>
                               <input type="file" accept="image/*" onChange={(e) => handleUploadFeatureCustomImage(idx, e)} className="hidden" />
@@ -1824,21 +1824,21 @@ export function AdminHomeCmsTab({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">მარცხენა ქვედა წარწერა</label>
+                  <label className="text-xs font-bold text-unar-navy">მარცხენა ქვედა წარწერა</label>
                   <input
                     type="text"
                     value={homeCmsForm.aiStudio?.footerLeft ?? defaultHomeContent.aiStudio.footerLeft}
                     onChange={(e) => updateNestedCms('aiStudio', 'footerLeft', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-totc-navy">მარჯვენა ქვედა წარწერა</label>
+                  <label className="text-xs font-bold text-unar-navy">მარჯვენა ქვედა წარწერა</label>
                   <input
                     type="text"
                     value={homeCmsForm.aiStudio?.footerRight ?? defaultHomeContent.aiStudio.footerRight}
                     onChange={(e) => updateNestedCms('aiStudio', 'footerRight', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-totc-teal"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold outline-none focus:border-unar-teal"
                   />
                 </div>
               </div>
@@ -1855,18 +1855,18 @@ export function AdminHomeCmsTab({
 
                 return (
                   <div className="space-y-5 pt-4 border-t border-[#E2E8F0]">
-                    <h5 className="text-sm font-extrabold text-totc-navy">მარჯვენა ეკრანის ინტერაქტიული პრევიუები</h5>
+                    <h5 className="text-sm font-extrabold text-unar-navy">მარჯვენა ეკრანის ინტერაქტიული პრევიუები</h5>
 
                     {/* Preview 1: Explain */}
                     <div className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-totc-teal">1. ვიდეო პლეერისა და AI ახსნის პრევიუ</span>
+                        <span className="text-xs font-extrabold text-unar-teal">1. ვიდეო პლეერისა და AI ახსნის პრევიუ</span>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => updateAiStudioPreview('explain', 'mode', 'code')}
                             className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                              (explainP.mode || 'code') === 'code' ? 'bg-totc-teal text-white' : 'bg-slate-100 text-slate-600'
+                              (explainP.mode || 'code') === 'code' ? 'bg-unar-teal text-white' : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             კოდის ბლოკი
@@ -1875,7 +1875,7 @@ export function AdminHomeCmsTab({
                             type="button"
                             onClick={() => updateAiStudioPreview('explain', 'mode', 'image')}
                             className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                              explainP.mode === 'image' ? 'bg-totc-teal text-white' : 'bg-slate-100 text-slate-600'
+                              explainP.mode === 'image' ? 'bg-unar-teal text-white' : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             საკუთარი სურათი
@@ -1916,7 +1916,7 @@ export function AdminHomeCmsTab({
                             onChange={(e) => updateAiStudioPreview('explain', 'imageUrl', e.target.value)}
                             className="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white text-xs"
                           />
-                          <label className="px-3 py-2 rounded-lg bg-totc-navy text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                          <label className="px-3 py-2 rounded-lg bg-unar-navy text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
                             <Upload className="w-3.5 h-3.5" />
                             <span>{uploadingStudioImg ? 'იტვირთება...' : 'სურათის ატვირთვა'}</span>
                             <input type="file" accept="image/*" onChange={handleUploadAiStudioImage} className="hidden" />
@@ -2001,11 +2001,11 @@ export function AdminHomeCmsTab({
                     {/* Preview 2: Chapters & Summary */}
                     <div className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-totc-teal">2. ლექციის თავები და კონსპექტი</span>
+                        <span className="text-xs font-extrabold text-unar-teal">2. ლექციის თავები და კონსპექტი</span>
                         <button
                           type="button"
                           onClick={() => updateAiStudioPreview('summary', 'chapters', [...chapters, { time: '30:00', title: 'ახალი თავი', duration: '05:00', summary: 'მოკლე კონსპექტი' }])}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-totc-navy text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-unar-navy text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3 h-3" /> თავის დამატება
                         </button>
@@ -2097,11 +2097,11 @@ export function AdminHomeCmsTab({
                     {/* Preview 3: Project & Examples */}
                     <div className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-totc-teal">3. პერსონალური პროექტი და მაგალითები</span>
+                        <span className="text-xs font-extrabold text-unar-teal">3. პერსონალური პროექტი და მაგალითები</span>
                         <button
                           type="button"
                           onClick={() => updateAiStudioPreview('project', 'examples', [...examples, { title: `მაგალითი ${examples.length + 1}`, prompt: '', answer: '' }])}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-totc-navy text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-unar-navy text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3 h-3" /> მაგალითის დამატება
                         </button>
@@ -2195,7 +2195,7 @@ export function AdminHomeCmsTab({
 
                     {/* Preview 4: Exam & Flashcard */}
                     <div className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-3">
-                      <span className="text-xs font-extrabold text-totc-teal block">4. გამოცდა და ფლეშბარათი</span>
+                      <span className="text-xs font-extrabold text-unar-teal block">4. გამოცდა და ფლეშბარათი</span>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <input
                           type="text"
@@ -2297,7 +2297,7 @@ export function AdminHomeCmsTab({
 
           {/* Bottom Global Save Action */}
           <div className="pt-4 flex items-center justify-between border-t border-[#E2E8F0]">
-            <div className="text-xs text-totc-gray font-medium">
+            <div className="text-xs text-unar-gray font-medium">
               ცვლილებების შენახვის შემდეგ ახალი კონტენტი მყისიერად გააქტიურდება Landing Page-ზე.
             </div>
 
@@ -2314,7 +2314,7 @@ export function AdminHomeCmsTab({
               <button
                 type="submit"
                 disabled={savingHomeCms}
-                className="px-8 py-3 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-xs transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
+                className="px-8 py-3 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 <span>{savingHomeCms ? 'ინახება...' : 'მთავარი გვერდის შენახვა და გააქტიურება'}</span>

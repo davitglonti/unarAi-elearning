@@ -1,5 +1,5 @@
 # ==============================================================================
-# Multi-Stage Dockerfile for TOTC LMS React 19 Frontend
+# Multi-Stage Dockerfile for UnarAi LMS React 19 Frontend
 # Multi-stage: Node 22 build -> Nginx Alpine production server
 # ==============================================================================
 

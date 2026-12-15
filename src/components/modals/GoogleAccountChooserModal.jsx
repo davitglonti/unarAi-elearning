@@ -66,13 +66,13 @@ export function GoogleAccountChooserModal({
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white shadow-md border border-gray-100 mb-3">
             <GoogleIcon className="w-7 h-7" />
           </div>
-          <h3 className="font-poppins font-bold text-xl text-totc-navy">
+          <h3 className="font-poppins font-bold text-xl text-unar-navy">
             შედით Google-ით
           </h3>
-          <p className="text-xs text-totc-gray mt-1">
-            აირჩიეთ ანგარიში <strong className="text-totc-navy">UnarAi</strong>-ზე გადასასვლელად
+          <p className="text-xs text-unar-gray mt-1">
+            აირჩიეთ ანგარიში <strong className="text-unar-navy">UnarAi</strong>-ზე გადასასვლელად
           </p>
-          <div className="inline-block mt-2 px-3 py-1 rounded-full bg-totc-teal/10 text-totc-teal text-xs font-bold">
+          <div className="inline-block mt-2 px-3 py-1 rounded-full bg-unar-teal/10 text-unar-teal text-xs font-bold">
             როლი: {role === 'Instructor' ? 'ინსტრუქტორი' : 'სტუდენტი'}
           </div>
         </div>
@@ -92,14 +92,14 @@ export function GoogleAccountChooserModal({
                 className="w-10 h-10 rounded-full object-cover border border-gray-200 shadow-sm shrink-0"
               />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm text-totc-navy group-hover:text-totc-teal transition-colors truncate">
+                <p className="font-semibold text-sm text-unar-navy group-hover:text-unar-teal transition-colors truncate">
                   {acc.name}
                 </p>
-                <p className="text-xs text-totc-gray truncate">
+                <p className="text-xs text-unar-gray truncate">
                   {acc.email}
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-totc-teal transition-colors shrink-0" />
+              <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-unar-teal transition-colors shrink-0" />
             </button>
           ))}
 
@@ -108,24 +108,24 @@ export function GoogleAccountChooserModal({
             <button
               type="button"
               onClick={() => setShowCustomForm(true)}
-              className="w-full p-4 flex items-center gap-3.5 hover:bg-slate-50 transition-colors text-left text-totc-teal font-semibold text-xs group"
+              className="w-full p-4 flex items-center gap-3.5 hover:bg-slate-50 transition-colors text-left text-unar-teal font-semibold text-xs group"
             >
-              <div className="w-10 h-10 rounded-full bg-totc-teal/10 border border-totc-teal/20 flex items-center justify-center text-totc-teal shrink-0">
+              <div className="w-10 h-10 rounded-full bg-unar-teal/10 border border-unar-teal/20 flex items-center justify-center text-unar-teal shrink-0">
                 <Plus className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-semibold">სხვა Google ანგარიშის გამოყენება...</span>
-                <p className="text-[11px] text-totc-gray font-normal">შეიყვანეთ ნებისმიერი @gmail.com</p>
+                <p className="text-[11px] text-unar-gray font-normal">შეიყვანეთ ნებისმიერი @gmail.com</p>
               </div>
             </button>
           ) : (
             <form onSubmit={handleCustomSubmit} className="p-4 bg-slate-50 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-totc-navy">სხვა Google ანგარიში</span>
+                <span className="text-xs font-bold text-unar-navy">სხვა Google ანგარიში</span>
                 <button
                   type="button"
                   onClick={() => setShowCustomForm(false)}
-                  className="text-[11px] text-totc-gray hover:underline"
+                  className="text-[11px] text-unar-gray hover:underline"
                 >
                   გაუქმება
                 </button>
@@ -137,7 +137,7 @@ export function GoogleAccountChooserModal({
                   value={customEmail}
                   onChange={(e) => setCustomEmail(e.target.value)}
                   placeholder="მაგ: myemail@gmail.com"
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:border-totc-teal bg-white"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:border-unar-teal bg-white"
                   autoFocus
                 />
               </div>
@@ -147,12 +147,12 @@ export function GoogleAccountChooserModal({
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                   placeholder="თქვენი სახელი და გვარი (სურვილისამებრ)"
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:border-totc-teal bg-white"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:border-unar-teal bg-white"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-totc-teal hover:bg-teal-600 text-white text-xs font-bold transition-colors shadow-sm"
+                className="w-full py-2.5 rounded-xl bg-unar-teal hover:bg-teal-600 text-white text-xs font-bold transition-colors shadow-sm"
               >
                 ავტორიზაცია ამ ანგარიშით →
               </button>
@@ -161,7 +161,7 @@ export function GoogleAccountChooserModal({
         </div>
 
         {/* Google Terms / Disclaimer Footer */}
-        <p className="text-[11px] text-totc-gray text-center leading-relaxed mt-5 px-2">
+        <p className="text-[11px] text-unar-gray text-center leading-relaxed mt-5 px-2">
           UnarAi-ზე გასაგრძელებლად Google გაუზიარებს თქვენს სახელს, ელფოსტას და პროფილის სურათს.
         </p>
       </div>

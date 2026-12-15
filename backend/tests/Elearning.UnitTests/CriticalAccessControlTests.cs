@@ -27,7 +27,7 @@ public class CriticalAccessControlTests
         {
             Id = Guid.NewGuid(),
             FullName = "Author Instructor",
-            Email = "author@totc.com",
+            Email = "author@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor
         };
@@ -35,7 +35,7 @@ public class CriticalAccessControlTests
         {
             Id = Guid.NewGuid(),
             FullName = "Platform Admin",
-            Email = "admin@totc.com",
+            Email = "admin@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Admin
         };
@@ -43,7 +43,7 @@ public class CriticalAccessControlTests
         {
             Id = Guid.NewGuid(),
             FullName = "Regular Student",
-            Email = "student@totc.com",
+            Email = "student@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student,
             IsSubscribed = false
@@ -52,7 +52,7 @@ public class CriticalAccessControlTests
         {
             Id = Guid.NewGuid(),
             FullName = "Pro Subscriber",
-            Email = "pro@totc.com",
+            Email = "pro@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student,
             IsSubscribed = true,
@@ -103,7 +103,7 @@ public class CriticalAccessControlTests
             SectionId = section.Id,
             Section = section,
             Title = "Preview Lesson",
-            VideoUrl = "https://cdn.totc.ge/secret-preview.mp4",
+            VideoUrl = "https://cdn.unarai.com/secret-preview.mp4",
             ContentText = "Secret lecture notes",
             IsFreePreview = true,
             OrderIndex = 1
@@ -163,7 +163,7 @@ public class CriticalAccessControlTests
 
         authorResult.Should().NotBeNull();
         authorResult!.Id.Should().Be(course.Id);
-        authorResult.Sections.SelectMany(s => s.Lessons).Should().ContainSingle(l => l.VideoUrl == "https://cdn.totc.ge/secret-preview.mp4");
+        authorResult.Sections.SelectMany(s => s.Lessons).Should().ContainSingle(l => l.VideoUrl == "https://cdn.unarai.com/secret-preview.mp4");
 
         adminResult.Should().NotBeNull();
         adminResult!.Id.Should().Be(course.Id);

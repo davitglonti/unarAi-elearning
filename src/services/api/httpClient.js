@@ -35,7 +35,7 @@ export function getSwaggerUrl() {
   return `${API_ORIGIN}/swagger`;
 }
 
-const DEVICE_ID_KEY = 'totc_device_id';
+const DEVICE_ID_KEY = 'unarai_device_id';
 
 export function getOrCreateDeviceId() {
   if (typeof window === 'undefined') return '';
@@ -54,7 +54,7 @@ export function getOrCreateDeviceId() {
 }
 
 export async function request(endpoint, options = {}) {
-  const token = localStorage.getItem('totc_token');
+  const token = localStorage.getItem('unarai_token');
   const deviceId = getOrCreateDeviceId();
 
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
@@ -79,9 +79,9 @@ export async function request(endpoint, options = {}) {
       !endpoint.startsWith('/auth/login') &&
       !endpoint.startsWith('/auth/register')
     ) {
-      localStorage.removeItem('totc_token');
-      localStorage.removeItem('totc_user');
-      window.dispatchEvent(new Event('totc-auth-changed'));
+      localStorage.removeItem('unarai_token');
+      localStorage.removeItem('unarai_user');
+      window.dispatchEvent(new Event('unarai-auth-changed'));
     }
     const errorMsg = data.message || data.detail || data.error || `HTTP ${response.status}: Request failed.`;
     throw new Error(errorMsg);

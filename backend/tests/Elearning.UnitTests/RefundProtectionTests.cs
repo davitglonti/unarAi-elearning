@@ -30,21 +30,21 @@ public class RefundProtectionTests
         var instructor = new User
         {
             FullName = "Instructor One",
-            Email = $"inst_{Guid.NewGuid():N}@totc.ge",
+            Email = $"inst_{Guid.NewGuid():N}@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Instructor
         };
         var student = new User
         {
             FullName = "Student Alpha",
-            Email = $"student_{Guid.NewGuid():N}@totc.ge",
+            Email = $"student_{Guid.NewGuid():N}@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student
         };
         var admin = new User
         {
             FullName = "Platform Admin",
-            Email = $"admin_{Guid.NewGuid():N}@totc.ge",
+            Email = $"admin_{Guid.NewGuid():N}@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Admin
         };
@@ -370,7 +370,7 @@ public class RefundProtectionTests
         {
             UserId = student.Id,
             CourseId = course.Id,
-            CertificateNumber = "TOTC-CERT-001",
+            CertificateNumber = "UnarAi-CERT-001",
             VerificationHash = "hash-cert-001"
         });
         await db.SaveChangesAsync();
@@ -485,7 +485,7 @@ public class RefundProtectionTests
         var secondStudent = new User
         {
             FullName = "Student Beta",
-            Email = $"beta_{Guid.NewGuid():N}@totc.ge",
+            Email = $"beta_{Guid.NewGuid():N}@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student
         };
@@ -538,7 +538,7 @@ public class RefundProtectionTests
         var studentB = new User
         {
             FullName = "Student B",
-            Email = $"studentb_{Guid.NewGuid():N}@totc.ge",
+            Email = $"studentb_{Guid.NewGuid():N}@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student
         };
@@ -568,7 +568,7 @@ public class RefundProtectionTests
         var otherStudent = new User
         {
             FullName = "Student Keep",
-            Email = $"keep_{Guid.NewGuid():N}@totc.ge",
+            Email = $"keep_{Guid.NewGuid():N}@unarai.com",
             PasswordHash = "hash",
             Role = UserRole.Student
         };

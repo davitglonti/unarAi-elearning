@@ -28,7 +28,7 @@ public static class DatabaseSecurityValidator
         "123456789",
         "qwerty",
         "elearning",
-        "totc",
+        "unarai",
         "changeme",
         "secret",
         "default",

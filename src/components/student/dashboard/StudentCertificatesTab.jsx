@@ -17,17 +17,17 @@ export function StudentCertificatesTab({
           <Award className="w-10 h-10 stroke-[1.5]" />
         </div>
         <div className="space-y-2">
-          <h3 className="font-poppins font-bold text-2xl text-totc-navy">
+          <h3 className="font-poppins font-bold text-2xl text-unar-navy">
             თქვენ ჯერ არ გაქვთ მიღებული სერტიფიკატები
           </h3>
-          <p className="font-poppins text-totc-gray text-base max-w-md mx-auto">
+          <p className="font-poppins text-unar-gray text-base max-w-md mx-auto">
             დაასრულეთ თქვენი სასწავლო კურსები 100%-ით, ჩააბარეთ ფინალური გამოცდები და მიიღეთ ოფიციალური აკრედიტებული სერტიფიკატები.
           </p>
         </div>
         <div className="pt-2">
           <button
             onClick={() => setActiveTab('all')}
-            className="px-8 py-3.5 rounded-full font-bold text-sm bg-totc-teal text-white hover:bg-totc-teal-dark transition-all shadow-md flex items-center justify-center gap-2 mx-auto cursor-pointer"
+            className="px-8 py-3.5 rounded-full font-bold text-sm bg-unar-teal text-white hover:bg-unar-teal-dark transition-all shadow-md flex items-center justify-center gap-2 mx-auto cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
             <span>ჩემი კურსების ნახვა</span>
@@ -68,14 +68,14 @@ export function StudentCertificatesTab({
 
           {/* Certificate Body Details */}
           <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-            <div className="space-y-2.5 text-xs text-totc-gray">
+            <div className="space-y-2.5 text-xs text-unar-gray">
               <div className="flex items-center justify-between">
                 <span>მფლობელი:</span>
-                <strong className="text-totc-navy">{cert.studentName || currentUser?.fullName || 'Gloria Rose'}</strong>
+                <strong className="text-unar-navy">{cert.studentName || currentUser?.fullName || 'Gloria Rose'}</strong>
               </div>
               <div className="flex items-center justify-between">
                 <span>გაცემის თარიღი:</span>
-                <span className="text-totc-navy font-medium">
+                <span className="text-unar-navy font-medium">
                   {new Date(cert.issuedAt).toLocaleDateString('ka-GE', { year: 'numeric', month: 'short', day: 'numeric' })}
                 </span>
               </div>
@@ -102,7 +102,7 @@ export function StudentCertificatesTab({
                   onClick={() => {
                     window.open(getCertificateDownloadUrl(cert.certificateNumber), '_blank');
                   }}
-                  className="py-2.5 px-3 rounded-full font-semibold text-xs bg-slate-100 text-totc-navy hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="py-2.5 px-3 rounded-full font-semibold text-xs bg-slate-100 text-unar-navy hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   title="სერტიფიკატის ბეჭდვა ან PDF ფაილად ჩამოტვირთვა"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -116,7 +116,7 @@ export function StudentCertificatesTab({
                     setCopiedCertLink(true);
                     setTimeout(() => setCopiedCertLink(false), 2500);
                   }}
-                  className="py-2.5 px-3 rounded-full font-semibold text-xs bg-slate-100 text-totc-navy hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="py-2.5 px-3 rounded-full font-semibold text-xs bg-slate-100 text-unar-navy hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   title="სერტიფიკატის გვერდის ბმულის კოპირება"
                 >
                   <Copy className="w-3.5 h-3.5" />

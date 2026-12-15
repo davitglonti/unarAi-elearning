@@ -103,7 +103,7 @@ if (isMigrateOnly)
     using var migrateScope = migrateHost.Services.CreateScope();
     var migrateDb = migrateScope.ServiceProvider.GetRequiredService<ElearningDbContext>();
     await migrateDb.Database.MigrateAsync();
-    migrateHost.Logger.LogInformation("[TOTC LMS] Database migrations applied successfully (--migrate-only).");
+    migrateHost.Logger.LogInformation("[UnarAi LMS] Database migrations applied successfully (--migrate-only).");
     return;
 }
 
@@ -559,11 +559,11 @@ using (var scope = app.Services.CreateScope())
         await SeedData.EnrichInstructorProfilesAsync(dbContext);
         await SeedData.EnrichModuleQuizzesAsync(dbContext);
         await SeedData.SeedPromoCodesAsync(dbContext);
-        app.Logger.LogInformation("[TOTC LMS] Database verified, migrated, and initialized successfully.");
+        app.Logger.LogInformation("[UnarAi LMS] Database verified, migrated, and initialized successfully.");
     }
     catch (Exception ex)
     {
-        app.Logger.LogCritical(ex, "[TOTC LMS] Fatal error during database verification/migration/initialization. Terminating host.");
+        app.Logger.LogCritical(ex, "[UnarAi LMS] Fatal error during database verification/migration/initialization. Terminating host.");
         throw;
     }
 }

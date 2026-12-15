@@ -1,7 +1,7 @@
-# TOTC Learning Management System (LMS)
+# UnarAi Learning Management System (LMS)
 ## Master Implementation Roadmap & Production Remediation Plan
 
-**Target Solution:** TOTC E-Learning Full-Stack Platform  
+**Target Solution:** UnarAi E-Learning Full-Stack Platform  
 **Target Architecture:** Clean Architecture (.NET 9), React 19 SPA, EF Core 9 Migrations, Stripe Gateway, Bunny Stream DRM, Docker & CI/CD  
 **Document Purpose:** Engineering Execution Plan to remediate all findings from `PRODUCTION_AUDIT.md` and achieve Enterprise Production Readiness.  
 **Version:** 1.0 (Production Roadmap)  
@@ -148,7 +148,7 @@ flowchart TD
          public User User { get; set; } = null!;
          public Guid CourseId { get; set; }
          public Course Course { get; set; } = null!;
-         public string CertificateNumber { get; set; } = string.Empty; // e.g., TOTC-2026-XXXXX
+         public string CertificateNumber { get; set; } = string.Empty; // e.g., UNARAI-2026-XXXXX
          public string VerificationHash { get; set; } = string.Empty; // SHA-256 hash for public QR check
          public DateTime IssuedAt { get; set; } = DateTime.UtcNow;
          public string? PdfUrl { get; set; }
@@ -247,7 +247,7 @@ flowchart TD
 6. **API Security Hardening:**
    - Configure ASP.NET Core `RateLimiter` middleware with sliding window policies (10 req/min for auth/login, 5 req/min for payment checkout).
    - Implement RFC 7807 `ProblemDetails` response formatting with opaque `TraceId` in global exception middleware.
-   - Mandate `settings.Audience` in `AuthService.GoogleAuthAsync` to ensure only Google tokens issued for TOTC's client ID are accepted.
+   - Mandate `settings.Audience` in `AuthService.GoogleAuthAsync` to ensure only Google tokens issued for UnarAi's client ID are accepted.
 
 ---
 
@@ -261,7 +261,7 @@ flowchart TD
 > - Root-mounted `ErrorBoundary.jsx` implemented with user-friendly recovery UI and stack capture.
 > - Centralized `AuthContext.jsx` implemented with cross-tab synchronization and `useAuth()` hook.
 > - `CheckoutPage.jsx` fully integrated with dynamic course payload, real backend `api.payments.createCheckout`, and promo code engine.
-> - Backend promo code service (`PromoCodeService.cs`, `PromoCodesController.cs`) implemented and live-verified (`TOTC` [20%], `WELCOME50` [capped], invalid rejection).
+> - Backend promo code service (`PromoCodeService.cs`, `PromoCodesController.cs`) implemented and live-verified (`UNARAI` [20%], `WELCOME50` [capped], invalid rejection).
 > - `BunnyPlayer.jsx` postMessage event bridge implemented with strict origin validation (`iframe.mediadelivery.net`, etc.) translating `bunny:timeupdate` and `bunny:ended` events into automated progress completion.
 > - Dynamic forensic watermark overlay rendered across video canvas displaying authenticated user identity.
 
@@ -514,7 +514,7 @@ sequenceDiagram
 
 ## 5. Definition of Done (DoD) & Production Release Gate
 
-Before the TOTC LMS platform may be tagged for Production Deployment, all following criteria must be satisfied and verified by the QA & Security Swarm:
+Before the UnarAi LMS platform may be tagged for Production Deployment, all following criteria must be satisfied and verified by the QA & Security Swarm:
 
 1. **Zero High/Critical Vulnerabilities:** Zero unresolved findings with Critical or High severity in `PRODUCTION_AUDIT.md`.
 2. **Automated Test Coverage:**

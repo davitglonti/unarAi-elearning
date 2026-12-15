@@ -105,8 +105,8 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
   const courseData = courseContent;
 
   const userStorageKey = currentUserId || userEmail || 'student';
-  const getExamSessionStorageKey = (lessonId) => `totc_exam_session_${userStorageKey}_${lessonId || 'default'}`;
-  const getLastLessonStorageKey = (cId) => `totc_last_lesson_${userStorageKey}_${cId || 'default'}`;
+  const getExamSessionStorageKey = (lessonId) => `unarai_exam_session_${userStorageKey}_${lessonId || 'default'}`;
+  const getLastLessonStorageKey = (cId) => `unarai_last_lesson_${userStorageKey}_${cId || 'default'}`;
 
   const readLocalExamSession = (lessonId) => {
     try {
@@ -245,7 +245,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
       if (res && res.passed) {
         setPassedQuizIds(prev => new Set(prev).add(activeLesson.id));
         setCompletedLessonIds(prev => new Set(prev).add(activeLesson.id));
-        window.dispatchEvent(new CustomEvent('totc-lesson-completed', { detail: { lessonId: activeLesson.id } }));
+        window.dispatchEvent(new CustomEvent('unarai-lesson-completed', { detail: { lessonId: activeLesson.id } }));
         try {
           await api.learning.completeLesson(activeLesson.id, 0, true);
         } catch (e) {
@@ -653,8 +653,8 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
       loadEarnedCertificate();
       setShowCompletionCelebration(true);
     };
-    window.addEventListener('totc-open-certificate', handleOpenCertEvent);
-    return () => window.removeEventListener('totc-open-certificate', handleOpenCertEvent);
+    window.addEventListener('unar-open-certificate', handleOpenCertEvent);
+    return () => window.removeEventListener('unar-open-certificate', handleOpenCertEvent);
   }, [courseContent, activeCourse]);
 
   const handleDownloadPdf = () => {
@@ -938,7 +938,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
       }
 
       setCompletedLessonIds(prev => new Set(prev).add(activeLesson.id));
-      window.dispatchEvent(new CustomEvent('totc-lesson-completed', { detail: { lessonId: activeLesson.id } }));
+      window.dispatchEvent(new CustomEvent('unarai-lesson-completed', { detail: { lessonId: activeLesson.id } }));
     }
 
     const allLessonsList = courseContent?.sections?.flatMap(s => s.lessons) || [];
@@ -1203,7 +1203,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
       }
 
       try {
-        const cached = localStorage.getItem(`totc_lesson_notes_${lessonId}`);
+        const cached = localStorage.getItem(`unarai_lesson_notes_${lessonId}`);
         if (!cancelled) {
           setNotesList(cached ? JSON.parse(cached) : []);
         }
@@ -1241,7 +1241,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
         setNotesList(prev => {
           const next = [localNote, ...prev];
           if (lessonId) {
-            try { localStorage.setItem(`totc_lesson_notes_${lessonId}`, JSON.stringify(next)); } catch {}
+            try { localStorage.setItem(`unarai_lesson_notes_${lessonId}`, JSON.stringify(next)); } catch {}
           }
           return next;
         });
@@ -1271,7 +1271,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     setNotesList(prev => {
       const next = prev.filter(n => n.id !== noteId);
       if (lessonId) {
-        try { localStorage.setItem(`totc_lesson_notes_${lessonId}`, JSON.stringify(next)); } catch {}
+        try { localStorage.setItem(`unarai_lesson_notes_${lessonId}`, JSON.stringify(next)); } catch {}
       }
       return next;
     });
@@ -1308,10 +1308,10 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
         setLessonChapters(ev.detail.analysis.keyTimestamps);
       }
     };
-    window.addEventListener('totc-lesson-analysis-updated', handleAnalysisUpdated);
+    window.addEventListener('unar-lesson-analysis-updated', handleAnalysisUpdated);
     return () => {
       mounted = false;
-      window.removeEventListener('totc-lesson-analysis-updated', handleAnalysisUpdated);
+      window.removeEventListener('unar-lesson-analysis-updated', handleAnalysisUpdated);
     };
   }, [activeLesson?.id, activeLesson?.videoUrl]);
 
@@ -1353,7 +1353,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
         const next = [localNote, ...prev];
         if (lessonId) {
           try {
-            localStorage.setItem(`totc_lesson_notes_${lessonId}`, JSON.stringify(next));
+            localStorage.setItem(`unarai_lesson_notes_${lessonId}`, JSON.stringify(next));
           } catch {}
         }
         return next;
@@ -1465,7 +1465,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                 {prevSectionExam && (
                   <button
                     onClick={() => handleLessonSwitch(prevSectionExam)}
-                    className="px-6 py-3 rounded-full bg-totc-teal text-white hover:bg-totc-teal-dark font-bold text-xs shadow-lg transition-all inline-flex items-center gap-2 mt-2"
+                    className="px-6 py-3 rounded-full bg-unar-teal text-white hover:bg-unar-teal-dark font-bold text-xs shadow-lg transition-all inline-flex items-center gap-2 mt-2"
                   >
                     <HelpCircle className="w-4 h-4" />
                     <span>გადადით წინა მოდულის ფინალურ გამოცდაზე</span>
@@ -1492,7 +1492,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                       const idx = allLessons.findIndex(l => l.id === activeLesson?.id);
                       handleLessonSwitch(allLessons[idx - 1]);
                     }}
-                    className="px-5 py-2.5 rounded-full bg-totc-teal text-white hover:bg-totc-teal-dark font-bold text-xs shadow-md transition-all inline-flex items-center gap-2"
+                    className="px-5 py-2.5 rounded-full bg-unar-teal text-white hover:bg-unar-teal-dark font-bold text-xs shadow-md transition-all inline-flex items-center gap-2"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>გადასვლა წინა ლექციაზე</span>
@@ -1569,7 +1569,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                 </div>
               ) : (
                 <div ref={videoSectionRef} className="relative group">
-                  <div className="absolute -inset-1 rounded-[28px] bg-gradient-to-r from-totc-teal/20 via-cyan-500/10 to-indigo-500/20 blur-xl opacity-60 pointer-events-none" />
+                  <div className="absolute -inset-1 rounded-[28px] bg-gradient-to-r from-unar-teal/20 via-cyan-500/10 to-indigo-500/20 blur-xl opacity-60 pointer-events-none" />
                   <div
                     onContextMenu={(e) => e.preventDefault()}
                     className="relative w-full rounded-2xl sm:rounded-[24px] overflow-hidden bg-black shadow-[0_24px_70px_-15px_rgba(0,0,0,0.85)] aspect-video flex items-center justify-center border border-white/10 ring-1 ring-white/5"
@@ -1614,7 +1614,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
 
               {/* Active Lecture Info & Completion Bar (Hidden during Exam Focus Mode) */}
               {!isExamFocusActive && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-totc-card">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-unar-card">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#7C3AED] uppercase tracking-wider bg-[#F4F4F6] px-2.5 py-0.5 rounded-full border border-[#7C3AED]/25">
@@ -1647,7 +1647,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                       <button
                         type="button"
                         onClick={() => handleCompleteCurrentLesson({ autoAdvance: false, showRatingPrompt: true })}
-                        className="w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-totc-float flex items-center gap-2 cursor-pointer"
+                        className="w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-unar-float flex items-center gap-2 cursor-pointer"
                       >
                         <CheckCircle className="w-4 h-4" />
                         <span>დასრულებულად მონიშვნა</span>
@@ -1748,7 +1748,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
               )}
 
               {/* Interactive Learning Studio & AI Workspace Tabs */}
-              <div className="rounded-2xl p-3 sm:p-6 bg-white border border-[#E2E8F0] shadow-totc-card transition-all duration-300 space-y-5 sm:space-y-6">
+              <div className="rounded-2xl p-3 sm:p-6 bg-white border border-[#E2E8F0] shadow-unar-card transition-all duration-300 space-y-5 sm:space-y-6">
                 <div className="flex flex-wrap items-center border-b border-[#E2E8F0] gap-1.5 sm:gap-2 pb-3.5 text-[11px] sm:text-[13px] font-semibold">
                   {isExamFocusActive ? (
                     <div className="w-full flex items-center justify-between gap-2">
@@ -1811,7 +1811,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                           onClick={() => setActiveTab(tab.id)}
                           className={`${hasAiAccess ? '' : 'xl:ml-auto '}px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer border ${
                             isActive
-                              ? 'bg-[#7C3AED] text-white font-bold border-[#6D28D9] shadow-totc-float'
+                              ? 'bg-[#7C3AED] text-white font-bold border-[#6D28D9] shadow-unar-float'
                               : 'bg-[#F4F4F6] hover:bg-[#E0E7FF] text-[#7C3AED] border-[#C7C4D8]/60'
                           }`}
                         >
@@ -1982,7 +1982,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                               };
                               setNotesList(prev => {
                                 const next = [localNote, ...prev];
-                                try { localStorage.setItem(`totc_lesson_notes_${activeLesson.id}`, JSON.stringify(next)); } catch {}
+                                try { localStorage.setItem(`unarai_lesson_notes_${activeLesson.id}`, JSON.stringify(next)); } catch {}
                                 return next;
                               });
                             }

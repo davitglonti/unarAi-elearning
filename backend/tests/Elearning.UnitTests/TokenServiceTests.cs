@@ -18,9 +18,9 @@ public class TokenServiceTests
     {
         var inMemorySettings = new Dictionary<string, string?>
         {
-            {"Jwt:Secret", "totc_super_secret_key_minimum_32_characters_long_12345"},
-            {"Jwt:Issuer", "TOTC-LMS"},
-            {"Jwt:Audience", "TOTC-Students"},
+            {"Jwt:Secret", "unarai_super_secret_key_minimum_32_characters_long_12345"},
+            {"Jwt:Issuer", "UnarAi-LMS"},
+            {"Jwt:Audience", "UnarAi-Students"},
             {"Jwt:ExpiresInDays", "7"}
         };
 
@@ -38,7 +38,7 @@ public class TokenServiceTests
         var user = new User
         {
             Id = Guid.NewGuid(),
-            Email = "student@totc.com",
+            Email = "student@unarai.com",
             FullName = "Jane Doe",
             Role = UserRole.Student
         };
@@ -52,8 +52,8 @@ public class TokenServiceTests
         var handler = new JwtSecurityTokenHandler();
         var jwt = handler.ReadJwtToken(token);
 
-        jwt.Issuer.Should().Be("TOTC-LMS");
-        jwt.Audiences.Should().Contain("TOTC-Students");
+        jwt.Issuer.Should().Be("UnarAi-LMS");
+        jwt.Audiences.Should().Contain("UnarAi-Students");
 
         var claims = jwt.Claims.ToList();
         claims.Should().Contain(c => (c.Type == ClaimTypes.NameIdentifier || c.Type == "nameid") && c.Value == user.Id.ToString());
@@ -69,7 +69,7 @@ public class TokenServiceTests
         var user = new User
         {
             Id = Guid.NewGuid(),
-            Email = "instructor@totc.com",
+            Email = "instructor@unarai.com",
             FullName = "Professor Smith",
             Role = UserRole.Instructor
         };
@@ -93,7 +93,7 @@ public class TokenServiceTests
             .Build();
 
         var weakService = new TokenService(weakConfig);
-        var user = new User { Id = Guid.NewGuid(), Email = "test@totc.com", FullName = "Test" };
+        var user = new User { Id = Guid.NewGuid(), Email = "test@unarai.com", FullName = "Test" };
 
         // Act
         Action act = () => weakService.GenerateToken(user);

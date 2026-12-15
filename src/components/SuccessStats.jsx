@@ -12,10 +12,10 @@ export default function SuccessStats() {
         
         {/* Section Header */}
         <div className="max-w-3xl mx-auto space-y-4 mb-16 md:mb-20">
-          <h2 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-totc-dark tracking-tight">
+          <h2 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-unar-dark tracking-tight">
             {statsContent.title || 'ჩვენი წარმატება'}
           </h2>
-          <p className="font-poppins font-normal text-totc-gray text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
+          <p className="font-poppins font-normal text-unar-gray text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
             {statsContent.description || 'ათასობით სტუდენტმა უკვე გაიუმჯობესა კარიერა UnarAi-ს პრაქტიკული კურსებითა და ოფიციალური სერტიფიკატებით.'}
           </p>
         </div>
@@ -30,7 +30,7 @@ export default function SuccessStats() {
               <span className="font-poppins font-light text-5xl sm:text-6xl md:text-7xl lg:text-8xl bg-gradient-to-r from-[#136CB5] via-[#49BBBD] to-[#8B5CF6] bg-clip-text text-transparent group-hover:scale-105 transition-transform duration-300">
                 {stat.number}
               </span>
-              <span className="font-poppins font-normal text-totc-navy/80 text-lg sm:text-xl md:text-2xl mt-2 tracking-wide">
+              <span className="font-poppins font-normal text-unar-navy/80 text-lg sm:text-xl md:text-2xl mt-2 tracking-wide">
                 {stat.label}
               </span>
             </div>

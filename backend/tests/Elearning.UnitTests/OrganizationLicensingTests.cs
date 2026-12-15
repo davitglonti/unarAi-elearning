@@ -39,8 +39,8 @@ public class OrganizationLicensingTests
                 ["Environment"] = "Development",
                 ["IsProduction"] = "false",
                 ["Jwt:Secret"] = "super_secure_jwt_secret_key_minimum_32_characters_long",
-                ["Jwt:Issuer"] = "TOTC-LMS",
-                ["Jwt:Audience"] = "TOTC-Students",
+                ["Jwt:Issuer"] = "UnarAi-LMS",
+                ["Jwt:Audience"] = "UnarAi-Students",
                 ["Jwt:ExpiresInDays"] = "7"
             })
             .Build();
@@ -262,9 +262,9 @@ public class OrganizationLicensingTests
     public async Task CreateOrganizationAsync_WithInitialOrgAdminWithoutSeat_DoesNotConsumeSeatAndWritesCreatedAuditLog()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin, "Super Admin");
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin, "Super Admin");
         var hrUser = await SeedUserAsync(context, "hr@acme.ge", UserRole.Student, "HR Lead");
-        var instructor = await SeedUserAsync(context, "instructor@totc.ge", UserRole.Instructor, "Instructor");
+        var instructor = await SeedUserAsync(context, "instructor@unarai.com", UserRole.Instructor, "Instructor");
         var category = await SeedCategoryAsync(context);
         var course = await SeedPublishedCourseAsync(context, instructor.Id, category.Id, "Cloud Architecture");
 
@@ -317,10 +317,10 @@ public class OrganizationLicensingTests
     public async Task AddMemberAsync_ExistingRegisteredUser_ActivatesImmediatelyAndConsumesOneSeatWithoutMutatingUserOrEnrollment()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@corp.ge", UserRole.Student);
         var existingEmployee = await SeedUserAsync(context, "employee@corp.ge", UserRole.Student, "Nino Beridze");
-        var instructor = await SeedUserAsync(context, "inst@totc.ge", UserRole.Instructor);
+        var instructor = await SeedUserAsync(context, "inst@unarai.com", UserRole.Instructor);
         var category = await SeedCategoryAsync(context);
         var course = await SeedPublishedCourseAsync(context, instructor.Id, category.Id, "TypeScript Pro");
 
@@ -365,7 +365,7 @@ public class OrganizationLicensingTests
     public async Task AddMemberAsync_UnknownEmail_CreatesSevenDayPendingInviteDispatchesEmailAndReservesSeat()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@startup.ge", UserRole.Student);
         var orgService = CreateOrganizationService(context, out var emailMock);
 
@@ -420,7 +420,7 @@ public class OrganizationLicensingTests
     public async Task AddMemberAsync_WhenActivePlusPendingEqualsSeatLimit_RejectsAdditionalMember()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@limit.ge", UserRole.Student);
         await SeedUserAsync(context, "active1@limit.ge", UserRole.Student);
         var orgService = CreateOrganizationService(context, out _);
@@ -464,7 +464,7 @@ public class OrganizationLicensingTests
     public async Task ExpiredPendingInvite_DoesNotConsumeSeatAndAllowsReinvitingCleanly()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@expire.ge", UserRole.Student);
         var orgService = CreateOrganizationService(context, out var emailMock);
 
@@ -529,10 +529,10 @@ public class OrganizationLicensingTests
     public async Task RevokeMemberAsync_FreesSeatSetsRevokedAtAndImmediatelyRevokesAllServiceAccessWithoutMutatingUserOrEnrollment()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@revoke.ge", UserRole.Student);
         var employee = await SeedUserAsync(context, "emp@revoke.ge", UserRole.Student, "Revokable Employee");
-        var instructor = await SeedUserAsync(context, "inst@totc.ge", UserRole.Instructor);
+        var instructor = await SeedUserAsync(context, "inst@unarai.com", UserRole.Instructor);
         var category = await SeedCategoryAsync(context);
         var bundle = await SeedPublishedCourseAsync(context, instructor.Id, category.Id, "Enterprise Security");
 
@@ -653,7 +653,7 @@ public class OrganizationLicensingTests
     public async Task AddMemberAsync_PreviouslyRevokedEmployeeEmail_SucceedsAndReactivatesSeat()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@reinvite.ge", UserRole.Student);
         var employee = await SeedUserAsync(context, "returnee@reinvite.ge", UserRole.Student);
         var orgService = CreateOrganizationService(context, out _);
@@ -690,10 +690,10 @@ public class OrganizationLicensingTests
     public async Task OrganizationExpirationOrDeactivation_ImmediatelyRevokesCourseAccessDynamically()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@window.ge", UserRole.Student);
         var employee = await SeedUserAsync(context, "emp@window.ge", UserRole.Student);
-        var instructor = await SeedUserAsync(context, "inst@totc.ge", UserRole.Instructor);
+        var instructor = await SeedUserAsync(context, "inst@unarai.com", UserRole.Instructor);
         var category = await SeedCategoryAsync(context);
         var bundle = await SeedPublishedCourseAsync(context, instructor.Id, category.Id, "Kubernetes Deep Dive");
 
@@ -765,12 +765,12 @@ public class OrganizationLicensingTests
     public async Task SelectedCoursesVsAllCourses_GrantsAccessStrictlyPerOrganizationAccessType()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrSelected = await SeedUserAsync(context, "hr@selected.ge", UserRole.Student);
         var empSelected = await SeedUserAsync(context, "emp@selected.ge", UserRole.Student);
         var hrAll = await SeedUserAsync(context, "hr@all.ge", UserRole.Student);
         var empAll = await SeedUserAsync(context, "emp@all.ge", UserRole.Student);
-        var instructor = await SeedUserAsync(context, "inst@totc.ge", UserRole.Instructor);
+        var instructor = await SeedUserAsync(context, "inst@unarai.com", UserRole.Instructor);
         var category = await SeedCategoryAsync(context);
 
         var courseA = await SeedPublishedCourseAsync(context, instructor.Id, category.Id, "Course A (Assigned)");
@@ -836,7 +836,7 @@ public class OrganizationLicensingTests
     public async Task AllowedDomain_RejectsNonMatchingEmailsAndNormalizesValidCorporateAddresses()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@tbc.ge", UserRole.Student);
         var orgService = CreateOrganizationService(context, out _);
 
@@ -879,7 +879,7 @@ public class OrganizationLicensingTests
     public async Task TenantIsolation_OrgAAdminBlockedFromReadingOrMutatingOrgBResources()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var adminA = await SeedUserAsync(context, "hr@orga.ge", UserRole.Student);
         var adminB = await SeedUserAsync(context, "hr@orgb.ge", UserRole.Student);
         var regularStudent = await SeedUserAsync(context, "regular@student.ge", UserRole.Student);
@@ -932,7 +932,7 @@ public class OrganizationLicensingTests
     public async Task AuthService_RegisterAndGoogleAuth_LinkMatchingInviteAndBlockCrossEmailHijacking()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@authlink.ge", UserRole.Student);
         var orgService = CreateOrganizationService(context, out _);
         var authService = CreateAuthService(context);
@@ -1038,7 +1038,7 @@ public class OrganizationLicensingTests
     public async Task ResendInviteAsync_RegeneratesTokenExtendsExpiryToSevenDaysAndInvalidatesOldToken()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrUser = await SeedUserAsync(context, "hr@resend.ge", UserRole.Student);
         var orgService = CreateOrganizationService(context, out var emailMock);
 
@@ -1086,9 +1086,9 @@ public class OrganizationLicensingTests
     public async Task ManageOrganizationAdminAsync_WithConsumesSeatTrue_GrantsAccessAndRevokingRemovesDashboardAndCourseAccess()
     {
         await using var context = CreateDbContext();
-        var superAdmin = await SeedUserAsync(context, "superadmin@totc.ge", UserRole.Admin);
+        var superAdmin = await SeedUserAsync(context, "superadmin@unarai.com", UserRole.Admin);
         var hrLearner = await SeedUserAsync(context, "hrlearner@corp.ge", UserRole.Student);
-        var instructor = await SeedUserAsync(context, "inst@totc.ge", UserRole.Instructor);
+        var instructor = await SeedUserAsync(context, "inst@unarai.com", UserRole.Instructor);
         var category = await SeedCategoryAsync(context);
         var bundle = await SeedPublishedCourseAsync(context, instructor.Id, category.Id, "HR Leadership");
 

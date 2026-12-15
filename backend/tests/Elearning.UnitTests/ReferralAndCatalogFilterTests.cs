@@ -28,8 +28,8 @@ public class ReferralAndCatalogFilterTests
             {
                 ["ASPNETCORE_ENVIRONMENT"] = "Development",
                 ["Jwt:Secret"] = "super_secure_jwt_secret_key_minimum_32_characters_long",
-                ["Jwt:Issuer"] = "TOTC-LMS",
-                ["Jwt:Audience"] = "TOTC-Students",
+                ["Jwt:Issuer"] = "UnarAi-LMS",
+                ["Jwt:Audience"] = "UnarAi-Students",
                 ["Jwt:ExpiresInDays"] = "7",
                 ["Auth:RequireEmailVerification"] = "false"
             })
@@ -48,7 +48,7 @@ public class ReferralAndCatalogFilterTests
         var referrerAuth = await authService.RegisterAsync(new RegisterDto
         {
             FullName = "Davit Referrer",
-            Email = "referrer@totc.ge",
+            Email = "referrer@unarai.com",
             Password = "Password123!"
         });
 
@@ -65,7 +65,7 @@ public class ReferralAndCatalogFilterTests
         var buyerAuth = await authService.RegisterAsync(new RegisterDto
         {
             FullName = "Nino Invited",
-            Email = "nino@totc.ge",
+            Email = "nino@unarai.com",
             Password = "Password123!",
             ReferralCode = $"  {referrerAuth.User.ReferralCode!.ToLowerInvariant()}  "
         });
@@ -155,7 +155,7 @@ public class ReferralAndCatalogFilterTests
         {
             Id = Guid.NewGuid(),
             FullName = "Existing AI Referrer",
-            Email = "ai-ref@totc.ge",
+            Email = "ai-ref@unarai.com",
             PasswordHash = "x",
             Role = UserRole.Student,
             ReferralCode = "REF12345",
@@ -166,7 +166,7 @@ public class ReferralAndCatalogFilterTests
         var buyer = await authService.RegisterAsync(new RegisterDto
         {
             FullName = "Direct Buyer",
-            Email = "buyer@totc.ge",
+            Email = "buyer@unarai.com",
             Password = "Password123!"
         });
         context.Users.Add(referrer);
@@ -239,11 +239,11 @@ public class ReferralAndCatalogFilterTests
     public async Task GetUserCoursesAsync_DoesNotIncludeNewlyPublishedCoursesUntilStartedOrProgressed()
     {
         await using var context = CreateDbContext();
-        var instructor = new User { FullName = "Instructor", Email = "inst@totc.ge", PasswordHash = "x", Role = UserRole.Instructor };
+        var instructor = new User { FullName = "Instructor", Email = "inst@unarai.com", PasswordHash = "x", Role = UserRole.Instructor };
         var proStudent = new User
         {
             FullName = "Pro Student",
-            Email = "pro@totc.ge",
+            Email = "pro@unarai.com",
             PasswordHash = "x",
             Role = UserRole.Student,
             IsSubscribed = true,
@@ -289,8 +289,8 @@ public class ReferralAndCatalogFilterTests
     public async Task CourseService_GetCoursesAsync_SupportsRatingDurationPopularAndPriceFilters()
     {
         await using var context = CreateDbContext();
-        var instructor = new User { FullName = "Instructor", Email = "inst@totc.ge", PasswordHash = "x", Role = UserRole.Instructor };
-        var student = new User { FullName = "Student", Email = "stud@totc.ge", PasswordHash = "x", Role = UserRole.Student };
+        var instructor = new User { FullName = "Instructor", Email = "inst@unarai.com", PasswordHash = "x", Role = UserRole.Instructor };
+        var student = new User { FullName = "Student", Email = "stud@unarai.com", PasswordHash = "x", Role = UserRole.Student };
         var dev = new Category { Name = "Development", Slug = "development" };
         context.Users.AddRange(instructor, student);
         context.Categories.Add(dev);

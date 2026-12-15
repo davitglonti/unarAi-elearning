@@ -12,11 +12,11 @@ export default function CloudSoftware() {
         
         {/* Section Heading */}
         <div className="max-w-3xl mx-auto space-y-4 mb-20 md:mb-28">
-          <h2 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-totc-purple tracking-tight">
+          <h2 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-unar-purple tracking-tight">
             {cloud.titlePart1 || 'ყველაფერი ერთ'}{' '}
-            <span className="text-totc-mint">{cloud.titlePart2 || 'ღრუბლოვან სისტემაში'}</span>
+            <span className="text-unar-mint">{cloud.titlePart2 || 'ღრუბლოვან სისტემაში'}</span>
           </h2>
-          <p className="font-poppins font-normal text-totc-gray text-base sm:text-xl leading-relaxed max-w-2xl mx-auto">
+          <p className="font-poppins font-normal text-unar-gray text-base sm:text-xl leading-relaxed max-w-2xl mx-auto">
             {cloud.description || 'UnarAi არის მძლავრი ონლაინ პლატფორმა, რომელიც აერთიანებს ყველა ინსტრუმენტს წარმატებული სწავლებისა და ადმინისტრირებისთვის.'}
           </p>
         </div>
@@ -26,7 +26,7 @@ export default function CloudSoftware() {
           {cards.map((card, idx) => (
             <div
               key={idx}
-              className="relative bg-white rounded-[20px] px-8 pt-16 pb-12 shadow-totc-card hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 border border-gray-100 flex flex-col items-center group"
+              className="relative bg-white rounded-[20px] px-8 pt-16 pb-12 shadow-unar-card hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 border border-gray-100 flex flex-col items-center group"
             >
               {/* Floating circular icon badge elevated at top */}
               <div className="absolute -top-12 w-24 h-24 rounded-full flex items-center justify-center bg-white shadow-lg transition-transform duration-300 group-hover:scale-110">
@@ -37,11 +37,11 @@ export default function CloudSoftware() {
                 />
               </div>
 
-              <h3 className="font-poppins font-semibold text-2xl text-totc-purple mt-4 mb-6 leading-snug max-w-xs">
+              <h3 className="font-poppins font-semibold text-2xl text-unar-purple mt-4 mb-6 leading-snug max-w-xs">
                 {card.title}
               </h3>
 
-              <p className="font-poppins font-normal text-totc-gray text-base sm:text-lg leading-relaxed">
+              <p className="font-poppins font-normal text-unar-gray text-base sm:text-lg leading-relaxed">
                 {card.desc}
               </p>
             </div>

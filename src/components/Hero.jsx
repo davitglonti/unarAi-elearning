@@ -38,7 +38,7 @@ export default function Hero({ openAuthModal, openVideoModal }) {
             {/* Quick Course Search Bar */}
             <form
               onSubmit={handleSearchJump}
-              className="flex items-center gap-2 p-1.5 bg-white rounded-xl border border-[#E2E8F0] shadow-totc-card max-w-xl mx-auto lg:mx-0"
+              className="flex items-center gap-2 p-1.5 bg-white rounded-xl border border-[#E2E8F0] shadow-unar-card max-w-xl mx-auto lg:mx-0"
             >
               <div className="flex items-center gap-2.5 pl-3 flex-1 min-w-0">
                 <Search className="w-4 h-4 text-[#777587] shrink-0" />
@@ -77,7 +77,7 @@ export default function Hero({ openAuthModal, openVideoModal }) {
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
               <button
                 onClick={() => openAuthModal('register')}
-                className="px-6 py-3.5 rounded-xl font-semibold text-sm text-white bg-[#7C3AED] hover:bg-[#6D28D9] transition-all shadow-totc-float flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3.5 rounded-xl font-semibold text-sm text-white bg-[#7C3AED] hover:bg-[#6D28D9] transition-all shadow-unar-float flex items-center gap-2 cursor-pointer"
               >
                 <span>{hero.button1Text || 'დაიწყე სწავლა უფასოდ'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -99,7 +99,7 @@ export default function Hero({ openAuthModal, openVideoModal }) {
 
           {/* Right Hero Card Column */}
           <div className="lg:col-span-6 relative flex justify-center items-center">
-            <div className="relative w-full max-w-[540px] bg-white rounded-3xl p-4 border border-[#E2E8F0] shadow-totc-subtle">
+            <div className="relative w-full max-w-[540px] bg-white rounded-3xl p-4 border border-[#E2E8F0] shadow-unar-subtle">
               {/* Top Emerald Verification Badge */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#10B981]/25 text-[#006C49] text-xs font-bold mb-3">
                 <ShieldCheck className="w-4 h-4 text-[#10B981]" />

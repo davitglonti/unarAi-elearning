@@ -136,7 +136,7 @@ public class SecuritySprintStage3Tests
     {
         // Arrange
         using var context = CreateInMemoryDbContext();
-        var student = new User { Id = Guid.NewGuid(), FullName = "Enrolled Student", Email = "enrolled@totc.ge" };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Enrolled Student", Email = "enrolled@unarai.com" };
         var course = new Course { Id = Guid.NewGuid(), Title = "Pro Course" };
         var section = new Section { Id = Guid.NewGuid(), Course = course, Title = "Sec 1" };
         var lesson = new Lesson
@@ -174,7 +174,7 @@ public class SecuritySprintStage3Tests
         {
             Id = Guid.NewGuid(),
             FullName = "Subscriber",
-            Email = "sub@totc.ge",
+            Email = "sub@unarai.com",
             IsSubscribed = true,
             SubscriptionExpiresAt = DateTime.UtcNow.AddMonths(1)
         };
@@ -213,7 +213,7 @@ public class SecuritySprintStage3Tests
         {
             Id = Guid.NewGuid(),
             FullName = "Unenrolled User",
-            Email = "stranger@totc.ge",
+            Email = "stranger@unarai.com",
             IsSubscribed = false
         };
         var course = new Course { Id = Guid.NewGuid(), Title = "Paid Course" };

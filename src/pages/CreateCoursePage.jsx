@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { CourseMetadataForm, CurriculumBuilder } from '../components/course-builder';
-import TotcPortalShell from '../components/common/TotcPortalShell';
+import UnarPortalShell from '../components/common/UnarPortalShell';
 
 export default function CreateCoursePage({ currentUser, courseToEdit, setActivePage, setSelectedCourse, onLogout }) {
   const isEditing = Boolean(courseToEdit);
@@ -1064,7 +1064,7 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
   );
 
   return (
-    <TotcPortalShell
+    <UnarPortalShell
       variant="instructor"
       activeNavId="builder"
       onSelectNav={(id) => {
@@ -1090,7 +1090,7 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
             <button
               type="button"
               onClick={() => setActivePage('instructor-dashboard')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-bold text-totc-gray hover:text-totc-navy transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-bold text-unar-gray hover:text-unar-navy transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>სტუდია</span>
@@ -1129,7 +1129,7 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
               type="button"
               onClick={() => handleSubmitCourse(false)}
               disabled={submitting || loadingCourse}
-              className="px-4 py-2 rounded-full font-bold text-xs bg-white border border-[#E2E8F0] text-totc-navy hover:bg-gray-100 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-full font-bold text-xs bg-white border border-[#E2E8F0] text-unar-navy hover:bg-gray-100 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
               <span>მონახაზად შენახვა</span>
@@ -1184,24 +1184,24 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
               <BookOpen className="w-3.5 h-3.5" />
               <span>{isEditing ? 'კურსის რედაქტორი' : 'კურსის კონსტრუქტორი'}</span>
             </div>
-            <h1 className="font-poppins font-bold text-2xl sm:text-3xl text-totc-navy truncate">
+            <h1 className="font-poppins font-bold text-2xl sm:text-3xl text-unar-navy truncate">
               {isEditing ? (title || 'კურსის რედაქტირება') : 'ახალი კურსის შექმნა'}
             </h1>
           </div>
 
           <div className="flex items-center gap-4 bg-[#F4F4F6] px-4 py-3 rounded-xl border border-[#E2E8F0] text-xs shrink-0">
             <div>
-              <p className="text-totc-gray font-semibold">მოდული</p>
-              <p className="font-black text-base text-totc-navy">{sections.length}</p>
+              <p className="text-unar-gray font-semibold">მოდული</p>
+              <p className="font-black text-base text-unar-navy">{sections.length}</p>
             </div>
             <div className="h-7 w-px bg-gray-200" />
             <div>
-              <p className="text-totc-gray font-semibold">ლექცია</p>
+              <p className="text-unar-gray font-semibold">ლექცია</p>
               <p className="font-black text-base text-[#7C3AED]">{totalLecturesCount}</p>
             </div>
             <div className="h-7 w-px bg-gray-200" />
             <div>
-              <p className="text-totc-gray font-semibold">ხანგრძლივობა</p>
+              <p className="text-unar-gray font-semibold">ხანგრძლივობა</p>
               <p className="font-black text-base text-[#006C49]">{Math.round(totalDurationMinutes / 60 * 10) / 10} სთ</p>
             </div>
           </div>
@@ -1338,6 +1338,6 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
           </button>
         </div>
       )}
-    </TotcPortalShell>
+    </UnarPortalShell>
   );
 }

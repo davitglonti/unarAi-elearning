@@ -15,7 +15,7 @@ const STAR_LABELS = {
 };
 
 /**
- * Reusable TOTC Pro 5-star per-lesson rating widget.
+ * Reusable UnarAi Pro 5-star per-lesson rating widget.
  * Supports persistent 'card' mode (locked until completed) and 'celebration' banner mode on lesson completion.
  */
 export function LessonRatingWidget({
@@ -217,7 +217,7 @@ export function LessonRatingWidget({
       className={
         isCelebration
           ? 'relative overflow-hidden rounded-2xl border-2 border-[#7C3AED]/30 bg-gradient-to-br from-[#FAFAFB] via-white to-[#F4F4F6] p-5 sm:p-6 shadow-md animate-in fade-in duration-300'
-          : 'rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-totc-card'
+          : 'rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-unar-card'
       }
     >
       <div className="flex flex-col gap-4">

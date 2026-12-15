@@ -69,7 +69,7 @@ public partial class AiAssistantService
         if (string.IsNullOrWhiteSpace(mediaInput))
             return null;
 
-        var tempDir = Path.Combine(Path.GetTempPath(), $"totc_audio_{Guid.NewGuid():N}");
+        var tempDir = Path.Combine(Path.GetTempPath(), $"unarai_audio_{Guid.NewGuid():N}");
         try
         {
             Directory.CreateDirectory(tempDir);
@@ -206,7 +206,7 @@ public partial class AiAssistantService
             return null;
 
         var safeSeconds = Math.Max(0, seconds);
-        var tempFramePath = Path.Combine(Path.GetTempPath(), $"totc_frame_{Guid.NewGuid():N}.jpg");
+        var tempFramePath = Path.Combine(Path.GetTempPath(), $"unarai_frame_{Guid.NewGuid():N}.jpg");
         try
         {
             string[] args =

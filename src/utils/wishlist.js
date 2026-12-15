@@ -1,4 +1,4 @@
-const WISHLIST_EVENT = 'totc-wishlist-changed';
+const WISHLIST_EVENT = 'unarai-wishlist-changed';
 
 export function isWishlistUserAuthenticated(user = null) {
   return Boolean(user && (user.id || user.email));
@@ -6,7 +6,7 @@ export function isWishlistUserAuthenticated(user = null) {
 
 function getStorageKey(user) {
   const uid = user?.id || user?.email;
-  return uid ? `totc_wishlist_${String(uid).toLowerCase()}` : null;
+  return uid ? `unarai_wishlist_${String(uid).toLowerCase()}` : null;
 }
 
 export function getWishlistCourses(user = null) {

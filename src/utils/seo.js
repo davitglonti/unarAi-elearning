@@ -75,7 +75,7 @@ function upsertLink(rel, href) {
 
 function upsertJsonLd(schemaObject) {
   if (typeof document === 'undefined') return;
-  const scriptId = 'totc-page-jsonld';
+  const scriptId = 'unarai-page-jsonld';
   let script = document.getElementById(scriptId);
   if (!schemaObject) {
     if (script) script.remove();

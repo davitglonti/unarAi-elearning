@@ -60,7 +60,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
       }
     } catch {
       // Fallback local evaluation if offline
-      if (cleanCoupon === 'UNARAI' || cleanCoupon === 'UNARAI2026' || cleanCoupon === 'TOTC' || cleanCoupon === 'TOTC2026') {
+      if (cleanCoupon === 'UNARAI' || cleanCoupon === 'UNARAI2026') {
         setDiscountPercent(20);
         setDiscountMessage(`პრომოკოდი "${cleanCoupon}" გააქტიურდა: 20% ფასდაკლება!`);
       } else if (cleanCoupon === 'WELCOME50') {
@@ -137,18 +137,18 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
             <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider">
               გადახდა დადასტურებულია
             </span>
-            <h2 className="font-poppins font-black text-2xl sm:text-3xl text-totc-navy tracking-tight">
+            <h2 className="font-poppins font-black text-2xl sm:text-3xl text-unar-navy tracking-tight">
               კურსზე ჩარიცხვა წარმატებულია!
             </h2>
-            <p className="text-totc-gray text-xs sm:text-sm leading-relaxed">
+            <p className="text-unar-gray text-xs sm:text-sm leading-relaxed">
               გილოცავთ! თქვენ გაქვთ სრული წვდომა კურსზე <strong>{successOrder.course.title}</strong>.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] text-left text-xs space-y-2 text-totc-gray">
+          <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] text-left text-xs space-y-2 text-unar-gray">
             <div className="flex justify-between">
               <span>ტრანზაქციის კოდი:</span>
-              <span className="font-mono font-bold text-totc-navy truncate max-w-[180px]">
+              <span className="font-mono font-bold text-unar-navy truncate max-w-[180px]">
                 {successOrder.transactionId}
               </span>
             </div>
@@ -160,7 +160,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
             </div>
             <div className="flex justify-between">
               <span>წვდომის დონე:</span>
-              <span className="font-semibold text-totc-navy">მუდმივი სრული წვდომა</span>
+              <span className="font-semibold text-unar-navy">მუდმივი სრული წვდომა</span>
             </div>
           </div>
 
@@ -170,7 +170,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                 setActivePage('course-player', successOrder.course);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="w-full py-3.5 rounded-full bg-totc-teal text-white font-bold text-sm hover:bg-totc-teal-dark transition-all shadow-lg shadow-totc-teal/20 flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-full bg-unar-teal text-white font-bold text-sm hover:bg-unar-teal-dark transition-all shadow-lg shadow-unar-teal/20 flex items-center justify-center gap-2"
             >
               <BookOpen className="w-4 h-4" />
               <span>სასწავლო ოთახში გადასვლა</span>
@@ -181,7 +181,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                 setActivePage('dashboard');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="w-full py-3 rounded-full bg-gray-100 text-totc-navy font-semibold text-xs hover:bg-gray-200 transition-colors"
+              className="w-full py-3 rounded-full bg-gray-100 text-unar-navy font-semibold text-xs hover:bg-gray-200 transition-colors"
             >
               ჩემს კაბინეტში დაბრუნება
             </button>
@@ -200,13 +200,13 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
             setActivePage('course-detail', course);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="inline-flex items-center gap-2 text-totc-teal hover:text-totc-navy transition-colors font-medium text-sm mb-8"
+          className="inline-flex items-center gap-2 text-unar-teal hover:text-unar-navy transition-colors font-medium text-sm mb-8"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>კურსის გვერდზე დაბრუნება</span>
         </button>
 
-        <h1 className="font-poppins font-black text-3xl sm:text-4xl text-totc-navy tracking-tight mb-8">
+        <h1 className="font-poppins font-black text-3xl sm:text-4xl text-unar-navy tracking-tight mb-8">
           დაცული გადახდა და შეკვეთის გაფორმება
         </h1>
 
@@ -218,19 +218,19 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
         )}
 
         {/* Subscription Upsell Alert */}
-        <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-totc-teal/10 via-white to-totc-purple/10 border border-totc-teal/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+        <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-unar-teal/10 via-white to-unar-purple/10 border border-unar-teal/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-totc-teal/15 text-totc-teal flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5 text-totc-teal" />
+            <div className="w-10 h-10 rounded-xl bg-unar-teal/15 text-unar-teal flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5 text-unar-teal" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-totc-navy flex items-center gap-2">
+              <h4 className="text-sm font-bold text-unar-navy flex items-center gap-2">
                 <span>გსურთ შეუზღუდავი წვდომა ყველა კურსზე?</span>
-                <span className="text-[10px] font-black text-totc-amber bg-totc-amber/10 px-2 py-0.5 rounded-full uppercase">
+                <span className="text-[10px] font-black text-unar-amber bg-unar-amber/10 px-2 py-0.5 rounded-full uppercase">
                   დაზოგეთ მეტი
                 </span>
               </h4>
-              <p className="text-xs text-totc-gray mt-0.5">
+              <p className="text-xs text-unar-gray mt-0.5">
                 მხოლოდ ამ კურსის შეძენის ნაცვლად, მიიღეთ წვდომა მთელ ბიბლიოთეკაზე UnarAi Pro გამოწერით თვეში {proPricing.currency}{proPricing.displayValue}-დან.
               </p>
             </div>
@@ -241,7 +241,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
               setActivePage('membership');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="px-5 py-2.5 rounded-full bg-white hover:bg-totc-teal hover:text-white text-totc-teal border-2 border-totc-teal text-xs font-bold transition-all shadow-sm shrink-0 flex items-center gap-1.5"
+            className="px-5 py-2.5 rounded-full bg-white hover:bg-unar-teal hover:text-white text-unar-teal border-2 border-unar-teal text-xs font-bold transition-all shadow-sm shrink-0 flex items-center gap-1.5"
           >
             <span>გამოწერაზე გადასვლა</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -253,7 +253,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
           <div className="lg:col-span-7 space-y-8">
             {/* Payment Method Selector */}
             <div className="bg-white p-6 sm:p-8 rounded-[24px] border border-[#E2E8F0] shadow-sm space-y-6">
-              <h3 className="font-poppins font-bold text-xl text-totc-navy">
+              <h3 className="font-poppins font-bold text-xl text-unar-navy">
                 აირჩიეთ გადახდის მეთოდი
               </h3>
 
@@ -263,8 +263,8 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                   onClick={() => setPaymentMethod('card')}
                   className={`p-4 rounded-2xl border flex flex-col items-center gap-2 transition-all ${
                     paymentMethod === 'card'
-                      ? 'border-totc-teal bg-totc-teal/5 text-totc-teal font-semibold shadow-sm'
-                      : 'border-[#E2E8F0] text-totc-gray hover:bg-[#F4F4F6]'
+                      ? 'border-unar-teal bg-unar-teal/5 text-unar-teal font-semibold shadow-sm'
+                      : 'border-[#E2E8F0] text-unar-gray hover:bg-[#F4F4F6]'
                   }`}
                 >
                   <CreditCard className="w-6 h-6" />
@@ -276,8 +276,8 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                   onClick={() => setPaymentMethod('paypal')}
                   className={`p-4 rounded-2xl border flex flex-col items-center gap-2 transition-all ${
                     paymentMethod === 'paypal'
-                      ? 'border-totc-teal bg-totc-teal/5 text-totc-teal font-semibold shadow-sm'
-                      : 'border-[#E2E8F0] text-totc-gray hover:bg-[#F4F4F6]'
+                      ? 'border-unar-teal bg-unar-teal/5 text-unar-teal font-semibold shadow-sm'
+                      : 'border-[#E2E8F0] text-unar-gray hover:bg-[#F4F4F6]'
                   }`}
                 >
                   <span className="font-black text-xl italic tracking-tighter text-blue-800">PayPal</span>
@@ -314,7 +314,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                 ) : (
                   <>
                     <div>
-                      <label className="block text-xs font-bold text-totc-navy uppercase mb-1">
+                      <label className="block text-xs font-bold text-unar-navy uppercase mb-1">
                         ბარათის მფლობელის სახელი
                       </label>
                       <input
@@ -323,12 +323,12 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                         value={cardholderName}
                         onChange={(e) => setCardholderName(e.target.value)}
                         placeholder="გიორგი ბერიძე"
-                        className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-totc-teal"
+                        className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-unar-teal"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-totc-navy uppercase mb-1">
+                      <label className="block text-xs font-bold text-unar-navy uppercase mb-1">
                         ბარათის ნომერი
                       </label>
                       <div className="relative">
@@ -338,7 +338,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                           value={cardNumber}
                           onChange={(e) => setCardNumber(e.target.value)}
                           placeholder="4000 1234 5678 9010"
-                          className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-totc-teal font-mono"
+                          className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-unar-teal font-mono"
                         />
                         <CreditCard className="absolute right-4 top-3.5 w-5 h-5 text-gray-400" />
                       </div>
@@ -346,7 +346,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
 
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-bold text-totc-navy uppercase mb-1">
+                        <label className="block text-xs font-bold text-unar-navy uppercase mb-1">
                           მოქმედების ვადა
                         </label>
                         <input
@@ -356,11 +356,11 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                           onChange={(e) => setExpiryDate(e.target.value)}
                           placeholder="MM/YY"
                           maxLength={5}
-                          className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-totc-teal font-mono"
+                          className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-unar-teal font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-totc-navy uppercase mb-1">
+                        <label className="block text-xs font-bold text-unar-navy uppercase mb-1">
                           CVC / CVV კოდი
                         </label>
                         <input
@@ -370,7 +370,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                           onChange={(e) => setCvc(e.target.value)}
                           maxLength={4}
                           placeholder="123"
-                          className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-totc-teal font-mono"
+                          className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-unar-teal font-mono"
                         />
                       </div>
                     </div>
@@ -380,8 +380,8 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
             </div>
 
             {/* Security Guarantee */}
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-white border border-[#E2E8F0] text-xs text-totc-gray shadow-sm">
-              <Lock className="w-5 h-5 text-totc-mint shrink-0" />
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-white border border-[#E2E8F0] text-xs text-unar-gray shadow-sm">
+              <Lock className="w-5 h-5 text-unar-mint shrink-0" />
               <span>გადახდები დაცულია 256-ბიტიანი SSL დაშიფვრით. ბარათის მონაცემები არ ინახება ჩვენს სერვერებზე.</span>
             </div>
           </div>
@@ -389,7 +389,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
           {/* Order Summary Right (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-white p-6 sm:p-8 rounded-[24px] border border-[#E2E8F0] shadow-xl space-y-6">
-              <h3 className="font-poppins font-bold text-xl text-totc-navy">
+              <h3 className="font-poppins font-bold text-xl text-unar-navy">
                 შეკვეთის შეჯამება
               </h3>
 
@@ -401,10 +401,10 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                   className="w-20 h-14 rounded-lg object-cover border shrink-0"
                 />
                 <div className="min-w-0">
-                  <h4 className="font-semibold text-totc-navy text-sm line-clamp-1">
+                  <h4 className="font-semibold text-unar-navy text-sm line-clamp-1">
                     {course.title}
                   </h4>
-                  <span className="text-xs text-totc-gray block truncate">
+                  <span className="text-xs text-unar-gray block truncate">
                     ინსტრუქტორი: {course.instructorName || course.instructor || 'სერტიფიცირებული სპეციალისტი'}
                   </span>
                 </div>
@@ -417,11 +417,11 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                   value={coupon}
                   onChange={(e) => setCoupon(e.target.value)}
                   placeholder="პრომოკოდი (მაგ. UNARAI)"
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-totc-teal uppercase font-mono"
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:border-unar-teal uppercase font-mono"
                 />
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-totc-navy text-xs font-bold transition-colors shrink-0"
+                  className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-unar-navy text-xs font-bold transition-colors shrink-0"
                 >
                   გამოყენება
                 </button>
@@ -435,10 +435,10 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
               )}
 
               {/* Price Breakdown */}
-              <div className="space-y-2 text-sm text-totc-gray pt-2">
+              <div className="space-y-2 text-sm text-unar-gray pt-2">
                 <div className="flex justify-between">
                   <span>კურსის ღირებულება:</span>
-                  <span className="text-totc-navy font-semibold">₾{basePrice}.00</span>
+                  <span className="text-unar-navy font-semibold">₾{basePrice}.00</span>
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-emerald-600 font-semibold">
@@ -446,7 +446,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                     <span>-₾{discountAmount}.00</span>
                   </div>
                 )}
-                <div className="flex justify-between pt-3 border-t border-[#E2E8F0] text-lg font-black text-totc-purple">
+                <div className="flex justify-between pt-3 border-t border-[#E2E8F0] text-lg font-black text-unar-purple">
                   <span>სულ გადასახდელი:</span>
                   <span>₾{totalDue}.00</span>
                 </div>
@@ -475,9 +475,9 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                       }
                     }}
                     aria-required="true"
-                    className="mt-0.5 w-4 h-4 rounded border-gray-300 text-totc-teal focus:ring-totc-teal shrink-0 cursor-pointer accent-[#49BBBD]"
+                    className="mt-0.5 w-4 h-4 rounded border-gray-300 text-unar-teal focus:ring-unar-teal shrink-0 cursor-pointer accent-[#49BBBD]"
                   />
-                  <span className="text-[11px] leading-relaxed text-totc-navy font-medium">
+                  <span className="text-[11px] leading-relaxed text-unar-navy font-medium">
                     ვეთანხმები დაბრუნების პოლიტიკას: თანხის დაბრუნება შესაძლებელია შეძენიდან 14 დღის განმავლობაში მხოლოდ მაშინ, თუ კურსის 20%-ზე ნაკლებია ნანახი, არ არის ჩამოტვირთული მასალები, არ არის ჩაბარებული ტესტი და არ არის გაცემული სერტიფიკატი. <span className="text-rose-600 font-bold">*</span>
                   </span>
                 </label>
@@ -493,7 +493,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                 type="submit"
                 form="checkout-form"
                 disabled={processing}
-                className="w-full py-4 rounded-full bg-totc-teal hover:bg-totc-teal-dark text-white font-bold text-base transition-all shadow-lg shadow-totc-teal/20 active:scale-98 flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full py-4 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-base transition-all shadow-lg shadow-unar-teal/20 active:scale-98 flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {processing ? (
                   <span>გადახდის დამუშავება...</span>
@@ -502,8 +502,8 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
                 )}
               </button>
 
-              <div className="flex items-center justify-center gap-2 text-xs text-totc-gray pt-2">
-                <ShieldCheck className="w-4 h-4 text-totc-teal" />
+              <div className="flex items-center justify-center gap-2 text-xs text-unar-gray pt-2">
+                <ShieldCheck className="w-4 h-4 text-unar-teal" />
                 <span>14-დღიანი პირობითი გარანტია (20%-ზე ნაკლები მოხმარებისას)</span>
               </div>
             </div>

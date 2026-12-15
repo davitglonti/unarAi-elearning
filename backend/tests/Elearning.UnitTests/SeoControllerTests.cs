@@ -32,7 +32,7 @@ public class SeoControllerTests
         var instructor = new User
         {
             Id = Guid.NewGuid(),
-            Email = "inst@totc.ge",
+            Email = "inst@unarai.com",
             FullName = "Davit Glonti",
             PasswordHash = "hash",
             Role = UserRole.Instructor
@@ -73,18 +73,18 @@ public class SeoControllerTests
         await db.SaveChangesAsync();
 
         var service = new SitemapService(db);
-        var xml = await service.GenerateSitemapXmlAsync("https://totc.ge");
+        var xml = await service.GenerateSitemapXmlAsync("https://unarai.com");
 
         var doc = XDocument.Parse(xml);
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         var locs = doc.Descendants(ns + "loc").Select(e => e.Value).ToList();
 
-        Assert.Contains("https://totc.ge/", locs);
-        Assert.Contains("https://totc.ge/courses", locs);
-        Assert.Contains("https://totc.ge/courses/react-mastery-2026", locs);
-        Assert.Contains("https://totc.ge/instructor/davit-glonti", locs);
-        Assert.Contains("https://totc.ge/blog/custom-cms-post", locs);
-        Assert.Contains("https://totc.ge/blog/class-zoom-edtech-30m-investment", locs);
+        Assert.Contains("https://unarai.com/", locs);
+        Assert.Contains("https://unarai.com/courses", locs);
+        Assert.Contains("https://unarai.com/courses/react-mastery-2026", locs);
+        Assert.Contains("https://unarai.com/instructor/davit-glonti", locs);
+        Assert.Contains("https://unarai.com/blog/custom-cms-post", locs);
+        Assert.Contains("https://unarai.com/blog/class-zoom-edtech-30m-investment", locs);
 
         Assert.DoesNotContain(locs, l => l.Contains("secret-draft-course", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(locs, l => l.Contains("hidden-draft-post", StringComparison.OrdinalIgnoreCase));
@@ -99,7 +99,7 @@ public class SeoControllerTests
         var instructor = new User
         {
             Id = Guid.NewGuid(),
-            Email = "inst2@totc.ge",
+            Email = "inst2@unarai.com",
             FullName = "Davit Glonti",
             PasswordHash = "hash",
             Role = UserRole.Instructor
@@ -137,12 +137,12 @@ public class SeoControllerTests
         await db.SaveChangesAsync();
 
         var service = new SitemapService(db);
-        var xml = await service.GenerateSitemapXmlAsync("https://totc.ge");
+        var xml = await service.GenerateSitemapXmlAsync("https://unarai.com");
         var doc = XDocument.Parse(xml);
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         var locs = doc.Descendants(ns + "loc").Select(e => e.Value).ToList();
 
-        Assert.Contains("https://totc.ge/courses/custom-seo-slug", locs);
+        Assert.Contains("https://unarai.com/courses/custom-seo-slug", locs);
         Assert.DoesNotContain(locs, l => l.Contains("hidden-b2b-course", StringComparison.OrdinalIgnoreCase));
     }
 

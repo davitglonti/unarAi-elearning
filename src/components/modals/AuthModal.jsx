@@ -78,7 +78,7 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
         const config = await api.auth.getAuthConfig();
         if (!mounted) return;
         const envId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-        const localId = localStorage.getItem('totc_google_client_id');
+        const localId = localStorage.getItem('unarai_google_client_id');
         const activeId = (localId || config.googleClientId || envId || '').trim();
         if (activeId) {
           setGoogleClientId(activeId);

@@ -23,26 +23,26 @@ export function AdminCoursesTab({
     <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-poppins font-bold text-xl text-totc-navy">კურსების კატალოგი და გამოქვეყნება</h3>
-          <p className="text-xs text-totc-gray">ყველა კურსი, ვერიფიკაციის სტატუსი, ჩარიცხული სტუდენტები და ხილვადობის მართვა.</p>
+          <h3 className="font-poppins font-bold text-xl text-unar-navy">კურსების კატალოგი და გამოქვეყნება</h3>
+          <p className="text-xs text-unar-gray">ყველა კურსი, ვერიფიკაციის სტატუსი, ჩარიცხული სტუდენტები და ხილვადობის მართვა.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="ძებნა კურსით ან ინსტრუქტორით..."
               value={courseSearch}
               onChange={(e) => setCourseSearch(e.target.value)}
-              className="pl-9 pr-4 py-2.5 rounded-full border border-[#E2E8F0] text-xs text-totc-navy focus:outline-none focus:border-totc-teal w-56 sm:w-64"
+              className="pl-9 pr-4 py-2.5 rounded-full border border-[#E2E8F0] text-xs text-unar-navy focus:outline-none focus:border-unar-teal w-56 sm:w-64"
             />
           </div>
 
           <select
             value={courseStatusFilter}
             onChange={(e) => setCourseStatusFilter(e.target.value)}
-            className="px-4 py-2.5 rounded-full border border-[#E2E8F0] text-xs font-bold text-totc-navy bg-white focus:outline-none focus:border-totc-teal cursor-pointer"
+            className="px-4 py-2.5 rounded-full border border-[#E2E8F0] text-xs font-bold text-unar-navy bg-white focus:outline-none focus:border-unar-teal cursor-pointer"
           >
             <option value="ALL">ყველა სტატუსი</option>
             <option value="PENDING">განხილვის მოლოდინში ({pendingCourses.length})</option>
@@ -55,7 +55,7 @@ export function AdminCoursesTab({
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#E2E8F0] text-totc-gray font-bold uppercase tracking-wider text-[10px]">
+            <tr className="border-b border-[#E2E8F0] text-unar-gray font-bold uppercase tracking-wider text-[10px]">
               <th className="py-3 px-4">კურსი</th>
               <th className="py-3 px-4">ინსტრუქტორი</th>
               <th className="py-3 px-4">მოდერაციის სტატუსი</th>
@@ -77,8 +77,8 @@ export function AdminCoursesTab({
                       className="w-12 h-9 rounded-lg object-cover shrink-0 border border-[#E2E8F0]"
                     />
                     <div className="min-w-0">
-                      <p className="font-bold text-totc-navy truncate max-w-xs">{course.title}</p>
-                      <span className="px-2 py-0.5 rounded-full bg-gray-100 text-totc-gray text-[10px] font-semibold">
+                      <p className="font-bold text-unar-navy truncate max-w-xs">{course.title}</p>
+                      <span className="px-2 py-0.5 rounded-full bg-gray-100 text-unar-gray text-[10px] font-semibold">
                         {course.categoryName} • {course.level}
                       </span>
                     </div>
@@ -86,8 +86,8 @@ export function AdminCoursesTab({
                 </td>
 
                 <td className="py-3.5 px-4">
-                  <p className="font-semibold text-totc-navy">{course.instructorName}</p>
-                  <p className="text-[10px] text-totc-gray">{course.instructorEmail}</p>
+                  <p className="font-semibold text-unar-navy">{course.instructorName}</p>
+                  <p className="text-[10px] text-unar-gray">{course.instructorEmail}</p>
                 </td>
 
                 {/* Approval Status Badge */}
@@ -121,12 +121,12 @@ export function AdminCoursesTab({
                   )}
                 </td>
 
-                <td className="py-3.5 px-4 font-poppins font-black text-totc-navy">
+                <td className="py-3.5 px-4 font-poppins font-black text-unar-navy">
                   ₾{Number(course.price).toFixed(2)}
                 </td>
 
                 <td className="py-3.5 px-4">
-                  <span className="font-bold text-totc-teal bg-[#F4F4F6] px-2.5 py-1 rounded-full text-[11px]">
+                  <span className="font-bold text-unar-teal bg-[#F4F4F6] px-2.5 py-1 rounded-full text-[11px]">
                     {course.studentsCount} სტუდენტი
                   </span>
                 </td>
@@ -200,7 +200,7 @@ export function AdminCoursesTab({
                         setSelectedCourse(course);
                         setActivePage('course-detail');
                       }}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-totc-navy hover:bg-totc-teal hover:text-white transition-colors"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-unar-navy hover:bg-unar-teal hover:text-white transition-colors"
                     >
                       ნახვა
                     </button>
@@ -220,7 +220,7 @@ export function AdminCoursesTab({
         </table>
 
         {filteredCourses.length === 0 && (
-          <div className="py-12 text-center text-totc-gray text-xs">
+          <div className="py-12 text-center text-unar-gray text-xs">
             თქვენი მოთხოვნის შესაბამისი კურსები ვერ მოიძებნა.
           </div>
         )}

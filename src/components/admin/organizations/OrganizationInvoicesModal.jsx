@@ -88,26 +88,26 @@ export function OrganizationInvoicesModal({
       <div className="bg-white rounded-3xl shadow-2xl border border-[#E2E8F0] w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
           <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-totc-teal">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-unar-teal">
               B2B ბილინგი & ინვოისები
             </span>
-            <h3 className="font-poppins font-black text-lg text-totc-navy">
+            <h3 className="font-poppins font-black text-lg text-unar-navy">
               {organization.name}
             </h3>
-            <p className="text-xs text-totc-gray">
+            <p className="text-xs text-unar-gray">
               მოდელი:{' '}
-              <strong className="text-totc-navy">
+              <strong className="text-unar-navy">
                 {isMetered ? 'ActiveSeatMetered (მხოლოდ აქტიური სტუდენტები)' : 'PrepaidSeats (ლიმიტით)'}
               </strong>{' '}
-              • ტარიფი: <strong className="text-totc-navy">{formatGel(organization.pricePerSeatMonthly)} / ადგილი</strong>{' '}
-              • გადასახდელი ადგილები: <strong className="text-totc-teal">{billableSeats}</strong>{' '}
-              • შემდეგი შეფასება: <strong className="text-totc-navy">{formatGel(organization.estimatedNextInvoiceAmount)}</strong>
+              • ტარიფი: <strong className="text-unar-navy">{formatGel(organization.pricePerSeatMonthly)} / ადგილი</strong>{' '}
+              • გადასახდელი ადგილები: <strong className="text-unar-teal">{billableSeats}</strong>{' '}
+              • შემდეგი შეფასება: <strong className="text-unar-navy">{formatGel(organization.estimatedNextInvoiceAmount)}</strong>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-totc-navy shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-unar-navy shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -127,13 +127,13 @@ export function OrganizationInvoicesModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="შენიშვნა ინვოისზე (არასავალდებულო, მაგ. მაისის ციკლი)"
-            className="flex-1 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy focus:outline-none focus:border-totc-teal"
+            className="flex-1 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy focus:outline-none focus:border-unar-teal"
           />
           <button
             type="button"
             disabled={generating}
             onClick={handleGenerate}
-            className="px-4 py-2.5 rounded-xl bg-totc-teal hover:bg-totc-teal-dark text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 shrink-0 disabled:opacity-60 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-unar-teal hover:bg-unar-teal-dark text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 shrink-0 disabled:opacity-60 cursor-pointer"
           >
             {generating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Receipt className="w-3.5 h-3.5" />}
             <span>ინვოისის გენერირება ({billableSeats} ადგილი)</span>
@@ -142,12 +142,12 @@ export function OrganizationInvoicesModal({
 
         {/* Invoices List */}
         {loading ? (
-          <div className="py-10 text-center text-xs text-totc-gray">ინვოისები იტვირთება...</div>
+          <div className="py-10 text-center text-xs text-unar-gray">ინვოისები იტვირთება...</div>
         ) : invoices.length === 0 ? (
           <div className="py-10 text-center space-y-2 border border-dashed border-[#E2E8F0] rounded-2xl">
             <Receipt className="w-9 h-9 text-slate-300 mx-auto" />
-            <p className="text-sm font-bold text-totc-navy">ინვოისები ჯერ არ შექმნილა</p>
-            <p className="text-xs text-totc-gray">დააჭირეთ „ინვოისის გენერირებას“ მიმდინარე აქტიური ადგილების ფიქსაციისთვის.</p>
+            <p className="text-sm font-bold text-unar-navy">ინვოისები ჯერ არ შექმნილა</p>
+            <p className="text-xs text-unar-gray">დააჭირეთ „ინვოისის გენერირებას“ მიმდინარე აქტიური ადგილების ფიქსაციისთვის.</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -160,7 +160,7 @@ export function OrganizationInvoicesModal({
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-poppins font-black text-sm text-totc-navy">
+                      <span className="font-poppins font-black text-sm text-unar-navy">
                         {inv.invoiceNumber}
                       </span>
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusMeta.badgeClass}`}>
@@ -170,9 +170,9 @@ export function OrganizationInvoicesModal({
                         {inv.billingModel === 'ActiveSeatMetered' ? 'Active-Seat Metered' : 'Prepaid Seats'}
                       </span>
                     </div>
-                    <p className="text-xs text-totc-gray">
+                    <p className="text-xs text-unar-gray">
                       პერიოდი: {formatDateKa(inv.billingPeriodStart)} — {formatDateKa(inv.billingPeriodEnd)} •{' '}
-                      <strong className="text-totc-navy">{inv.billableSeatsCount} გადასახდელი ადგილი</strong>{' '}
+                      <strong className="text-unar-navy">{inv.billableSeatsCount} გადასახდელი ადგილი</strong>{' '}
                       (აქტიური: {inv.activeSeatsSnapshot}, მოწვეული: {inv.pendingSeatsSnapshot}, გაუქმებული: {inv.revokedSeatsSnapshot})
                     </p>
                     {inv.paymentReference && (
@@ -187,10 +187,10 @@ export function OrganizationInvoicesModal({
 
                   <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
                     <div className="text-right">
-                      <div className="font-poppins font-black text-base text-totc-navy">
+                      <div className="font-poppins font-black text-base text-unar-navy">
                         {formatGel(inv.totalAmount)}
                       </div>
-                      <div className="text-[10px] text-totc-gray">
+                      <div className="text-[10px] text-unar-gray">
                         {formatGel(inv.unitPricePerSeat)} × {inv.billableSeatsCount}
                       </div>
                     </div>
@@ -217,7 +217,7 @@ export function OrganizationInvoicesModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-totc-navy transition-colors cursor-pointer"
+            className="px-5 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-unar-navy transition-colors cursor-pointer"
           >
             დახურვა
           </button>

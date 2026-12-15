@@ -1,6 +1,6 @@
 export function emitAchievementCheck() {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('totc-achievement-check'));
+    window.dispatchEvent(new CustomEvent('unarai-achievement-check'));
   }
 }
 

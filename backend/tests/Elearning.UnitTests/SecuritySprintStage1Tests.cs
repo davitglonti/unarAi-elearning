@@ -205,7 +205,7 @@ public class SecuritySprintStage1Tests
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                { "Admin:Email", "production-secops@totc.ge" },
+                { "Admin:Email", "production-secops@unarai.com" },
                 { "Admin:Password", "SuperSecureVaultPassword2026!" }
             })
             .Build();
@@ -216,12 +216,12 @@ public class SecuritySprintStage1Tests
         // Assert
         var users = await context.Users.ToListAsync();
         users.Should().HaveCount(1);
-        users.First().Email.Should().Be("production-secops@totc.ge");
+        users.First().Email.Should().Be("production-secops@unarai.com");
         users.First().Role.Should().Be(UserRole.Admin);
         BCrypt.Net.BCrypt.Verify("SuperSecureVaultPassword2026!", users.First().PasswordHash).Should().BeTrue();
 
         // Demo instructors and courses must NOT be seeded in Production
-        users.Should().NotContain(u => u.Email == "lina@totc.com");
+        users.Should().NotContain(u => u.Email == "lina@unarai.com");
         var courses = await context.Courses.ToListAsync();
         courses.Should().BeEmpty();
     }
@@ -241,13 +241,13 @@ public class SecuritySprintStage1Tests
 
         // Assert
         var users = await context.Users.ToListAsync();
-        // Development must have main admin (datiglonti@gmail.com) and demo instructors/students; legacy admin@totc.com must be removed
+        // Development must have main admin (datiglonti@gmail.com) and demo instructors/students; legacy admin@unarai.com must be removed
         users.Should().Contain(u => u.Email == "datiglonti@gmail.com" && u.Role == UserRole.Admin);
-        users.Should().NotContain(u => u.Email == "admin@totc.com");
-        users.Should().Contain(u => u.Email == "lina@totc.com" && u.Role == UserRole.Instructor);
-        users.Should().Contain(u => u.Email == "marcus@totc.com" && u.Role == UserRole.Instructor);
-        users.Should().Contain(u => u.Email == "sophia@totc.com" && u.Role == UserRole.Instructor);
-        users.Should().Contain(u => u.Email == "student@totc.com" && u.Role == UserRole.Student);
+        users.Should().NotContain(u => u.Email == "admin@unarai.com");
+        users.Should().Contain(u => u.Email == "lina@unarai.com" && u.Role == UserRole.Instructor);
+        users.Should().Contain(u => u.Email == "marcus@unarai.com" && u.Role == UserRole.Instructor);
+        users.Should().Contain(u => u.Email == "sophia@unarai.com" && u.Role == UserRole.Instructor);
+        users.Should().Contain(u => u.Email == "student@unarai.com" && u.Role == UserRole.Student);
 
         var courses = await context.Courses.ToListAsync();
         courses.Should().NotBeEmpty();

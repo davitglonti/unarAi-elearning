@@ -45,8 +45,8 @@ export function StudentOrdersTab({
 
       {ordersLoading && orders.length === 0 ? (
         <div className="py-20 text-center space-y-4">
-          <div className="w-10 h-10 border-4 border-totc-teal border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-totc-gray text-sm">იტვირთება თქვენი შესყიდვების ისტორია...</p>
+          <div className="w-10 h-10 border-4 border-unar-teal border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-unar-gray text-sm">იტვირთება თქვენი შესყიდვების ისტორია...</p>
         </div>
       ) : filteredOrders.length > 0 ? (
         <div className="space-y-4">
@@ -87,16 +87,16 @@ export function StudentOrdersTab({
                         </span>
                       )}
                       {order.transactionId && (
-                        <span className="font-mono text-[11px] text-totc-gray bg-[#F4F4F6] px-2 py-0.5 rounded border border-slate-200">
+                        <span className="font-mono text-[11px] text-unar-gray bg-[#F4F4F6] px-2 py-0.5 rounded border border-slate-200">
                           {order.transactionId}
                         </span>
                       )}
                     </div>
 
-                    <h3 className="font-poppins font-bold text-lg text-totc-navy">
+                    <h3 className="font-poppins font-bold text-lg text-unar-navy">
                       {isSub ? '⭐ Pro სრული წვდომა' : order.itemTitle}
                     </h3>
-                    <p className="text-xs text-totc-gray">
+                    <p className="text-xs text-unar-gray">
                       შეძენის თარიღი: {new Date(order.createdAt).toLocaleString('ka-GE')}
                     </p>
                   </div>
@@ -105,7 +105,7 @@ export function StudentOrdersTab({
                     <span className={`font-poppins font-black text-2xl ${
                       paymentStatus === 'refunded' || refundStatus === 'approved'
                         ? 'text-slate-400 line-through'
-                        : 'text-totc-navy'
+                        : 'text-unar-navy'
                     }`}>
                       {order.currency && order.currency !== 'GEL' ? `${order.currency} ` : '₾'}
                       {Number(order.amount || 0).toFixed(2)}
@@ -130,19 +130,19 @@ export function StudentOrdersTab({
                 {el && !isSub && (
                   <div className="p-4 rounded-2xl bg-[#F4F4F6]/80 border border-slate-100 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2 font-bold text-totc-navy">
+                      <div className="flex items-center gap-2 font-bold text-unar-navy">
                         <span>კურსის მოხმარება:</span>
-                        <span className={consumption >= maxAllowed ? 'text-amber-700' : 'text-totc-teal'}>
+                        <span className={consumption >= maxAllowed ? 'text-amber-700' : 'text-unar-teal'}>
                           {consumption.toFixed(0)}%
                         </span>
-                        <span className="text-[11px] font-medium text-totc-gray">
+                        <span className="text-[11px] font-medium text-unar-gray">
                           (დასაშვები ზღვარი: &lt;{maxAllowed}%)
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-totc-gray font-medium">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-unar-gray font-medium">
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-totc-teal" />
+                          <Clock className="w-3.5 h-3.5 text-unar-teal" />
                           ⏱️ {formatWatchedTime(el.watchedSeconds)}
                         </span>
                         {el.totalLessonsCount != null && (
@@ -156,7 +156,7 @@ export function StudentOrdersTab({
                     <div className="w-full h-2 bg-gray-200/70 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                          consumption >= maxAllowed ? 'bg-amber-500' : 'bg-totc-teal'
+                          consumption >= maxAllowed ? 'bg-amber-500' : 'bg-unar-teal'
                         }`}
                         style={{ width: `${Math.min(100, Math.max(consumption > 0 ? 3 : 0, consumption))}%` }}
                       />
@@ -244,8 +244,8 @@ export function StudentOrdersTab({
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
                             🟢 დაბრუნება ხელმისაწვდომია
                           </span>
-                          <span className="text-totc-gray font-medium">
-                            დარჩენილი ვადა: <strong className="text-totc-navy">{el.daysRemaining ?? el.refundBufferDays ?? 14} დღე</strong>
+                          <span className="text-unar-gray font-medium">
+                            დარჩენილი ვადა: <strong className="text-unar-navy">{el.daysRemaining ?? el.refundBufferDays ?? 14} დღე</strong>
                           </span>
                         </div>
 
@@ -269,7 +269,7 @@ export function StudentOrdersTab({
                           onSubmit={(e) => handleSubmitRefund(e, order.orderId)}
                           className="p-4 rounded-2xl bg-rose-50/50 border border-rose-200 space-y-3"
                         >
-                          <label className="block text-xs font-bold text-totc-navy">
+                          <label className="block text-xs font-bold text-unar-navy">
                             გთხოვთ მიუთითოთ თანხის დაბრუნების მიზეზი:
                           </label>
                           <textarea
@@ -278,7 +278,7 @@ export function StudentOrdersTab({
                             value={refundReasonText}
                             onChange={(e) => setRefundReasonText(e.target.value)}
                             placeholder="მაგ: კურსის შინაარსი არ შეესაბამება ჩემს მიმდინარე დონეს..."
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy focus:outline-none focus:border-totc-teal"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy focus:outline-none focus:border-unar-teal"
                           />
                           <div className="flex flex-wrap items-center gap-2 justify-end">
                             <button
@@ -288,7 +288,7 @@ export function StudentOrdersTab({
                                 setRefundOrderId(null);
                                 setRefundReasonText('');
                               }}
-                              className="px-4 py-2 rounded-full bg-white border border-[#E2E8F0] text-totc-gray hover:text-totc-navy text-xs font-semibold transition-colors cursor-pointer"
+                              className="px-4 py-2 rounded-full bg-white border border-[#E2E8F0] text-unar-gray hover:text-unar-navy text-xs font-semibold transition-colors cursor-pointer"
                             >
                               გაუქმება
                             </button>
@@ -322,20 +322,20 @@ export function StudentOrdersTab({
         </div>
       ) : (
         <div className="bg-white rounded-3xl p-10 sm:p-12 text-center border border-[#E2E8F0] shadow-xs space-y-4">
-          <div className="w-20 h-20 rounded-full bg-slate-100 text-totc-navy mx-auto flex items-center justify-center">
+          <div className="w-20 h-20 rounded-full bg-slate-100 text-unar-navy mx-auto flex items-center justify-center">
             <Receipt className="w-10 h-10 stroke-[1.5]" />
           </div>
           <div className="space-y-2">
-            <h3 className="font-poppins font-bold text-2xl text-totc-navy">
+            <h3 className="font-poppins font-bold text-2xl text-unar-navy">
               შესყიდვები ჯერ არ ფიქსირდება
             </h3>
-            <p className="font-poppins text-totc-gray text-sm max-w-md mx-auto">
+            <p className="font-poppins text-unar-gray text-sm max-w-md mx-auto">
               აქ გამოჩნდება თქვენი შეძენილი კურსები, გამოწერები, 14-დღიანი დაბრუნების სტატუსი და მოხმარების პროგრესი.
             </p>
           </div>
           <button
             onClick={() => setActivePage('courses')}
-            className="px-8 py-3.5 rounded-full font-bold text-sm bg-totc-teal text-white hover:bg-totc-teal-dark transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
+            className="px-8 py-3.5 rounded-full font-bold text-sm bg-unar-teal text-white hover:bg-unar-teal-dark transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
           >
             <Compass className="w-4 h-4" />
             <span>კურსების დათვალიერება</span>

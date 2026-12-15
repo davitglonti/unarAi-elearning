@@ -25,7 +25,7 @@ export function useExamProctoring({
 
   const getCooldownStorageKey = useCallback((lessonId) => {
     const uId = currentUserId || userEmail || 'student';
-    return `totc_cooldown_${uId}_${lessonId || 'default'}`;
+    return `unarai_cooldown_${uId}_${lessonId || 'default'}`;
   }, [currentUserId, userEmail]);
 
   const triggerProctorToast = useCallback((msg) => {

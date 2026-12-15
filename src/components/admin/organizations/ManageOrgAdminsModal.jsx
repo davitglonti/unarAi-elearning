@@ -98,11 +98,11 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
               <div className="text-[10px] font-black uppercase tracking-wider text-indigo-600 mb-0.5">
                 HR ადმინისტრატორების მართვა
               </div>
-              <h3 className="font-poppins font-black text-lg sm:text-xl text-totc-navy">
+              <h3 className="font-poppins font-black text-lg sm:text-xl text-unar-navy">
                 {organization.name}
               </h3>
-              <p className="text-xs text-totc-gray">
-                გამოყენებული ადგილები: <span className="font-bold text-totc-navy">{organization.usedSeats || 0} / {organization.seatLimit || 0}</span>
+              <p className="text-xs text-unar-gray">
+                გამოყენებული ადგილები: <span className="font-bold text-unar-navy">{organization.usedSeats || 0} / {organization.seatLimit || 0}</span>
               </p>
             </div>
           </div>
@@ -132,14 +132,14 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
 
         {/* Add HR OrgAdmin Form */}
         <form onSubmit={handleAddAdmin} className="p-4 rounded-2xl bg-[#F4F4F6] border border-slate-200/80 space-y-3">
-          <h4 className="text-xs font-black text-totc-navy flex items-center gap-2">
-            <UserPlus className="w-4 h-4 text-totc-teal" />
+          <h4 className="text-xs font-black text-unar-navy flex items-center gap-2">
+            <UserPlus className="w-4 h-4 text-unar-teal" />
             <span>ახალი HR OrgAdmin-ის დამატება</span>
           </h4>
 
           <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
-              <Mail className="w-4 h-4 text-totc-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-unar-gray absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
@@ -149,13 +149,13 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
                   setEmail(e.target.value);
                   if (error) setError(null);
                 }}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-totc-navy focus:outline-none focus:border-totc-teal font-medium"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs text-unar-navy focus:outline-none focus:border-unar-teal font-medium"
               />
             </div>
             <button
               type="submit"
               disabled={adding}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-totc-teal hover:bg-[#6D28D9] text-white transition-all shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-unar-teal hover:bg-[#6D28D9] text-white transition-all shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer"
             >
               {adding ? (
                 <>
@@ -176,7 +176,7 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
               type="checkbox"
               checked={consumesSeat}
               onChange={(e) => setConsumesSeat(e.target.checked)}
-              className="w-4 h-4 rounded text-totc-teal focus:ring-totc-teal border-gray-300"
+              className="w-4 h-4 rounded text-unar-teal focus:ring-unar-teal border-gray-300"
             />
             <span className="text-xs font-semibold text-slate-700">
               დაიკავოს ადგილი (ConsumesSeat — კურსებზე წვდომით)
@@ -193,7 +193,7 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
         {/* Existing HR Admins List */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-black text-totc-navy">
+            <h4 className="text-xs font-black text-unar-navy">
               მიმდინარე HR ადმინისტრატორები ({activeOrPendingAdmins.length})
             </h4>
             {admins.length > activeOrPendingAdmins.length && (
@@ -204,7 +204,7 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
           </div>
 
           {admins.length === 0 ? (
-            <div className="p-6 rounded-2xl border border-dashed border-[#E2E8F0] text-center text-xs text-totc-gray">
+            <div className="p-6 rounded-2xl border border-dashed border-[#E2E8F0] text-center text-xs text-unar-gray">
               ამ ორგანიზაციას ჯერ არ ჰყავს დანიშნული HR ადმინისტრატორი.
             </div>
           ) : (
@@ -223,7 +223,7 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold text-totc-navy truncate">
+                        <span className="text-xs font-bold text-unar-navy truncate">
                           {admin.fullName || admin.email}
                         </span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 ${statusMeta.badgeClass}`}>
@@ -240,7 +240,7 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-totc-gray truncate">{admin.email}</p>
+                      <p className="text-[11px] text-unar-gray truncate">{admin.email}</p>
                     </div>
 
                     {!isRevoked && (
@@ -266,7 +266,7 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-totc-navy transition-colors"
+            className="px-5 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-unar-navy transition-colors"
           >
             დახურვა
           </button>

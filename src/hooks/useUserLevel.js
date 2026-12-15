@@ -68,13 +68,13 @@ export function useUserLevel(currentUser) {
 
     const handleLessonCompleted = () => loadLevel(true);
 
-    window.addEventListener('totc-achievements-updated', handleLiveStats);
-    window.addEventListener('totc-lesson-completed', handleLessonCompleted);
+    window.addEventListener('unar-achievements-updated', handleLiveStats);
+    window.addEventListener('unarai-lesson-completed', handleLessonCompleted);
 
     return () => {
       active = false;
-      window.removeEventListener('totc-achievements-updated', handleLiveStats);
-      window.removeEventListener('totc-lesson-completed', handleLessonCompleted);
+      window.removeEventListener('unar-achievements-updated', handleLiveStats);
+      window.removeEventListener('unarai-lesson-completed', handleLessonCompleted);
     };
   }, [userId]);
 
