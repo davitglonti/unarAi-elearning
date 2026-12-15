@@ -2046,6 +2046,9 @@ namespace Elearning.Infrastructure.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<int>("LongPauseCount")
+                        .HasColumnType("integer");
+
                     b.Property<int>("OverallScore")
                         .HasColumnType("integer");
 
@@ -2068,6 +2071,9 @@ namespace Elearning.Infrastructure.Migrations
 
                     b.Property<string>("Summary")
                         .HasColumnType("text");
+
+                    b.Property<int>("TabSwitchCount")
+                        .HasColumnType("integer");
 
                     b.Property<int>("TechnicalDepthScore")
                         .HasColumnType("integer");

@@ -121,6 +121,8 @@ public partial class UnarHireService
         lifetimeCts.CancelAfter(TimeSpan.FromSeconds(MaxInterviewSeconds + 20));
 
         var completeToolInvoked = false;
+        var tabSwitchCount = 0;
+        var longPauseCount = 0;
 
         try
         {
@@ -204,7 +206,28 @@ public partial class UnarHireService
                 }
             };
 
-            await SendJsonAsync(geminiSocket, setupPayload, lifetimeCts.Token);
+            var geminiSendLock = new SemaphoreSlim(1, 1);
+            async Task SafeSendGeminiAsync(object payloadObj)
+            {
+                if (geminiSocket.State != WebSocketState.Open) return;
+                await geminiSendLock.WaitAsync(lifetimeCts.Token);
+                try
+                {
+                    if (geminiSocket.State == WebSocketState.Open)
+                        await SendJsonAsync(geminiSocket, payloadObj, lifetimeCts.Token);
+                }
+                finally
+                {
+                    geminiSendLock.Release();
+                }
+            }
+
+            await SafeSendGeminiAsync(setupPayload);
+
+            var waitingForCandidate = 0; // 1 = AI finished asking, waiting for candidate voice
+            var lastAiTurnCompleteTicks = DateTime.UtcNow.Ticks;
+            var nudged11s = 0;
+            var skipped25s = 0;
 
             var sendLock = new SemaphoreSlim(1, 1);
             async Task SafeSendClientAsync(object envelope)
@@ -284,6 +307,7 @@ public partial class UnarHireService
                             var text = inTextEl.GetString();
                             if (!string.IsNullOrEmpty(text))
                             {
+                                Interlocked.Exchange(ref waitingForCandidate, 0);
                                 AppendTranscriptChunk("candidate", text);
                                 await SafeSendClientAsync(new { type = "transcript", speaker = "candidate", text });
                             }
@@ -303,6 +327,10 @@ public partial class UnarHireService
                         if (sc.TryGetProperty("turnComplete", out var tcEl) && tcEl.ValueKind == JsonValueKind.True)
                         {
                             FlushTranscript();
+                            Interlocked.Exchange(ref lastAiTurnCompleteTicks, DateTime.UtcNow.Ticks);
+                            Interlocked.Exchange(ref nudged11s, 0);
+                            Interlocked.Exchange(ref skipped25s, 0);
+                            Interlocked.Exchange(ref waitingForCandidate, 1);
                             await SafeSendClientAsync(new { type = "turnComplete" });
                         }
                     }
@@ -335,7 +363,7 @@ public partial class UnarHireService
 
                         if (responses.Count > 0)
                         {
-                            await SendJsonAsync(geminiSocket, new { toolResponse = new { functionResponses = responses } }, lifetimeCts.Token);
+                            await SafeSendGeminiAsync(new { toolResponse = new { functionResponses = responses } });
                             _ = Task.Run(async () =>
                             {
                                 await Task.Delay(5500, CancellationToken.None);
@@ -353,14 +381,14 @@ public partial class UnarHireService
                 ? "(The live interview has started. Greet the candidate warmly and ask your first question about their background and practical experience.)"
                 : "(ცოცხალი გასაუბრება დაიწყო. თბილად მიესალმე კანდიდატს ქართულად და დაუსვი პირველი მოკლე კითხვა მის გამოცდილებასა და კურსის პრაქტიკულ პროექტზე.)";
 
-            await SendJsonAsync(geminiSocket, new
+            await SafeSendGeminiAsync(new
             {
                 clientContent = new
                 {
                     turns = new[] { new { role = "user", parts = new[] { new { text = openerPrompt } } } },
                     turnComplete = true
                 }
-            }, lifetimeCts.Token);
+            });
 
             // Pump 2: Browser Client -> Gemini
             var clientToGeminiTask = Task.Run(async () =>
@@ -379,21 +407,30 @@ public partial class UnarHireService
                         var b64 = dataEl.GetString();
                         if (!string.IsNullOrEmpty(b64))
                         {
-                            await SendJsonAsync(geminiSocket, new
+                            if (HasAudiblePcmActivity(b64))
+                            {
+                                Interlocked.Exchange(ref waitingForCandidate, 0);
+                            }
+
+                            await SafeSendGeminiAsync(new
                             {
                                 realtimeInput = new
                                 {
                                     audio = new { data = b64, mimeType = "audio/pcm;rate=16000" }
                                 }
-                            }, lifetimeCts.Token);
+                            });
                         }
+                    }
+                    else if (msgType == "tab_switch")
+                    {
+                        Interlocked.Increment(ref tabSwitchCount);
                     }
                     else if (msgType == "audioStreamEnd")
                     {
-                        await SendJsonAsync(geminiSocket, new
+                        await SafeSendGeminiAsync(new
                         {
                             realtimeInput = new { audioStreamEnd = true }
-                        }, lifetimeCts.Token);
+                        });
                     }
                     else if (msgType == "end")
                     {
@@ -404,7 +441,59 @@ public partial class UnarHireService
                 }
             }, lifetimeCts.Token);
 
-            await Task.WhenAny(geminiToClientTask, clientToGeminiTask);
+            // Pump 3: Anti-Cheat Silence Watchdog (11s nudge -> 25s skip question -> 60s close)
+            var silenceWatchdogTask = Task.Run(async () =>
+            {
+                while (!lifetimeCts.IsCancellationRequested && !completeToolInvoked)
+                {
+                    await Task.Delay(2000, lifetimeCts.Token);
+                    if (Volatile.Read(ref waitingForCandidate) == 0 || completeToolInvoked)
+                        continue;
+
+                    var silenceSec = (DateTime.UtcNow - new DateTime(Interlocked.Read(ref lastAiTurnCompleteTicks), DateTimeKind.Utc)).TotalSeconds;
+
+                    if (silenceSec >= 11 && Interlocked.CompareExchange(ref nudged11s, 1, 0) == 0)
+                    {
+                        Interlocked.Increment(ref longPauseCount);
+                        var nudgeText = init.Language == "en"
+                            ? "(System note: The candidate has been silent for 11 seconds. Speak now in 1 short friendly sentence asking for their immediate gut intuition in their own words, so they don't overthink or look it up.)"
+                            : "(სისტემური მინიშნება: კანდიდატი 11 წამია დუმს. ახლავე 1 მოკლე მეგობრული წინადადებით ჰკითხე პირველი აზრი თავისი სიტყვებით, რომ დრო არ გაწელოს ან პასუხი არ მოძებნოს.)";
+
+                        await SafeSendClientAsync(new { type = "silence_nudge", seconds = 11 });
+                        await SafeSendGeminiAsync(new
+                        {
+                            clientContent = new
+                            {
+                                turns = new[] { new { role = "user", parts = new[] { new { text = nudgeText } } } },
+                                turnComplete = true
+                            }
+                        });
+                    }
+                    else if (silenceSec >= 25 && Interlocked.CompareExchange(ref skipped25s, 1, 0) == 0)
+                    {
+                        var skipText = init.Language == "en"
+                            ? "(System note: 25 seconds of silence elapsed on this question. Do NOT wait longer — briefly acknowledge moving on and ask a fresh, short practical question.)"
+                            : "(სისტემური მინიშნება: 25 წამი გავიდა პასუხის გარეშე. აღარ დაელოდო — მოკლედ თქვი, რომ გადადიხარ შემდეგ საკითხზე და დასვი სხვა მოკლე პრაქტიკული კითხვა.)";
+
+                        await SafeSendGeminiAsync(new
+                        {
+                            clientContent = new
+                            {
+                                turns = new[] { new { role = "user", parts = new[] { new { text = skipText } } } },
+                                turnComplete = true
+                            }
+                        });
+                    }
+                    else if (silenceSec >= 60)
+                    {
+                        await SafeSendClientAsync(new { type = "interview_ready_to_score", interviewId, reason = "inactivity" });
+                        lifetimeCts.Cancel();
+                        break;
+                    }
+                }
+            }, lifetimeCts.Token);
+
+            await Task.WhenAny(geminiToClientTask, clientToGeminiTask, silenceWatchdogTask);
         }
         catch (OperationCanceledException)
         {
@@ -425,6 +514,8 @@ public partial class UnarHireService
 
             interview.DurationSeconds = durationSec;
             interview.StudentWordCount = candidateWords;
+            interview.TabSwitchCount = Volatile.Read(ref tabSwitchCount);
+            interview.LongPauseCount = Volatile.Read(ref longPauseCount);
             interview.TranscriptJson = JsonSerializer.Serialize(transcriptTurns, JsonOptions);
             interview.CompletedAt = endedAt;
             if (completeToolInvoked && interview.Status == "Active")
@@ -436,6 +527,25 @@ public partial class UnarHireService
             await CloseWithReasonAsync(clientSocket, WebSocketCloseStatus.NormalClosure, "Call finished");
             sessionLock.Release();
             ActiveRelayLocks.TryRemove(interviewId, out _);
+        }
+    }
+
+    private static bool HasAudiblePcmActivity(string base64)
+    {
+        try
+        {
+            var bytes = Convert.FromBase64String(base64);
+            for (var i = 0; i + 1 < bytes.Length; i += 16)
+            {
+                var sample = (short)(bytes[i] | (bytes[i + 1] << 8));
+                if (sample > 240 || sample < -240)
+                    return true;
+            }
+            return false;
+        }
+        catch
+        {
+            return false;
         }
     }
 

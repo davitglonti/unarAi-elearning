@@ -585,7 +585,7 @@ public partial class UnarHireService : IUnarHireService
                  - ეტაპი 2 (სიღრმე და „რატომ?“): თითოეული პასუხის შემდეგ ჩუმად შეაფასე, ხომ არ არის ზედაპირული/დაზეპირებული, და დასვი 1 ზუსტი ჩამჭრელი ან დამაზუსტებელი კითხვა („რატომ აირჩიე ეს გზა? რა მოხდება, თუ...?“).
                  - ეტაპი 3 (პრაქტიკული ქეისი / დებაგინგი): მოიყვანე 1 მოკლე რეალური პრობლემა კურსიდან და ჰკითხე, როგორ იპოვიდა და გამოასწორებდა.
                  - დამწყებზე შეინარჩუნე საფუძვლიანი Junior ტემპი, ხოლო ძლიერ პასუხებზე აიყვანე Middle დონის არქიტექტურასა და edge-case-ებზე.
-              5. დასვი 4–5 კონკრეტული ტექნიკური/პრაქტიკული კითხვა კურსის მასალიდან + საჭიროებისას დამაზუსტებელი კითხვა, რომ გადაამოწმო რეალური გააზრება.
+              5. დასვი 4–5 კონკრეტული ტექნიკური/პრაქტიკული კითხვა კურსის მასალიდან + საჭიროებისას დამაზუსტებელი კითხვა, რომ გადაამოწმო რეალური გააზრება. თუ პასუხი საეჭვოდ „სახელმძღვანელოსებრია“ ან პაუზის შემდეგ წაკითხულს ჰგავს, მაშინვე ჩაეკითხე მისსავე პროექტზე მოულოდნელი დეტალით.
               6. ხმოვანი ამოცნობის დაზღვევა: თუ სტუდენტის პასუხი ხმაურის ან კავშირის გამო გაწყდა ან ბუნდოვნად გაიგე, ნაჩქარევად ნუ ჩათვლი შეცდომად — 1 მოკლე წინადადებით გადაამოწმე („ეს ნაწილი ცოტა გაწყდა, შეგიძლია მოკლედ გაიმეორო?“).
               7. გამოცდილებისა და 4–5 ტექნიკური კითხვის შემდეგ (~6–9 წუთში) თბილად შეაჯამე ზარი და გამოიძახე `complete_interview` tool.
               """;
@@ -621,6 +621,7 @@ public partial class UnarHireService : IUnarHireService
             COURSE: {{course.Title}}
             DURATION: {{interview.DurationSeconds}}s
             CANDIDATE WORDS: {{interview.StudentWordCount}}
+            ANTI-CHEAT TELEMETRY: TabSwitches={{interview.TabSwitchCount}}, LongSilences(>10s)={{interview.LongPauseCount}}
 
             COURSE LESSONS (use exact lessonId UUID when linking weak topics):
             {{lessonsCatalogText}}
@@ -629,6 +630,7 @@ public partial class UnarHireService : IUnarHireService
             {{transcriptText}}
 
             SCORING RULES & CALIBRATION RUBRIC:
+            - AUTHENTICITY & ANTI-CHEAT: If TabSwitches >= 2 or LongSilences >= 2 followed by overly textbook answers, lower PracticalThinking/OverallScore realistically and note that spontaneous reasoning needs improvement (do NOT accuse harshly unless extreme).
             - ASR TOLERANCE: Spoken Georgian with mixed English IT terminology can occasionally produce minor phonetic ASR typos or partial words. Always evaluate the candidate's ACTUAL technical intent, reasoning, and meaning in context — NEVER deduct points for minor speech-to-text spelling artifacts.
             - EVIDENCE-BASED SCORING RUBRIC (0-100):
               * 0-35: Missing foundational concepts, off-topic/non-technical answers, or contradictions without substance.
@@ -917,6 +919,8 @@ public partial class UnarHireService : IUnarHireService
                 ExperienceSummary = interview.ExperienceSummary,
                 ExperienceVerified = interview.ExperienceVerified,
                 DurationSeconds = interview.DurationSeconds,
+                TabSwitchCount = interview.TabSwitchCount,
+                LongPauseCount = interview.LongPauseCount,
                 Summary = interview.Summary,
                 Skills = skills,
                 Transcript = DeserializeTranscript(interview.TranscriptJson),
@@ -965,6 +969,8 @@ public partial class UnarHireService : IUnarHireService
         CommunicationScore = i.CommunicationScore,
         DurationSeconds = i.DurationSeconds,
         StudentWordCount = i.StudentWordCount,
+        TabSwitchCount = i.TabSwitchCount,
+        LongPauseCount = i.LongPauseCount,
         Summary = i.Summary,
         Strengths = DeserializeList<string>(i.StrengthsJson),
         WeakTopics = DeserializeList<UnarHireWeakTopicDto>(i.WeakTopicsJson),

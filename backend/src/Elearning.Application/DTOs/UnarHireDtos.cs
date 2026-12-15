@@ -54,6 +54,8 @@ public class UnarHireInterviewDetailDto
     public int CommunicationScore { get; set; }
     public int DurationSeconds { get; set; }
     public int StudentWordCount { get; set; }
+    public int TabSwitchCount { get; set; }
+    public int LongPauseCount { get; set; }
     public string? Summary { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<UnarHireWeakTopicDto> WeakTopics { get; set; } = new();
@@ -157,6 +159,8 @@ public class UnarHireAdminCandidateDto
     public string? ExperienceSummary { get; set; }
     public bool ExperienceVerified { get; set; }
     public int DurationSeconds { get; set; }
+    public int TabSwitchCount { get; set; }
+    public int LongPauseCount { get; set; }
     public string? Summary { get; set; }
     public List<string> Skills { get; set; } = new();
     public List<UnarHireTranscriptTurnDto> Transcript { get; set; } = new();

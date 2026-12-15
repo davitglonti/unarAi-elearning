@@ -34,6 +34,8 @@ public class UnarHireInterview : BaseEntity
 
     public int DurationSeconds { get; set; }
     public int StudentWordCount { get; set; }
+    public int TabSwitchCount { get; set; }
+    public int LongPauseCount { get; set; }
 
     public string? TranscriptJson { get; set; }
     public string? StrengthsJson { get; set; }

@@ -52,6 +52,9 @@ export default function UnarHireCallModal({
   const [micTestLevel, setMicTestLevel] = useState(0);
   const [micTestDetected, setMicTestDetected] = useState(false);
   const [micTestError, setMicTestError] = useState('');
+  const [tabSwitchCount, setTabSwitchCount] = useState(0);
+  const [focusWarning, setFocusWarning] = useState(false);
+  const lastBlurAtRef = useRef(0);
 
   const interviewIdRef = useRef(null);
   const wsRef = useRef(null);
@@ -156,6 +159,8 @@ export default function UnarHireCallModal({
       setAiSpeaking(false);
       setTranscript([]);
       setErrorMessage('');
+      setTabSwitchCount(0);
+      setFocusWarning(false);
       interviewIdRef.current = null;
       finishingRef.current = false;
     }
@@ -167,6 +172,38 @@ export default function UnarHireCallModal({
   useEffect(() => {
     transcriptBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcript]);
+
+  // Anti-Cheat Focus Guard: detect tab/window switching during active live interview
+  useEffect(() => {
+    if (!isOpen || phase !== 'live') return undefined;
+
+    const recordFocusLoss = () => {
+      const now = Date.now();
+      if (now - lastBlurAtRef.current < 1500) return;
+      lastBlurAtRef.current = now;
+      setTabSwitchCount((c) => c + 1);
+      setFocusWarning(true);
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        try {
+          wsRef.current.send(JSON.stringify({ type: 'tab_switch' }));
+        } catch {}
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) recordFocusLoss();
+    };
+    const handleBlur = () => {
+      recordFocusLoss();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, [isOpen, phase]);
 
   if (!isOpen || !course) return null;
 
@@ -685,6 +722,21 @@ export default function UnarHireCallModal({
 
           {phase === 'live' && (
             <div className="space-y-5">
+              {focusWarning && (
+                <div className="rounded-2xl bg-amber-500/15 border border-amber-400/40 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2">
+                  <span>
+                    ყურადღება: ინტერვიუს დროს სხვა ფანჯარაზე გადართვა ფიქსირდება ({tabSwitchCount}) და აისახება ანგარიშში.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFocusWarning(false)}
+                    className="text-amber-300 hover:text-white font-bold shrink-0 cursor-pointer"
+                  >
+                    OK
+                  </button>
+                </div>
+              )}
+
               <div className="flex flex-col items-center justify-center py-4">
                 <div className="relative flex items-center justify-center">
                   <div
