@@ -1,15 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, Save, RotateCcw, Plus, Trash2, Check, ExternalLink, 
-  CreditCard, Star, ShieldCheck, HelpCircle, Eye, EyeOff, Tag, DollarSign, Bot
+  CreditCard, Star, ShieldCheck, HelpCircle, Eye, EyeOff, Tag, DollarSign, Bot, Mic
 } from 'lucide-react';
 import { useSettings, defaultMembershipContent } from '../../context/SettingsContext';
+import { hireApi } from '../../services/api/hireApi';
 
 export function AdminMembershipCmsTab({ setActivePage }) {
   const { settings, updateMembershipContent, loading: settingsLoading } = useSettings();
   const [form, setForm] = useState(settings?.membershipContent || defaultMembershipContent);
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+  const [hireConfig, setHireConfig] = useState({ priceGel: 0, attemptsPerCourse: 2 });
+  const [savingHire, setSavingHire] = useState(false);
+
+  useEffect(() => {
+    hireApi.getConfig()
+      .then((cfg) => {
+        if (cfg) {
+          setHireConfig({
+            priceGel: Number(cfg.priceGel ?? 0),
+            attemptsPerCourse: Number(cfg.attemptsPerCourse ?? 2),
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Sync when settings change from backend
   useEffect(() => {
@@ -820,6 +836,97 @@ export function AdminMembershipCmsTab({ setActivePage }) {
           </div>
         );
       })()}
+
+      {/* UnarHire Pricing & Trial Mode Control */}
+      <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center">
+              <Mic className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-poppins font-bold text-lg text-totc-navy">
+                UnarHire AI ინტერვიუ და UnarPass ტარიფი
+              </h3>
+              <p className="text-xs text-totc-gray">
+                0 ₾ ნიშნავს საცდელ უფასო რეჟიმს; &gt; 0 ₾ შემთხვევაში მოითხოვება UnarHire Pass-ის გადახდა.
+              </p>
+            </div>
+          </div>
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-bold ${
+              Number(hireConfig.priceGel) <= 0
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-amber-50 text-amber-700 border border-amber-200'
+            }`}
+          >
+            {Number(hireConfig.priceGel) <= 0 ? 'საცდელი რეჟიმი · უფასო' : `ფასიანი · ${hireConfig.priceGel} ₾`}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-totc-navy uppercase tracking-wider block">
+              UnarHire Pass ფასი (₾) — 0 = უფასო საცდელი
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="1"
+              value={hireConfig.priceGel}
+              onChange={(e) =>
+                setHireConfig((prev) => ({ ...prev, priceGel: Math.max(0, Number(e.target.value) || 0) }))
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F4F4F6] text-sm font-black text-totc-navy focus:outline-none focus:border-totc-teal"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-totc-navy uppercase tracking-wider block">
+              მცდელობების რაოდენობა თითო კურსზე
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={10}
+              value={hireConfig.attemptsPerCourse}
+              onChange={(e) =>
+                setHireConfig((prev) => ({
+                  ...prev,
+                  attemptsPerCourse: Math.max(1, Math.min(10, Number(e.target.value) || 2)),
+                }))
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F4F4F6] text-sm font-black text-totc-navy focus:outline-none focus:border-totc-teal"
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={savingHire}
+            onClick={async () => {
+              setSavingHire(true);
+              try {
+                const updated = await hireApi.updateAdminConfig(hireConfig);
+                setHireConfig({
+                  priceGel: Number(updated.priceGel ?? 0),
+                  attemptsPerCourse: Number(updated.attemptsPerCourse ?? 2),
+                });
+                showToast('success', 'UnarHire კონფიგურაცია შენახულია.');
+              } catch (err) {
+                showToast('error', err?.message || 'UnarHire პარამეტრების შენახვა ვერ მოხერხდა.');
+              } finally {
+                setSavingHire(false);
+              }
+            }}
+            className="px-5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{savingHire ? 'ინახება...' : 'UnarHire პარამეტრების შენახვა'}</span>
+          </button>
+        </div>
+      </div>
 
       {/* Bottom Sticky/Action Bar for Saving */}
       <div className="bg-white rounded-[24px] p-5 border border-[#E2E8F0] shadow-sm flex flex-wrap items-center justify-between gap-3">

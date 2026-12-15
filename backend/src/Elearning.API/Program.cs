@@ -261,6 +261,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // UnarHire live voice interview policy: 30 requests per minute per real client IP
+    options.AddPolicy("hire-policy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ResolveClientIpKey(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
     // SEO policy: 120 requests per minute per real client IP (allows legitimate crawlers, blocks DB-flooding bots)
     options.AddPolicy("seo-policy", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -449,6 +460,10 @@ if (app.Environment.IsDevelopment())
 app.UseForwardedHeaders();
 app.UseRouting();
 app.UseCors("AllowFrontend");
+app.UseWebSockets(new WebSocketOptions
+{
+    KeepAliveInterval = TimeSpan.FromSeconds(25)
+});
 app.UseAuthentication();
 app.UseRateLimiter();
 

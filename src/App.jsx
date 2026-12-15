@@ -27,6 +27,7 @@ export default function App() {
   const [selectedBlogPost, setSelectedBlogPost] = useState(() => readSessionJson(SESSION_KEYS.BLOG_POST));
   const [selectedCertificateData, setSelectedCertificateData] = useState(null);
   const [certificateIdentifier, setCertificateIdentifier] = useState('');
+  const [passSlug, setPassSlug] = useState('');
   const [currentUser, setCurrentUser] = useState(() => api.auth.getCurrentUser());
   const [resetPasswordToken, setResetPasswordToken] = useState('');
   const [verifyEmailToken, setVerifyEmailToken] = useState('');
@@ -330,6 +331,13 @@ export default function App() {
         setActivePage('privacy-policy');
       } else if (cleanPath === '/terms') {
         setActivePage('terms');
+      } else if (cleanPath === '/hire' || cleanPath.startsWith('/hire/')) {
+        navigateGuardedFromUrl('hire');
+      } else if (cleanPath.startsWith('/pass/')) {
+        const parts = cleanPath.split('/').filter(Boolean);
+        const rawSlug = decodeURIComponent(parts[parts.length - 1] || '');
+        setPassSlug(rawSlug);
+        setActivePage('pass-public');
       } else if (cleanPath.startsWith('/certificates/') || cleanPath.startsWith('/verify/certificate/') || cleanPath.startsWith('/certificate/')) {
         const parts = cleanPath.split('/').filter(Boolean);
         const rawId = decodeURIComponent(parts[parts.length - 1] || '');
@@ -483,6 +491,8 @@ export default function App() {
         setSelectedInstructor(extraData);
       } else if (targetPage === 'certificate-detail') {
         setSelectedCertificateData(extraData);
+      } else if (targetPage === 'pass-public' && typeof extraData === 'string') {
+        setPassSlug(extraData);
       } else if (targetPage === 'reset-password' && typeof extraData === 'string') {
         setResetPasswordToken(extraData);
       } else if (targetPage === 'invite' && typeof extraData === 'string') {
@@ -598,6 +608,7 @@ export default function App() {
           selectedBlogPost={selectedBlogPost}
           selectedCertificateData={selectedCertificateData}
           certificateIdentifier={certificateIdentifier}
+          passSlug={passSlug}
           resetPasswordToken={resetPasswordToken}
           verifyEmailToken={verifyEmailToken}
           inviteToken={inviteToken}

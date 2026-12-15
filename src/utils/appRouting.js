@@ -44,6 +44,8 @@ export const resolveInitialPageHint = () => {
   if (clean.startsWith('/courses/')) return 'course-detail';
   if (clean === '/learn' || clean.startsWith('/learn/')) return 'course-player';
   if (clean === '/my-courses' || clean === '/dashboard') return 'dashboard';
+  if (clean === '/hire' || clean.startsWith('/hire/')) return 'hire';
+  if (clean.startsWith('/pass/')) return 'pass-public';
   if (clean === '/achievements') return 'achievements';
   if (clean === '/settings') return 'settings';
   if (clean === '/admin' || clean.startsWith('/admin/')) return 'admin-dashboard';
@@ -115,6 +117,14 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
     }
     case 'dashboard':
       return '/my-courses';
+    case 'hire':
+      return '/hire';
+    case 'pass-public': {
+      const slug = typeof extraToken === 'string' && extraToken.trim()
+        ? extraToken.trim()
+        : (course?.publicSlug || course?.slug || 'profile');
+      return `/pass/${encodeURIComponent(slug)}`;
+    }
     case 'achievements':
       return '/achievements';
     case 'settings':
@@ -161,7 +171,7 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
 };
 
 export const resolveAuthorizedRoute = (targetPage, user) => {
-  if (targetPage === 'dashboard' || targetPage === 'achievements' || targetPage === 'course-player' || targetPage === 'settings') {
+  if (targetPage === 'dashboard' || targetPage === 'hire' || targetPage === 'achievements' || targetPage === 'course-player' || targetPage === 'settings') {
     if (!user) {
       return {
         allowed: false,

@@ -1,0 +1,610 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Mic,
+  MicOff,
+  PhoneOff,
+  Sparkles,
+  Volume2,
+  X,
+  Loader2,
+  ShieldCheck,
+  AlertCircle,
+  Globe,
+} from 'lucide-react';
+import UnarFox from '../UnarFox';
+import { hireApi } from '../../services/api/hireApi';
+
+function base64ToInt16Array(base64) {
+  const binary = atob(base64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+export default function UnarHireCallModal({
+  course,
+  isOpen,
+  onClose,
+  onCompleted,
+}) {
+  const [phase, setPhase] = useState('precall'); // 'precall' | 'connecting' | 'live' | 'scoring' | 'error'
+  const [language, setLanguage] = useState('ka');
+  const [muted, setMuted] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [micLevel, setMicLevel] = useState(0);
+  const [aiSpeaking, setAiSpeaking] = useState(false);
+  const [transcript, setTranscript] = useState([]);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const interviewIdRef = useRef(null);
+  const wsRef = useRef(null);
+  const micCtxRef = useRef(null);
+  const playbackCtxRef = useRef(null);
+  const mediaStreamRef = useRef(null);
+  const workletNodeRef = useRef(null);
+  const activeSourcesRef = useRef([]);
+  const nextPlayTimeRef = useRef(0);
+  const timerRef = useRef(null);
+  const finishingRef = useRef(false);
+  const transcriptBottomRef = useRef(null);
+
+  const cleanupMediaAndSocket = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    activeSourcesRef.current.forEach((src) => {
+      try {
+        src.stop();
+      } catch {}
+    });
+    activeSourcesRef.current = [];
+    nextPlayTimeRef.current = 0;
+
+    if (workletNodeRef.current) {
+      try {
+        workletNodeRef.current.disconnect();
+      } catch {}
+      workletNodeRef.current = null;
+    }
+
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {}
+      });
+      mediaStreamRef.current = null;
+    }
+
+    if (micCtxRef.current) {
+      try {
+        micCtxRef.current.close();
+      } catch {}
+      micCtxRef.current = null;
+    }
+
+    if (playbackCtxRef.current) {
+      try {
+        playbackCtxRef.current.close();
+      } catch {}
+      playbackCtxRef.current = null;
+    }
+
+    if (wsRef.current) {
+      try {
+        if (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING) {
+          wsRef.current.close(1000, 'Closed by client');
+        }
+      } catch {}
+      wsRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      cleanupMediaAndSocket();
+      setPhase('precall');
+      setMuted(false);
+      setElapsedSeconds(0);
+      setMicLevel(0);
+      setAiSpeaking(false);
+      setTranscript([]);
+      setErrorMessage('');
+      interviewIdRef.current = null;
+      finishingRef.current = false;
+    }
+    return () => {
+      cleanupMediaAndSocket();
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    transcriptBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [transcript]);
+
+  if (!isOpen || !course) return null;
+
+  const stopQueuedAiAudio = () => {
+    activeSourcesRef.current.forEach((src) => {
+      try {
+        src.stop();
+      } catch {}
+    });
+    activeSourcesRef.current = [];
+    if (playbackCtxRef.current) {
+      nextPlayTimeRef.current = playbackCtxRef.current.currentTime;
+    } else {
+      nextPlayTimeRef.current = 0;
+    }
+    setAiSpeaking(false);
+  };
+
+  const enqueuePcm24kAudio = (base64Pcm) => {
+    const ctx = playbackCtxRef.current;
+    if (!ctx) return;
+
+    const pcm16 = base64ToInt16Array(base64Pcm);
+    if (!pcm16.length) return;
+
+    const audioBuffer = ctx.createBuffer(1, pcm16.length, 24000);
+    const channelData = audioBuffer.getChannelData(0);
+    for (let i = 0; i < pcm16.length; i += 1) {
+      channelData[i] = pcm16[i] / 32768.0;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(ctx.destination);
+
+    const startAt = Math.max(ctx.currentTime + 0.02, nextPlayTimeRef.current);
+    nextPlayTimeRef.current = startAt + audioBuffer.duration;
+    setAiSpeaking(true);
+
+    activeSourcesRef.current.push(source);
+    source.onended = () => {
+      activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
+      if (activeSourcesRef.current.length === 0) {
+        setAiSpeaking(false);
+      }
+    };
+    source.start(startAt);
+  };
+
+  const finalizeAndScoreInterview = async () => {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
+    setPhase('scoring');
+
+    try {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'end' }));
+      }
+    } catch {}
+
+    // Give backend relay ~400ms to flush final transcript row before scoring
+    await new Promise((r) => setTimeout(r, 450));
+    cleanupMediaAndSocket();
+
+    try {
+      const id = interviewIdRef.current;
+      if (!id) {
+        throw new Error('ინტერვიუს იდენტიფიკატორი ვერ მოიძებნა.');
+      }
+      const detail = await hireApi.completeInterview(id);
+      onCompleted?.(detail);
+    } catch (err) {
+      setErrorMessage(err?.message || 'შეფასების შენახვისას დაფიქსირდა შეცდომა.');
+      setPhase('error');
+    }
+  };
+
+  const handleStartCall = async () => {
+    setErrorMessage('');
+    setPhase('connecting');
+    finishingRef.current = false;
+
+    try {
+      // iOS Safari requirement: create & resume AudioContexts synchronously inside user click gesture
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const playbackCtx = new AudioCtx({ sampleRate: 24000 });
+      await playbackCtx.resume();
+      playbackCtxRef.current = playbackCtx;
+
+      const micCtx = new AudioCtx();
+      await micCtx.resume();
+      micCtxRef.current = micCtx;
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      mediaStreamRef.current = stream;
+
+      await micCtx.audioWorklet.addModule('/audio/unarhire-pcm-processor.js');
+      const source = micCtx.createMediaStreamSource(stream);
+      const workletNode = new AudioWorkletNode(micCtx, 'unarhire-pcm-processor');
+      workletNodeRef.current = workletNode;
+      source.connect(workletNode);
+      // Connect to silent destination gain=0 so Chrome/Safari keeps AudioWorklet active without feedback
+      const silentGain = micCtx.createGain();
+      silentGain.gain.value = 0;
+      workletNode.connect(silentGain);
+      silentGain.connect(micCtx.destination);
+
+      const started = await hireApi.startInterview(course.courseId, language);
+      interviewIdRef.current = started.interviewId;
+
+      const wsUrl = hireApi.buildWsUrl(started.interviewId, started.wsTicket);
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+
+      workletNode.port.onmessage = (event) => {
+        const msg = event.data;
+        if (!msg) return;
+        if (typeof msg.rms === 'number') {
+          setMicLevel(Math.min(1, msg.rms * 6));
+        }
+        if (msg.type === 'audio' && msg.buffer && ws.readyState === WebSocket.OPEN) {
+          ws.send(
+            JSON.stringify({
+              type: 'audio',
+              data: arrayBufferToBase64(msg.buffer),
+            }),
+          );
+        }
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload.type === 'ready') {
+            setPhase('live');
+            if (!timerRef.current) {
+              timerRef.current = setInterval(() => {
+                setElapsedSeconds((prev) => prev + 1);
+              }, 1000);
+            }
+          } else if (payload.type === 'audio' && payload.data) {
+            enqueuePcm24kAudio(payload.data);
+          } else if (payload.type === 'interrupted') {
+            stopQueuedAiAudio();
+          } else if (payload.type === 'transcript' && payload.text) {
+            setTranscript((prev) => {
+              const last = prev[prev.length - 1];
+              if (last && last.speaker === payload.speaker) {
+                const updated = [...prev];
+                updated[updated.length - 1] = {
+                  ...last,
+                  text: `${last.text}${payload.text}`,
+                };
+                return updated;
+              }
+              return [...prev, { speaker: payload.speaker, text: payload.text }];
+            });
+          } else if (payload.type === 'interview_ready_to_score') {
+            finalizeAndScoreInterview();
+          }
+        } catch {}
+      };
+
+      ws.onerror = () => {
+        if (!finishingRef.current) {
+          setErrorMessage('ხმოვან სერვერთან კავშირი გაწყდა.');
+          setPhase('error');
+          cleanupMediaAndSocket();
+        }
+      };
+
+      ws.onclose = (ev) => {
+        if (!finishingRef.current && ev.code !== 1000) {
+          if (elapsedSeconds >= 25) {
+            finalizeAndScoreInterview();
+          } else {
+            setErrorMessage(ev.reason || 'ხმოვანი სესია დასრულდა.');
+            setPhase('error');
+            cleanupMediaAndSocket();
+          }
+        }
+      };
+    } catch (err) {
+      cleanupMediaAndSocket();
+      const msg =
+        err?.name === 'NotAllowedError'
+          ? 'მიკროფონზე წვდომა აუცილებელია ხმოვანი ინტერვიუს დასაწყებად.'
+          : err?.message || 'ინტერვიუს დაწყება ვერ მოხერხდა.';
+      setErrorMessage(msg);
+      setPhase('error');
+    }
+  };
+
+  const toggleMute = () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    workletNodeRef.current?.port?.postMessage({ muted: nextMuted });
+    if (nextMuted && wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: 'audioStreamEnd' }));
+    }
+  };
+
+  const formatDuration = (sec) => {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
+  return (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0B0719]/80 backdrop-blur-md p-4">
+      <div className="relative w-full max-w-2xl rounded-3xl bg-[#120D24] text-white border border-white/10 shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/[0.02]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4 text-white" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold uppercase tracking-wider text-violet-300">
+                UnarHire Live · ტექნიკური გასაუბრება
+              </div>
+              <div className="text-sm font-bold truncate text-white">{course.title}</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {phase === 'live' && (
+              <div className="px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs font-mono font-semibold flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
+                {formatDuration(elapsedSeconds)} / 10:00
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                cleanupMediaAndSocket();
+                onClose?.();
+              }}
+              className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition"
+              aria-label="დახურვა"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="p-6">
+          {phase === 'precall' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row items-center gap-5 bg-white/[0.04] border border-white/10 rounded-2xl p-5">
+                <div className="shrink-0">
+                  <UnarFox variant="mentor" size={115} />
+                </div>
+                <div className="space-y-2 text-center sm:text-left">
+                  <h3 className="text-lg font-bold text-white">
+                    მოემზადე რეალური ხმოვანი ტექ-ინტერვიუსთვის
+                  </h3>
+                  <p className="text-sm text-white/75 leading-relaxed">
+                    AI ინტერვიუერი პირველ წუთზე გაეცნობა შენს გამოცდილებას, ავტომატურად განსაზღვრავს შენს
+                    დონეს (Starter-დან Middle-მდე) და დაგისვამს კითხვებს კურსის პრაქტიკული მასალიდან.
+                  </p>
+                  <div className="inline-flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-400/20 px-2.5 py-1 rounded-full">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    ტრანსკრიპტი და ქულა სერვერზე ვერიფიცირდება (Anti-Cheat)
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-2.5">
+                  აირჩიე გასაუბრების ენა
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('ka')}
+                    className={`flex items-center gap-3 p-3.5 rounded-2xl border text-left transition ${
+                      language === 'ka'
+                        ? 'bg-violet-600/25 border-violet-400 text-white shadow-lg shadow-violet-900/30'
+                        : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <Globe className="w-5 h-5 text-violet-300 shrink-0" />
+                    <div>
+                      <div className="font-bold text-sm">ქართული</div>
+                      <div className="text-xs text-white/55">ქართულ-ინგლისური IT ტერმინებით</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('en')}
+                    className={`flex items-center gap-3 p-3.5 rounded-2xl border text-left transition ${
+                      language === 'en'
+                        ? 'bg-violet-600/25 border-violet-400 text-white shadow-lg shadow-violet-900/30'
+                        : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <Globe className="w-5 h-5 text-violet-300 shrink-0" />
+                    <div>
+                      <div className="font-bold text-sm">English</div>
+                      <div className="text-xs text-white/55">International Tech Interview</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                <div className="text-xs text-white/60">
+                  საუბარი გრძელდება ~5–8 წუთი · შეგიძლია შეაწყვეტინო საუბარი ნებისმიერ მომენტში
+                </div>
+                <button
+                  type="button"
+                  onClick={handleStartCall}
+                  className="px-6 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-bold text-sm shadow-lg shadow-violet-900/40 flex items-center justify-center gap-2 transition"
+                >
+                  <Mic className="w-4 h-4" />
+                  ზარის დაწყება
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'connecting' && (
+            <div className="py-12 flex flex-col items-center justify-center text-center space-y-4">
+              <Loader2 className="w-10 h-10 text-violet-400 animate-spin" />
+              <div className="text-base font-bold">ვუკავშირდებით UnarHire AI ინტერვიუერს...</div>
+              <div className="text-xs text-white/60">გთხოვთ დაუშვათ მიკროფონის გამოყენება ბრაუზერში</div>
+            </div>
+          )}
+
+          {phase === 'live' && (
+            <div className="space-y-5">
+              <div className="flex flex-col items-center justify-center py-4">
+                <div className="relative flex items-center justify-center">
+                  <div
+                    className={`absolute inset-0 rounded-full transition-transform duration-150 ${
+                      aiSpeaking
+                        ? 'bg-violet-500/25 scale-125 animate-pulse'
+                        : 'bg-emerald-500/15'
+                    }`}
+                    style={{
+                      transform: aiSpeaking
+                        ? 'scale(1.22)'
+                        : `scale(${1 + Math.min(0.28, micLevel * 0.35)})`,
+                    }}
+                  />
+                  <div className="relative z-10 p-2">
+                    <UnarFox variant={aiSpeaking ? 'mentor' : 'thinking'} size={125} />
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center gap-2 text-sm font-semibold">
+                  {aiSpeaking ? (
+                    <>
+                      <Volume2 className="w-4 h-4 text-violet-300 animate-pulse" />
+                      <span className="text-violet-200">AI ინტერვიუერი საუბრობს... (შეგიძლია ჩაერთო)</span>
+                    </>
+                  ) : muted ? (
+                    <span className="text-amber-300">მიკროფონი გათიშულია</span>
+                  ) : (
+                    <span className="text-emerald-300">გისმენთ — ისაუბრე თავისუფლად</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Live Subtitles */}
+              <div className="h-44 overflow-y-auto rounded-2xl bg-black/30 border border-white/10 p-4 space-y-2.5 text-sm">
+                {transcript.length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-white/40 text-xs">
+                    საუბრის ტრანსკრიპტი აქ გამოჩნდება ლაივში...
+                  </div>
+                ) : (
+                  transcript.map((turn, idx) => (
+                    <div
+                      key={idx}
+                      className={`flex ${
+                        turn.speaker === 'candidate' ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-3.5 py-2 leading-relaxed ${
+                          turn.speaker === 'candidate'
+                            ? 'bg-violet-600/35 border border-violet-400/30 text-white'
+                            : 'bg-white/[0.07] border border-white/10 text-white/90'
+                        }`}
+                      >
+                        <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-0.5">
+                          {turn.speaker === 'candidate' ? 'შენ' : 'UnarHire AI'}
+                        </div>
+                        {turn.text}
+                      </div>
+                    </div>
+                  ))
+                )}
+                <div ref={transcriptBottomRef} />
+              </div>
+
+              {/* Controls */}
+              <div className="flex items-center justify-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  className={`px-4 py-3 rounded-2xl font-semibold text-sm flex items-center gap-2 border transition ${
+                    muted
+                      ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                      : 'bg-white/[0.06] border-white/15 text-white hover:bg-white/10'
+                  }`}
+                >
+                  {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  {muted ? 'ჩართე მიკროფონი' : 'გათიშე მიკროფონი'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={finalizeAndScoreInterview}
+                  className="px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-rose-900/40 transition"
+                >
+                  <PhoneOff className="w-4 h-4" />
+                  დასრულება და შეფასება
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'scoring' && (
+            <div className="py-12 flex flex-col items-center justify-center text-center space-y-4">
+              <UnarFox variant="thinking" size={120} />
+              <div className="text-lg font-bold">ინტერვიუ სრულდება და ითვლება ქულა...</div>
+              <div className="text-xs text-white/60 max-w-md">
+                ვაანალიზებთ ტექნიკურ სიღრმეს, პრაქტიკულ აზროვნებასა და კომუნიკაციას. სულ რამდენიმე წამი.
+              </div>
+            </div>
+          )}
+
+          {phase === 'error' && (
+            <div className="py-8 flex flex-col items-center justify-center text-center space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center">
+                <AlertCircle className="w-6 h-6 text-rose-300" />
+              </div>
+              <div className="text-base font-bold text-white">ზარის დამუშავება ვერ დასრულდა</div>
+              <p className="text-sm text-rose-200/90 max-w-md">{errorMessage}</p>
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPhase('precall')}
+                  className="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition"
+                >
+                  თავიდან ცდა
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm font-semibold transition"
+                >
+                  დახურვა
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

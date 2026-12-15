@@ -56,6 +56,8 @@ public class ElearningDbContext : DbContext
     public DbSet<UserDevice> UserDevices => Set<UserDevice>();
     public DbSet<UserSecurityEvent> UserSecurityEvents => Set<UserSecurityEvent>();
     public DbSet<BlogPostLike> BlogPostLikes => Set<BlogPostLike>();
+    public DbSet<UnarHireInterview> UnarHireInterviews => Set<UnarHireInterview>();
+    public DbSet<UnarPassProfile> UnarPassProfiles => Set<UnarPassProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

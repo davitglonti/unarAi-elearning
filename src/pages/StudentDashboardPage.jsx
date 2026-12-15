@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Play, CheckCircle, Clock, BookOpen, Award, Search, Sparkles, Compass,
-  Receipt, Bot, Flame, Heart, Crown
+  Receipt, Bot, Flame, Heart, Crown, Mic
 } from 'lucide-react';
 import { api } from '../services/api';
 import { UnarFox } from '../components/UnarFox';
@@ -397,6 +397,14 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                 <span>პერსონალური ბილიკი</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setActivePage('hire')}
+              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white hover:opacity-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap cursor-pointer"
+            >
+              <Mic className="w-4 h-4 shrink-0" />
+              <span>UnarHire AI ინტერვიუ</span>
+            </button>
             <button
               onClick={() => setActivePage('courses')}
               className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold text-xs sm:text-sm bg-[#7C3AED] text-white hover:bg-[#6D28D9] transition-all shadow-sm hover:shadow flex items-center gap-2 whitespace-nowrap cursor-pointer"

@@ -320,3 +320,46 @@ internal sealed class UserDailyWatchTimeConfiguration : IEntityTypeConfiguration
               .OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class UnarHireInterviewConfiguration : IEntityTypeConfiguration<UnarHireInterview>
+{
+    public void Configure(EntityTypeBuilder<UnarHireInterview> entity)
+    {
+        entity.Property(h => h.Language).IsRequired().HasMaxLength(16);
+        entity.Property(h => h.Status).IsRequired().HasMaxLength(32);
+        entity.Property(h => h.AssessedLevel).HasMaxLength(40);
+        entity.HasIndex(h => new { h.UserId, h.CourseId });
+        entity.HasIndex(h => new { h.UserId, h.CreatedAt });
+
+        entity.HasOne(h => h.User)
+              .WithMany()
+              .HasForeignKey(h => h.UserId)
+              .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasOne(h => h.Course)
+              .WithMany()
+              .HasForeignKey(h => h.CourseId)
+              .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class UnarPassProfileConfiguration : IEntityTypeConfiguration<UnarPassProfile>
+{
+    public void Configure(EntityTypeBuilder<UnarPassProfile> entity)
+    {
+        entity.Property(p => p.PublicSlug).IsRequired().HasMaxLength(140);
+        entity.Property(p => p.Headline).HasMaxLength(200);
+        entity.HasIndex(p => p.UserId).IsUnique();
+        entity.HasIndex(p => p.PublicSlug).IsUnique();
+
+        entity.HasOne(p => p.User)
+              .WithMany()
+              .HasForeignKey(p => p.UserId)
+              .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasOne(p => p.LatestInterview)
+              .WithMany()
+              .HasForeignKey(p => p.LatestInterviewId)
+              .OnDelete(DeleteBehavior.SetNull);
+    }
+}

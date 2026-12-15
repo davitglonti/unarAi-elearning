@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   ChevronDown, BookOpen, CreditCard, LogOut,
-  LayoutDashboard, Shield, Sparkles, Building2, Settings, Trophy, Crown
+  LayoutDashboard, Shield, Sparkles, Building2, Settings, Trophy, Crown, Mic
 } from 'lucide-react';
 import { api, resolveBackendUrl } from '../../services/api';
 import { UnarAvatarFrame, getAvatarFrameMeta } from '../UnarAvatarFrame';
@@ -197,6 +197,19 @@ export default function UserAccountMenu({
 
                 <button
                   type="button"
+                  onClick={() => handleNavClick('hire')}
+                  className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
+                    activePage === 'hire'
+                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
+                      : 'text-totc-navy hover:bg-gray-50'
+                  }`}
+                >
+                  <Mic className="w-4 h-4 text-violet-600" />
+                  <span>UnarHire · AI ინტერვიუ</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => handleNavClick('courses')}
                   className="w-full px-4 py-2 text-left text-sm text-totc-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
                 >
@@ -262,6 +275,19 @@ export default function UserAccountMenu({
 
                 <button
                   type="button"
+                  onClick={() => handleNavClick('hire')}
+                  className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
+                    activePage === 'hire'
+                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
+                      : 'text-totc-navy hover:bg-gray-50'
+                  }`}
+                >
+                  <Mic className="w-4 h-4 text-violet-600" />
+                  <span>UnarHire · AI ინტერვიუ</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => handleNavClick('courses')}
                   className="w-full px-4 py-2 text-left text-sm text-totc-navy hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
                 >
@@ -297,6 +323,19 @@ export default function UserAccountMenu({
                 >
                   <Trophy className="w-4 h-4 text-amber-500" />
                   <span>მიღწევები &amp; XP</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('hire')}
+                  className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
+                    activePage === 'hire'
+                      ? 'bg-totc-teal-light text-totc-teal font-semibold'
+                      : 'text-totc-navy hover:bg-gray-50'
+                  }`}
+                >
+                  <Mic className="w-4 h-4 text-violet-600" />
+                  <span>UnarHire · AI ინტერვიუ</span>
                 </button>
 
                 <button

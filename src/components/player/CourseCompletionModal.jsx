@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   ShieldAlert, AlertTriangle, RefreshCw, Trophy, X, 
-  GraduationCap, CheckCircle, CheckCheck, Copy, Award, Printer 
+  GraduationCap, CheckCircle, CheckCheck, Copy, Award, Printer, Mic 
 } from 'lucide-react';
 
 export function CourseCompletionModal({
@@ -256,6 +256,18 @@ export function CourseCompletionModal({
                 >
                   <Award className="w-4 h-4 text-slate-950" />
                   <span>სერტიფიკატის გვერდი</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setShowCompletionCelebration(false);
+                    if (setActivePage) setActivePage('hire');
+                  }}
+                  className="w-1/2 sm:w-auto px-5 py-2.5 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                  title="გაიარე ცოცხალი AI ტექნიკური გასაუბრება კურსის შედეგებით"
+                >
+                  <Mic className="w-4 h-4" />
+                  <span>UnarHire AI გასაუბრება</span>
                 </button>
 
                 <button

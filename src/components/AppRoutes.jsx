@@ -21,6 +21,8 @@ const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('../pages/VerifyEmailPage'));
 const InstructorProfilePage = lazy(() => import('../pages/InstructorProfilePage'));
 const CertificateDetailPage = lazy(() => import('../pages/CertificateDetailPage'));
+const UnarHirePage = lazy(() => import('../pages/UnarHirePage'));
+const UnarPassPublicPage = lazy(() => import('../pages/UnarPassPublicPage'));
 const CorporateInquiryPage = lazy(() => import('../pages/CorporateInquiryPage'));
 const BusinessPage = lazy(() => import('../pages/BusinessPage'));
 const PartnersPage = lazy(() => import('../pages/PartnersPage'));
@@ -63,6 +65,7 @@ export function AppRoutes({
   selectedBlogPost,
   selectedCertificateData,
   certificateIdentifier,
+  passSlug,
   resetPasswordToken,
   verifyEmailToken,
   inviteToken,
@@ -401,6 +404,23 @@ export function AppRoutes({
           certificateIdentifier={certificateIdentifier}
           setActivePage={handleSafePageTransition}
           currentUser={currentUser}
+        />
+      )}
+
+      {activePage === 'hire' && renderAuthDecision.allowed && (
+        <UnarHirePage
+          setActivePage={handleSafePageTransition}
+          onSelectCourseToPlay={(course) => {
+            setActiveCourseToPlay(course);
+            handleSafePageTransition('course-player', course);
+          }}
+        />
+      )}
+
+      {activePage === 'pass-public' && (
+        <UnarPassPublicPage
+          slug={passSlug}
+          setActivePage={handleSafePageTransition}
         />
       )}
 

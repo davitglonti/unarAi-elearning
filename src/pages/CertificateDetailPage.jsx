@@ -3,7 +3,7 @@ import {
   Award, ArrowLeft, Printer, Copy, CheckCheck, Share2, 
   ShieldCheck, CheckCircle2, GraduationCap, Calendar, User, 
   BookOpen, ExternalLink, Sparkles, Download, Clock, Star,
-  Lock, Globe
+  Lock, Globe, Mic
 } from 'lucide-react';
 import { api } from '../services/api';
 import { buildPageSeoConfig, applyPageSeo } from '../utils/seo';
@@ -295,6 +295,15 @@ export default function CertificateDetailPage({
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>LinkedIn</span>
+                </button>
+
+                <button
+                  onClick={() => setActivePage?.('hire')}
+                  className="px-4 py-2.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white shadow-md shadow-violet-200 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  title="გაიარე ცოცხალი AI ტექნიკური გასაუბრება და გახსენი UnarPass"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>UnarHire AI გასაუბრება</span>
                 </button>
               </div>
             </>

@@ -1,0 +1,455 @@
+using System.Collections.Concurrent;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using Elearning.Application.DTOs;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
+
+namespace Elearning.Infrastructure.Services;
+
+public partial class UnarHireService
+{
+    private const string GeminiLiveModel = "models/gemini-3.8-live";
+    private const string GeminiBidiEndpoint =
+        "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> ActiveRelayLocks = new();
+
+    public async Task HandleLiveWebSocketAsync(
+        Guid interviewId,
+        string? wsTicket,
+        Guid? authenticatedUserId,
+        WebSocket clientSocket,
+        CancellationToken cancellationToken)
+    {
+        UnarHireLiveSessionInit? init = null;
+        if (!string.IsNullOrWhiteSpace(wsTicket))
+        {
+            var ticketKey = GetWsSessionCacheKey(interviewId, wsTicket.Trim());
+            if (_cache.TryGetValue(ticketKey, out UnarHireLiveSessionInit? cached))
+            {
+                init = cached;
+                _cache.Remove(ticketKey);
+            }
+        }
+        else if (authenticatedUserId.HasValue)
+        {
+            if (_cache.TryGetValue(GetInterviewPromptCacheKey(interviewId), out UnarHireLiveSessionInit? cached) &&
+                cached != null &&
+                cached.UserId == authenticatedUserId.Value)
+            {
+                init = cached;
+            }
+        }
+
+        if (init == null || (authenticatedUserId.HasValue && authenticatedUserId.Value != init.UserId))
+        {
+            await CloseWithReasonAsync(clientSocket, WebSocketCloseStatus.PolicyViolation, "Unauthorized or expired session.");
+            return;
+        }
+
+        var interview = await _context.UnarHireInterviews.FirstOrDefaultAsync(i => i.Id == interviewId, cancellationToken);
+        if (interview == null || interview.UserId != init.UserId || interview.Status != "Pending")
+        {
+            await CloseWithReasonAsync(clientSocket, WebSocketCloseStatus.PolicyViolation, "Interview session is no longer available.");
+            return;
+        }
+
+        var (_, apiKey) = await ResolveGeminiTextConfigAsync();
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            await CloseWithReasonAsync(clientSocket, WebSocketCloseStatus.InternalServerError, "Gemini API key missing.");
+            return;
+        }
+
+        var sessionLock = ActiveRelayLocks.GetOrAdd(interviewId, _ => new SemaphoreSlim(1, 1));
+        if (!await sessionLock.WaitAsync(0, cancellationToken))
+        {
+            await CloseWithReasonAsync(clientSocket, WebSocketCloseStatus.PolicyViolation, "Session already active.");
+            return;
+        }
+
+        var startedAt = DateTime.UtcNow;
+        interview.Status = "Active";
+        interview.StartedAt = startedAt;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var transcriptTurns = new List<UnarHireTranscriptTurnDto>();
+        var currentSpeaker = string.Empty;
+        var currentBuffer = new StringBuilder();
+        var transcriptSync = new object();
+
+        void AppendTranscriptChunk(string speaker, string? textChunk)
+        {
+            if (string.IsNullOrEmpty(textChunk)) return;
+            lock (transcriptSync)
+            {
+                if (!string.Equals(currentSpeaker, speaker, StringComparison.Ordinal))
+                {
+                    if (currentBuffer.Length > 0 && !string.IsNullOrEmpty(currentSpeaker))
+                    {
+                        var finished = currentBuffer.ToString().Trim();
+                        if (!string.IsNullOrWhiteSpace(finished))
+                            transcriptTurns.Add(new UnarHireTranscriptTurnDto { Speaker = currentSpeaker, Text = finished });
+                    }
+                    currentSpeaker = speaker;
+                    currentBuffer.Clear();
+                }
+                currentBuffer.Append(textChunk);
+            }
+        }
+
+        void FlushTranscript()
+        {
+            lock (transcriptSync)
+            {
+                if (currentBuffer.Length > 0 && !string.IsNullOrEmpty(currentSpeaker))
+                {
+                    var finished = currentBuffer.ToString().Trim();
+                    if (!string.IsNullOrWhiteSpace(finished))
+                        transcriptTurns.Add(new UnarHireTranscriptTurnDto { Speaker = currentSpeaker, Text = finished });
+                    currentBuffer.Clear();
+                    currentSpeaker = string.Empty;
+                }
+            }
+        }
+
+        using var geminiSocket = new ClientWebSocket();
+        using var lifetimeCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        lifetimeCts.CancelAfter(TimeSpan.FromSeconds(MaxInterviewSeconds + 20));
+
+        var completeToolInvoked = false;
+
+        try
+        {
+            var geminiUri = new Uri($"{GeminiBidiEndpoint}?key={Uri.EscapeDataString(apiKey)}");
+            await geminiSocket.ConnectAsync(geminiUri, lifetimeCts.Token);
+
+            // 1. Send BidiGenerateContentSetup with server-locked SystemInstruction & customVocabulary
+            object inputTranscriptionConfig = init.CustomVocabulary.Count > 0
+                ? new { customVocabulary = init.CustomVocabulary }
+                : new { };
+
+            var setupPayload = new
+            {
+                setup = new
+                {
+                    model = GeminiLiveModel,
+                    generationConfig = new
+                    {
+                        responseModalities = new[] { "AUDIO" },
+                        speechConfig = new
+                        {
+                            voiceConfig = new
+                            {
+                                prebuiltVoiceConfig = new
+                                {
+                                    voiceName = init.Language == "en" ? "Fenrir" : "Aoede"
+                                }
+                            }
+                        }
+                    },
+                    systemInstruction = new
+                    {
+                        parts = new[] { new { text = init.SystemPrompt } }
+                    },
+                    inputAudioTranscription = inputTranscriptionConfig,
+                    outputAudioTranscription = new { },
+                    contextWindowCompression = new
+                    {
+                        triggerTokens = "24000",
+                        slidingWindow = new { targetTokens = "8000" }
+                    },
+                    tools = new[]
+                    {
+                        new
+                        {
+                            functionDeclarations = new[]
+                            {
+                                new
+                                {
+                                    name = "complete_interview",
+                                    description = "Call once after wrapping up the interview questions and thanking the candidate.",
+                                    behavior = "NON_BLOCKING",
+                                    parameters = new
+                                    {
+                                        type = "OBJECT",
+                                        properties = new
+                                        {
+                                            reason = new { type = "STRING", description = "Brief completion note" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            await SendJsonAsync(geminiSocket, setupPayload, lifetimeCts.Token);
+
+            var sendLock = new SemaphoreSlim(1, 1);
+            async Task SafeSendClientAsync(object envelope)
+            {
+                if (clientSocket.State != WebSocketState.Open) return;
+                await sendLock.WaitAsync(lifetimeCts.Token);
+                try
+                {
+                    if (clientSocket.State == WebSocketState.Open)
+                        await SendJsonAsync(clientSocket, envelope, lifetimeCts.Token);
+                }
+                finally
+                {
+                    sendLock.Release();
+                }
+            }
+
+            var setupCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            // Pump 1: Gemini -> Browser Client (+ server-side authentic transcript capture)
+            var geminiToClientTask = Task.Run(async () =>
+            {
+                var buffer = new byte[64 * 1024];
+                while (geminiSocket.State == WebSocketState.Open && !lifetimeCts.IsCancellationRequested)
+                {
+                    var rawJson = await ReceiveTextMessageAsync(geminiSocket, buffer, lifetimeCts.Token);
+                    if (rawJson == null) break;
+
+                    using var doc = JsonDocument.Parse(rawJson);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("setupComplete", out _))
+                    {
+                        setupCompleted.TrySetResult();
+                        await SafeSendClientAsync(new { type = "ready" });
+                        continue;
+                    }
+
+                    if (root.TryGetProperty("serverContent", out var sc))
+                    {
+                        if (sc.TryGetProperty("interrupted", out var intEl) && intEl.ValueKind == JsonValueKind.True)
+                        {
+                            await SafeSendClientAsync(new { type = "interrupted" });
+                        }
+
+                        if (sc.TryGetProperty("modelTurn", out var mt) &&
+                            mt.TryGetProperty("parts", out var parts) &&
+                            parts.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var part in parts.EnumerateArray())
+                            {
+                                if (part.TryGetProperty("inlineData", out var inlineData) &&
+                                    inlineData.TryGetProperty("data", out var audioB64El))
+                                {
+                                    var audioB64 = audioB64El.GetString();
+                                    if (!string.IsNullOrEmpty(audioB64))
+                                    {
+                                        await SafeSendClientAsync(new { type = "audio", data = audioB64 });
+                                    }
+                                }
+                            }
+                        }
+
+                        if (sc.TryGetProperty("inputTranscription", out var inTr) &&
+                            inTr.TryGetProperty("text", out var inTextEl))
+                        {
+                            var text = inTextEl.GetString();
+                            if (!string.IsNullOrEmpty(text))
+                            {
+                                AppendTranscriptChunk("candidate", text);
+                                await SafeSendClientAsync(new { type = "transcript", speaker = "candidate", text });
+                            }
+                        }
+
+                        if (sc.TryGetProperty("outputTranscription", out var outTr) &&
+                            outTr.TryGetProperty("text", out var outTextEl))
+                        {
+                            var text = outTextEl.GetString();
+                            if (!string.IsNullOrEmpty(text))
+                            {
+                                AppendTranscriptChunk("interviewer", text);
+                                await SafeSendClientAsync(new { type = "transcript", speaker = "interviewer", text });
+                            }
+                        }
+
+                        if (sc.TryGetProperty("turnComplete", out var tcEl) && tcEl.ValueKind == JsonValueKind.True)
+                        {
+                            FlushTranscript();
+                            await SafeSendClientAsync(new { type = "turnComplete" });
+                        }
+                    }
+
+                    if (root.TryGetProperty("toolCall", out var toolCall) &&
+                        toolCall.TryGetProperty("functionCalls", out var calls) &&
+                        calls.ValueKind == JsonValueKind.Array)
+                    {
+                        var responses = new List<object>();
+                        foreach (var call in calls.EnumerateArray())
+                        {
+                            var callId = call.TryGetProperty("id", out var idEl) ? idEl.GetString() : null;
+                            var callName = call.TryGetProperty("name", out var nameEl) ? nameEl.GetString() : null;
+                            if (string.Equals(callName, "complete_interview", StringComparison.Ordinal))
+                            {
+                                completeToolInvoked = true;
+                                responses.Add(new
+                                {
+                                    id = callId,
+                                    name = callName,
+                                    response = new
+                                    {
+                                        status = "ok",
+                                        retryable = false,
+                                        message = "Interview recorded successfully. Say a brief warm goodbye to the candidate."
+                                    }
+                                });
+                            }
+                        }
+
+                        if (responses.Count > 0)
+                        {
+                            await SendJsonAsync(geminiSocket, new { toolResponse = new { functionResponses = responses } }, lifetimeCts.Token);
+                            _ = Task.Run(async () =>
+                            {
+                                await Task.Delay(5500, CancellationToken.None);
+                                await SafeSendClientAsync(new { type = "interview_ready_to_score", interviewId });
+                                lifetimeCts.Cancel();
+                            });
+                        }
+                    }
+                }
+            }, lifetimeCts.Token);
+
+            // Wait for setupComplete before sending opening interviewer greeting
+            await setupCompleted.Task.WaitAsync(TimeSpan.FromSeconds(12), lifetimeCts.Token);
+            var openerPrompt = init.Language == "en"
+                ? "(The live interview has started. Greet the candidate warmly and ask your first question about their background and practical experience.)"
+                : "(ცოცხალი გასაუბრება დაიწყო. თბილად მიესალმე კანდიდატს ქართულად და დაუსვი პირველი მოკლე კითხვა მის გამოცდილებასა და კურსის პრაქტიკულ პროექტზე.)";
+
+            await SendJsonAsync(geminiSocket, new
+            {
+                clientContent = new
+                {
+                    turns = new[] { new { role = "user", parts = new[] { new { text = openerPrompt } } } },
+                    turnComplete = true
+                }
+            }, lifetimeCts.Token);
+
+            // Pump 2: Browser Client -> Gemini
+            var clientToGeminiTask = Task.Run(async () =>
+            {
+                var buffer = new byte[64 * 1024];
+                while (clientSocket.State == WebSocketState.Open && !lifetimeCts.IsCancellationRequested)
+                {
+                    var rawMsg = await ReceiveTextMessageAsync(clientSocket, buffer, lifetimeCts.Token);
+                    if (rawMsg == null) break;
+
+                    using var doc = JsonDocument.Parse(rawMsg);
+                    var msgType = doc.RootElement.TryGetProperty("type", out var tEl) ? tEl.GetString() : null;
+
+                    if (msgType == "audio" && doc.RootElement.TryGetProperty("data", out var dataEl))
+                    {
+                        var b64 = dataEl.GetString();
+                        if (!string.IsNullOrEmpty(b64))
+                        {
+                            await SendJsonAsync(geminiSocket, new
+                            {
+                                realtimeInput = new
+                                {
+                                    audio = new { data = b64, mimeType = "audio/pcm;rate=16000" }
+                                }
+                            }, lifetimeCts.Token);
+                        }
+                    }
+                    else if (msgType == "audioStreamEnd")
+                    {
+                        await SendJsonAsync(geminiSocket, new
+                        {
+                            realtimeInput = new { audioStreamEnd = true }
+                        }, lifetimeCts.Token);
+                    }
+                    else if (msgType == "end")
+                    {
+                        await SafeSendClientAsync(new { type = "interview_ready_to_score", interviewId });
+                        lifetimeCts.Cancel();
+                        break;
+                    }
+                }
+            }, lifetimeCts.Token);
+
+            await Task.WhenAny(geminiToClientTask, clientToGeminiTask);
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal call termination / timeout
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "UnarHire live relay error for interview {InterviewId}", interviewId);
+        }
+        finally
+        {
+            FlushTranscript();
+
+            var endedAt = DateTime.UtcNow;
+            var durationSec = Math.Max(0, (int)Math.Round((endedAt - startedAt).TotalSeconds));
+            var candidateWords = CountWords(
+                string.Join(" ", transcriptTurns.Where(t => t.Speaker == "candidate").Select(t => t.Text)));
+
+            interview.DurationSeconds = durationSec;
+            interview.StudentWordCount = candidateWords;
+            interview.TranscriptJson = JsonSerializer.Serialize(transcriptTurns, JsonOptions);
+            interview.CompletedAt = endedAt;
+            if (completeToolInvoked && interview.Status == "Active")
+            {
+                interview.Status = "PendingScore";
+            }
+            await _context.SaveChangesAsync(CancellationToken.None);
+
+            await CloseWithReasonAsync(clientSocket, WebSocketCloseStatus.NormalClosure, "Call finished");
+            sessionLock.Release();
+            ActiveRelayLocks.TryRemove(interviewId, out _);
+        }
+    }
+
+    private static async Task SendJsonAsync(WebSocket ws, object payload, CancellationToken ct)
+    {
+        if (ws.State != WebSocketState.Open) return;
+        var json = JsonSerializer.Serialize(payload, JsonOptions);
+        var bytes = Encoding.UTF8.GetBytes(json);
+        await ws.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, ct);
+    }
+
+    private static async Task<string?> ReceiveTextMessageAsync(WebSocket ws, byte[] buffer, CancellationToken ct)
+    {
+        using var ms = new MemoryStream();
+        while (true)
+        {
+            var result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+            if (result.MessageType == WebSocketMessageType.Close)
+                return null;
+
+            ms.Write(buffer, 0, result.Count);
+            if (result.EndOfMessage)
+                break;
+
+            if (ms.Length > 2 * 1024 * 1024)
+                return null;
+        }
+
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    private static async Task CloseWithReasonAsync(WebSocket ws, WebSocketCloseStatus status, string reason)
+    {
+        try
+        {
+            if (ws.State is WebSocketState.Open or WebSocketState.CloseReceived)
+            {
+                await ws.CloseAsync(status, reason, CancellationToken.None);
+            }
+        }
+        catch { }
+    }
+}

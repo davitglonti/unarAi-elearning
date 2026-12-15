@@ -64,6 +64,11 @@ public static class ServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(45);
         });
 
+        services.AddHttpClient<IUnarHireService, UnarHireService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(45);
+        });
+
         services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy("TOTC LMS API is alive."), tags: new[] { "live" })
             .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready" });

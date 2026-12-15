@@ -1,0 +1,918 @@
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Elearning.Application.DTOs;
+using Elearning.Application.Interfaces;
+using Elearning.Domain.Entities;
+using Elearning.Domain.Enums;
+using Elearning.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+
+namespace Elearning.Infrastructure.Services;
+
+/// <summary>
+/// Manages UnarHire adaptive live AI voice technical interviews, Readiness Scorecards,
+/// and opt-in UnarPass / AI CV career profiles.
+/// </summary>
+public partial class UnarHireService : IUnarHireService
+{
+    public const string UnarHireConfigKey = "UnarHireConfigJson";
+    private const string AiSettingsKey = "AiSettingsJson";
+    private const int MaxInterviewSeconds = 600; // 10 minutes max per session
+    private const int MinValidDurationSeconds = 25;
+    private const int MinValidCandidateWords = 10;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    private static readonly Regex EnglishTechTokenRegex = new(
+        @"\b[A-Za-z][A-Za-z0-9_.+#/-]{1,28}\b",
+        RegexOptions.Compiled);
+
+    private static readonly Regex InvalidSlugCharsRegex = new(
+        @"[^a-z0-9\-]+",
+        RegexOptions.Compiled);
+
+    private static readonly HashSet<string> CommonEnglishStopWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "the", "and", "for", "with", "from", "into", "that", "this", "your", "you", "are",
+        "was", "were", "will", "have", "has", "had", "not", "but", "can", "all", "new",
+        "use", "using", "how", "why", "what", "when", "where", "lesson", "course", "module",
+        "part", "step", "intro", "introduction", "overview", "summary", "project"
+    };
+
+    private readonly ElearningDbContext _context;
+    private readonly IMemoryCache _cache;
+    private readonly IConfiguration _configuration;
+    private readonly HttpClient _httpClient;
+    private readonly ILogger<UnarHireService> _logger;
+
+    public UnarHireService(
+        ElearningDbContext context,
+        IMemoryCache cache,
+        IConfiguration configuration,
+        HttpClient httpClient,
+        ILogger<UnarHireService> logger)
+    {
+        _context = context;
+        _cache = cache;
+        _configuration = configuration;
+        _httpClient = httpClient;
+        _logger = logger;
+    }
+
+    public async Task<UnarHireConfigDto> GetConfigAsync()
+    {
+        var setting = await _context.SiteSettings.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Key == UnarHireConfigKey);
+
+        if (setting != null && !string.IsNullOrWhiteSpace(setting.Value))
+        {
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<UnarHireConfigDto>(setting.Value, JsonOptions);
+                if (parsed != null)
+                {
+                    parsed.PriceGel = Math.Max(0m, parsed.PriceGel);
+                    parsed.AttemptsPerCourse = Math.Clamp(parsed.AttemptsPerCourse, 1, 10);
+                    return parsed;
+                }
+            }
+            catch { }
+        }
+
+        // Trial mode: free (0 GEL) with 2 attempts per completed course by default
+        return new UnarHireConfigDto
+        {
+            PriceGel = 0m,
+            AttemptsPerCourse = 2
+        };
+    }
+
+    public async Task<UnarHireConfigDto> UpdateAdminConfigAsync(UpdateUnarHireAdminConfigDto dto)
+    {
+        var clean = new UnarHireConfigDto
+        {
+            PriceGel = Math.Max(0m, dto.PriceGel),
+            AttemptsPerCourse = Math.Clamp(dto.AttemptsPerCourse, 1, 10)
+        };
+
+        var json = JsonSerializer.Serialize(clean, JsonOptions);
+        var setting = await _context.SiteSettings.FirstOrDefaultAsync(s => s.Key == UnarHireConfigKey);
+        if (setting == null)
+        {
+            setting = new SiteSetting { Key = UnarHireConfigKey, Value = json };
+            _context.SiteSettings.Add(setting);
+        }
+        else
+        {
+            setting.Value = json;
+        }
+
+        await _context.SaveChangesAsync();
+        return clean;
+    }
+
+    public async Task<UnarHireHubDto> GetHubAsync(Guid userId)
+    {
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId)
+            ?? throw new UnauthorizedAccessException("მომხმარებელი ვერ მოიძებნა.");
+
+        var config = await GetConfigAsync();
+        var isPrivilegedTester = user.Role == UserRole.Admin || user.Role == UserRole.Instructor;
+
+        var completedLessonIds = await _context.LessonProgresses.AsNoTracking()
+            .Where(lp => lp.UserId == userId && lp.IsCompleted)
+            .Select(lp => lp.LessonId)
+            .ToHashSetAsync();
+
+        var certificateCourseIds = await _context.Certificates.AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .Select(c => c.CourseId)
+            .ToHashSetAsync();
+
+        var enrolledCourseIds = await _context.Enrollments.AsNoTracking()
+            .Where(e => e.UserId == userId)
+            .Select(e => e.CourseId)
+            .ToListAsync();
+
+        var startedCourseIds = await _context.UserCourseStarts.AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .Select(s => s.CourseId)
+            .ToListAsync();
+
+        var candidateCourseIds = enrolledCourseIds
+            .Concat(startedCourseIds)
+            .Concat(certificateCourseIds)
+            .Distinct()
+            .ToHashSet();
+
+        var coursesQuery = _context.Courses.AsNoTracking()
+            .Include(c => c.Category)
+            .Include(c => c.Sections)
+                .ThenInclude(s => s.Lessons)
+            .Where(c => !c.IsDeleted && c.IsPublished);
+
+        if (!isPrivilegedTester)
+        {
+            coursesQuery = coursesQuery.Where(c => candidateCourseIds.Contains(c.Id));
+        }
+
+        var candidateCourses = await coursesQuery.ToListAsync();
+
+        var userInterviews = await _context.UnarHireInterviews.AsNoTracking()
+            .Include(i => i.Course)
+            .Where(i => i.UserId == userId)
+            .OrderByDescending(i => i.CreatedAt)
+            .ToListAsync();
+
+        var eligible = new List<UnarHireEligibleCourseDto>();
+        foreach (var course in candidateCourses)
+        {
+            var lessonIds = course.Sections.SelectMany(s => s.Lessons).Select(l => l.Id).ToList();
+            var totalLessons = lessonIds.Count;
+            var completedCount = totalLessons > 0 ? lessonIds.Count(id => completedLessonIds.Contains(id)) : 0;
+            var pct = totalLessons > 0 ? (int)Math.Round((double)completedCount / totalLessons * 100) : 0;
+            var hasCert = certificateCourseIds.Contains(course.Id);
+
+            if (!isPrivilegedTester && pct < 100 && !hasCert)
+                continue;
+
+            var completedForCourse = userInterviews
+                .Where(i => i.CourseId == course.Id && i.Status == "Completed")
+                .ToList();
+            var used = completedForCourse.Count;
+            var best = completedForCourse.OrderByDescending(i => i.OverallScore).FirstOrDefault();
+
+            eligible.Add(new UnarHireEligibleCourseDto
+            {
+                CourseId = course.Id,
+                Title = course.Title,
+                Slug = course.Slug,
+                ThumbnailUrl = course.ThumbnailUrl,
+                CategoryName = course.Category?.Name,
+                ProgressPercentage = hasCert ? 100 : pct,
+                HasCertificate = hasCert,
+                HasCompletedInterview = best != null,
+                BestScore = best?.OverallScore,
+                BestAssessedLevel = best?.AssessedLevel,
+                AttemptsUsed = used,
+                AttemptsRemaining = Math.Max(0, config.AttemptsPerCourse - used)
+            });
+        }
+
+        var passEntity = await _context.UnarPassProfiles.AsNoTracking()
+            .Include(p => p.LatestInterview)
+                .ThenInclude(i => i!.Course)
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        return new UnarHireHubDto
+        {
+            Config = config,
+            EligibleCourses = eligible
+                .OrderByDescending(e => e.HasCompletedInterview)
+                .ThenBy(e => e.Title)
+                .ToList(),
+            Interviews = userInterviews.Select(MapInterviewDto).ToList(),
+            PassProfile = passEntity != null ? MapPassProfileDto(user, passEntity) : null
+        };
+    }
+
+    public async Task<StartUnarHireInterviewResponseDto> StartInterviewAsync(Guid userId, StartUnarHireInterviewDto dto)
+    {
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId)
+            ?? throw new UnauthorizedAccessException("მომხმარებელი ვერ მოიძებნა.");
+
+        var course = await _context.Courses.AsNoTracking()
+            .Include(c => c.Category)
+            .Include(c => c.Sections)
+                .ThenInclude(s => s.Lessons)
+            .FirstOrDefaultAsync(c => c.Id == dto.CourseId && !c.IsDeleted)
+            ?? throw new KeyNotFoundException("კურსი ვერ მოიძებნა.");
+
+        var isPrivilegedTester = user.Role == UserRole.Admin || user.Role == UserRole.Instructor;
+        if (!isPrivilegedTester)
+        {
+            var hasCert = await _context.Certificates.AsNoTracking()
+                .AnyAsync(c => c.UserId == userId && c.CourseId == course.Id);
+            if (!hasCert)
+            {
+                var lessonIds = course.Sections.SelectMany(s => s.Lessons).Select(l => l.Id).ToList();
+                var completedCount = lessonIds.Count > 0
+                    ? await _context.LessonProgresses.AsNoTracking()
+                        .CountAsync(lp => lp.UserId == userId && lp.IsCompleted && lessonIds.Contains(lp.LessonId))
+                    : 0;
+                if (lessonIds.Count == 0 || completedCount < lessonIds.Count)
+                {
+                    throw new UnauthorizedAccessException("UnarHire ინტერვიუ იხსნება კურსის სრულად დასრულების შემდეგ.");
+                }
+            }
+        }
+
+        var config = await GetConfigAsync();
+        if (config.PriceGel > 0m && !isPrivilegedTester)
+        {
+            var hasPaidPass = await _context.Orders.AsNoTracking()
+                .AnyAsync(o =>
+                    o.UserId == userId &&
+                    o.CourseId == course.Id &&
+                    o.OrderType == "UnarHirePass" &&
+                    o.PaymentStatus == PaymentStatus.Paid &&
+                    o.RefundStatus != RefundRequestStatus.Approved);
+
+            if (!hasPaidPass)
+            {
+                throw new SubscriptionPaymentRequiredException(
+                    $"UnarHire ინტერვიუს დასაწყებად საჭიროა UnarHire Pass ({config.PriceGel:0.##} ₾).",
+                    Guid.Empty,
+                    $"hire_{course.Id:N}",
+                    config.PriceGel,
+                    $"/hire?paywall={course.Id}");
+            }
+        }
+
+        // Expire any stale pending/active interviews older than 15 minutes
+        var cutoff = DateTime.UtcNow.AddMinutes(-15);
+        var staleSessions = await _context.UnarHireInterviews
+            .Where(i => i.UserId == userId && (i.Status == "Pending" || i.Status == "Active") && i.CreatedAt < cutoff)
+            .ToListAsync();
+        foreach (var stale in staleSessions)
+        {
+            stale.Status = "Incomplete";
+        }
+
+        var completedCountForCourse = await _context.UnarHireInterviews.AsNoTracking()
+            .CountAsync(i => i.UserId == userId && i.CourseId == course.Id && i.Status == "Completed");
+        if (!isPrivilegedTester && completedCountForCourse >= config.AttemptsPerCourse)
+        {
+            throw new InvalidOperationException(
+                $"ამ კურსზე UnarHire-ის მაქსიმალური ({config.AttemptsPerCourse}) ცდა უკვე გამოყენებულია.");
+        }
+
+        var language = string.Equals(dto.Language?.Trim(), "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ka";
+
+        var (_, apiKey) = await ResolveGeminiTextConfigAsync();
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException("Gemini API გასაღები არ არის კონფიგურირებული.");
+
+        var (systemPrompt, customVocabulary) = await BuildCompactInterviewContextAsync(user, course, language);
+
+        var interview = new UnarHireInterview
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            CourseId = course.Id,
+            Language = language,
+            Status = "Pending"
+        };
+        _context.UnarHireInterviews.Add(interview);
+        await _context.SaveChangesAsync();
+
+        var ticketBytes = new byte[24];
+        RandomNumberGenerator.Fill(ticketBytes);
+        var wsTicket = Convert.ToHexString(ticketBytes).ToLowerInvariant();
+
+        var sessionPayload = new UnarHireLiveSessionInit(
+            InterviewId: interview.Id,
+            UserId: userId,
+            CourseId: course.Id,
+            CourseTitle: course.Title,
+            Language: language,
+            SystemPrompt: systemPrompt,
+            CustomVocabulary: customVocabulary);
+
+        _cache.Set(
+            GetWsSessionCacheKey(interview.Id, wsTicket),
+            sessionPayload,
+            TimeSpan.FromMinutes(3));
+
+        // Also store prompt payload keyed by interviewId briefly in case authenticated cookie connects without ticket
+        _cache.Set(
+            GetInterviewPromptCacheKey(interview.Id),
+            sessionPayload,
+            TimeSpan.FromMinutes(3));
+
+        return new StartUnarHireInterviewResponseDto
+        {
+            InterviewId = interview.Id,
+            CourseTitle = course.Title,
+            Language = language,
+            WsPath = $"/api/hire/ws/{interview.Id}?ticket={wsTicket}",
+            WsTicket = wsTicket,
+            MaxDurationSeconds = MaxInterviewSeconds
+        };
+    }
+
+    public async Task<UnarHireInterviewDetailDto> GetInterviewDetailAsync(Guid userId, Guid interviewId)
+    {
+        var interview = await _context.UnarHireInterviews.AsNoTracking()
+            .Include(i => i.Course)
+            .FirstOrDefaultAsync(i => i.Id == interviewId)
+            ?? throw new KeyNotFoundException("ინტერვიუ ვერ მოიძებნა.");
+
+        if (interview.UserId != userId)
+            throw new UnauthorizedAccessException("ამ ინტერვიუს ნახვის უფლება არ გაქვთ.");
+
+        return MapInterviewDto(interview);
+    }
+
+    public async Task<UnarHireInterviewDetailDto> CompleteInterviewAsync(Guid userId, Guid interviewId)
+    {
+        var interview = await _context.UnarHireInterviews
+            .Include(i => i.Course)
+                .ThenInclude(c => c!.Sections)
+                    .ThenInclude(s => s.Lessons)
+            .FirstOrDefaultAsync(i => i.Id == interviewId)
+            ?? throw new KeyNotFoundException("ინტერვიუ ვერ მოიძებნა.");
+
+        if (interview.UserId != userId)
+            throw new UnauthorizedAccessException("ამ ინტერვიუს დასრულების უფლება არ გაქვთ.");
+
+        if (interview.Status is "Completed" or "Incomplete")
+            return MapInterviewDto(interview);
+
+        var transcript = DeserializeTranscript(interview.TranscriptJson);
+        if (interview.DurationSeconds <= 0 && interview.StartedAt.HasValue)
+        {
+            var end = interview.CompletedAt ?? DateTime.UtcNow;
+            interview.DurationSeconds = Math.Max(0, (int)Math.Round((end - interview.StartedAt.Value).TotalSeconds));
+        }
+
+        if (interview.StudentWordCount <= 0 && transcript.Count > 0)
+        {
+            interview.StudentWordCount = CountWords(
+                string.Join(" ", transcript.Where(t => t.Speaker == "candidate").Select(t => t.Text)));
+        }
+
+        interview.CompletedAt ??= DateTime.UtcNow;
+
+        if (interview.DurationSeconds < MinValidDurationSeconds || interview.StudentWordCount < MinValidCandidateWords)
+        {
+            interview.Status = "Incomplete";
+            interview.Summary = interview.Language == "en"
+                ? "The interview was too short to evaluate reliably. Please run a full 5-10 minute conversation."
+                : "ინტერვიუ ძალიან მოკლე იყო ობიექტური შეფასებისთვის. სცადეთ თავიდან და ისაუბრეთ მინიმუმ რამდენიმე წუთი (ეს ცდა ლიმიტს არ აკლებს).";
+            await _context.SaveChangesAsync();
+            return MapInterviewDto(interview);
+        }
+
+        await ScoreAndPersistInterviewAsync(interview, transcript);
+        return MapInterviewDto(interview);
+    }
+
+    public async Task<UnarPassProfileDto> UpdatePassOptInAsync(Guid userId, UpdateUnarPassOptInDto dto)
+    {
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId)
+            ?? throw new UnauthorizedAccessException("მომხმარებელი ვერ მოიძებნა.");
+
+        var pass = await _context.UnarPassProfiles
+            .Include(p => p.LatestInterview)
+                .ThenInclude(i => i!.Course)
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        if (pass == null)
+        {
+            pass = new UnarPassProfile
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                PublicSlug = GeneratePublicSlug(user.FullName, user.Id),
+                IsDiscoverableByEmployers = dto.IsDiscoverableByEmployers,
+                Headline = dto.Headline?.Trim()
+            };
+            _context.UnarPassProfiles.Add(pass);
+        }
+        else
+        {
+            pass.IsDiscoverableByEmployers = dto.IsDiscoverableByEmployers;
+            if (dto.Headline != null)
+            {
+                pass.Headline = string.IsNullOrWhiteSpace(dto.Headline) ? null : dto.Headline.Trim();
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        return MapPassProfileDto(user, pass);
+    }
+
+    public async Task<UnarPassProfileDto> GetPublicPassAsync(string slug, Guid? viewerUserId = null, bool viewerIsAdmin = false)
+    {
+        var cleanSlug = (slug ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(cleanSlug))
+            throw new KeyNotFoundException("UnarPass პროფილი ვერ მოიძებნა.");
+
+        var pass = await _context.UnarPassProfiles.AsNoTracking()
+            .Include(p => p.User)
+            .Include(p => p.LatestInterview)
+                .ThenInclude(i => i!.Course)
+            .FirstOrDefaultAsync(p => p.PublicSlug.ToLower() == cleanSlug)
+            ?? throw new KeyNotFoundException("UnarPass პროფილი ვერ მოიძებნა.");
+
+        var isOwner = viewerUserId.HasValue && pass.UserId == viewerUserId.Value;
+        if (!pass.IsDiscoverableByEmployers && !isOwner && !viewerIsAdmin)
+        {
+            throw new KeyNotFoundException("ეს UnarPass პროფილი დახურულია და მხოლოდ მფლობელის თანხმობის შემდეგ გაიხსნება.");
+        }
+
+        return MapPassProfileDto(pass.User!, pass);
+    }
+
+    private async Task<(string SystemPrompt, List<string> CustomVocabulary)> BuildCompactInterviewContextAsync(
+        User user,
+        Course course,
+        string language)
+    {
+        var lessons = course.Sections
+            .OrderBy(s => s.OrderIndex)
+            .SelectMany(s => s.Lessons.OrderBy(l => l.OrderIndex))
+            .Take(18)
+            .ToList();
+
+        var lessonIds = lessons.Select(l => l.Id).ToList();
+        var analyses = await _context.LessonAiAnalyses.AsNoTracking()
+            .Where(a => lessonIds.Contains(a.LessonId))
+            .Select(a => new { a.LessonId, a.TopicsAndKeyPoints, a.PracticeConcept })
+            .ToListAsync();
+        var analysisByLesson = analyses.ToDictionary(a => a.LessonId);
+
+        var syllabusLines = new StringBuilder();
+        var vocabSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void CollectEnglishTokens(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            foreach (Match m in EnglishTechTokenRegex.Matches(text))
+            {
+                var token = m.Value.Trim('.', ',', ':', ';', '-', '/');
+                if (token.Length >= 2 && !CommonEnglishStopWords.Contains(token) && vocabSet.Count < 90)
+                {
+                    vocabSet.Add(token);
+                }
+            }
+        }
+
+        CollectEnglishTokens(course.Title);
+        CollectEnglishTokens(course.Description);
+
+        foreach (var l in lessons)
+        {
+            CollectEnglishTokens(l.Title);
+            if (analysisByLesson.TryGetValue(l.Id, out var a))
+            {
+                var concept = Truncate(a.PracticeConcept ?? a.TopicsAndKeyPoints, 110);
+                CollectEnglishTokens(concept);
+                syllabusLines.AppendLine($"- {l.Title}: {concept}");
+            }
+            else
+            {
+                syllabusLines.AppendLine($"- {l.Title}");
+            }
+        }
+
+        var project = await _context.StudentCourseProjects.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.UserId == user.Id && p.CourseId == course.Id);
+
+        var recentMistakes = await _context.QuizAttempts.AsNoTracking()
+            .Where(q => q.UserId == user.Id && q.Quiz != null && q.Quiz.Lesson != null && q.Quiz.Lesson.Section != null && q.Quiz.Lesson.Section.CourseId == course.Id)
+            .OrderByDescending(q => q.AttemptedAt)
+            .Take(5)
+            .Select(q => new { Score = q.ScorePercentage, LessonTitle = q.Quiz!.Lesson!.Title })
+            .ToListAsync();
+
+        var weakHints = recentMistakes
+            .Where(m => m.Score < 80)
+            .Select(m => $"{m.LessonTitle} ({m.Score}%)")
+            .Distinct()
+            .Take(4)
+            .ToList();
+
+        var projectText = project != null
+            ? $"{project.ProjectTitle} — {Truncate(project.ProjectDescription, 180)}"
+            : "არ აურჩევია";
+
+        var firstName = (user.FullName ?? "კანდიდატი").Split(' ', '@')[0];
+
+        var prompt = language == "en"
+            ? $"""
+              You are a senior technical interviewer at UnarAi conducting a 6–9 minute live voice interview with {firstName} who just completed the course "{course.Title}".
+
+              COURSE TOPICS & CONCEPTS:
+              {syllabusLines}
+              STUDENT PROJECT: {projectText}
+              {(weakHints.Count > 0 ? $"QUIZ AREAS TO PROBE: {string.Join(", ", weakHints)}" : "")}
+
+              INTERVIEW RULES:
+              1. Speak naturally and concisely (1–3 sentences per turn). Never monologue. Always ask ONE focused question at a time.
+              2. Do NOT ask the user to select Junior or Middle. Start by greeting {firstName} and asking about their practical experience and any project they built in this course.
+              3. Dynamically calibrate difficulty:
+                 - If answers are foundational -> ask practical Junior-level implementation questions.
+                 - If answers show strong experience -> escalate to Middle-level architecture, trade-offs, performance, and edge-case questions.
+              4. Ask 4–5 technical/practical questions grounded in the course topics above, plus 1 follow-up clarification whenever an answer is vague or memorized.
+              5. Once you have covered experience + 4–5 technical questions (~6–9 minutes), thank {firstName} briefly and call the `complete_interview` tool.
+              """
+            : $"""
+              შენ ხარ UnarAi-ს უფროსი ტექნიკური ინტერვიუერი. ატარებ 6–9 წუთიან ცოცხალ ხმოვან გასაუბრებას კანდიდატთან ({firstName}), რომელმაც ახლახან დაასრულა კურსი „{course.Title}“.
+
+              კურსის მთავარი თემები და კონცეფციები:
+              {syllabusLines}
+              სტუდენტის პრაქტიკული პროექტი: {projectText}
+              {(weakHints.Count > 0 ? $"ქვიზებში სუსტი თემები (ჩაეკითხე): {string.Join(", ", weakHints)}" : "")}
+
+              საუბრისა და ქართული ენის ოქროს წესები:
+              1. ისაუბრე ბუნებრივი, ცოცხალი, თანამედროვე ქართულით (მოერიდე მშრალ თარგმანსა და ხელოვნურ კალკებს), როგორც უფროსი ქართველი ტექნიკური ლიდი გასაუბრებაზე.
+              2. ინგლისური ტექნიკური ტერმინები (API, React Hook, Async/Await, Middleware, SQL და მსგავსი) გამოიყენე ორიგინალში ქართული ბრუნვით — ისე, როგორც ქართველი დეველოპერები რეალურად საუბრობენ.
+              3. იყავი ლაკონური: თითო რეპლიკა იყოს მაქსიმუმ 1–3 მოკლე წინადადება (ჯერ მოკლე რეაქცია, შემდეგ მხოლოდ ერთი კონკრეტული კითხვა).
+              4. დონის ავტომატური კალიბრაცია: თავდაპირველად მიესალმე {firstName}-ს და ჰკითხე გამოცდილებასა და პრაქტიკულ პროექტზე. პასუხების მიხედვით თავად მოარგე სირთულე — დამწყებზე საფუძვლიანი Junior კითხვები, ხოლო ძლიერ პასუხებზე Middle დონის არქიტექტურული და edge-case კითხვები.
+              5. დასვი 4–5 კონკრეტული ტექნიკური/პრაქტიკული კითხვა კურსის მასალიდან + საჭიროებისას დამაზუსტებელი კითხვა, რომ გადაამოწმო რეალური გააზრება.
+              6. გამოცდილებისა და 4–5 ტექნიკური კითხვის შემდეგ (~6–9 წუთში) თბილად შეაჯამე ზარი და გამოიძახე `complete_interview` tool.
+              """;
+
+        return (prompt, vocabSet.ToList());
+    }
+
+    private async Task ScoreAndPersistInterviewAsync(UnarHireInterview interview, List<UnarHireTranscriptTurnDto> transcript)
+    {
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == interview.UserId);
+        var course = interview.Course ?? await _context.Courses.AsNoTracking()
+            .Include(c => c.Sections).ThenInclude(s => s.Lessons)
+            .FirstAsync(c => c.Id == interview.CourseId);
+
+        var lessons = course.Sections
+            .OrderBy(s => s.OrderIndex)
+            .SelectMany(s => s.Lessons.OrderBy(l => l.OrderIndex))
+            .Select(l => new { l.Id, l.Title })
+            .ToList();
+        var validLessonIds = lessons.Select(l => l.Id).ToHashSet();
+
+        var transcriptText = string.Join("\n", transcript.Select(t =>
+            $"[{(t.Speaker == "interviewer" ? "Interviewer" : "Candidate")}]: {t.Text}"));
+        var lessonsCatalogText = string.Join("\n", lessons.Select(l => $"- {l.Id} | {l.Title}"));
+
+        var (model, apiKey) = await ResolveGeminiTextConfigAsync();
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException("Gemini API გასაღები არ არის კონფიგურირებული.");
+
+        var langLabel = interview.Language == "en" ? "English" : "Georgian (ქართული ენა)";
+        var evalPrompt = $$"""
+            Evaluate this completed technical voice interview objectively. Output text fields in {{langLabel}}.
+
+            COURSE: {{course.Title}}
+            DURATION: {{interview.DurationSeconds}}s
+            CANDIDATE WORDS: {{interview.StudentWordCount}}
+
+            COURSE LESSONS (use exact lessonId UUID when linking weak topics):
+            {{lessonsCatalogText}}
+
+            AUTHENTIC TRANSCRIPT:
+            {{transcriptText}}
+
+            SCORING RULES:
+            - Be fair, objective, and realistic (do not give 95+ unless answers demonstrated strong practical mastery and clear trade-off reasoning).
+            - Calibrate `assessedLevel` strictly from experience + depth shown: "Starter", "Junior", "Strong Junior", or "Middle".
+            - Return strict JSON:
+            {
+              "assessedLevel": "Junior",
+              "overallScore": 74,
+              "technicalDepthScore": 72,
+              "practicalThinkingScore": 76,
+              "communicationScore": 75,
+              "summary": "...",
+              "strengths": ["...", "..."],
+              "weakTopics": [
+                { "topic": "...", "feedback": "...", "lessonId": "exact-uuid-or-null", "lessonTitle": "..." }
+              ],
+              "skills": ["...", "..."],
+              "cvHeadline": "...",
+              "cvSummary": "..."
+            }
+            """;
+
+        var url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent";
+        var payload = new
+        {
+            contents = new[] { new { role = "user", parts = new[] { new { text = evalPrompt } } } },
+            generationConfig = new
+            {
+                responseMimeType = "application/json",
+                maxOutputTokens = 1400,
+                temperature = 0.25
+            }
+        };
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, url);
+        req.Headers.Add("x-goog-api-key", apiKey);
+        req.Content = JsonContent.Create(payload);
+
+        using var resp = await _httpClient.SendAsync(req);
+        var respBody = await resp.Content.ReadAsStringAsync();
+        if (!resp.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("UnarHire scoring Gemini error ({Status}): {Body}", (int)resp.StatusCode, respBody);
+            throw new InvalidOperationException("ინტერვიუს შეფასების გენერირება ვერ მოხერხდა.");
+        }
+
+        using var outerDoc = JsonDocument.Parse(respBody);
+        var rawJson = outerDoc.RootElement
+            .GetProperty("candidates")[0]
+            .GetProperty("content")
+            .GetProperty("parts")[0]
+            .GetProperty("text")
+            .GetString() ?? "{}";
+
+        var parsed = ParseJsonPayload<ScoringPayload>(rawJson) ?? new ScoringPayload();
+
+        interview.Status = "Completed";
+        interview.AssessedLevel = NormalizeAssessedLevel(parsed.AssessedLevel);
+        interview.TechnicalDepthScore = Math.Clamp(parsed.TechnicalDepthScore, 0, 100);
+        interview.PracticalThinkingScore = Math.Clamp(parsed.PracticalThinkingScore, 0, 100);
+        interview.CommunicationScore = Math.Clamp(parsed.CommunicationScore, 0, 100);
+        interview.OverallScore = parsed.OverallScore > 0
+            ? Math.Clamp(parsed.OverallScore, 0, 100)
+            : (int)Math.Round((interview.TechnicalDepthScore + interview.PracticalThinkingScore + interview.CommunicationScore) / 3.0);
+        interview.Summary = string.IsNullOrWhiteSpace(parsed.Summary)
+            ? "ინტერვიუ წარმატებით შეფასდა."
+            : parsed.Summary.Trim();
+
+        var strengths = (parsed.Strengths ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Take(5).ToList();
+        var weakTopics = (parsed.WeakTopics ?? new List<UnarHireWeakTopicDto>())
+            .Where(w => !string.IsNullOrWhiteSpace(w.Topic))
+            .Take(4)
+            .Select(w =>
+            {
+                var matchedLesson = w.LessonId.HasValue && validLessonIds.Contains(w.LessonId.Value)
+                    ? lessons.First(l => l.Id == w.LessonId.Value)
+                    : lessons.FirstOrDefault();
+                return new UnarHireWeakTopicDto
+                {
+                    Topic = w.Topic.Trim(),
+                    Feedback = (w.Feedback ?? string.Empty).Trim(),
+                    LessonId = matchedLesson?.Id,
+                    LessonTitle = matchedLesson?.Title ?? w.LessonTitle
+                };
+            })
+            .ToList();
+
+        interview.StrengthsJson = JsonSerializer.Serialize(strengths, JsonOptions);
+        interview.WeakTopicsJson = JsonSerializer.Serialize(weakTopics, JsonOptions);
+
+        // Update / create UnarPassProfile + AI CV
+        await UpsertUnarPassProfileAsync(user!, course, interview, parsed);
+        await _context.SaveChangesAsync();
+    }
+
+    private async Task UpsertUnarPassProfileAsync(
+        User user,
+        Course course,
+        UnarHireInterview interview,
+        ScoringPayload parsed)
+    {
+        var completedCourses = await _context.Certificates.AsNoTracking()
+            .Include(c => c.Course)
+            .Where(c => c.UserId == user.Id)
+            .Select(c => c.Course!.Title)
+            .Distinct()
+            .ToListAsync();
+        if (!completedCourses.Contains(course.Title))
+            completedCourses.Insert(0, course.Title);
+
+        var projects = await _context.StudentCourseProjects.AsNoTracking()
+            .Where(p => p.UserId == user.Id)
+            .Select(p => p.ProjectTitle)
+            .Take(5)
+            .ToListAsync();
+
+        var skills = (parsed.Skills ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().Take(12).ToList();
+        if (skills.Count == 0 && !string.IsNullOrWhiteSpace(course.Category?.Name))
+            skills.Add(course.Category.Name);
+
+        var cvDto = new UnarHireCvDto
+        {
+            FullName = user.FullName,
+            Headline = !string.IsNullOrWhiteSpace(parsed.CvHeadline)
+                ? parsed.CvHeadline.Trim()
+                : $"{interview.AssessedLevel} · {course.Title}",
+            Summary = !string.IsNullOrWhiteSpace(parsed.CvSummary)
+                ? parsed.CvSummary.Trim()
+                : interview.Summary ?? string.Empty,
+            Skills = skills,
+            VerifiedCourses = completedCourses,
+            PracticalProjects = projects,
+            AssessedLevel = interview.AssessedLevel,
+            VerifiedScore = interview.OverallScore
+        };
+
+        var pass = await _context.UnarPassProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
+        if (pass == null)
+        {
+            pass = new UnarPassProfile
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                PublicSlug = GeneratePublicSlug(user.FullName, user.Id),
+                LatestInterviewId = interview.Id,
+                Headline = cvDto.Headline,
+                SkillsJson = JsonSerializer.Serialize(skills, JsonOptions),
+                AiCvJson = JsonSerializer.Serialize(cvDto, JsonOptions),
+                IsDiscoverableByEmployers = false // Strict opt-in by default
+            };
+            _context.UnarPassProfiles.Add(pass);
+        }
+        else
+        {
+            pass.LatestInterviewId = interview.Id;
+            if (string.IsNullOrWhiteSpace(pass.Headline))
+                pass.Headline = cvDto.Headline;
+            pass.SkillsJson = JsonSerializer.Serialize(skills, JsonOptions);
+            pass.AiCvJson = JsonSerializer.Serialize(cvDto, JsonOptions);
+        }
+    }
+
+    private async Task<(string Model, string ApiKey)> ResolveGeminiTextConfigAsync()
+    {
+        var defaultModel = (_configuration["Gemini:Model"] ?? "gemini-2.5-flash").Trim();
+        var envKey = (_configuration["Gemini:ApiKey"] ?? _configuration["GEMINI_API_KEY"] ?? string.Empty).Trim();
+
+        var setting = await _context.SiteSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == AiSettingsKey);
+        if (setting != null && !string.IsNullOrWhiteSpace(setting.Value))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(setting.Value);
+                var apiKey = doc.RootElement.TryGetProperty("apiKey", out var kEl) ? kEl.GetString()?.Trim() : null;
+                var model = doc.RootElement.TryGetProperty("model", out var mEl) ? mEl.GetString()?.Trim() : null;
+                return (
+                    string.IsNullOrWhiteSpace(model) ? defaultModel : model,
+                    string.IsNullOrWhiteSpace(apiKey) ? envKey : apiKey);
+            }
+            catch { }
+        }
+
+        return (defaultModel, envKey);
+    }
+
+    private static UnarHireInterviewDetailDto MapInterviewDto(UnarHireInterview i) => new()
+    {
+        Id = i.Id,
+        CourseId = i.CourseId,
+        CourseTitle = i.Course?.Title ?? "კურსი",
+        Language = i.Language,
+        Status = i.Status,
+        AssessedLevel = i.AssessedLevel,
+        OverallScore = i.OverallScore,
+        TechnicalDepthScore = i.TechnicalDepthScore,
+        PracticalThinkingScore = i.PracticalThinkingScore,
+        CommunicationScore = i.CommunicationScore,
+        DurationSeconds = i.DurationSeconds,
+        StudentWordCount = i.StudentWordCount,
+        Summary = i.Summary,
+        Strengths = DeserializeList<string>(i.StrengthsJson),
+        WeakTopics = DeserializeList<UnarHireWeakTopicDto>(i.WeakTopicsJson),
+        Transcript = DeserializeTranscript(i.TranscriptJson),
+        CreatedAt = i.CreatedAt,
+        CompletedAt = i.CompletedAt
+    };
+
+    private static UnarPassProfileDto MapPassProfileDto(User user, UnarPassProfile p) => new()
+    {
+        Id = p.Id,
+        PublicSlug = p.PublicSlug,
+        StudentName = user.FullName,
+        AvatarUrl = user.AvatarUrl,
+        Headline = p.Headline,
+        IsDiscoverableByEmployers = p.IsDiscoverableByEmployers,
+        AssessedLevel = p.LatestInterview?.AssessedLevel,
+        VerifiedScore = p.LatestInterview?.OverallScore,
+        VerifiedCourseTitle = p.LatestInterview?.Course?.Title,
+        Skills = DeserializeList<string>(p.SkillsJson),
+        AiCv = !string.IsNullOrWhiteSpace(p.AiCvJson)
+            ? ParseJsonPayload<UnarHireCvDto>(p.AiCvJson)
+            : null,
+        UpdatedAt = p.UpdatedAt ?? p.CreatedAt
+    };
+
+    private static string NormalizeAssessedLevel(string? raw)
+    {
+        var lower = (raw ?? string.Empty).Trim().ToLowerInvariant();
+        if (lower.Contains("middle")) return "Middle";
+        if (lower.Contains("strong")) return "Strong Junior";
+        if (lower.Contains("junior")) return "Junior";
+        return "Starter";
+    }
+
+    private static string GeneratePublicSlug(string? name, Guid userId)
+    {
+        var baseClean = InvalidSlugCharsRegex.Replace((name ?? string.Empty).Trim().ToLowerInvariant(), "-").Trim('-');
+        if (string.IsNullOrWhiteSpace(baseClean)) baseClean = "unarpass";
+        return $"{baseClean}-{userId.ToString("N")[..6]}";
+    }
+
+    private static string GetWsSessionCacheKey(Guid interviewId, string ticket) => $"unarhire:ws:{interviewId}:{ticket}";
+    private static string GetInterviewPromptCacheKey(Guid interviewId) => $"unarhire:prompt:{interviewId}";
+
+    private static string Truncate(string? raw, int maxLen)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var clean = Regex.Replace(raw.Trim(), @"\s+", " ");
+        return clean.Length <= maxLen ? clean : clean[..maxLen] + "...";
+    }
+
+    private static int CountWords(string text) =>
+        string.IsNullOrWhiteSpace(text)
+            ? 0
+            : text.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
+
+    private static List<UnarHireTranscriptTurnDto> DeserializeTranscript(string? json) =>
+        DeserializeList<UnarHireTranscriptTurnDto>(json);
+
+    private static List<T> DeserializeList<T>(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new List<T>();
+        try { return JsonSerializer.Deserialize<List<T>>(json, JsonOptions) ?? new List<T>(); }
+        catch { return new List<T>(); }
+    }
+
+    private static T? ParseJsonPayload<T>(string raw) where T : class
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var cleaned = raw.Trim();
+        if (cleaned.StartsWith("```"))
+        {
+            cleaned = Regex.Replace(cleaned, @"^```(?:json)?\s*", "", RegexOptions.IgnoreCase);
+            cleaned = Regex.Replace(cleaned, @"\s*```$", "");
+        }
+        try { return JsonSerializer.Deserialize<T>(cleaned, JsonOptions); }
+        catch { return null; }
+    }
+
+    private sealed record UnarHireLiveSessionInit(
+        Guid InterviewId,
+        Guid UserId,
+        Guid CourseId,
+        string CourseTitle,
+        string Language,
+        string SystemPrompt,
+        List<string> CustomVocabulary);
+
+    private sealed class ScoringPayload
+    {
+        public string? AssessedLevel { get; set; }
+        public int OverallScore { get; set; }
+        public int TechnicalDepthScore { get; set; }
+        public int PracticalThinkingScore { get; set; }
+        public int CommunicationScore { get; set; }
+        public string? Summary { get; set; }
+        public List<string>? Strengths { get; set; }
+        public List<UnarHireWeakTopicDto>? WeakTopics { get; set; }
+        public List<string>? Skills { get; set; }
+        public string? CvHeadline { get; set; }
+        public string? CvSummary { get; set; }
+    }
+}
