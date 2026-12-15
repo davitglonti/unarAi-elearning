@@ -11,7 +11,7 @@ namespace Elearning.Infrastructure.Services;
 
 public partial class UnarHireService
 {
-    private const string GeminiLiveModel = "models/gemini-3.8-live";
+    private const string GeminiLiveModel = "models/gemini-3.8-live-extended-thinking";
     private const string GeminiBidiEndpoint =
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 
@@ -231,7 +231,17 @@ public partial class UnarHireService
                 while (geminiSocket.State == WebSocketState.Open && !lifetimeCts.IsCancellationRequested)
                 {
                     var rawJson = await ReceiveTextMessageAsync(geminiSocket, buffer, lifetimeCts.Token);
-                    if (rawJson == null) break;
+                    if (rawJson == null)
+                    {
+                        var closeReason = geminiSocket.CloseStatusDescription ?? geminiSocket.CloseStatus?.ToString() ?? "Closed";
+                        _logger.LogWarning("Gemini Live WebSocket closed for interview {InterviewId}: {Reason}", interviewId, closeReason);
+                        if (!setupCompleted.Task.IsCompleted)
+                        {
+                            setupCompleted.TrySetException(new InvalidOperationException($"Gemini Live closed before setupComplete: {closeReason}"));
+                            await SafeSendClientAsync(new { type = "error", message = "ხმოვან სერვერთან კავშირი ვერ შედგა. სცადეთ თავიდან." });
+                        }
+                        break;
+                    }
 
                     using var doc = JsonDocument.Parse(rawJson);
                     var root = doc.RootElement;

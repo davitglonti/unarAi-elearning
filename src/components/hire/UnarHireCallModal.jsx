@@ -438,6 +438,10 @@ export default function UnarHireCallModal({
             });
           } else if (payload.type === 'interview_ready_to_score') {
             finalizeAndScoreInterview();
+          } else if (payload.type === 'error') {
+            setErrorMessage(payload.message || 'ხმოვან სერვერთან კავშირი ვერ შედგა.');
+            setPhase('error');
+            cleanupMediaAndSocket();
           }
         } catch {}
       };
