@@ -225,6 +225,7 @@ public partial class UnarHireService
             await SafeSendGeminiAsync(setupPayload);
 
             var waitingForCandidate = 0; // 1 = AI finished asking, waiting for candidate voice
+            var candidateSpokeSinceLastTurn = 1; // 1 for initial question so first turn starts a fresh clock
             var lastAiTurnCompleteTicks = DateTime.UtcNow.Ticks;
             var nudged11s = 0;
             var skipped25s = 0;
@@ -307,6 +308,7 @@ public partial class UnarHireService
                             var text = inTextEl.GetString();
                             if (!string.IsNullOrEmpty(text))
                             {
+                                Interlocked.Exchange(ref candidateSpokeSinceLastTurn, 1);
                                 Interlocked.Exchange(ref waitingForCandidate, 0);
                                 AppendTranscriptChunk("candidate", text);
                                 await SafeSendClientAsync(new { type = "transcript", speaker = "candidate", text });
@@ -327,9 +329,14 @@ public partial class UnarHireService
                         if (sc.TryGetProperty("turnComplete", out var tcEl) && tcEl.ValueKind == JsonValueKind.True)
                         {
                             FlushTranscript();
-                            Interlocked.Exchange(ref lastAiTurnCompleteTicks, DateTime.UtcNow.Ticks);
-                            Interlocked.Exchange(ref nudged11s, 0);
-                            Interlocked.Exchange(ref skipped25s, 0);
+                            // Only reset the silence clock if the candidate actually spoke since AI's previous turn;
+                            // otherwise keep counting continuous silence across 11s nudge -> 25s skip -> 60s close.
+                            if (Interlocked.Exchange(ref candidateSpokeSinceLastTurn, 0) == 1)
+                            {
+                                Interlocked.Exchange(ref lastAiTurnCompleteTicks, DateTime.UtcNow.Ticks);
+                                Interlocked.Exchange(ref nudged11s, 0);
+                                Interlocked.Exchange(ref skipped25s, 0);
+                            }
                             Interlocked.Exchange(ref waitingForCandidate, 1);
                             await SafeSendClientAsync(new { type = "turnComplete" });
                         }
@@ -409,6 +416,7 @@ public partial class UnarHireService
                         {
                             if (HasAudiblePcmActivity(b64))
                             {
+                                Interlocked.Exchange(ref candidateSpokeSinceLastTurn, 1);
                                 Interlocked.Exchange(ref waitingForCandidate, 0);
                             }
 
@@ -535,11 +543,15 @@ public partial class UnarHireService
         try
         {
             var bytes = Convert.FromBase64String(base64);
-            for (var i = 0; i + 1 < bytes.Length; i += 16)
+            var activeSamples = 0;
+            for (var i = 0; i + 1 < bytes.Length; i += 8)
             {
                 var sample = (short)(bytes[i] | (bytes[i + 1] << 8));
-                if (sample > 240 || sample < -240)
-                    return true;
+                if (sample > 800 || sample < -800)
+                {
+                    activeSamples++;
+                    if (activeSamples >= 6) return true;
+                }
             }
             return false;
         }
