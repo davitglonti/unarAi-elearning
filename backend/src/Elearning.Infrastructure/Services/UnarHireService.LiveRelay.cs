@@ -144,6 +144,10 @@ public partial class UnarHireService
                     generationConfig = new
                     {
                         responseModalities = new[] { "AUDIO" },
+                        thinkingConfig = new
+                        {
+                            thinkingLevel = "low"
+                        },
                         speechConfig = new
                         {
                             voiceConfig = new
@@ -153,6 +157,14 @@ public partial class UnarHireService
                                     voiceName = init.Language == "en" ? "Fenrir" : "Aoede"
                                 }
                             }
+                        }
+                    },
+                    realtimeInputConfig = new
+                    {
+                        automaticActivityDetection = new
+                        {
+                            prefixPaddingMs = 300,
+                            silenceDurationMs = 1100
                         }
                     },
                     systemInstruction = new
