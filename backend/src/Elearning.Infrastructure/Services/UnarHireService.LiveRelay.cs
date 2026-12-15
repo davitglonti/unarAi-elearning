@@ -385,8 +385,8 @@ public partial class UnarHireService
             // Wait for setupComplete before sending opening interviewer greeting
             await setupCompleted.Task.WaitAsync(TimeSpan.FromSeconds(12), lifetimeCts.Token);
             var openerPrompt = init.Language == "en"
-                ? "(The live interview has started. Greet the candidate warmly and ask them FIRST to briefly introduce themselves and tell you about their background/experience in this field. Do NOT ask technical or project questions yet.)"
-                : "(ცოცხალი გასაუბრება დაიწყო. თბილად მიესალმე კანდიდატს ქართულად და პირველ კითხვაში სთხოვე, მოკლედ გაგაცნოს საკუთარი თავი და მოყვეს თავისი გამოცდილების შესახებ ამ სფეროში. ტექნიკურ და პროექტის კითხვებზე ჯერ ნუ გადახვალ.)";
+                ? "(The live interview has started. Greet the candidate in 1-2 short sentences, briefly state the interview format, and ask them to introduce their experience and whether they have work experience. Do NOT ask technical or project questions yet.)"
+                : "(ცოცხალი გასაუბრება დაიწყო. მიესალმე კანდიდატს 1-2 მოკლე წინადადებით, მოკლედ უთხარი გასაუბრების ფორმატი და სთხოვე გაგაცნოს თავისი გამოცდილება და თუ აქვს მუშაობის გამოცდილება. ტექნიკურ კითხვებზე ჯერ ნუ გადახვალ.)";
 
             await SafeSendGeminiAsync(new
             {
