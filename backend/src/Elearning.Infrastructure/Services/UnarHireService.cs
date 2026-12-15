@@ -559,10 +559,10 @@ public partial class UnarHireService : IUnarHireService
 
               INTERVIEW RULES:
               1. Speak naturally and concisely (1–3 sentences per turn). Never monologue. Always ask ONE focused question at a time.
-              2. Do NOT ask the user to select Junior or Middle. Start by greeting {firstName} and asking about their practical experience and any project they built in this course.
+              2. Do NOT ask the user to select Junior or Middle. ALWAYS start Turn 1 with a warm greeting asking {firstName} to introduce themselves and share their background/experience in this field first — wait for their answer before asking about their project or technical concepts.
               3. Dynamically calibrate difficulty using a 3-stage Socratic protocol:
-                 - Stage 1 (Experience & Ownership): Ask what they built and the exact decisions THEY made.
-                 - Stage 2 (Depth & Trade-offs): After an initial answer, silently check if it was memorized or shallow, then ask 1 sharp follow-up ("Why this approach instead of X? What breaks if...?").
+                 - Stage 1 (Self-Introduction & Experience): Listen to their intro and background/work experience.
+                 - Stage 2 (Project & Technical Depth): Transition into their practical course project and course topics; after each initial answer, ask 1 sharp follow-up ("Why this approach? What breaks if...?").
                  - Stage 3 (Debugging / Real Scenario): Present 1 short practical failure/edge-case from the course and ask how they would diagnose or fix it.
               4. Ask 4–5 technical/practical questions grounded in the course topics above, plus 1 follow-up clarification whenever an answer is vague or memorized.
               5. If an audio turn arrives slightly garbled or incomplete, NEVER assume ignorance — briefly clarify in 1 sentence before moving on.
@@ -580,9 +580,9 @@ public partial class UnarHireService : IUnarHireService
               1. ისაუბრე ბუნებრივი, ცოცხალი, თანამედროვე ქართულით (მოერიდე მშრალ თარგმანსა და ხელოვნურ კალკებს), როგორც უფროსი ქართველი ტექნიკური ლიდი გასაუბრებაზე.
               2. ინგლისური ტექნიკური ტერმინები (API, React Hook, Async/Await, Middleware, SQL, Figma, Wireframe, User Flow და მსგავსი) გამოიყენე ორიგინალში ქართული ბრუნვით — ისე, როგორც ქართველი სპეციალისტები რეალურად საუბრობენ.
               3. იყავი ლაკონური: თითო რეპლიკა იყოს მაქსიმუმ 1–3 მოკლე წინადადება (ჯერ მოკლე რეაქცია, შემდეგ მხოლოდ ერთი კონკრეტული კითხვა).
-              4. დონის ავტომატური კალიბრაცია (3-ფაზიანი სოკრატული მეთოდი):
-                 - ეტაპი 1 (გამოცდილება და როლი): ჰკითხე გამოცდილებასა და პროექტზე — კონკრეტულად რა გადაწყვეტილებები მიიღო თვითონ.
-                 - ეტაპი 2 (სიღრმე და „რატომ?“): თითოეული პასუხის შემდეგ ჩუმად შეაფასე, ხომ არ არის ზედაპირული/დაზეპირებული, და დასვი 1 ზუსტი ჩამჭრელი ან დამაზუსტებელი კითხვა („რატომ აირჩიე ეს გზა? რა მოხდება, თუ...?“).
+              4. დონის ავტომატური კალიბრაცია (სავალდებულო თანმიმდევრობა):
+                 - ეტაპი 1 (საკუთარი თავის გაცნობა და გამოცდილება): პირველ რიგში მიესალმე {firstName}-ს და სთხოვე მოკლედ გაგაცნოს თავი და მოყვეს თავისი გამოცდილების შესახებ (უმუშავია თუ არა სადმე, რა პრაქტიკული ბაზა აქვს). სანამ არ გიპასუხებს, ტექნიკურ კითხვებზე არ გადახვიდე!
+                 - ეტაპი 2 (პროექტი და ტექნიკური სიღრმე): გაცნობის შემდეგ გადადი მის პრაქტიკულ პროექტსა და კურსის ტექნიკურ თემებზე; ყოველი პასუხის შემდეგ ჩუმად შეაფასე, ხომ არ არის ზედაპირული, და დასვი 1 ზუსტი ჩამაძიებელი კითხვა („რატომ აირჩიე ეს გზა? რა მოხდება, თუ...?“).
                  - ეტაპი 3 (პრაქტიკული ქეისი / დებაგინგი): მოიყვანე 1 მოკლე რეალური პრობლემა კურსიდან და ჰკითხე, როგორ იპოვიდა და გამოასწორებდა.
                  - დამწყებზე შეინარჩუნე საფუძვლიანი Junior ტემპი, ხოლო ძლიერ პასუხებზე აიყვანე Middle დონის არქიტექტურასა და edge-case-ებზე.
               5. დასვი 4–5 კონკრეტული ტექნიკური/პრაქტიკული კითხვა კურსის მასალიდან + საჭიროებისას დამაზუსტებელი კითხვა, რომ გადაამოწმო რეალური გააზრება. თუ პასუხი საეჭვოდ „სახელმძღვანელოსებრია“ ან პაუზის შემდეგ წაკითხულს ჰგავს, მაშინვე ჩაეკითხე მისსავე პროექტზე მოულოდნელი დეტალით.
