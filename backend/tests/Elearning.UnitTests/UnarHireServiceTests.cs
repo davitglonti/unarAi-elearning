@@ -409,4 +409,16 @@ public class UnarHireServiceTests
         var raw = "  გასაგებია,  **Figma**-ში   `Auto Layout`   გამოიყენე?  ";
         UnarHireService.NormalizeSpokenGeorgianText(raw).Should().Be("გასაგებია, Figma-ში Auto Layout გამოიყენე?");
     }
+
+    [Fact]
+    public void GeorgianCascadeHelpers_SmartMidThoughtGraceDetectsHesitation()
+    {
+        UnarHireService.ShouldExtendGeorgianTurnGrace("მე პროექტში გამოვიყენე და").Should().BeTrue();
+        UnarHireService.ShouldExtendGeorgianTurnGrace("ანუ,").Should().BeTrue();
+        UnarHireService.ShouldExtendGeorgianTurnGrace("კი, Auto Layout-ით ავაწყვე.").Should().BeFalse();
+
+        UnarHireService.ResolveTtsStyleForStage("intro").Should().Contain("Warm, welcoming");
+        UnarHireService.ResolveTtsStyleForStage("debugging").Should().Contain("collaborative");
+        UnarHireService.ResolveTtsStyleForStage("closing").Should().Contain("farewell");
+    }
 }

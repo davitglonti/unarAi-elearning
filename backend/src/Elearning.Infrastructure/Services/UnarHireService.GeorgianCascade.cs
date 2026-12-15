@@ -210,7 +210,7 @@ public partial class UnarHireService
                 apiKey,
                 init.SystemPrompt,
                 brainHistory,
-                "[სისტემა: ცოცხალი გასაუბრება დაიწყო. მოკლედ, 1-2 წინადადებით მიესალმე კანდიდატს, აუხსენი გასაუბრების ფორმატი და სთხოვე გაგაცნოს თავისი გამოცდილება და თუ აქვს მუშაობის გამოცდილება ამ სფეროში. ტექნიკურ კითხვებზე ჯერ ნუ გადახვალ.]",
+                "[სისტემა: ცოცხალი გასაუბრება დაიწყო. თბილად, ცოცხალ სასაუბრო ქართულში 1-2 მოკლე წინადადებით მიესალმე კანდიდატს, მოკლედ უთხარი პრაქტიკული გასაუბრების ფორმატი და სთხოვე გაგაცნოს თავისი თავი და გამოცდილება — ჰქონია თუ არა მუშაობის პრაქტიკა ამ სფეროში. ტექნიკურ კითხვებზე ჯერ ნუ გადახვალ.]",
                 lifetimeCts.Token);
 
             await Task.WhenAll(asrConnectTask, openerBrainTask);
@@ -248,10 +248,12 @@ public partial class UnarHireService
                     linkedTtsCts = currentTtsCts;
                 }
 
+                var ttsStyle = ResolveTtsStyleForStage(turn.Stage);
                 var (pcmBytesSent, usedVoiceId) = await StreamGeorgianTtsAudioAsync(
                     apiKey,
                     currentVoiceId,
                     turn.Reply,
+                    ttsStyle,
                     chunk => SafeSendClientAsync(new { type = "audio", data = chunk }),
                     linkedTtsCts.Token);
 
@@ -531,7 +533,8 @@ public partial class UnarHireService
                     if (now.Ticks < Interlocked.Read(ref aiPlaybackEndsAtTicks))
                         continue;
 
-                    // Check if candidate finished speaking this turn
+                    // Check if candidate finished speaking this turn (fast turnaround on complete phrases,
+                    // automatic extra grace when paused mid-thought on Georgian conjunctions/fillers)
                     if (Volatile.Read(ref candidateSpokeInTurn) == 1)
                     {
                         var msSinceActivity = (now - new DateTime(Interlocked.Read(ref lastCandidateActivityTicks), DateTimeKind.Utc)).TotalMilliseconds;
@@ -540,10 +543,20 @@ public partial class UnarHireService
                             ? (now - new DateTime(endSignalTicks, DateTimeKind.Utc)).TotalMilliseconds
                             : 0;
 
+                        string partialPreview;
+                        lock (asrBufferLock)
+                        {
+                            var finalNow = turnFinalBuffer.ToString();
+                            partialPreview = !string.IsNullOrWhiteSpace(finalNow) ? finalNow : latestInterimText;
+                        }
+                        var midThought = ShouldExtendGeorgianTurnGrace(partialPreview);
+                        var rawThresholdMs = midThought ? 2450.0 : 1150.0;
+                        var vadThresholdMs = midThought ? 2100.0 : 850.0;
+
                         var shouldFinalize =
                             Volatile.Read(ref forceEndTurnRequested) == 1 ||
-                            msSinceActivity >= 1650 ||
-                            (endSignalTicks > 0 && msSinceVadEnd >= 1100 && msSinceActivity >= 1100);
+                            msSinceActivity >= rawThresholdMs ||
+                            (endSignalTicks > 0 && msSinceVadEnd >= vadThresholdMs && msSinceActivity >= vadThresholdMs);
 
                         if (!shouldFinalize)
                             continue;
@@ -559,7 +572,7 @@ public partial class UnarHireService
                         }
 
                         await SafeSendAsrAsync(new { realtimeInput = new { audioStreamEnd = true } });
-                        await Task.WhenAny(genDoneTask, Task.Delay(950, lifetimeCts.Token));
+                        await Task.WhenAny(genDoneTask, Task.Delay(750, lifetimeCts.Token));
 
                         string candidateAnswer;
                         lock (asrBufferLock)
@@ -976,6 +989,7 @@ public partial class UnarHireService
         string apiKey,
         string preferredVoiceId,
         string text,
+        string speechStyle,
         Func<string, Task> onAudioChunkBase64,
         CancellationToken ct)
     {
@@ -1015,7 +1029,7 @@ public partial class UnarHireService
                                             new
                                             {
                                                 type = "speech_metadata",
-                                                style = "Warm, natural, calm young Georgian woman conducting a friendly interview"
+                                                style = speechStyle
                                             }
                                         }
                                     }
@@ -1158,5 +1172,31 @@ public partial class UnarHireService
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         var text = raw.Replace("*", "").Replace("`", "").Replace("[სისტემა:", "").Trim();
         return Regex.Replace(text, @"\s+", " ").Trim();
+    }
+
+    public static string ResolveTtsStyleForStage(string? stage) => (stage ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "intro" => "Warm, welcoming, relaxed conversational Georgian with a gentle friendly tone at an everyday speaking pace",
+        "debugging" => "Engaged, calm, collaborative colleague discussing a real problem in natural everyday Georgian",
+        "closing" => "Warm, encouraging, genuine friendly farewell in natural conversational Georgian",
+        _ => "Attentive, natural conversational Georgian at a comfortable everyday pace"
+    };
+
+    private static readonly HashSet<string> GeorgianHesitationConnectors = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "და", "რომ", "ანუ", "მაგალითად", "იმიტომ", "რადგან", "ან", "თუ", "ხოლო",
+        "თორემ", "ისე", "ერთი", "მოიცა", "ვთქვათ", "ანდა", "ზუსტად"
+    };
+
+    public static bool ShouldExtendGeorgianTurnGrace(string? partialText)
+    {
+        if (string.IsNullOrWhiteSpace(partialText)) return false;
+        var trimmed = partialText.TrimEnd();
+        if (trimmed.EndsWith("...", StringComparison.Ordinal) || trimmed.EndsWith(','))
+            return true;
+
+        var lastSpace = trimmed.LastIndexOfAny([' ', '\t', '\n']);
+        var lastToken = (lastSpace >= 0 ? trimmed[(lastSpace + 1)..] : trimmed).Trim(',', '.', '?', '!');
+        return GeorgianHesitationConnectors.Contains(lastToken);
     }
 }

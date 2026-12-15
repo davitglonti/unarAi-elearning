@@ -222,6 +222,24 @@ export default function UnarHireCallModal({
     };
   }, [isOpen, phase]);
 
+  // Spacebar shortcut for natural turn-taking (interrupt speaking AI or submit current spoken answer)
+  useEffect(() => {
+    if (!isOpen || phase !== 'live') return undefined;
+    const onKeyDown = (e) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'button') return;
+      e.preventDefault();
+      if (aiSpeaking) {
+        handleInterruptAi();
+      } else if (!aiThinking && !muted && interimText) {
+        handleFinishTurn();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, phase, aiSpeaking, aiThinking, muted, interimText]);
+
   if (!isOpen || !course) return null;
 
   const releaseAiEchoGuardSoon = () => {
@@ -959,6 +977,9 @@ export default function UnarHireCallModal({
                   <PhoneOff className="w-4 h-4" />
                   დასრულება და შეფასება
                 </button>
+              </div>
+              <div className="text-center text-[11px] text-white/40">
+                ხმა ავტომატურად იჭერს პაუზას · შეგიძლია <span className="text-white/60 font-mono">Space</span> ღილაკითაც ჩაერთო
               </div>
             </div>
           )}
