@@ -127,10 +127,14 @@ public partial class UnarHireService
             var geminiUri = new Uri($"{GeminiBidiEndpoint}?key={Uri.EscapeDataString(apiKey)}");
             await geminiSocket.ConnectAsync(geminiUri, lifetimeCts.Token);
 
-            // 1. Send BidiGenerateContentSetup with server-locked SystemInstruction & customVocabulary
+            // 1. Send BidiGenerateContentSetup with server-locked SystemInstruction, languageCodes & customVocabulary
+            var languageCodes = init.Language == "en"
+                ? new[] { "en-US" }
+                : new[] { "ka-GE", "en-US" };
+
             object inputTranscriptionConfig = init.CustomVocabulary.Count > 0
-                ? new { customVocabulary = init.CustomVocabulary }
-                : new { };
+                ? new { languageCodes, customVocabulary = init.CustomVocabulary }
+                : new { languageCodes };
 
             var setupPayload = new
             {
