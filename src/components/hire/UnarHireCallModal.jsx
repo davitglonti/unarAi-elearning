@@ -229,14 +229,27 @@ export default function UnarHireCallModal({
       await micCtx.resume();
       micCtxRef.current = micCtx;
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+      } catch (micErr) {
+        if (
+          micErr?.name === 'OverconstrainedError' ||
+          micErr?.name === 'NotFoundError' ||
+          micErr?.name === 'ConstraintNotSatisfiedError'
+        ) {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } else {
+          throw micErr;
+        }
+      }
       mediaStreamRef.current = stream;
 
       await micCtx.audioWorklet.addModule('/audio/unarhire-pcm-processor.js');
@@ -327,10 +340,18 @@ export default function UnarHireCallModal({
       };
     } catch (err) {
       cleanupMediaAndSocket();
+      const errName = err?.name || '';
+      const rawMsg = err?.message || '';
       const msg =
-        err?.name === 'NotAllowedError'
-          ? 'მიკროფონზე წვდომა აუცილებელია ხმოვანი ინტერვიუს დასაწყებად.'
-          : err?.message || 'ინტერვიუს დაწყება ვერ მოხერხდა.';
+        errName === 'NotAllowedError' || errName === 'PermissionDeniedError'
+          ? 'მიკროფონზე წვდომა აუცილებელია ხმოვანი ინტერვიუს დასაწყებად (დაუშვით ბრაუზერის ნებართვა).'
+          : errName === 'NotFoundError' ||
+              errName === 'DevicesNotFoundError' ||
+              rawMsg.toLowerCase().includes('device not found')
+            ? 'თქვენს კომპიუტერზე აქტიური მიკროფონი ვერ მოიძებნა. შეაერთეთ მიკროფონი/ყურსასმენი ან ჩართეთ მიკროფონი Windows-ის Sound / Privacy პარამეტრებში (ან გატესტეთ ტელეფონიდან / ლეპტოპიდან).'
+            : errName === 'NotReadableError' || errName === 'TrackStartError'
+              ? 'მიკროფონს ამ წუთას სხვა პროგრამა იყენებს. დახურეთ Zoom/Discord/Meet და სცადეთ თავიდან.'
+              : rawMsg || 'ინტერვიუს დაწყება ვერ მოხერხდა.';
       setErrorMessage(msg);
       setPhase('error');
     }
