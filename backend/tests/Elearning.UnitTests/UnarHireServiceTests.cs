@@ -368,4 +368,45 @@ public class UnarHireServiceTests
         topOptIn.Should().ContainSingle();
         topOptIn[0].PublicSlug.Should().Be("mariam-123456");
     }
+
+    [Fact]
+    public void GeorgianCascadeHelpers_ExtractAndParseTurnsCleanly()
+    {
+        var geminiResponse = """
+            {
+              "candidates": [{
+                "content": {
+                  "parts": [
+                    { "thought": true, "text": "Internal reasoning should be skipped." },
+                    { "text": "```json\n{\"reply\":\"გასაგებია, მადლობა. მითხარი, როგორ გააკეთე კომპონენტები?\",\"stage\":\"practical\",\"shouldComplete\":false}\n```" }
+                  ]
+                }
+              }]
+            }
+            """;
+
+        var extracted = UnarHireService.ExtractFirstNonThoughtText(geminiResponse);
+        var parsed = UnarHireService.ParseCascadeBrainJson(extracted);
+
+        parsed.Should().NotBeNull();
+        parsed!.Reply.Should().Be("გასაგებია, მადლობა. მითხარი, როგორ გააკეთე კომპონენტები?");
+        parsed.Stage.Should().Be("practical");
+        parsed.ShouldComplete.Should().BeFalse();
+    }
+
+    [Fact]
+    public void GeorgianCascadeHelpers_ResolveStageProgressionCoversAllStages()
+    {
+        UnarHireService.ResolveGeorgianStageDirective(1, 60).Should().Contain("ეტაპი 2");
+        UnarHireService.ResolveGeorgianStageDirective(5, 290).Should().Contain("ეტაპი 3");
+        UnarHireService.ResolveGeorgianStageDirective(6, 390).Should().Contain("ეტაპ 4-ზე");
+        UnarHireService.ResolveGeorgianStageDirective(8, 470).Should().Contain("shouldComplete=true");
+    }
+
+    [Fact]
+    public void GeorgianCascadeHelpers_NormalizeSpokenGeorgianTextStripsMarkdown()
+    {
+        var raw = "  გასაგებია,  **Figma**-ში   `Auto Layout`   გამოიყენე?  ";
+        UnarHireService.NormalizeSpokenGeorgianText(raw).Should().Be("გასაგებია, Figma-ში Auto Layout გამოიყენე?");
+    }
 }

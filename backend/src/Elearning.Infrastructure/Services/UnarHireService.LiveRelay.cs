@@ -76,6 +76,22 @@ public partial class UnarHireService
         interview.StartedAt = startedAt;
         await _context.SaveChangesAsync(cancellationToken);
 
+        // Use dedicated Georgian High-Fluency Cascade (gemini-3.5-transcribe-live -> fast Brain -> gemini-3.8-flash-tts Voice Design)
+        // for Georgian interviews so grammar, endings, and Georgian pronunciation stay native and accurate.
+        if (!string.Equals(init.Language, "en", StringComparison.OrdinalIgnoreCase))
+        {
+            await HandleGeorgianCascadeWebSocketAsync(
+                interviewId,
+                init,
+                interview,
+                apiKey,
+                startedAt,
+                clientSocket,
+                sessionLock,
+                cancellationToken);
+            return;
+        }
+
         var transcriptTurns = new List<UnarHireTranscriptTurnDto>();
         var currentSpeaker = string.Empty;
         var currentBuffer = new StringBuilder();

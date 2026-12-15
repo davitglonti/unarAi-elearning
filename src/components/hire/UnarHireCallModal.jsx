@@ -46,7 +46,9 @@ export default function UnarHireCallModal({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [micLevel, setMicLevel] = useState(0);
   const [aiSpeaking, setAiSpeaking] = useState(false);
+  const [aiThinking, setAiThinking] = useState(false);
   const [transcript, setTranscript] = useState([]);
+  const [interimText, setInterimText] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [micTesting, setMicTesting] = useState(false);
   const [micTestLevel, setMicTestLevel] = useState(0);
@@ -70,6 +72,9 @@ export default function UnarHireCallModal({
   const testStreamRef = useRef(null);
   const testCtxRef = useRef(null);
   const testRafRef = useRef(null);
+  const aiTurnBusyRef = useRef(false);
+  const serverTurnDoneRef = useRef(true);
+  const playbackTailTimerRef = useRef(null);
 
   const stopMicTest = () => {
     if (testRafRef.current) {
@@ -94,8 +99,18 @@ export default function UnarHireCallModal({
     setMicTestLevel(0);
   };
 
+  const clearPlaybackTailTimer = () => {
+    if (playbackTailTimerRef.current) {
+      clearTimeout(playbackTailTimerRef.current);
+      playbackTailTimerRef.current = null;
+    }
+  };
+
   const cleanupMediaAndSocket = () => {
     stopMicTest();
+    clearPlaybackTailTimer();
+    aiTurnBusyRef.current = false;
+    serverTurnDoneRef.current = true;
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
@@ -157,7 +172,9 @@ export default function UnarHireCallModal({
       setElapsedSeconds(0);
       setMicLevel(0);
       setAiSpeaking(false);
+      setAiThinking(false);
       setTranscript([]);
+      setInterimText('');
       setErrorMessage('');
       setTabSwitchCount(0);
       setFocusWarning(false);
@@ -171,7 +188,7 @@ export default function UnarHireCallModal({
 
   useEffect(() => {
     transcriptBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [transcript]);
+  }, [transcript, interimText]);
 
   // Anti-Cheat Focus Guard: detect tab/window switching during active live interview
   useEffect(() => {
@@ -207,7 +224,23 @@ export default function UnarHireCallModal({
 
   if (!isOpen || !course) return null;
 
+  const releaseAiEchoGuardSoon = () => {
+    clearPlaybackTailTimer();
+    playbackTailTimerRef.current = setTimeout(() => {
+      playbackTailTimerRef.current = null;
+      if (activeSourcesRef.current.length === 0) {
+        aiTurnBusyRef.current = false;
+        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+          try {
+            wsRef.current.send(JSON.stringify({ type: 'ai_playback_ended' }));
+          } catch {}
+        }
+      }
+    }, 260);
+  };
+
   const stopQueuedAiAudio = () => {
+    clearPlaybackTailTimer();
     activeSourcesRef.current.forEach((src) => {
       try {
         src.stop();
@@ -220,6 +253,7 @@ export default function UnarHireCallModal({
       nextPlayTimeRef.current = 0;
     }
     setAiSpeaking(false);
+    aiTurnBusyRef.current = false;
   };
 
   const enqueuePcm24kAudio = (base64Pcm) => {
@@ -228,6 +262,12 @@ export default function UnarHireCallModal({
 
     const pcm16 = base64ToInt16Array(base64Pcm);
     if (!pcm16.length) return;
+
+    clearPlaybackTailTimer();
+    aiTurnBusyRef.current = true;
+    if (serverTurnDoneRef.current && activeSourcesRef.current.length === 0) {
+      serverTurnDoneRef.current = false;
+    }
 
     const audioBuffer = ctx.createBuffer(1, pcm16.length, 24000);
     const channelData = audioBuffer.getChannelData(0);
@@ -248,6 +288,9 @@ export default function UnarHireCallModal({
       activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
       if (activeSourcesRef.current.length === 0) {
         setAiSpeaking(false);
+        if (serverTurnDoneRef.current) {
+          releaseAiEchoGuardSoon();
+        }
       }
     };
     source.start(startAt);
@@ -434,9 +477,14 @@ export default function UnarHireCallModal({
         const msg = event.data;
         if (!msg) return;
         if (typeof msg.rms === 'number') {
-          setMicLevel(Math.min(1, msg.rms * 6));
+          setMicLevel(aiTurnBusyRef.current ? 0 : Math.min(1, msg.rms * 6));
         }
-        if (msg.type === 'audio' && msg.buffer && ws.readyState === WebSocket.OPEN) {
+        if (
+          msg.type === 'audio' &&
+          msg.buffer &&
+          !aiTurnBusyRef.current &&
+          ws.readyState === WebSocket.OPEN
+        ) {
           ws.send(
             JSON.stringify({
               type: 'audio',
@@ -445,6 +493,9 @@ export default function UnarHireCallModal({
           );
         }
       };
+
+      aiTurnBusyRef.current = true;
+      serverTurnDoneRef.current = false;
 
       ws.onmessage = (event) => {
         try {
@@ -456,12 +507,42 @@ export default function UnarHireCallModal({
                 setElapsedSeconds((prev) => prev + 1);
               }, 1000);
             }
+          } else if (payload.type === 'ai_thinking') {
+            const busy = Boolean(payload.thinking);
+            setAiThinking(busy);
+            if (busy) {
+              clearPlaybackTailTimer();
+              aiTurnBusyRef.current = true;
+              serverTurnDoneRef.current = false;
+            } else if (activeSourcesRef.current.length === 0) {
+              serverTurnDoneRef.current = true;
+              releaseAiEchoGuardSoon();
+            }
           } else if (payload.type === 'audio' && payload.data) {
+            setAiThinking(false);
             enqueuePcm24kAudio(payload.data);
           } else if (payload.type === 'interrupted') {
+            setAiThinking(false);
+            serverTurnDoneRef.current = true;
             stopQueuedAiAudio();
+          } else if (payload.type === 'turnComplete') {
+            setAiThinking(false);
+            serverTurnDoneRef.current = true;
+            if (activeSourcesRef.current.length === 0) {
+              releaseAiEchoGuardSoon();
+            }
+          } else if (payload.type === 'interim_transcript') {
+            setInterimText(payload.text || '');
+          } else if (payload.type === 'clear_interim') {
+            setInterimText('');
           } else if (payload.type === 'transcript' && payload.text) {
+            if (payload.speaker === 'candidate') {
+              setInterimText('');
+            }
             setTranscript((prev) => {
+              if (payload.isFinalTurn) {
+                return [...prev, { speaker: payload.speaker, text: payload.text }];
+              }
               const last = prev[prev.length - 1];
               if (last && last.speaker === payload.speaker) {
                 const updated = [...prev];
@@ -527,6 +608,26 @@ export default function UnarHireCallModal({
     workletNodeRef.current?.port?.postMessage({ muted: nextMuted });
     if (nextMuted && wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: 'audioStreamEnd' }));
+    }
+  };
+
+  const handleInterruptAi = () => {
+    stopQueuedAiAudio();
+    setAiThinking(false);
+    serverTurnDoneRef.current = true;
+    aiTurnBusyRef.current = false;
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ type: 'interrupt' }));
+      } catch {}
+    }
+  };
+
+  const handleFinishTurn = () => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ type: 'finish_turn' }));
+      } catch {}
     }
   };
 
@@ -752,14 +853,26 @@ export default function UnarHireCallModal({
                     }}
                   />
                   <div className="relative z-10 p-2">
-                    <UnarFox variant={aiSpeaking ? 'mentor' : 'thinking'} size={125} />
+                    <UnarFox variant={aiSpeaking && !aiThinking ? 'mentor' : 'thinking'} size={125} />
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-2 text-sm font-semibold">
-                  {aiSpeaking ? (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 text-sm font-semibold">
+                  {aiThinking ? (
+                    <span className="text-violet-200 flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 text-violet-300 animate-spin" />
+                      AI ინტერვიუერი იაზრებს პასუხს...
+                    </span>
+                  ) : aiSpeaking ? (
                     <>
                       <Volume2 className="w-4 h-4 text-violet-300 animate-pulse" />
-                      <span className="text-violet-200">AI ინტერვიუერი საუბრობს... (შეგიძლია ჩაერთო)</span>
+                      <span className="text-violet-200">AI ინტერვიუერი საუბრობს...</span>
+                      <button
+                        type="button"
+                        onClick={handleInterruptAi}
+                        className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white cursor-pointer transition"
+                      >
+                        შეწყვეტინება / საუბარი
+                      </button>
                     </>
                   ) : muted ? (
                     <span className="text-amber-300">მიკროფონი გათიშულია</span>
@@ -771,38 +884,50 @@ export default function UnarHireCallModal({
 
               {/* Live Subtitles */}
               <div className="h-44 overflow-y-auto rounded-2xl bg-black/30 border border-white/10 p-4 space-y-2.5 text-sm">
-                {transcript.length === 0 ? (
+                {transcript.length === 0 && !interimText ? (
                   <div className="h-full flex items-center justify-center text-white/40 text-xs">
                     საუბრის ტრანსკრიპტი აქ გამოჩნდება ლაივში...
                   </div>
                 ) : (
-                  transcript.map((turn, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex ${
-                        turn.speaker === 'candidate' ? 'justify-end' : 'justify-start'
-                      }`}
-                    >
+                  <>
+                    {transcript.map((turn, idx) => (
                       <div
-                        className={`max-w-[85%] rounded-2xl px-3.5 py-2 leading-relaxed ${
-                          turn.speaker === 'candidate'
-                            ? 'bg-violet-600/35 border border-violet-400/30 text-white'
-                            : 'bg-white/[0.07] border border-white/10 text-white/90'
+                        key={idx}
+                        className={`flex ${
+                          turn.speaker === 'candidate' ? 'justify-end' : 'justify-start'
                         }`}
                       >
-                        <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-0.5">
-                          {turn.speaker === 'candidate' ? 'შენ' : 'UnarHire AI'}
+                        <div
+                          className={`max-w-[85%] rounded-2xl px-3.5 py-2 leading-relaxed ${
+                            turn.speaker === 'candidate'
+                              ? 'bg-violet-600/35 border border-violet-400/30 text-white'
+                              : 'bg-white/[0.07] border border-white/10 text-white/90'
+                          }`}
+                        >
+                          <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-0.5">
+                            {turn.speaker === 'candidate' ? 'შენ' : 'UnarHire AI'}
+                          </div>
+                          {turn.text}
                         </div>
-                        {turn.text}
                       </div>
-                    </div>
-                  ))
+                    ))}
+                    {interimText && (
+                      <div className="flex justify-end">
+                        <div className="max-w-[85%] rounded-2xl px-3.5 py-2 leading-relaxed bg-violet-600/20 border border-dashed border-violet-400/40 text-white/80 italic">
+                          <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-0.5">
+                            შენ (საუბრობ...)
+                          </div>
+                          {interimText}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
                 <div ref={transcriptBottomRef} />
               </div>
 
               {/* Controls */}
-              <div className="flex items-center justify-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={toggleMute}
@@ -815,6 +940,16 @@ export default function UnarHireCallModal({
                   {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                   {muted ? 'ჩართე მიკროფონი' : 'გათიშე მიკროფონი'}
                 </button>
+
+                {!aiSpeaking && !aiThinking && !muted && interimText && (
+                  <button
+                    type="button"
+                    onClick={handleFinishTurn}
+                    className="px-4 py-3 rounded-2xl bg-emerald-600/80 hover:bg-emerald-500 text-white font-semibold text-sm border border-emerald-400/30 transition cursor-pointer"
+                  >
+                    პასუხის გაგზავნა
+                  </button>
+                )}
 
                 <button
                   type="button"

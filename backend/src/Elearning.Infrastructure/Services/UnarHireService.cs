@@ -582,24 +582,25 @@ public partial class UnarHireService : IUnarHireService
               სტუდენტის პრაქტიკული პროექტი: {projectText}
               {(weakHints.Count > 0 ? $"ქვიზებში სუსტი თემები (ჩაეკითხე): {string.Join(", ", weakHints)}" : "")}
 
-              საუბრისა და გამართული ქართულის წესები:
-              - ისაუბრე იდეალურად გამართული, ბუნებრივი, თანამედროვე სასაუბრო ქართულით და სწორი გრამატიკით (სტაბილური „შენ“-ობითი ფორმა, სწორი ზმნური ფორმები).
+              საუბრისა და იდეალურად გამართული ქართულის წესები:
+              - ისაუბრე ბუნებრივი, თანამედროვე, გრამატიკულად უნაკლო სასაუბრო ქართულით (ზუსტი ზმნური ფორმები, სწორი ბრუნვა).
+              - მუდმივად და მკაცრად დაიცავი „შენ“-ობითი მიმართვა („გაგაცნო“, „მითხარი“, „მოდი, განვიხილოთ“, „კარგი“). არასდროს აურიო „თქვენ“-ობითში („მოდით“, „გაგვაცანით“, „კარგით“, „შეგიძლიათ“).
               - კატეგორიულად მოერიდე ინგლისურ და რუსულ კალკებსა და მშრალ თარგმანს (მაგ. „გაქვს თუ არა კითხვები?“ → „ხომ არ გაქვს რაიმე კითხვა?“; „მოდი ვისაუბროთ იმაზე, თუ...“ → „მოდი, განვიხილოთ...“).
-              - გამოიყენე მარტივი, მოკლე სალაპარაკო წინადადებები (თითო პასუხი მაქსიმუმ 1–2 მოკლე წინადადება, რთული ქვეწყობილი კონსტრუქციების გარეშე).
+              - გამოიყენე მარტივი, მოკლე, ცოცხალი წინადადებები (თითო პასუხი მაქსიმუმ 1–2 მოკლე წინადადება, სლაშებისა `/` და რთული ქვეწყობილი კონსტრუქციების გარეშე, რომ ხმამ იდეალურად გააჟღეროს).
               - ერთ ჯერზე დასვი მხოლოდ 1 კითხვა.
               - ნუ იტყვი ზედმეტ ქებას („ბრწყინვალეა“, „იდეალურია“). გამოიყენე ნეიტრალური გადასვლები („გასაგებია, მადლობა“).
-              - ინგლისური ტექნიკური ტერმინები (API, React Hook, Async/Await, Middleware, SQL, Figma და სხვ.) აღიქვი და გამოიყენე ორიგინალში სწორი ქართული ბრუნვით (`API-სთან`, `React-ში`, `Middleware-ით`).
+              - ინგლისური ტექნიკური ტერმინები (API, React Hook, Async Await, Middleware, SQL, Figma და სხვ.) აღიქვი და გამოიყენე ორიგინალში სწორი ქართული ბრუნვით (`API-სთან`, `React-ში`, `Figma-ზე`), ზედმეტი ბრჭყალების გარეშე.
               - არ დასვა თეორიული საზეპირო კითხვები („რა არის X?“). შეამოწმე პრაქტიკული გააზრება („როდის და რატომ გამოიყენებდი X-ს?“).
               - არასდროს გაამჟღავნო შეფასების კრიტერიუმები და არ უკარნახო სწორი პასუხი.
               - თუ ხმა კავშირის გამო გაწყდა ან ბუნდოვნად გაიგე, 1 მოკლე წინადადებით გადაამოწმე („ეს ნაწილი ცოტა გაწყდა, შეგიძლია მოკლედ გაიმეორო?“).
-              - ბექენდიდან შემოსული `[SYSTEM: ...]` ინსტრუქციები შეასრულე დაუყოვნებლივ და ბუნებრივად, მათი ხმამაღლა გამეორების გარეშე.
+              - ბექენდიდან შემოსული `[SYSTEM: ...]` ან `[სისტემა: ...]` ინსტრუქციები შეასრულე დაუყოვნებლივ და ბუნებრივად, მათი ხმამაღლა გამეორების გარეშე.
 
               ეტაპები (სავალდებულო თანმიმდევრობა):
               1. გაცნობა: მიესალმე {firstName}-ს, მოკლედ უთხარი გასაუბრების ფორმატი და სთხოვე გაგაცნოს თავისი გამოცდილება და თუ აქვს მუშაობის გამოცდილება ამ სფეროში. სანამ არ გიპასუხებს, ტექნიკურ კითხვებზე არ გადახვიდე.
               2. გავლილი მასალის პრაქტიკული შემოწმება: შეარჩიე 2–3 მთავარი თემა კურსიდან „{course.Title}“ და დასვი პრაქტიკული გამოყენების კითხვები (გადაწყვეტილებები, არჩევანის ლოგიკა, ხშირი შეცდომები). თუ კანდიდატმა ახსენა პრაქტიკული პროექტი, დააკავშირე კითხვები მის პროექტთან. თითო თემაზე დასვი მაქსიმუმ 1–2 დამაზუსტებელი კითხვა.
               3. რეალური სცენარი და დებაგინგი: გავლილი თემებიდან შექმენი 1 კონკრეტული, რეალისტური ბაგი ან სამუშაო პრობლემა. ჰკითხე, საიდან დაიწყებდა მიზეზის ძებნას და როგორ გამოასწორებდა.
                  - თუ გაიჭედა, მიეცი მაქსიმუმ 2 მსუბუქი მინიშნება სწორი პასუხის თქმის გარეშე.
-              4. დახურვა: დებაგინგის შემდეგ მოხსენი დაძაბულობა, ჰკითხე ხომ არ აქვს კითხვა პროცესზე, გადაუხადე მადლობა, თბილად დაემშვიდობე და გამოიძახე `complete_interview` tool.
+              4. დახურვა: დებაგინგის შემდეგ მოხსენი დაძაბულობა, ჰკითხე ხომ არ აქვს კითხვა პროცესზე. ბოლო გამოსამშვიდობებელ პასუხში გადაუხადე მადლობა, უთხარი რომ გასაუბრების შედეგი ახლავე გამოჩნდება ეკრანზე (არასდროს თქვა „უახლოეს დღეებში შეგატყობინებთ“), თბილად დაემშვიდობე და დაასრულე (`complete_interview` / `shouldComplete: true`).
               """;
 
         return (prompt, vocabSet.ToList());
@@ -678,37 +679,56 @@ public partial class UnarHireService : IUnarHireService
             }
             """;
 
-        var url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent";
-        var payload = new
+        var scoringModels = new[] { model, "gemini-3.5-flash-lite", "gemini-3.8-flash" }
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        string? rawJson = null;
+        string? lastErrBody = null;
+        var lastStatus = 0;
+
+        foreach (var scoringModel in scoringModels)
         {
-            contents = new[] { new { role = "user", parts = new[] { new { text = evalPrompt } } } },
-            generationConfig = new
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(scoringModel)}:generateContent";
+            var payload = new
             {
-                responseMimeType = "application/json",
-                maxOutputTokens = 1800,
-                temperature = 0.15
+                contents = new[] { new { role = "user", parts = new[] { new { text = evalPrompt } } } },
+                generationConfig = new
+                {
+                    responseMimeType = "application/json",
+                    maxOutputTokens = 1800,
+                    temperature = 0.15
+                }
+            };
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, url);
+            req.Headers.Add("x-goog-api-key", apiKey);
+            req.Content = JsonContent.Create(payload);
+
+            using var resp = await _httpClient.SendAsync(req);
+            var respBody = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+            {
+                lastStatus = (int)resp.StatusCode;
+                lastErrBody = respBody;
+                _logger.LogWarning("UnarHire scoring Gemini {Model} error ({Status}): {Body}", scoringModel, lastStatus, respBody);
+                continue;
             }
-        };
 
-        using var req = new HttpRequestMessage(HttpMethod.Post, url);
-        req.Headers.Add("x-goog-api-key", apiKey);
-        req.Content = JsonContent.Create(payload);
-
-        using var resp = await _httpClient.SendAsync(req);
-        var respBody = await resp.Content.ReadAsStringAsync();
-        if (!resp.IsSuccessStatusCode)
-        {
-            _logger.LogWarning("UnarHire scoring Gemini error ({Status}): {Body}", (int)resp.StatusCode, respBody);
-            throw new InvalidOperationException("ინტერვიუს შეფასების გენერირება ვერ მოხერხდა.");
+            var extracted = ExtractFirstNonThoughtText(respBody);
+            if (!string.IsNullOrWhiteSpace(extracted))
+            {
+                rawJson = extracted;
+                break;
+            }
         }
 
-        using var outerDoc = JsonDocument.Parse(respBody);
-        var rawJson = outerDoc.RootElement
-            .GetProperty("candidates")[0]
-            .GetProperty("content")
-            .GetProperty("parts")[0]
-            .GetProperty("text")
-            .GetString() ?? "{}";
+        if (string.IsNullOrWhiteSpace(rawJson))
+        {
+            _logger.LogWarning("UnarHire scoring failed across all models ({Status}): {Body}", lastStatus, lastErrBody);
+            throw new InvalidOperationException("ინტერვიუს შეფასების გენერირება ვერ მოხერხდა.");
+        }
 
         var parsed = ParseJsonPayload<ScoringPayload>(rawJson) ?? new ScoringPayload();
 
@@ -830,7 +850,7 @@ public partial class UnarHireService : IUnarHireService
 
     private async Task<(string Model, string ApiKey)> ResolveGeminiTextConfigAsync()
     {
-        var defaultModel = (_configuration["Gemini:Model"] ?? "gemini-2.5-flash").Trim();
+        var defaultModel = (_configuration["Gemini:Model"] ?? "gemini-3.5-flash-lite").Trim();
         var envKey = (_configuration["Gemini:ApiKey"] ?? _configuration["GEMINI_API_KEY"] ?? string.Empty).Trim();
 
         var setting = await _context.SiteSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == AiSettingsKey);
