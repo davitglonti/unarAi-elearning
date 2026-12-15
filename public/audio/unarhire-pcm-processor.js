@@ -11,6 +11,9 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
         // 100ms @ 16kHz = 1600 samples; hold enough source samples cleanly before flushing
         this._targetChunkSize = 1600;
         this._muted = false;
+        this._noiseThresholdRms = 0.0065;
+        this._hangoverFrames = 0;
+        this._maxHangoverFrames = 4; // Keep ~400ms trailing speech frames so word endings aren't clipped
 
         this.port.onmessage = (event) => {
             if (event?.data && typeof event.data.muted === 'boolean') {
@@ -55,6 +58,15 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
             }
 
             const rms = Math.sqrt(sumSquares / this._targetChunkSize);
+            if (rms >= this._noiseThresholdRms) {
+                this._hangoverFrames = this._maxHangoverFrames;
+            } else if (this._hangoverFrames > 0) {
+                this._hangoverFrames -= 1;
+            } else {
+                // Zero out quiet room hum during pauses so ASR doesn't hallucinate foreign words
+                pcm16.fill(0);
+            }
+
             this.port.postMessage(
                 { type: 'audio', buffer: pcm16.buffer, rms },
                 [pcm16.buffer],

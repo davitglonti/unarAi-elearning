@@ -426,9 +426,14 @@ export default function UnarHireCallModal({
                     AI ინტერვიუერი პირველ წუთზე გაეცნობა შენს გამოცდილებას, ავტომატურად განსაზღვრავს შენს
                     დონეს (Starter-დან Middle-მდე) და დაგისვამს კითხვებს კურსის პრაქტიკული მასალიდან.
                   </p>
-                  <div className="inline-flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-400/20 px-2.5 py-1 rounded-full">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    ტრანსკრიპტი და ქულა სერვერზე ვერიფიცირდება (Anti-Cheat)
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <div className="inline-flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-400/20 px-2.5 py-1 rounded-full">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      ტრანსკრიპტი და ქულა სერვერზე ვერიფიცირდება (Anti-Cheat)
+                    </div>
+                    <div className="text-[11px] text-white/60">
+                      უკეთესი ხმის ამოცნობისთვის სასურველია ყურსასმენის გამოყენება
+                    </div>
                   </div>
                 </div>
               </div>

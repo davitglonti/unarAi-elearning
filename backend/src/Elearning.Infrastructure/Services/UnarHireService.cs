@@ -492,7 +492,7 @@ public partial class UnarHireService : IUnarHireService
             foreach (Match m in EnglishTechTokenRegex.Matches(text))
             {
                 var token = m.Value.Trim('.', ',', ':', ';', '-', '/');
-                if (token.Length >= 2 && !CommonEnglishStopWords.Contains(token) && vocabSet.Count < 90)
+                if (token.Length >= 2 && !CommonEnglishStopWords.Contains(token) && vocabSet.Count < 95)
                 {
                     vocabSet.Add(token);
                 }
@@ -501,10 +501,13 @@ public partial class UnarHireService : IUnarHireService
 
         CollectEnglishTokens(course.Title);
         CollectEnglishTokens(course.Description);
+        CollectEnglishTokens(course.Category?.Name);
+        AddDomainGlossary(vocabSet, course);
 
         foreach (var l in lessons)
         {
             CollectEnglishTokens(l.Title);
+            CollectEnglishTokens(l.ContentText);
             if (analysisByLesson.TryGetValue(l.Id, out var a))
             {
                 var concept = Truncate(a.PracticeConcept ?? a.TopicsAndKeyPoints, 110);
@@ -519,6 +522,11 @@ public partial class UnarHireService : IUnarHireService
 
         var project = await _context.StudentCourseProjects.AsNoTracking()
             .FirstOrDefaultAsync(p => p.UserId == user.Id && p.CourseId == course.Id);
+        if (project != null)
+        {
+            CollectEnglishTokens(project.ProjectTitle);
+            CollectEnglishTokens(project.ProjectDescription);
+        }
 
         var recentMistakes = await _context.QuizAttempts.AsNoTracking()
             .Where(q => q.UserId == user.Id && q.Quiz != null && q.Quiz.Lesson != null && q.Quiz.Lesson.Section != null && q.Quiz.Lesson.Section.CourseId == course.Id)
@@ -556,7 +564,8 @@ public partial class UnarHireService : IUnarHireService
                  - If answers are foundational -> ask practical Junior-level implementation questions.
                  - If answers show strong experience -> escalate to Middle-level architecture, trade-offs, performance, and edge-case questions.
               4. Ask 4–5 technical/practical questions grounded in the course topics above, plus 1 follow-up clarification whenever an answer is vague or memorized.
-              5. Once you have covered experience + 4–5 technical questions (~6–9 minutes), thank {firstName} briefly and call the `complete_interview` tool.
+              5. If an audio turn arrives slightly garbled or incomplete, NEVER assume ignorance — briefly clarify in 1 sentence before moving on.
+              6. Once you have covered experience + 4–5 technical questions (~6–9 minutes), thank {firstName} briefly and call the `complete_interview` tool.
               """
             : $"""
               შენ ხარ UnarAi-ს უფროსი ტექნიკური ინტერვიუერი. ატარებ 6–9 წუთიან ცოცხალ ხმოვან გასაუბრებას კანდიდატთან ({firstName}), რომელმაც ახლახან დაასრულა კურსი „{course.Title}“.
@@ -568,11 +577,12 @@ public partial class UnarHireService : IUnarHireService
 
               საუბრისა და ქართული ენის ოქროს წესები:
               1. ისაუბრე ბუნებრივი, ცოცხალი, თანამედროვე ქართულით (მოერიდე მშრალ თარგმანსა და ხელოვნურ კალკებს), როგორც უფროსი ქართველი ტექნიკური ლიდი გასაუბრებაზე.
-              2. ინგლისური ტექნიკური ტერმინები (API, React Hook, Async/Await, Middleware, SQL და მსგავსი) გამოიყენე ორიგინალში ქართული ბრუნვით — ისე, როგორც ქართველი დეველოპერები რეალურად საუბრობენ.
+              2. ინგლისური ტექნიკური ტერმინები (API, React Hook, Async/Await, Middleware, SQL, Figma, Wireframe, User Flow და მსგავსი) გამოიყენე ორიგინალში ქართული ბრუნვით — ისე, როგორც ქართველი სპეციალისტები რეალურად საუბრობენ.
               3. იყავი ლაკონური: თითო რეპლიკა იყოს მაქსიმუმ 1–3 მოკლე წინადადება (ჯერ მოკლე რეაქცია, შემდეგ მხოლოდ ერთი კონკრეტული კითხვა).
               4. დონის ავტომატური კალიბრაცია: თავდაპირველად მიესალმე {firstName}-ს და ჰკითხე გამოცდილებასა და პრაქტიკულ პროექტზე. პასუხების მიხედვით თავად მოარგე სირთულე — დამწყებზე საფუძვლიანი Junior კითხვები, ხოლო ძლიერ პასუხებზე Middle დონის არქიტექტურული და edge-case კითხვები.
               5. დასვი 4–5 კონკრეტული ტექნიკური/პრაქტიკული კითხვა კურსის მასალიდან + საჭიროებისას დამაზუსტებელი კითხვა, რომ გადაამოწმო რეალური გააზრება.
-              6. გამოცდილებისა და 4–5 ტექნიკური კითხვის შემდეგ (~6–9 წუთში) თბილად შეაჯამე ზარი და გამოიძახე `complete_interview` tool.
+              6. ხმოვანი ამოცნობის დაზღვევა: თუ სტუდენტის პასუხი ხმაურის ან კავშირის გამო გაწყდა ან ბუნდოვნად გაიგე, ნაჩქარევად ნუ ჩათვლი შეცდომად — 1 მოკლე წინადადებით გადაამოწმე („ეს ნაწილი ცოტა გაწყდა, შეგიძლია მოკლედ გაიმეორო?“).
+              7. გამოცდილებისა და 4–5 ტექნიკური კითხვის შემდეგ (~6–9 წუთში) თბილად შეაჯამე ზარი და გამოიძახე `complete_interview` tool.
               """;
 
         return (prompt, vocabSet.ToList());
@@ -587,14 +597,13 @@ public partial class UnarHireService : IUnarHireService
 
         var lessons = course.Sections
             .OrderBy(s => s.OrderIndex)
-            .SelectMany(s => s.Lessons.OrderBy(l => l.OrderIndex))
-            .Select(l => new { l.Id, l.Title })
+            .SelectMany(s => s.Lessons.OrderBy(l => l.OrderIndex).Select(l => new LessonMatchItem(l.Id, l.Title, s.Title, l.ContentText)))
             .ToList();
         var validLessonIds = lessons.Select(l => l.Id).ToHashSet();
 
         var transcriptText = string.Join("\n", transcript.Select(t =>
             $"[{(t.Speaker == "interviewer" ? "Interviewer" : "Candidate")}]: {t.Text}"));
-        var lessonsCatalogText = string.Join("\n", lessons.Select(l => $"- {l.Id} | {l.Title}"));
+        var lessonsCatalogText = string.Join("\n", lessons.Select(l => $"- {l.Id} | {l.SectionTitle} / {l.Title}"));
 
         var (model, apiKey) = await ResolveGeminiTextConfigAsync();
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -614,12 +623,19 @@ public partial class UnarHireService : IUnarHireService
             AUTHENTIC TRANSCRIPT:
             {{transcriptText}}
 
-            SCORING RULES:
-            - Be fair, objective, and realistic (do not give 95+ unless answers demonstrated strong practical mastery and clear trade-off reasoning).
+            SCORING RULES & CALIBRATION RUBRIC:
+            - ASR TOLERANCE: Spoken Georgian with mixed English IT terminology can occasionally produce minor phonetic ASR typos or partial words. Always evaluate the candidate's ACTUAL technical intent, reasoning, and meaning in context — NEVER deduct points for minor speech-to-text spelling artifacts.
+            - EVIDENCE-BASED SCORING RUBRIC (0-100):
+              * 0-35: Missing foundational concepts, off-topic/non-technical answers, or contradictions without substance.
+              * 36-55 (Starter): Understands basic definitions, struggles with real-world application or edge cases.
+              * 56-74 (Junior): Solid foundational grasp, explains core workflows clearly with practical course examples.
+              * 75-87 (Strong Junior): Confident practical reasoning, handles follow-ups and explains design/engineering trade-offs well.
+              * 88-100 (Middle): Deep architectural thinking, edge cases, performance/scalability mastery, and substantiated real-world experience.
             - Calibrate `assessedLevel` strictly from experience + depth shown: "Starter", "Junior", "Strong Junior", or "Middle".
-            - Write `summary`, `strengths`, and `weakTopics[].feedback` in SECOND PERSON ("შენ" in Georgian / "you" in English) with a supportive, constructive mentoring tone — NEVER refer to the student in 3rd person ("კანდიდატმა...").
+            - Write `summary`, `strengths`, and `weakTopics[].feedback` in SECOND PERSON ("შენ" in Georgian / "you" in English) with a supportive, constructive mentoring tone — NEVER refer to the student in 3rd person ("კანდიდატმა..."). Keep every bullet concrete and grounded in answers from the transcript.
+            - LESSON MATCHING: For each item in `weakTopics`, pick the MOST SPECIFIC matching `lessonId` UUID from COURSE LESSONS above (never blindly pick the first lesson unless it is truly the best match).
             - Extract the candidate's real-world / project experience (`experienceLevel`, `experienceSummary`, `experienceVerified`):
-              * `experienceLevel`: short label like "დამწყები / პროექტების გარეშე", "სასწავლო პროექტები", "6-12 თვე", "1-2 წელი", "2+ წელი" (or English equivalent if language is English).
+              * `experienceLevel`: concise accurate label matching what they actually shared (e.g. "გამოცდილების გარეშე", "სასწავლო პროექტები", "6-12 თვე", "1-2 წელი", "3+ წელი (Meta)", or English equivalent).
               * `experienceSummary`: 1-2 clear sentences summarizing what practical projects or work experience were mentioned and how well technical answers matched it.
               * `experienceVerified`: true ONLY if technical answers actually substantiated the claimed experience (false if claimed experience was contradicted by weak answers).
             - Return strict JSON:
@@ -650,8 +666,8 @@ public partial class UnarHireService : IUnarHireService
             generationConfig = new
             {
                 responseMimeType = "application/json",
-                maxOutputTokens = 1400,
-                temperature = 0.25
+                maxOutputTokens = 1800,
+                temperature = 0.15
             }
         };
 
@@ -704,7 +720,7 @@ public partial class UnarHireService : IUnarHireService
             {
                 var matchedLesson = w.LessonId.HasValue && validLessonIds.Contains(w.LessonId.Value)
                     ? lessons.First(l => l.Id == w.LessonId.Value)
-                    : lessons.FirstOrDefault();
+                    : MatchLessonByTopic(w.Topic, w.LessonTitle, lessons);
                 return new UnarHireWeakTopicDto
                 {
                     Topic = w.Topic.Trim(),
@@ -1025,6 +1041,117 @@ public partial class UnarHireService : IUnarHireService
         }
         try { return JsonSerializer.Deserialize<T>(cleaned, JsonOptions); }
         catch { return null; }
+    }
+
+    private static void AddDomainGlossary(HashSet<string> vocabSet, Course course)
+    {
+        var contextText = $"{course.Title} {course.Category?.Name} {course.Description}".ToLowerInvariant();
+
+        // Always include core platform & Georgian-English tech connector terms (under 100 total customVocabulary cap)
+        string[] coreTerms =
+        [
+            "UnarAi", "UnarHire", "API", "REST", "JSON", "Git", "GitHub", "Deployment", "Backend", "Frontend",
+            "ფრონტენდი", "ბექენდი", "კომპონენტი", "მონაცემთა ბაზა", "პროექტი"
+        ];
+        foreach (var t in coreTerms)
+            if (vocabSet.Count < 95) vocabSet.Add(t);
+
+        if (contextText.Contains("ui") || contextText.Contains("ux") || contextText.Contains("figma") || contextText.Contains("დიზაინ"))
+        {
+            string[] designTerms =
+            [
+                "UI/UX", "Figma", "Wireframe", "Prototype", "User Flow", "Persona", "Usability", "Design System",
+                "Auto Layout", "Component", "Typography", "Contrast", "Accessibility", "A/B Testing", "Research",
+                "ფიგმა", "პროტოტიპი", "იუზერ ფლოუ", "პერსონა", "ვაირფრეიმი", "იუზაბილითი"
+            ];
+            foreach (var t in designTerms)
+                if (vocabSet.Count < 95) vocabSet.Add(t);
+        }
+
+        if (contextText.Contains("c#") || contextText.Contains(".net") || contextText.Contains("backend") || contextText.Contains("ბექენდ") || contextText.Contains("პროგრამ"))
+        {
+            string[] dotnetTerms =
+            [
+                ".NET", "C#", "ASP.NET", "Entity Framework", "LINQ", "Middleware", "Dependency Injection",
+                "Async", "Await", "PostgreSQL", "SQL", "Docker", "JWT", "Clean Architecture", "Interface",
+                "მიდლვეარი", "ასინქრონული", "ინტერფეისი", "მიგრაცია", "კონტროლერი"
+            ];
+            foreach (var t in dotnetTerms)
+                if (vocabSet.Count < 95) vocabSet.Add(t);
+        }
+
+        if (contextText.Contains("react") || contextText.Contains("javascript") || contextText.Contains("web") || contextText.Contains("ვებ") || contextText.Contains("frontend"))
+        {
+            string[] webTerms =
+            [
+                "React", "JavaScript", "TypeScript", "HTML", "CSS", "Tailwind", "Hook", "useState", "useEffect",
+                "Props", "State", "DOM", "Vite", "Node.js", "Responsive", "Flexbox", "Grid",
+                "ჰუკები", "რესპონსივი", "სტეიტი"
+            ];
+            foreach (var t in webTerms)
+                if (vocabSet.Count < 95) vocabSet.Add(t);
+        }
+
+        if (contextText.Contains("marketing") || contextText.Contains("seo") || contextText.Contains("მარკეტ") || contextText.Contains("ბიზნეს"))
+        {
+            string[] bizTerms =
+            [
+                "SEO", "CTR", "ROI", "ROAS", "KPI", "CRM", "Conversion", "Funnel", "Analytics", "Meta Ads", "Google Ads",
+                "Agile", "Scrum", "Sprint", "Backlog", "კონვერსია", "ანალიტიკა", "ფანელი"
+            ];
+            foreach (var t in bizTerms)
+                if (vocabSet.Count < 95) vocabSet.Add(t);
+        }
+    }
+
+    private sealed record LessonMatchItem(Guid Id, string Title, string SectionTitle, string? Description);
+
+    private static LessonMatchItem? MatchLessonByTopic(
+        string? topic,
+        string? suggestedTitle,
+        List<LessonMatchItem> lessons)
+    {
+        if (lessons.Count == 0) return null;
+        var query = $"{topic} {suggestedTitle}".Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(query)) return lessons[0];
+
+        var queryTokens = query
+            .Split(new[] { ' ', ',', '.', ':', ';', '-', '/', '(', ')', '„', '“', '"' }, StringSplitOptions.RemoveEmptyEntries)
+            .Where(t => t.Length >= 3)
+            .Distinct()
+            .ToList();
+
+        LessonMatchItem? best = null;
+        var bestScore = 0;
+
+        foreach (var lesson in lessons)
+        {
+            var titleLower = lesson.Title.ToLowerInvariant();
+            var haystack = $"{lesson.Title} {lesson.SectionTitle} {lesson.Description}".ToLowerInvariant();
+            var score = 0;
+
+            if (!string.IsNullOrWhiteSpace(suggestedTitle) &&
+                titleLower.Contains(suggestedTitle.Trim().ToLowerInvariant(), StringComparison.Ordinal))
+            {
+                score += 10;
+            }
+
+            foreach (var tok in queryTokens)
+            {
+                if (titleLower.Contains(tok, StringComparison.Ordinal))
+                    score += 4;
+                else if (haystack.Contains(tok, StringComparison.Ordinal))
+                    score += 2;
+            }
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = lesson;
+            }
+        }
+
+        return best ?? lessons[0];
     }
 
     private sealed record UnarHireLiveSessionInit(
