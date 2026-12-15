@@ -1507,7 +1507,7 @@ export default function AdminDashboardPage({ currentUser, setActivePage, setSele
         )}
 
         {activeTab === 'unarhire' && (
-          <AdminUnarHireTab courses={courses} />
+          <AdminUnarHireTab courses={coursesList} />
         )}
 
         {activeTab === 'partners_cms' && (
