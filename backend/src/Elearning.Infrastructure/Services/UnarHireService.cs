@@ -785,17 +785,24 @@ public partial class UnarHireService : IUnarHireService
         {
             try
             {
-                using var doc = JsonDocument.Parse(setting.Value);
-                var apiKey = doc.RootElement.TryGetProperty("apiKey", out var kEl) ? kEl.GetString()?.Trim() : null;
-                var model = doc.RootElement.TryGetProperty("model", out var mEl) ? mEl.GetString()?.Trim() : null;
-                return (
-                    string.IsNullOrWhiteSpace(model) ? defaultModel : model,
-                    string.IsNullOrWhiteSpace(apiKey) ? envKey : apiKey);
+                var parsed = JsonSerializer.Deserialize<GeminiStoredConfigSnippet>(setting.Value, JsonOptions);
+                if (parsed != null)
+                {
+                    return (
+                        string.IsNullOrWhiteSpace(parsed.Model) ? defaultModel : parsed.Model.Trim(),
+                        string.IsNullOrWhiteSpace(parsed.ApiKey) ? envKey : parsed.ApiKey.Trim());
+                }
             }
             catch { }
         }
 
         return (defaultModel, envKey);
+    }
+
+    private sealed class GeminiStoredConfigSnippet
+    {
+        public string? ApiKey { get; set; }
+        public string? Model { get; set; }
     }
 
     private static UnarHireInterviewDetailDto MapInterviewDto(UnarHireInterview i) => new()
