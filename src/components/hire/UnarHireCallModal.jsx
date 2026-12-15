@@ -48,6 +48,10 @@ export default function UnarHireCallModal({
   const [aiSpeaking, setAiSpeaking] = useState(false);
   const [transcript, setTranscript] = useState([]);
   const [errorMessage, setErrorMessage] = useState('');
+  const [micTesting, setMicTesting] = useState(false);
+  const [micTestLevel, setMicTestLevel] = useState(0);
+  const [micTestDetected, setMicTestDetected] = useState(false);
+  const [micTestError, setMicTestError] = useState('');
 
   const interviewIdRef = useRef(null);
   const wsRef = useRef(null);
@@ -60,8 +64,35 @@ export default function UnarHireCallModal({
   const timerRef = useRef(null);
   const finishingRef = useRef(false);
   const transcriptBottomRef = useRef(null);
+  const testStreamRef = useRef(null);
+  const testCtxRef = useRef(null);
+  const testRafRef = useRef(null);
+
+  const stopMicTest = () => {
+    if (testRafRef.current) {
+      cancelAnimationFrame(testRafRef.current);
+      testRafRef.current = null;
+    }
+    if (testStreamRef.current) {
+      testStreamRef.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {}
+      });
+      testStreamRef.current = null;
+    }
+    if (testCtxRef.current) {
+      try {
+        testCtxRef.current.close();
+      } catch {}
+      testCtxRef.current = null;
+    }
+    setMicTesting(false);
+    setMicTestLevel(0);
+  };
 
   const cleanupMediaAndSocket = () => {
+    stopMicTest();
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
@@ -213,7 +244,99 @@ export default function UnarHireCallModal({
     }
   };
 
+  const handleToggleMicTest = async () => {
+    if (micTesting) {
+      stopMicTest();
+      return;
+    }
+    setMicTestError('');
+    setMicTestDetected(false);
+
+    try {
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+        });
+      } catch (err) {
+        if (err?.name === 'OverconstrainedError' || err?.name === 'NotFoundError') {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } else {
+          throw err;
+        }
+      }
+      testStreamRef.current = stream;
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      await ctx.resume();
+      testCtxRef.current = ctx;
+
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      setMicTesting(true);
+
+      const loop = () => {
+        if (!testStreamRef.current) return;
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 1) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        const pct = Math.min(100, Math.round(rms * 380));
+        setMicTestLevel(pct);
+        if (pct >= 8) setMicTestDetected(true);
+        testRafRef.current = requestAnimationFrame(loop);
+      };
+      testRafRef.current = requestAnimationFrame(loop);
+    } catch (err) {
+      stopMicTest();
+      setMicTestError(
+        err?.name === 'NotAllowedError'
+          ? 'მიკროფონის ნებართვა დაბლოკილია ბრაუზერში.'
+          : 'მიკროფონი ვერ მოიძებნა ან მიუწვდომელია.',
+      );
+    }
+  };
+
+  const handlePlaySpeakerTest = async () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      await ctx.resume();
+
+      const now = ctx.currentTime;
+      const playTone = (freq, start, dur) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.09, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur);
+      };
+      playTone(523.25, now, 0.14);
+      playTone(659.25, now + 0.13, 0.2);
+      setTimeout(() => {
+        try {
+          ctx.close();
+        } catch {}
+      }, 600);
+    } catch {}
+  };
+
   const handleStartCall = async () => {
+    stopMicTest();
     setErrorMessage('');
     setPhase('connecting');
     finishingRef.current = false;
@@ -475,6 +598,61 @@ export default function UnarHireCallModal({
                     </div>
                   </button>
                 </div>
+              </div>
+
+              {/* Pre-Call Mic & Speaker Check */}
+              <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-white/85 flex items-center gap-2">
+                    <Mic className="w-3.5 h-3.5 text-violet-300" />
+                    <span>მიკროფონისა და ხმის შემოწმება ზარამდე</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handlePlaySpeakerTest}
+                      className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/85 flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5 text-violet-300" />
+                      <span>ხმის ტესტი</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleToggleMicTest}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                        micTesting
+                          ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-200'
+                          : 'bg-violet-600/30 hover:bg-violet-600/45 border border-violet-400/30 text-violet-100'
+                      }`}
+                    >
+                      <Mic className="w-3.5 h-3.5" />
+                      <span>{micTesting ? 'ტესტის გაჩერება' : 'შეამოწმე მიკროფონი'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {micTesting && (
+                  <div className="space-y-1.5">
+                    <div className="h-2.5 w-full rounded-full bg-black/40 overflow-hidden border border-white/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-violet-400 transition-all duration-75"
+                        style={{ width: `${Math.max(4, micTestLevel)}%` }}
+                      />
+                    </div>
+                    <div className="text-[11px] flex items-center justify-between">
+                      <span className={micTestDetected ? 'text-emerald-300 font-semibold' : 'text-white/60'}>
+                        {micTestDetected
+                          ? 'მიკროფონი იჭერს ხმას იდეალურად!'
+                          : 'თქვი 1-2 სიტყვა მიკროფონის შესამოწმებლად...'}
+                      </span>
+                      <span className="text-white/50 font-mono">{micTestLevel}%</span>
+                    </div>
+                  </div>
+                )}
+
+                {micTestError && (
+                  <div className="text-xs text-rose-300 font-medium">{micTestError}</div>
+                )}
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">

@@ -4,6 +4,7 @@ import {
   Receipt, Bot, Flame, Heart, Crown, Mic
 } from 'lucide-react';
 import { api } from '../services/api';
+import { hireApi } from '../services/api/hireApi';
 import { UnarFox } from '../components/UnarFox';
 import { getAvatarFrameMeta } from '../components/UnarAvatarFrame';
 import { useUserLevel } from '../hooks/useUserLevel';
@@ -43,6 +44,8 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
   const [catalogCourses, setCatalogCourses] = useState([]);
   const [reopenQuiz, setReopenQuiz] = useState(false);
   const [localProfileOverride, setLocalProfileOverride] = useState(null);
+  const [hireHub, setHireHub] = useState(null);
+  const [togglingHireOptIn, setTogglingHireOptIn] = useState(false);
 
   useEffect(() => {
     api.courses
@@ -117,6 +120,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
     loadMyCourses();
     loadWatchStats();
     loadMyOrders();
+    hireApi.getHub().then(setHireHub).catch(() => {});
 
     const handleProgressUpdate = () => {
       loadMyCourses();
@@ -132,6 +136,20 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
       window.removeEventListener('focus', handleProgressUpdate);
     };
   }, []);
+
+  const handleToggleHireOptIn = async () => {
+    if (!hireHub?.passProfile || togglingHireOptIn) return;
+    setTogglingHireOptIn(true);
+    try {
+      const updated = await hireApi.updatePassOptIn({
+        isDiscoverableByEmployers: !hireHub.passProfile.isDiscoverableByEmployers,
+        headline: hireHub.passProfile.headline || '',
+      });
+      setHireHub((prev) => (prev ? { ...prev, passProfile: updated } : prev));
+    } catch {} finally {
+      setTogglingHireOptIn(false);
+    }
+  };
 
   const handleSubmitRefund = async (e, orderId) => {
     e.preventDefault();
@@ -838,6 +856,9 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
             setCopiedRefCode={setCopiedRefCode}
             copiedRefLink={copiedRefLink}
             setCopiedRefLink={setCopiedRefLink}
+            hireHub={hireHub}
+            onToggleHireOptIn={handleToggleHireOptIn}
+            togglingHireOptIn={togglingHireOptIn}
           />
         </div>
       </div>

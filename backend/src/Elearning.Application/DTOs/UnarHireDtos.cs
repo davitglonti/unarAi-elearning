@@ -72,6 +72,9 @@ public class UnarHireCvDto
     public List<string> PracticalProjects { get; set; } = new();
     public string? AssessedLevel { get; set; }
     public int? VerifiedScore { get; set; }
+    public int? TechnicalDepthScore { get; set; }
+    public int? PracticalThinkingScore { get; set; }
+    public int? CommunicationScore { get; set; }
     public string? ExperienceLevel { get; set; }
     public string? ExperienceSummary { get; set; }
     public bool ExperienceVerified { get; set; }
@@ -87,6 +90,9 @@ public class UnarPassProfileDto
     public bool IsDiscoverableByEmployers { get; set; }
     public string? AssessedLevel { get; set; }
     public int? VerifiedScore { get; set; }
+    public int? TechnicalDepthScore { get; set; }
+    public int? PracticalThinkingScore { get; set; }
+    public int? CommunicationScore { get; set; }
     public string? ExperienceLevel { get; set; }
     public string? ExperienceSummary { get; set; }
     public bool ExperienceVerified { get; set; }

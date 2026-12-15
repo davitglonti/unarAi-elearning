@@ -171,6 +171,34 @@ export default function UnarPassPublicPage({ slug, setActivePage }) {
               </div>
             )}
 
+            {profile.technicalDepthScore != null && (
+              <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-5 space-y-3.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Readiness Scorecard (ვერიფიცირებული კრიტერიუმები)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {[
+                    { label: 'ტექნიკური სიღრმე', val: profile.technicalDepthScore, color: 'bg-violet-600' },
+                    { label: 'პრაქტიკული აზროვნება', val: profile.practicalThinkingScore ?? 0, color: 'bg-indigo-500' },
+                    { label: 'კომუნიკაცია', val: profile.communicationScore ?? 0, color: 'bg-emerald-500' },
+                  ].map((item) => (
+                    <div key={item.label} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span className="text-slate-600">{item.label}</span>
+                        <span className="text-slate-900 font-bold">{item.val}/100</span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${item.color}`}
+                          style={{ width: `${Math.max(0, Math.min(100, item.val))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {profile.skills?.length > 0 && (
               <div className="space-y-2">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500">

@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Flame, Settings, ShieldCheck, Gift, Copy, CheckCheck
+  Flame, Settings, ShieldCheck, Gift, Copy, CheckCheck, Mic, Eye, EyeOff, ExternalLink
 } from 'lucide-react';
 import StudentAchievementsSection from '../StudentAchievementsSection';
 import { formatWatchedTime } from '../../../utils/formatters';
@@ -20,6 +20,9 @@ export function StudentSidebarWidgets({
   setCopiedRefCode,
   copiedRefLink,
   setCopiedRefLink,
+  hireHub,
+  onToggleHireOptIn,
+  togglingHireOptIn,
 }) {
   const currentStreak = Number(watchStats?.currentStreakDays ?? watchStats?.CurrentStreakDays ?? 0);
   const longestStreak = Number(watchStats?.longestStreakDays ?? watchStats?.LongestStreakDays ?? 0);
@@ -66,8 +69,83 @@ export function StudentSidebarWidgets({
   const referralLink = `${originUrl}/ref/${referralCode}`;
   const successfulRefs = Number(currentUser?.successfulReferralsCount || 0);
 
+  const hasHireItems = Boolean(hireHub?.eligibleCourses?.length > 0 || hireHub?.interviews?.length > 0);
+  const hirePass = hireHub?.passProfile;
+
   return (
     <div className="lg:col-span-4 space-y-6">
+      {hasHireItems && (
+        <div className="bg-gradient-to-br from-[#120D24] via-[#1C123A] to-[#271654] text-white rounded-2xl p-5 border border-violet-500/30 shadow-md space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-violet-500/25 border border-violet-400/30 flex items-center justify-center">
+                <Mic className="w-4 h-4 text-violet-200" />
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
+                  UnarHire &amp; UnarPass
+                </div>
+                <div className="text-sm font-extrabold">
+                  {hirePass?.verifiedScore != null
+                    ? `ქულა: ${hirePass.verifiedScore}/100 · ${hirePass.assessedLevel || 'Starter'}`
+                    : 'AI გასაუბრება გახსნილია'}
+                </div>
+              </div>
+            </div>
+            {hirePass?.verifiedScore != null && (
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-black">
+                {hirePass.verifiedScore}
+              </span>
+            )}
+          </div>
+
+          {hirePass && (
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.06] border border-white/10 px-3 py-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
+                {hirePass.isDiscoverableByEmployers ? (
+                  <Eye className="w-3.5 h-3.5 text-emerald-300" />
+                ) : (
+                  <EyeOff className="w-3.5 h-3.5 text-white/50" />
+                )}
+                <span>დამსაქმებლებისთვის (Opt-in)</span>
+              </div>
+              <button
+                type="button"
+                disabled={togglingHireOptIn}
+                onClick={onToggleHireOptIn}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                  hirePass.isDiscoverableByEmployers
+                    ? 'bg-emerald-500 text-white hover:bg-emerald-400'
+                    : 'bg-white/15 text-white/80 hover:bg-white/25'
+                }`}
+              >
+                {togglingHireOptIn ? '...' : hirePass.isDiscoverableByEmployers ? 'ჩართულია' : 'გამორთულია'}
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActivePage?.('hire')}
+              className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs font-bold transition cursor-pointer"
+            >
+              {hirePass?.verifiedScore != null ? 'UnarHire სტუდია' : 'დაიწყე AI გასაუბრება'}
+            </button>
+            {hirePass?.publicSlug && (
+              <a
+                href={`/pass/${hirePass.publicSlug}`}
+                className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center gap-1 transition"
+                title="UnarPass პროფილის ნახვა"
+              >
+                <span>Pass</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Daily Study Streak Card */}
       <div className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-sm space-y-4 relative overflow-hidden">
         <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-orange-400/10 blur-2xl pointer-events-none" />
