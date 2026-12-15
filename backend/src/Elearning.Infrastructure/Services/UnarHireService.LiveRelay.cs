@@ -156,7 +156,7 @@ public partial class UnarHireService
                             {
                                 prebuiltVoiceConfig = new
                                 {
-                                    voiceName = init.Language == "en" ? "Fenrir" : "Aoede"
+                                    voiceName = "Leda"
                                 }
                             }
                         }
