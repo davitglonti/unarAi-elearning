@@ -5,7 +5,7 @@ import {
   RefreshCw, AlertCircle, X, ArrowUpRight, CheckSquare,
   Video, Layers, Settings as SettingsIcon, Layout, Bell, Sparkles, UserPlus,
   Menu, ChevronRight, Database, Building2, Bot, ShieldAlert, Percent, Gift, Handshake, Loader2,
-  Tag, Newspaper, Award, Send
+  Tag, Newspaper, Award, Send, Mic
 } from 'lucide-react';
 import { api, getSwaggerUrl } from '../services/api';
 import { adminApi } from '../services/api/adminApi';
@@ -41,6 +41,9 @@ const AdminMembershipCmsTab = lazy(() =>
 );
 const AdminAiSettingsTab = lazy(() =>
   import('../components/admin/AdminAiSettingsTab').then((m) => ({ default: m.AdminAiSettingsTab || m.default }))
+);
+const AdminUnarHireTab = lazy(() =>
+  import('../components/admin/AdminUnarHireTab').then((m) => ({ default: m.AdminUnarHireTab || m.default }))
 );
 const AdminCorporateInquiriesTab = lazy(() =>
   import('../components/admin/AdminCorporateInquiriesTab').then((m) => ({ default: m.AdminCorporateInquiriesTab || m.default }))
@@ -92,6 +95,7 @@ const ADMIN_TAB_PATHS = {
   achievement_rewards: '/admin/rewards',
   branding_settings: '/admin/branding',
   ai_settings: '/admin/ai-settings',
+  unarhire: '/admin/unarhire',
   bunny: '/admin/bunny',
   system: '/admin/system',
 };
@@ -797,6 +801,7 @@ export default function AdminDashboardPage({ currentUser, setActivePage, setSele
       alertCount: 0,
       subTabs: [
         { id: 'ai_settings', label: 'AI მენტორი & ლიმიტები', icon: Bot, count: null, alert: false },
+        { id: 'unarhire', label: 'UnarHire კანდიდატები', icon: Mic, count: null, alert: false },
         { id: 'bunny', label: 'Bunny Stream CDN', icon: Video, count: null, alert: false },
         { id: 'system', label: 'სისტემა & არქიტექტურა', icon: Server, count: null, alert: false },
       ],
@@ -934,6 +939,12 @@ export default function AdminDashboardPage({ currentUser, setActivePage, setSele
       category: 'AI & სისტემა',
       description: 'Gemini მოდელის, API გასაღების, დღიური ლიმიტებისა და AI წვდომის პარამეტრები.',
       icon: Bot
+    },
+    unarhire: {
+      title: 'UnarHire კანდიდატები და UnarPass',
+      category: 'AI & სისტემა',
+      description: 'AI ინტერვიუს შედეგები ქულებისა და გამოცდილების მიხედვით — დამსაქმებლებთან გასაზიარებლად.',
+      icon: Mic
     },
     bunny: {
       title: 'Bunny Stream CDN ინტეგრაცია',
@@ -1493,6 +1504,10 @@ export default function AdminDashboardPage({ currentUser, setActivePage, setSele
         {/* Tab 9: AI Mentor Settings */}
         {activeTab === 'ai_settings' && (
           <AdminAiSettingsTab />
+        )}
+
+        {activeTab === 'unarhire' && (
+          <AdminUnarHireTab courses={courses} />
         )}
 
         {activeTab === 'partners_cms' && (

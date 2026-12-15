@@ -46,6 +46,24 @@ public class UnarHireController : BaseApiController
     }
 
     /// <summary>
+    /// Admin endpoint returning completed UnarHire candidates sorted by highest score,
+    /// with experience evaluation, transcript, and UnarPass sharing metadata.
+    /// </summary>
+    [HttpGet("admin/candidates")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(List<UnarHireAdminCandidateDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAdminCandidates(
+        [FromQuery] Guid? courseId = null,
+        [FromQuery] int? minScore = null,
+        [FromQuery] string? level = null,
+        [FromQuery] bool? onlyOptIn = null,
+        [FromQuery] string? search = null)
+    {
+        var candidates = await _hireService.GetAdminCandidatesAsync(courseId, minScore, level, onlyOptIn, search);
+        return Ok(candidates);
+    }
+
+    /// <summary>
     /// Returns the authenticated student's UnarHire Hub: eligible/completed courses,
     /// past interviews, Readiness Scorecards, AI CV, and opt-in UnarPass profile.
     /// </summary>

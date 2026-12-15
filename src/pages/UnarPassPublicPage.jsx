@@ -150,6 +150,27 @@ export default function UnarPassPublicPage({ slug, setActivePage }) {
               </div>
             )}
 
+            {(profile.experienceLevel || profile.experienceSummary || cv?.experienceLevel) && (
+              <div className="rounded-2xl bg-violet-50/60 border border-violet-200/80 p-4 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-violet-800 flex items-center gap-1.5">
+                    <Briefcase className="w-4 h-4 text-violet-600" />
+                    პრაქტიკული გამოცდილება: {profile.experienceLevel || cv?.experienceLevel}
+                  </div>
+                  {(profile.experienceVerified || cv?.experienceVerified) && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                      ვერიფიცირებულია ინტერვიუთი
+                    </span>
+                  )}
+                </div>
+                {(profile.experienceSummary || cv?.experienceSummary) && (
+                  <p className="text-sm text-slate-700 leading-relaxed">
+                    {profile.experienceSummary || cv?.experienceSummary}
+                  </p>
+                )}
+              </div>
+            )}
+
             {profile.skills?.length > 0 && (
               <div className="space-y-2">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500">

@@ -303,4 +303,69 @@ public class UnarHireServiceTests
         publicView.IsDiscoverableByEmployers.Should().BeTrue();
         publicView.StudentName.Should().Be("Nika Beridze");
     }
+
+    [Fact]
+    public async Task GetAdminCandidatesAsync_SortsByScoreDescendingAndFiltersByOptInAndExperience()
+    {
+        using var context = CreateDbContext();
+        var (student1, course, _) = await SeedCompletedStudentCourseAsync(context, completed: true);
+        var student2 = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = $"stu2_{Guid.NewGuid():N}@unarai.com",
+            FullName = "Mariam Kapanadze",
+            Role = UserRole.Student
+        };
+        context.Users.Add(student2);
+
+        context.UnarHireInterviews.AddRange(
+            new UnarHireInterview
+            {
+                Id = Guid.NewGuid(),
+                UserId = student1.Id,
+                CourseId = course.Id,
+                Status = "Completed",
+                AssessedLevel = "Starter",
+                OverallScore = 42,
+                ExperienceLevel = "სასწავლო პროექტები",
+                ExperienceSummary = "მხოლოდ სასწავლო დავალებები.",
+                ExperienceVerified = false
+            },
+            new UnarHireInterview
+            {
+                Id = Guid.NewGuid(),
+                UserId = student2.Id,
+                CourseId = course.Id,
+                Status = "Completed",
+                AssessedLevel = "Strong Junior",
+                OverallScore = 88,
+                ExperienceLevel = "1-2 წელი",
+                ExperienceSummary = "მუშაობდა React და .NET API პროექტებზე.",
+                ExperienceVerified = true
+            });
+
+        context.UnarPassProfiles.Add(new UnarPassProfile
+        {
+            Id = Guid.NewGuid(),
+            UserId = student2.Id,
+            PublicSlug = "mariam-123456",
+            IsDiscoverableByEmployers = true,
+            Headline = "React & .NET Developer"
+        });
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        var all = await service.GetAdminCandidatesAsync();
+        all.Should().HaveCount(2);
+        all[0].StudentName.Should().Be("Mariam Kapanadze");
+        all[0].OverallScore.Should().Be(88);
+        all[0].ExperienceLevel.Should().Be("1-2 წელი");
+        all[0].ExperienceVerified.Should().BeTrue();
+        all[1].OverallScore.Should().Be(42);
+
+        var topOptIn = await service.GetAdminCandidatesAsync(minScore: 80, onlyOptIn: true);
+        topOptIn.Should().ContainSingle();
+        topOptIn[0].PublicSlug.Should().Be("mariam-123456");
+    }
 }

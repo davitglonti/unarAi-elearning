@@ -617,6 +617,11 @@ public partial class UnarHireService : IUnarHireService
             SCORING RULES:
             - Be fair, objective, and realistic (do not give 95+ unless answers demonstrated strong practical mastery and clear trade-off reasoning).
             - Calibrate `assessedLevel` strictly from experience + depth shown: "Starter", "Junior", "Strong Junior", or "Middle".
+            - Write `summary`, `strengths`, and `weakTopics[].feedback` in SECOND PERSON ("შენ" in Georgian / "you" in English) with a supportive, constructive mentoring tone — NEVER refer to the student in 3rd person ("კანდიდატმა...").
+            - Extract the candidate's real-world / project experience (`experienceLevel`, `experienceSummary`, `experienceVerified`):
+              * `experienceLevel`: short label like "დამწყები / პროექტების გარეშე", "სასწავლო პროექტები", "6-12 თვე", "1-2 წელი", "2+ წელი" (or English equivalent if language is English).
+              * `experienceSummary`: 1-2 clear sentences summarizing what practical projects or work experience were mentioned and how well technical answers matched it.
+              * `experienceVerified`: true ONLY if technical answers actually substantiated the claimed experience (false if claimed experience was contradicted by weak answers).
             - Return strict JSON:
             {
               "assessedLevel": "Junior",
@@ -624,6 +629,9 @@ public partial class UnarHireService : IUnarHireService
               "technicalDepthScore": 72,
               "practicalThinkingScore": 76,
               "communicationScore": 75,
+              "experienceLevel": "სასწავლო პროექტები",
+              "experienceSummary": "...",
+              "experienceVerified": true,
               "summary": "...",
               "strengths": ["...", "..."],
               "weakTopics": [
@@ -671,6 +679,13 @@ public partial class UnarHireService : IUnarHireService
 
         interview.Status = "Completed";
         interview.AssessedLevel = NormalizeAssessedLevel(parsed.AssessedLevel);
+        interview.ExperienceLevel = string.IsNullOrWhiteSpace(parsed.ExperienceLevel)
+            ? (interview.Language == "en" ? "Learning projects" : "სასწავლო პროექტები")
+            : Truncate(parsed.ExperienceLevel, 75);
+        interview.ExperienceSummary = string.IsNullOrWhiteSpace(parsed.ExperienceSummary)
+            ? null
+            : Truncate(parsed.ExperienceSummary, 1400);
+        interview.ExperienceVerified = parsed.ExperienceVerified;
         interview.TechnicalDepthScore = Math.Clamp(parsed.TechnicalDepthScore, 0, 100);
         interview.PracticalThinkingScore = Math.Clamp(parsed.PracticalThinkingScore, 0, 100);
         interview.CommunicationScore = Math.Clamp(parsed.CommunicationScore, 0, 100);
@@ -746,7 +761,10 @@ public partial class UnarHireService : IUnarHireService
             VerifiedCourses = completedCourses,
             PracticalProjects = projects,
             AssessedLevel = interview.AssessedLevel,
-            VerifiedScore = interview.OverallScore
+            VerifiedScore = interview.OverallScore,
+            ExperienceLevel = interview.ExperienceLevel,
+            ExperienceSummary = interview.ExperienceSummary,
+            ExperienceVerified = interview.ExperienceVerified
         };
 
         var pass = await _context.UnarPassProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
@@ -805,6 +823,110 @@ public partial class UnarHireService : IUnarHireService
         public string? Model { get; set; }
     }
 
+    public async Task<List<UnarHireAdminCandidateDto>> GetAdminCandidatesAsync(
+        Guid? courseId = null,
+        int? minScore = null,
+        string? level = null,
+        bool? onlyOptIn = null,
+        string? search = null)
+    {
+        var query = _context.UnarHireInterviews.AsNoTracking()
+            .Include(i => i.User)
+            .Include(i => i.Course)
+            .Where(i => i.Status == "Completed");
+
+        if (courseId.HasValue && courseId.Value != Guid.Empty)
+            query = query.Where(i => i.CourseId == courseId.Value);
+
+        if (minScore.HasValue && minScore.Value > 0)
+            query = query.Where(i => i.OverallScore >= minScore.Value);
+
+        if (!string.IsNullOrWhiteSpace(level))
+        {
+            var normalizedLevel = level.Trim();
+            query = query.Where(i => i.AssessedLevel == normalizedLevel);
+        }
+
+        var completed = await query
+            .OrderByDescending(i => i.OverallScore)
+            .ThenByDescending(i => i.CompletedAt ?? i.CreatedAt)
+            .ToListAsync();
+
+        // Keep highest-scoring interview per (UserId, CourseId)
+        var bestPerPair = completed
+            .GroupBy(i => new { i.UserId, i.CourseId })
+            .Select(g => g
+                .OrderByDescending(x => x.OverallScore)
+                .ThenByDescending(x => x.CompletedAt ?? x.CreatedAt)
+                .First())
+            .ToList();
+
+        var userIds = bestPerPair.Select(i => i.UserId).Distinct().ToList();
+        var passes = await _context.UnarPassProfiles.AsNoTracking()
+            .Where(p => userIds.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId);
+
+        var needle = (search ?? string.Empty).Trim();
+        var results = new List<UnarHireAdminCandidateDto>();
+
+        foreach (var interview in bestPerPair)
+        {
+            passes.TryGetValue(interview.UserId, out var pass);
+            var isOptIn = pass?.IsDiscoverableByEmployers ?? false;
+            if (onlyOptIn == true && !isOptIn)
+                continue;
+
+            var skills = DeserializeList<string>(pass?.SkillsJson);
+            var dto = new UnarHireAdminCandidateDto
+            {
+                InterviewId = interview.Id,
+                UserId = interview.UserId,
+                StudentName = interview.User?.FullName ?? "სტუდენტი",
+                StudentEmail = interview.User?.Email ?? string.Empty,
+                AvatarUrl = interview.User?.AvatarUrl,
+                CourseId = interview.CourseId,
+                CourseTitle = interview.Course?.Title ?? "კურსი",
+                Language = interview.Language,
+                AssessedLevel = interview.AssessedLevel,
+                OverallScore = interview.OverallScore,
+                TechnicalDepthScore = interview.TechnicalDepthScore,
+                PracticalThinkingScore = interview.PracticalThinkingScore,
+                CommunicationScore = interview.CommunicationScore,
+                ExperienceLevel = interview.ExperienceLevel,
+                ExperienceSummary = interview.ExperienceSummary,
+                ExperienceVerified = interview.ExperienceVerified,
+                DurationSeconds = interview.DurationSeconds,
+                Summary = interview.Summary,
+                Skills = skills,
+                Transcript = DeserializeTranscript(interview.TranscriptJson),
+                PublicSlug = pass?.PublicSlug,
+                IsDiscoverableByEmployers = isOptIn,
+                Headline = pass?.Headline,
+                CompletedAt = interview.CompletedAt ?? interview.CreatedAt
+            };
+
+            if (!string.IsNullOrEmpty(needle))
+            {
+                var matches =
+                    dto.StudentName.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+                    dto.StudentEmail.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+                    dto.CourseTitle.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+                    (dto.ExperienceLevel?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (dto.Headline?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    dto.Skills.Any(s => s.Contains(needle, StringComparison.OrdinalIgnoreCase));
+                if (!matches)
+                    continue;
+            }
+
+            results.Add(dto);
+        }
+
+        return results
+            .OrderByDescending(r => r.OverallScore)
+            .ThenByDescending(r => r.CompletedAt)
+            .ToList();
+    }
+
     private static UnarHireInterviewDetailDto MapInterviewDto(UnarHireInterview i) => new()
     {
         Id = i.Id,
@@ -813,6 +935,9 @@ public partial class UnarHireService : IUnarHireService
         Language = i.Language,
         Status = i.Status,
         AssessedLevel = i.AssessedLevel,
+        ExperienceLevel = i.ExperienceLevel,
+        ExperienceSummary = i.ExperienceSummary,
+        ExperienceVerified = i.ExperienceVerified,
         OverallScore = i.OverallScore,
         TechnicalDepthScore = i.TechnicalDepthScore,
         PracticalThinkingScore = i.PracticalThinkingScore,
@@ -837,6 +962,9 @@ public partial class UnarHireService : IUnarHireService
         IsDiscoverableByEmployers = p.IsDiscoverableByEmployers,
         AssessedLevel = p.LatestInterview?.AssessedLevel,
         VerifiedScore = p.LatestInterview?.OverallScore,
+        ExperienceLevel = p.LatestInterview?.ExperienceLevel,
+        ExperienceSummary = p.LatestInterview?.ExperienceSummary,
+        ExperienceVerified = p.LatestInterview?.ExperienceVerified ?? false,
         VerifiedCourseTitle = p.LatestInterview?.Course?.Title,
         Skills = DeserializeList<string>(p.SkillsJson),
         AiCv = !string.IsNullOrWhiteSpace(p.AiCvJson)
@@ -915,6 +1043,9 @@ public partial class UnarHireService : IUnarHireService
         public int TechnicalDepthScore { get; set; }
         public int PracticalThinkingScore { get; set; }
         public int CommunicationScore { get; set; }
+        public string? ExperienceLevel { get; set; }
+        public string? ExperienceSummary { get; set; }
+        public bool ExperienceVerified { get; set; }
         public string? Summary { get; set; }
         public List<string>? Strengths { get; set; }
         public List<UnarHireWeakTopicDto>? WeakTopics { get; set; }

@@ -23,6 +23,10 @@ public class UnarHireInterview : BaseEntity
     /// </summary>
     public string? AssessedLevel { get; set; }
 
+    public string? ExperienceLevel { get; set; }
+    public string? ExperienceSummary { get; set; }
+    public bool ExperienceVerified { get; set; }
+
     public int OverallScore { get; set; }
     public int TechnicalDepthScore { get; set; }
     public int PracticalThinkingScore { get; set; }

@@ -45,6 +45,9 @@ public class UnarHireInterviewDetailDto
     public string Language { get; set; } = "ka";
     public string Status { get; set; } = "Pending";
     public string? AssessedLevel { get; set; }
+    public string? ExperienceLevel { get; set; }
+    public string? ExperienceSummary { get; set; }
+    public bool ExperienceVerified { get; set; }
     public int OverallScore { get; set; }
     public int TechnicalDepthScore { get; set; }
     public int PracticalThinkingScore { get; set; }
@@ -69,6 +72,9 @@ public class UnarHireCvDto
     public List<string> PracticalProjects { get; set; } = new();
     public string? AssessedLevel { get; set; }
     public int? VerifiedScore { get; set; }
+    public string? ExperienceLevel { get; set; }
+    public string? ExperienceSummary { get; set; }
+    public bool ExperienceVerified { get; set; }
 }
 
 public class UnarPassProfileDto
@@ -81,6 +87,9 @@ public class UnarPassProfileDto
     public bool IsDiscoverableByEmployers { get; set; }
     public string? AssessedLevel { get; set; }
     public int? VerifiedScore { get; set; }
+    public string? ExperienceLevel { get; set; }
+    public string? ExperienceSummary { get; set; }
+    public bool ExperienceVerified { get; set; }
     public string? VerifiedCourseTitle { get; set; }
     public List<string> Skills { get; set; } = new();
     public UnarHireCvDto? AiCv { get; set; }
@@ -121,4 +130,32 @@ public class UpdateUnarHireAdminConfigDto
 {
     public decimal PriceGel { get; set; }
     public int AttemptsPerCourse { get; set; } = 2;
+}
+
+public class UnarHireAdminCandidateDto
+{
+    public Guid InterviewId { get; set; }
+    public Guid UserId { get; set; }
+    public string StudentName { get; set; } = string.Empty;
+    public string StudentEmail { get; set; } = string.Empty;
+    public string? AvatarUrl { get; set; }
+    public Guid CourseId { get; set; }
+    public string CourseTitle { get; set; } = string.Empty;
+    public string Language { get; set; } = "ka";
+    public string? AssessedLevel { get; set; }
+    public int OverallScore { get; set; }
+    public int TechnicalDepthScore { get; set; }
+    public int PracticalThinkingScore { get; set; }
+    public int CommunicationScore { get; set; }
+    public string? ExperienceLevel { get; set; }
+    public string? ExperienceSummary { get; set; }
+    public bool ExperienceVerified { get; set; }
+    public int DurationSeconds { get; set; }
+    public string? Summary { get; set; }
+    public List<string> Skills { get; set; } = new();
+    public List<UnarHireTranscriptTurnDto> Transcript { get; set; } = new();
+    public string? PublicSlug { get; set; }
+    public bool IsDiscoverableByEmployers { get; set; }
+    public string? Headline { get; set; }
+    public DateTime? CompletedAt { get; set; }
 }

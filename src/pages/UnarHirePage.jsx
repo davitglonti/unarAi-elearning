@@ -396,6 +396,31 @@ export default function UnarHirePage({
                   </div>
                 )}
 
+                {(activeInterview.experienceLevel || activeInterview.experienceSummary) && (
+                  <div className="rounded-2xl bg-violet-50/60 border border-violet-200/70 p-4 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-bold text-violet-900 flex items-center gap-1.5">
+                        <Briefcase className="w-4 h-4 text-violet-600" />
+                        პრაქტიკული გამოცდილება: {activeInterview.experienceLevel || 'სასწავლო პროექტები'}
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          activeInterview.experienceVerified
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {activeInterview.experienceVerified ? 'დადასტურებულია' : 'გასამტკიცებელია'}
+                      </span>
+                    </div>
+                    {activeInterview.experienceSummary && (
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        {activeInterview.experienceSummary}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {activeInterview.strengths?.length > 0 && (
                   <div className="space-y-2">
                     <div className="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
@@ -577,7 +602,7 @@ export default function UnarHirePage({
                       href={`/pass/${pass.publicSlug}`}
                       className="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold inline-flex items-center gap-1 transition"
                     >
-                      ნახვა
+                      {optIn ? 'საჯარო ბმული' : 'პრევიუ'}
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
@@ -593,7 +618,18 @@ export default function UnarHirePage({
                   </div>
                   <div className="rounded-2xl border border-slate-200 p-4 space-y-3 bg-gradient-to-b from-white to-slate-50/70">
                     <div className="font-bold text-slate-900 text-sm">{pass.aiCv.headline}</div>
+                    {(pass.aiCv.experienceLevel || pass.experienceLevel) && (
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">
+                        <Briefcase className="w-3.5 h-3.5 text-violet-600" />
+                        <span>გამოცდილება: {pass.aiCv.experienceLevel || pass.experienceLevel}</span>
+                      </div>
+                    )}
                     <p className="text-xs text-slate-600 leading-relaxed">{pass.aiCv.summary}</p>
+                    {(pass.aiCv.experienceSummary || pass.experienceSummary) && (
+                      <p className="text-xs text-slate-500 leading-relaxed border-l-2 border-violet-300 pl-2.5">
+                        {pass.aiCv.experienceSummary || pass.experienceSummary}
+                      </p>
+                    )}
 
                     {pass.aiCv.skills?.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">

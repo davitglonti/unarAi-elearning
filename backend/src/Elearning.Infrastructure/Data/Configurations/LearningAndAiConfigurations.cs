@@ -328,6 +328,8 @@ internal sealed class UnarHireInterviewConfiguration : IEntityTypeConfiguration<
         entity.Property(h => h.Language).IsRequired().HasMaxLength(16);
         entity.Property(h => h.Status).IsRequired().HasMaxLength(32);
         entity.Property(h => h.AssessedLevel).HasMaxLength(40);
+        entity.Property(h => h.ExperienceLevel).HasMaxLength(80);
+        entity.Property(h => h.ExperienceSummary).HasMaxLength(1500);
         entity.HasIndex(h => new { h.UserId, h.CourseId });
         entity.HasIndex(h => new { h.UserId, h.CreatedAt });
 

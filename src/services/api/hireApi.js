@@ -67,6 +67,17 @@ export const hireApi = {
     return request(`/hire/pass/${encodeURIComponent(slug)}`);
   },
 
+  async getAdminCandidates({ courseId, minScore, level, onlyOptIn, search } = {}) {
+    const params = new URLSearchParams();
+    if (courseId) params.set('courseId', courseId);
+    if (minScore) params.set('minScore', String(minScore));
+    if (level) params.set('level', level);
+    if (typeof onlyOptIn === 'boolean') params.set('onlyOptIn', String(onlyOptIn));
+    if (search) params.set('search', search);
+    const qs = params.toString();
+    return request(`/hire/admin/candidates${qs ? `?${qs}` : ''}`);
+  },
+
   buildWsUrl: buildUnarHireWsUrl,
   apiBase: API_BASE,
 };

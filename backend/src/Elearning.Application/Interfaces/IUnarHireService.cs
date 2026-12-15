@@ -18,4 +18,5 @@ public interface IUnarHireService
     Task<UnarHireInterviewDetailDto> GetInterviewDetailAsync(Guid userId, Guid interviewId);
     Task<UnarPassProfileDto> UpdatePassOptInAsync(Guid userId, UpdateUnarPassOptInDto dto);
     Task<UnarPassProfileDto> GetPublicPassAsync(string slug, Guid? viewerUserId = null, bool viewerIsAdmin = false);
+    Task<List<UnarHireAdminCandidateDto>> GetAdminCandidatesAsync(Guid? courseId = null, int? minScore = null, string? level = null, bool? onlyOptIn = null, string? search = null);
 }
