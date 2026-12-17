@@ -319,72 +319,26 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
     <div className="min-h-screen bg-[#FAFAFB] pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-10">
       <div className="max-w-[1440px] mx-auto">
         {/* Welcome Header */}
-        <div className="relative overflow-hidden bg-white rounded-3xl p-6 sm:p-7 lg:px-8 lg:py-7 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.12)] mb-8 border border-slate-200/80">
+        <div className="relative overflow-hidden bg-white rounded-3xl p-5 sm:p-7 lg:px-8 lg:py-7 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.12)] mb-8 border border-slate-200/80">
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#F59E0B]/80" />
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-            <div className="flex items-start sm:items-center gap-4 sm:gap-5 min-w-0 flex-1">
-              {courses.length > 0 && (
-                <div className="shrink-0 rounded-2xl bg-[#F8F7FC] border border-violet-100/80 p-1.5">
-                  <UnarFox
-                    variant="welcome"
-                    size={104}
-                    className="shrink-0 max-sm:!w-[76px] max-sm:!h-[76px]"
-                  />
-                </div>
-              )}
-              <div className="space-y-2.5 min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-50 text-[#6D28D9] text-[11px] font-bold tracking-wide border border-violet-100">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5 sm:gap-6">
+            <div className="space-y-3.5 min-w-0 flex-1">
+              <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
+                {courses.length > 0 && (
+                  <div className="shrink-0 rounded-2xl bg-[#F8F7FC] border border-violet-100/80 p-1 sm:p-1.5">
+                    <UnarFox
+                      variant="welcome"
+                      size={96}
+                      className="shrink-0 max-sm:!w-[68px] max-sm:!h-[68px]"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-violet-50 text-[#6D28D9] text-[11px] font-bold tracking-wide border border-violet-100 mb-1.5">
                     <Sparkles className="w-3 h-3" />
                     სტუდენტის სივრცე
                   </span>
-
-                  {currentUser?.isSubscribed && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-amber-200 text-[11px] font-bold tracking-wide border border-amber-400/40">
-                      <Crown className="w-3 h-3 text-amber-300 fill-amber-300 shrink-0" />
-                      <span>{currentUser.subscriptionPlan || 'PRO'} · სრული წვდომა</span>
-                    </span>
-                  )}
-
-                  {currentUser?.hasActiveOrganizationAccess && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-amber-200 text-[11px] font-bold tracking-wide border border-amber-400/40">
-                      <Crown className="w-3 h-3 text-amber-300 fill-amber-300 shrink-0" />
-                      <span>{currentUser.activeOrganizationName || 'კორპორატიული'} · B2B</span>
-                    </span>
-                  )}
-
-                  {currentUser?.hasAiSubscription && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold tracking-wide border border-emerald-200/80">
-                      <Bot className="w-3 h-3 shrink-0" />
-                      <span>
-                        AI გამოწერა
-                        {currentUser?.aiSubscriptionExpiresAt
-                          ? ` · ${new Date(currentUser.aiSubscriptionExpiresAt).toLocaleDateString('ka-GE', { month: 'short', day: 'numeric' })}-მდე`
-                          : ''}
-                      </span>
-                    </span>
-                  )}
-
-                  {Number(watchStats?.currentStreakDays ?? watchStats?.CurrentStreakDays ?? 0) > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200/80">
-                      <Flame className="w-3 h-3 text-orange-500 fill-orange-400 shrink-0" />
-                      <span>{watchStats.currentStreakDays ?? watchStats.CurrentStreakDays}-დღიანი სტრიქი</span>
-                    </span>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleOpenAchievementsPage()}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-white text-[11px] font-bold tracking-wide hover:opacity-95 transition-opacity cursor-pointer"
-                    style={{ background: frameMeta.badgeBg }}
-                  >
-                    <Award className="w-3 h-3 shrink-0" />
-                    <span>დონე {userLevel} · {frameMeta.name}</span>
-                  </button>
-                </div>
-
-                <div>
-                  <h1 className="font-poppins font-bold text-2xl sm:text-3xl text-unar-navy tracking-tight leading-snug">
+                  <h1 className="font-poppins font-bold text-xl sm:text-3xl text-unar-navy tracking-tight leading-snug">
                     გამარჯობა,{' '}
                     <span className="text-[#6D28D9]">
                       {(() => {
@@ -395,7 +349,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                     </span>
                     ! 👋
                   </h1>
-                  <p className="font-poppins text-slate-500 text-sm mt-1">
+                  <p className="hidden sm:block font-poppins text-slate-500 text-sm mt-1">
                     განაგრძეთ სწავლა იქიდან, სადაც გაჩერდით
                     {(watchStats?.mostWatchedCourseTitle || watchStats?.MostWatchedCourseTitle || watchStats?.mostActiveCourseTitle || watchStats?.MostActiveCourseTitle)
                       ? (
@@ -410,14 +364,73 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                   </p>
                 </div>
               </div>
+
+              <p className="sm:hidden font-poppins text-slate-500 text-xs leading-relaxed">
+                განაგრძეთ სწავლა იქიდან, სადაც გაჩერდით
+                {(watchStats?.mostWatchedCourseTitle || watchStats?.MostWatchedCourseTitle || watchStats?.mostActiveCourseTitle || watchStats?.MostActiveCourseTitle)
+                  ? (
+                    <>
+                      {' '}· აქტიური კურსი:{' '}
+                      <span className="font-semibold text-slate-700">
+                        {watchStats.mostWatchedCourseTitle || watchStats.MostWatchedCourseTitle || watchStats.mostActiveCourseTitle || watchStats.MostActiveCourseTitle}
+                      </span>
+                    </>
+                  )
+                  : ' და მიაღწიეთ ახალ შედეგებს.'}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {currentUser?.isSubscribed && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-amber-200 text-[11px] font-bold tracking-wide border border-amber-400/40 whitespace-nowrap">
+                    <Crown className="w-3 h-3 text-amber-300 fill-amber-300 shrink-0" />
+                    <span>{currentUser.subscriptionPlan || 'PRO'} · სრული წვდომა</span>
+                  </span>
+                )}
+
+                {currentUser?.hasActiveOrganizationAccess && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-amber-200 text-[11px] font-bold tracking-wide border border-amber-400/40 whitespace-nowrap">
+                    <Crown className="w-3 h-3 text-amber-300 fill-amber-300 shrink-0" />
+                    <span>{currentUser.activeOrganizationName || 'კორპორატიული'} · B2B</span>
+                  </span>
+                )}
+
+                {currentUser?.hasAiSubscription && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold tracking-wide border border-emerald-200/80 whitespace-nowrap">
+                    <Bot className="w-3 h-3 shrink-0" />
+                    <span>
+                      AI გამოწერა
+                      {currentUser?.aiSubscriptionExpiresAt
+                        ? ` · ${new Date(currentUser.aiSubscriptionExpiresAt).toLocaleDateString('ka-GE', { month: 'short', day: 'numeric' })}-მდე`
+                        : ''}
+                    </span>
+                  </span>
+                )}
+
+                {Number(watchStats?.currentStreakDays ?? watchStats?.CurrentStreakDays ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200/80 whitespace-nowrap">
+                    <Flame className="w-3 h-3 text-orange-500 fill-orange-400 shrink-0" />
+                    <span>{watchStats.currentStreakDays ?? watchStats.CurrentStreakDays}-დღიანი სტრიქი</span>
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenAchievementsPage()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-white text-[11px] font-bold tracking-wide hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
+                  style={{ background: frameMeta.badgeBg }}
+                >
+                  <Award className="w-3 h-3 shrink-0" />
+                  <span>დონე {userLevel} · {frameMeta.name}</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0 pt-1 xl:pt-0">
               {currentUser?.role === 'Student' && (
                 <button
                   type="button"
                   onClick={() => setReopenQuiz(true)}
-                  className="px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 hover:border-violet-300 hover:bg-violet-50/60 hover:text-[#6D28D9] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                  className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 hover:border-violet-300 hover:bg-violet-50/60 hover:text-[#6D28D9] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4 text-[#6D28D9] shrink-0" />
                   <span>პერსონალური ბილიკი</span>
@@ -426,7 +439,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               <button
                 type="button"
                 onClick={() => setActivePage('hire')}
-                className="px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-[#16102B] text-white hover:bg-[#231942] transition-all shadow-sm flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-[#16102B] text-white hover:bg-[#231942] transition-all shadow-sm flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
                 <Mic className="w-4 h-4 text-violet-300 shrink-0" />
                 <span>UnarHire AI ინტერვიუ</span>
@@ -438,7 +451,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               </button>
               <button
                 onClick={() => setActivePage('courses')}
-                className="px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-[#7C3AED] text-white hover:bg-[#6D28D9] transition-all shadow-sm hover:shadow flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-[#7C3AED] text-white hover:bg-[#6D28D9] transition-all shadow-sm hover:shadow flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
                 <Compass className="w-4 h-4 shrink-0" />
                 <span>კურსების კატალოგი</span>
@@ -446,7 +459,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               {!currentUser?.isSubscribed && !currentUser?.hasActiveOrganizationAccess && (
                 <button
                   onClick={() => setActivePage('membership')}
-                  className="px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-white border border-slate-200 text-unar-navy hover:bg-slate-50 transition-all shadow-sm whitespace-nowrap cursor-pointer"
+                  className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-white border border-slate-200 text-unar-navy hover:bg-slate-50 transition-all shadow-sm whitespace-nowrap cursor-pointer"
                 >
                   Pro პაკეტი
                 </button>
