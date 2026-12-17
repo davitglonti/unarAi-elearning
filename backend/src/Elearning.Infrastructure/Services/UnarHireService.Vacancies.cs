@@ -415,34 +415,44 @@ public partial class UnarHireService
                 else missingSkills.Add(reqSkill);
             }
 
-            // 1) Skill & CV Content Match (0 - 55 pts)
+            // 1) Skill & CV Content Match (0 - 50 pts)
             double skillPts = requiredSkills.Count > 0
-                ? (matchedSkills.Count / (double)requiredSkills.Count) * 55.0
-                : Math.Min(55.0, skills.Count * 6.0 + (hasUploadedCv ? 20.0 : 0.0));
+                ? (matchedSkills.Count / (double)requiredSkills.Count) * 50.0
+                : Math.Min(50.0, skills.Count * 6.0 + (hasUploadedCv ? 15.0 : 0.0));
 
-            // 2) CV Experience Level & Richness (0 - 25 pts)
+            // 2) Real Experience Level & Practical Projects (0 - 35 pts)
             var candidateExpRank = ParseExperienceRankFromCv(aiCv?.ExperienceLevel, pass.CustomCvNotes, pass.Headline);
             double expPts = 0.0;
-            if (candidateExpRank >= minLevelRank) expPts += 15.0;
-            else if (candidateExpRank > 0) expPts += 8.0;
+            if (candidateExpRank >= minLevelRank) expPts += 25.0;
+            else if (candidateExpRank > 0) expPts += 10.0;
             if (!string.IsNullOrWhiteSpace(pass.CustomCvNotes) || (aiCv?.Summary?.Length ?? 0) >= 30)
                 expPts += 10.0;
 
-            // 3) Uploaded CV File & Preferred Course Match (0 - 20 pts)
-            double cvCoursePts = 0.0;
-            if (hasUploadedCv) cvCoursePts += 10.0;
+            // 3) Uploaded CV File & Recency (0 - 10 pts)
+            double cvQualityPts = 0.0;
+            if (hasUploadedCv) cvQualityPts += 6.0;
+            var cvDate = pass.CvUpdatedAt ?? pass.UpdatedAt ?? pass.CreatedAt;
+            if ((DateTime.UtcNow - cvDate).TotalDays <= 90) cvQualityPts += 4.0;
+
+            // 4) UnarAi Certificate Bonus (0 - 5 pts, pure tie-breaker / plus)
+            double certBonusPts = 0.0;
             if (vacancy.PreferredCourseId.HasValue &&
                 userCourseIds.TryGetValue(pass.UserId, out var cIds) &&
                 cIds.Contains(vacancy.PreferredCourseId.Value))
             {
-                cvCoursePts += 10.0;
+                certBonusPts = 5.0;
             }
-            else if (!vacancy.PreferredCourseId.HasValue && (completedCourseTitles?.Count ?? 0) > 0)
+            else if ((completedCourseTitles?.Count ?? 0) > 0)
             {
-                cvCoursePts += 10.0;
+                certBonusPts = 2.0;
             }
 
-            var strengthScore = Math.Clamp((int)Math.Round(skillPts + expPts + cvCoursePts), 0, 100);
+            var rawScore = (int)Math.Round(skillPts + expPts + cvQualityPts + certBonusPts);
+            // Mismatch Cap: if vacancy specifies required skills and candidate matches 0%, cap total at 35
+            if (requiredSkills.Count > 0 && matchedSkills.Count == 0)
+                rawScore = Math.Min(rawScore, 35);
+
+            var strengthScore = Math.Clamp(rawScore, 0, 100);
             if (vacancy.MinScore > 0 && strengthScore < vacancy.MinScore)
                 continue;
 
