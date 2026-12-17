@@ -56,6 +56,10 @@ export const hireApi = {
     return request(`/hire/interviews/${encodeURIComponent(interviewId)}`);
   },
 
+  async getMyPass() {
+    return request('/hire/pass/me');
+  },
+
   async updatePassOptIn(dto) {
     return request('/hire/pass/opt-in', {
       method: 'PUT',

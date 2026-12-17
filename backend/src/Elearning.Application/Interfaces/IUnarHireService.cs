@@ -16,6 +16,8 @@ public interface IUnarHireService
     Task HandleLiveWebSocketAsync(Guid interviewId, string? wsTicket, Guid? authenticatedUserId, WebSocket clientSocket, CancellationToken cancellationToken);
     Task<UnarHireInterviewDetailDto> CompleteInterviewAsync(Guid userId, Guid interviewId);
     Task<UnarHireInterviewDetailDto> GetInterviewDetailAsync(Guid userId, Guid interviewId);
+    Task<UnarPassProfileDto?> GetMyPassProfileAsync(Guid userId);
+    Task<bool> CanUserManageCvAsync(Guid userId);
     Task<UnarPassProfileDto> UpdatePassOptInAsync(Guid userId, UpdateUnarPassOptInDto dto);
     Task<UnarPassProfileDto> SavePassCvAsync(Guid userId, SaveUnarPassCvDto dto);
     Task<UnarPassProfileDto> GetPublicPassAsync(string slug, Guid? viewerUserId = null, bool viewerIsAdmin = false);

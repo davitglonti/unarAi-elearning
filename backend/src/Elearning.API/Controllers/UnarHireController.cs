@@ -146,14 +146,26 @@ public class UnarHireController : BaseApiController
     }
 
     /// <summary>
+    /// Returns the authenticated user's own UnarPass / CV profile (if any).
+    /// </summary>
+    [HttpGet("pass/me")]
+    public async Task<IActionResult> GetMyPass()
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+        var profile = await _hireService.GetMyPassProfileAsync(CurrentUserId.Value);
+        return Ok(new { profile });
+    }
+
+    /// <summary>
     /// Updates the student's UnarPass headline, bio, employer visibility Opt-in, and shareable link toggle.
     /// </summary>
     [HttpPut("pass/opt-in")]
-    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(UnarPassProfileDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdatePassOptIn([FromBody] UpdateUnarPassOptInDto dto)
     {
         if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+        if (!await _hireService.CanUserManageCvAsync(CurrentUserId.Value))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "ფუნქციონალი ხელმისაწვდომია Pro და B2B წევრებისთვის." });
         var profile = await _hireService.UpdatePassOptInAsync(CurrentUserId.Value, dto);
         return Ok(profile);
     }
@@ -162,7 +174,6 @@ public class UnarHireController : BaseApiController
     /// Saves or uploads a candidate's CV file (PDF/DOC/DOCX) and structured CV notes/skills onto their UnarPass profile.
     /// </summary>
     [HttpPost("pass/cv")]
-    [Authorize(Roles = "Admin")]
     [RequestSizeLimit(12 * 1024 * 1024)]
     [ProducesResponseType(typeof(UnarPassProfileDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> SavePassCv(
@@ -173,6 +184,8 @@ public class UnarHireController : BaseApiController
         [FromForm] bool? isDiscoverableByEmployers = null)
     {
         if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+        if (!await _hireService.CanUserManageCvAsync(CurrentUserId.Value))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "CV-ის ატვირთვა ხელმისაწვდომია Pro და B2B წევრებისთვის." });
 
         string? uploadedUrl = null;
         string? uploadedFileName = null;

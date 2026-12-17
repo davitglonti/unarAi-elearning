@@ -7,6 +7,41 @@ namespace Elearning.Infrastructure.Services;
 
 public partial class UnarHireService
 {
+    public async Task<bool> CanUserManageCvAsync(Guid userId)
+    {
+        var now = DateTime.UtcNow;
+        var user = await _context.Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null) return false;
+
+        if (user.Role == Domain.Enums.UserRole.Admin)
+            return true;
+
+        if (user.IsSubscribed && (user.SubscriptionExpiresAt == null || user.SubscriptionExpiresAt > now))
+            return true;
+
+        var hasActiveOrg = await _context.OrganizationMembers.AsNoTracking()
+            .AnyAsync(m => m.UserId == userId &&
+                           (m.ConsumesSeat || m.OrgRole == Domain.Enums.OrganizationRole.OrgAdmin) &&
+                           m.Organization != null &&
+                           m.Organization.IsActive &&
+                           m.Organization.SubscriptionEndAt > now);
+
+        return hasActiveOrg;
+    }
+
+    public async Task<UnarPassProfileDto?> GetMyPassProfileAsync(Guid userId)
+    {
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null) return null;
+
+        var pass = await _context.UnarPassProfiles.AsNoTracking()
+            .Include(p => p.LatestInterview).ThenInclude(i => i!.Course)
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        return pass == null ? null : MapPassProfileDto(user, pass);
+    }
+
     public async Task<UnarPassProfileDto> SavePassCvAsync(Guid userId, SaveUnarPassCvDto dto)
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId)
