@@ -43,9 +43,11 @@ function ScoreBar({ label, score, accentClass }) {
 }
 
 export default function UnarHirePage({
+  currentUser,
   setActivePage,
   onSelectCourseToPlay,
 }) {
+  const isAdmin = String(currentUser?.role || '').toLowerCase() === 'admin';
   const [hub, setHub] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -76,8 +78,12 @@ export default function UnarHirePage({
   }, [selectedInterviewId]);
 
   useEffect(() => {
+    if (!isAdmin) {
+      setLoading(false);
+      return;
+    }
     loadHub();
-  }, [loadHub]);
+  }, [isAdmin, loadHub]);
 
   const activeInterview =
     hub?.interviews?.find((i) => i.id === selectedInterviewId) ||
@@ -131,6 +137,42 @@ export default function UnarHirePage({
     });
   };
 
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-[#F8F7FC] py-16 px-4 sm:px-6">
+        <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 sm:p-10 text-center space-y-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5" />
+            დეველოპმენტის პროცესშია · მალე გაიხსნება
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            UnarHire · AI ტექნიკური ინტერვიუ
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl mx-auto">
+            UnarHire-ის ცოცხალი ხმოვანი AI გასაუბრება, Readiness Scorecard და UnarPass პორტფოლიო ამჟამად
+            სატესტო დახვეწის ეტაპზეა. ფუნქციონალი მალე გაიხსნება ყველა კურსდამთავრებულისთვის.
+          </p>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setActivePage?.('dashboard')}
+              className="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold transition cursor-pointer"
+            >
+              ჩემი სწავლა
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage?.('courses')}
+              className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition cursor-pointer"
+            >
+              კურსების კატალოგი
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 flex flex-col items-center justify-center text-center">
@@ -154,6 +196,9 @@ export default function UnarHirePage({
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/30 text-violet-200 text-xs font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
                   UnarHire · AI ტექნიკური ინტერვიუ
+                </span>
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-bold">
+                  ადმინის სატესტო რეჟიმი
                 </span>
                 {hub?.config?.isFreeTrial ? (
                   <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold">

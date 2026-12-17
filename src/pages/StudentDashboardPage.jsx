@@ -120,7 +120,9 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
     loadMyCourses();
     loadWatchStats();
     loadMyOrders();
-    hireApi.getHub().then(setHireHub).catch(() => {});
+    if (String(currentUser?.role || '').toLowerCase() === 'admin') {
+      hireApi.getHub().then(setHireHub).catch(() => {});
+    }
 
     const handleProgressUpdate = () => {
       loadMyCourses();
@@ -422,6 +424,11 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
             >
               <Mic className="w-4 h-4 shrink-0" />
               <span>UnarHire AI ინტერვიუ</span>
+              {String(currentUser?.role || '').toLowerCase() !== 'admin' && (
+                <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">
+                  მალე
+                </span>
+              )}
             </button>
             <button
               onClick={() => setActivePage('courses')}

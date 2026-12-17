@@ -68,6 +68,7 @@ public class UnarHireController : BaseApiController
     /// past interviews, Readiness Scorecards, AI CV, and opt-in UnarPass profile.
     /// </summary>
     [HttpGet("hub")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(UnarHireHubDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetHub()
     {
@@ -80,6 +81,7 @@ public class UnarHireController : BaseApiController
     /// Creates an UnarHire voice interview session and returns a short-lived one-time WebSocket ticket.
     /// </summary>
     [HttpPost("interviews/start")]
+    [Authorize(Roles = "Admin")]
     [EnableRateLimiting("hire-policy")]
     [ProducesResponseType(typeof(StartUnarHireInterviewResponseDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> StartInterview([FromBody] StartUnarHireInterviewDto dto)
@@ -120,6 +122,7 @@ public class UnarHireController : BaseApiController
     /// weak-lesson remediation links, and updated AI CV / UnarPass summary.
     /// </summary>
     [HttpPost("interviews/{interviewId:guid}/complete")]
+    [Authorize(Roles = "Admin")]
     [EnableRateLimiting("hire-policy")]
     [ProducesResponseType(typeof(UnarHireInterviewDetailDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> CompleteInterview(Guid interviewId)
@@ -133,6 +136,7 @@ public class UnarHireController : BaseApiController
     /// Returns full details, Readiness Scorecard, weak topics, and server transcript for a single interview.
     /// </summary>
     [HttpGet("interviews/{interviewId:guid}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(UnarHireInterviewDetailDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetInterviewDetail(Guid interviewId)
     {
@@ -145,6 +149,7 @@ public class UnarHireController : BaseApiController
     /// Updates the student's UnarPass headline, bio, employer visibility Opt-in, and shareable link toggle.
     /// </summary>
     [HttpPut("pass/opt-in")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(UnarPassProfileDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdatePassOptIn([FromBody] UpdateUnarPassOptInDto dto)
     {

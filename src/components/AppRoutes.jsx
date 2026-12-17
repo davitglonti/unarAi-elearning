@@ -409,6 +409,7 @@ export function AppRoutes({
 
       {activePage === 'hire' && renderAuthDecision.allowed && (
         <UnarHirePage
+          currentUser={currentUser}
           setActivePage={handleSafePageTransition}
           onSelectCourseToPlay={(course) => {
             setActiveCourseToPlay(course);
