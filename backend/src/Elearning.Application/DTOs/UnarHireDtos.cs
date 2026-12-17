@@ -248,3 +248,16 @@ public class UnarHireRankedCandidateDto
     public List<string> MissingSkills { get; set; } = new();
     public DateTime? CvUpdatedAt { get; set; }
 }
+
+public class UnarHireMatchedVacancyDto
+{
+    public Guid VacancyId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? CompanyName { get; set; }
+    public string MinLevel { get; set; } = "Starter";
+    public string? Description { get; set; }
+    public string? PreferredCourseTitle { get; set; }
+    public int MatchScore { get; set; }
+    public List<string> MatchedSkills { get; set; } = new();
+    public List<string> MissingSkills { get; set; } = new();
+}

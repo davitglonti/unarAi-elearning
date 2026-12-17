@@ -390,69 +390,18 @@ public partial class UnarHireService
                 ? ParseJsonPayload<UnarHireCvDto>(pass.AiCvJson)
                 : null;
             userCourseTitles.TryGetValue(pass.UserId, out var completedCourseTitles);
+            userCourseIds.TryGetValue(pass.UserId, out var cIds);
 
-            var searchableCorpus = string.Join(" ", new[]
-            {
-                pass.Headline ?? string.Empty,
-                pass.CustomCvNotes ?? string.Empty,
-                pass.UploadedCvFileName ?? string.Empty,
-                aiCv?.Headline ?? string.Empty,
-                aiCv?.Summary ?? string.Empty,
-                aiCv?.ExperienceLevel ?? string.Empty,
-                string.Join(" ", aiCv?.VerifiedCourses ?? new List<string>()),
-                string.Join(" ", completedCourseTitles ?? new List<string>()),
-                string.Join(" ", skills)
-            });
+            var (strengthScore, matchedSkills, missingSkills) = ComputeVacancyMatch(
+                vacancy,
+                requiredSkills,
+                minLevelRank,
+                pass,
+                aiCv,
+                skills,
+                cIds,
+                completedCourseTitles);
 
-            var matchedSkills = new List<string>();
-            var missingSkills = new List<string>();
-
-            foreach (var reqSkill in requiredSkills)
-            {
-                var found = skills.Any(s => s.Contains(reqSkill, StringComparison.OrdinalIgnoreCase) || reqSkill.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                            searchableCorpus.Contains(reqSkill, StringComparison.OrdinalIgnoreCase);
-                if (found) matchedSkills.Add(reqSkill);
-                else missingSkills.Add(reqSkill);
-            }
-
-            // 1) Skill & CV Content Match (0 - 50 pts)
-            double skillPts = requiredSkills.Count > 0
-                ? (matchedSkills.Count / (double)requiredSkills.Count) * 50.0
-                : Math.Min(50.0, skills.Count * 6.0 + (hasUploadedCv ? 15.0 : 0.0));
-
-            // 2) Real Experience Level & Practical Projects (0 - 35 pts)
-            var candidateExpRank = ParseExperienceRankFromCv(aiCv?.ExperienceLevel, pass.CustomCvNotes, pass.Headline);
-            double expPts = 0.0;
-            if (candidateExpRank >= minLevelRank) expPts += 25.0;
-            else if (candidateExpRank > 0) expPts += 10.0;
-            if (!string.IsNullOrWhiteSpace(pass.CustomCvNotes) || (aiCv?.Summary?.Length ?? 0) >= 30)
-                expPts += 10.0;
-
-            // 3) Uploaded CV File & Recency (0 - 10 pts)
-            double cvQualityPts = 0.0;
-            if (hasUploadedCv) cvQualityPts += 6.0;
-            var cvDate = pass.CvUpdatedAt ?? pass.UpdatedAt ?? pass.CreatedAt;
-            if ((DateTime.UtcNow - cvDate).TotalDays <= 90) cvQualityPts += 4.0;
-
-            // 4) UnarAi Certificate Bonus (0 - 5 pts, pure tie-breaker / plus)
-            double certBonusPts = 0.0;
-            if (vacancy.PreferredCourseId.HasValue &&
-                userCourseIds.TryGetValue(pass.UserId, out var cIds) &&
-                cIds.Contains(vacancy.PreferredCourseId.Value))
-            {
-                certBonusPts = 5.0;
-            }
-            else if ((completedCourseTitles?.Count ?? 0) > 0)
-            {
-                certBonusPts = 2.0;
-            }
-
-            var rawScore = (int)Math.Round(skillPts + expPts + cvQualityPts + certBonusPts);
-            // Mismatch Cap: if vacancy specifies required skills and candidate matches 0%, cap total at 35
-            if (requiredSkills.Count > 0 && matchedSkills.Count == 0)
-                rawScore = Math.Min(rawScore, 35);
-
-            var strengthScore = Math.Clamp(rawScore, 0, 100);
             if (vacancy.MinScore > 0 && strengthScore < vacancy.MinScore)
                 continue;
 
@@ -505,6 +454,145 @@ public partial class UnarHireService
         if (!string.IsNullOrWhiteSpace(expLevel) || !string.IsNullOrWhiteSpace(notes))
             return 1;
         return 0;
+    }
+
+    public async Task<List<UnarHireMatchedVacancyDto>> GetMatchingVacanciesForUserAsync(Guid userId)
+    {
+        var pass = await _context.UnarPassProfiles.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+        if (pass == null) return new List<UnarHireMatchedVacancyDto>();
+
+        var vacancies = await _context.UnarHireVacancies.AsNoTracking()
+            .Include(v => v.PreferredCourse)
+            .Where(v => v.IsActive)
+            .OrderByDescending(v => v.CreatedAt)
+            .ToListAsync();
+        if (vacancies.Count == 0) return new List<UnarHireMatchedVacancyDto>();
+
+        var certifiedCourses = await _context.Certificates.AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .Select(c => new { c.CourseId, Title = c.Course != null ? c.Course.Title : string.Empty })
+            .ToListAsync();
+        var userCourseIds = certifiedCourses.Select(c => c.CourseId).ToHashSet();
+        var completedCourseTitles = certifiedCourses
+            .Select(c => c.Title)
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var skills = DeserializeList<string>(pass.SkillsJson);
+        var aiCv = !string.IsNullOrWhiteSpace(pass.AiCvJson)
+            ? ParseJsonPayload<UnarHireCvDto>(pass.AiCvJson)
+            : null;
+
+        var results = new List<UnarHireMatchedVacancyDto>();
+        foreach (var v in vacancies)
+        {
+            var requiredSkills = DeserializeList<string>(v.RequiredSkillsJson);
+            var minLevelRank = GetLevelRank(v.MinLevel);
+            var (score, matched, missing) = ComputeVacancyMatch(
+                v,
+                requiredSkills,
+                minLevelRank,
+                pass,
+                aiCv,
+                skills,
+                userCourseIds,
+                completedCourseTitles);
+
+            results.Add(new UnarHireMatchedVacancyDto
+            {
+                VacancyId = v.Id,
+                Title = v.Title,
+                CompanyName = v.CompanyName,
+                MinLevel = v.MinLevel,
+                Description = v.Description,
+                PreferredCourseTitle = v.PreferredCourse?.Title,
+                MatchScore = score,
+                MatchedSkills = matched,
+                MissingSkills = missing
+            });
+        }
+
+        return results
+            .OrderByDescending(r => r.MatchScore)
+            .ThenByDescending(r => r.MatchedSkills.Count)
+            .ToList();
+    }
+
+    private static (int Score, List<string> MatchedSkills, List<string> MissingSkills) ComputeVacancyMatch(
+        UnarHireVacancy vacancy,
+        List<string> requiredSkills,
+        int minLevelRank,
+        UnarPassProfile pass,
+        UnarHireCvDto? aiCv,
+        List<string> skills,
+        HashSet<Guid>? userCourseIds,
+        List<string>? completedCourseTitles)
+    {
+        var hasUploadedCv = !string.IsNullOrWhiteSpace(pass.UploadedCvUrl);
+        var searchableCorpus = string.Join(" ", new[]
+        {
+            pass.Headline ?? string.Empty,
+            pass.CustomCvNotes ?? string.Empty,
+            pass.UploadedCvFileName ?? string.Empty,
+            aiCv?.Headline ?? string.Empty,
+            aiCv?.Summary ?? string.Empty,
+            aiCv?.ExperienceLevel ?? string.Empty,
+            string.Join(" ", aiCv?.VerifiedCourses ?? new List<string>()),
+            string.Join(" ", completedCourseTitles ?? new List<string>()),
+            string.Join(" ", skills)
+        });
+
+        var matchedSkills = new List<string>();
+        var missingSkills = new List<string>();
+
+        foreach (var reqSkill in requiredSkills)
+        {
+            var found = skills.Any(s => s.Contains(reqSkill, StringComparison.OrdinalIgnoreCase) || reqSkill.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                        searchableCorpus.Contains(reqSkill, StringComparison.OrdinalIgnoreCase);
+            if (found) matchedSkills.Add(reqSkill);
+            else missingSkills.Add(reqSkill);
+        }
+
+        // 1) Skill & CV Content Match (0 - 50 pts)
+        double skillPts = requiredSkills.Count > 0
+            ? (matchedSkills.Count / (double)requiredSkills.Count) * 50.0
+            : Math.Min(50.0, skills.Count * 6.0 + (hasUploadedCv ? 15.0 : 0.0));
+
+        // 2) Real Experience Level & Practical Projects (0 - 35 pts)
+        var candidateExpRank = ParseExperienceRankFromCv(aiCv?.ExperienceLevel, pass.CustomCvNotes, pass.Headline);
+        double expPts = 0.0;
+        if (candidateExpRank >= minLevelRank) expPts += 25.0;
+        else if (candidateExpRank > 0) expPts += 10.0;
+        if (!string.IsNullOrWhiteSpace(pass.CustomCvNotes) || (aiCv?.Summary?.Length ?? 0) >= 30)
+            expPts += 10.0;
+
+        // 3) Uploaded CV File & Recency (0 - 10 pts)
+        double cvQualityPts = 0.0;
+        if (hasUploadedCv) cvQualityPts += 6.0;
+        var cvDate = pass.CvUpdatedAt ?? pass.UpdatedAt ?? pass.CreatedAt;
+        if ((DateTime.UtcNow - cvDate).TotalDays <= 90) cvQualityPts += 4.0;
+
+        // 4) UnarAi Certificate Bonus (0 - 5 pts, pure tie-breaker / plus)
+        double certBonusPts = 0.0;
+        if (vacancy.PreferredCourseId.HasValue &&
+            userCourseIds != null &&
+            userCourseIds.Contains(vacancy.PreferredCourseId.Value))
+        {
+            certBonusPts = 5.0;
+        }
+        else if ((completedCourseTitles?.Count ?? 0) > 0)
+        {
+            certBonusPts = 2.0;
+        }
+
+        var rawScore = (int)Math.Round(skillPts + expPts + cvQualityPts + certBonusPts);
+        // Mismatch Cap: if vacancy specifies required skills and candidate matches 0%, cap total at 35
+        if (requiredSkills.Count > 0 && matchedSkills.Count == 0)
+            rawScore = Math.Min(rawScore, 35);
+
+        return (Math.Clamp(rawScore, 0, 100), matchedSkills, missingSkills);
     }
 
     private static int GetLevelRank(string? level) => (level ?? string.Empty).Trim().ToLowerInvariant() switch

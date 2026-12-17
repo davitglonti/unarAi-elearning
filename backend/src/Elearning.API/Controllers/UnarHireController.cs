@@ -157,6 +157,16 @@ public class UnarHireController : BaseApiController
     }
 
     /// <summary>
+    /// Returns active vacancies ranked by Match Score against the authenticated user's saved CV.
+    /// </summary>
+    [HttpGet("pass/matching-vacancies")]
+    public async Task<IActionResult> GetMyMatchingVacancies()
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+        return Ok(await _hireService.GetMatchingVacanciesForUserAsync(CurrentUserId.Value));
+    }
+
+    /// <summary>
     /// Updates the student's UnarPass headline, bio, employer visibility Opt-in, and shareable link toggle.
     /// </summary>
     [HttpPut("pass/opt-in")]

@@ -60,6 +60,10 @@ export const hireApi = {
     return request('/hire/pass/me');
   },
 
+  async getMatchingVacancies() {
+    return request('/hire/pass/matching-vacancies');
+  },
+
   async updatePassOptIn(dto) {
     return request('/hire/pass/opt-in', {
       method: 'PUT',

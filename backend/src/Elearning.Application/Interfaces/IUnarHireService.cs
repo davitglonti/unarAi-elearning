@@ -17,6 +17,7 @@ public interface IUnarHireService
     Task<UnarHireInterviewDetailDto> CompleteInterviewAsync(Guid userId, Guid interviewId);
     Task<UnarHireInterviewDetailDto> GetInterviewDetailAsync(Guid userId, Guid interviewId);
     Task<UnarPassProfileDto?> GetMyPassProfileAsync(Guid userId);
+    Task<List<UnarHireMatchedVacancyDto>> GetMatchingVacanciesForUserAsync(Guid userId);
     Task<bool> CanUserManageCvAsync(Guid userId);
     Task<UnarPassProfileDto> UpdatePassOptInAsync(Guid userId, UpdateUnarPassOptInDto dto);
     Task<UnarPassProfileDto> SavePassCvAsync(Guid userId, SaveUnarPassCvDto dto);
