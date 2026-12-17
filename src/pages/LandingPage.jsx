@@ -1090,7 +1090,7 @@ export default function LandingPage({
 
           {/* Course Cards Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(displayedCourses.length > 0 ? displayedCourses : fallbackCourses).slice(0, 5).map((course, idx) => {
+            {(displayedCourses.length > 0 ? displayedCourses : fallbackCourses).slice(0, showPricingSection ? 5 : 6).map((course, idx) => {
               const rawBadge = String(course.badge || course.categoryName || 'პოპულარული').trim();
               const cleanBadge = rawBadge.toLowerCase().includes('ui/ux')
                 ? 'UI/UX დიზაინი'
@@ -1158,7 +1158,9 @@ export default function LandingPage({
 
                     <div className="mt-4 pt-4 border-t border-[#E2E8F0] flex items-center justify-between">
                       <div>
-                        <span className="text-[11px] text-[#006C49] font-semibold block">გამოწერით უფასო</span>
+                        <span className="text-[11px] text-[#006C49] font-semibold block">
+                          {hasB2B ? 'B2B წვდომით უფასო' : hasPro ? 'PRO წვდომით უფასო' : 'გამოწერით უფასო'}
+                        </span>
                         <span className="text-lg font-bold text-[#0B0719]">
                           {Number(course.price || 0) === 0 ? 'უფასო' : `${course.price} ₾`}
                         </span>
@@ -1177,7 +1179,8 @@ export default function LandingPage({
               );
             })}
 
-            {/* Course 6: UNARAI UNLIMITED PASS Promo Card */}
+            {/* Course 6: UNARAI UNLIMITED PASS Promo Card (hidden for B2B, Pro, Instructor, Admin) */}
+            {showPricingSection && (
             <div className="bg-[#0B0719] rounded-2xl p-6 text-white flex flex-col justify-between shadow-xl border border-white/10 relative overflow-hidden">
               <div className="absolute -right-10 -top-10 w-44 h-44 bg-[#6C2BFF]/25 rounded-full blur-3xl pointer-events-none" />
               <div className="absolute -left-8 -bottom-8 w-36 h-36 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none" />
@@ -1207,6 +1210,7 @@ export default function LandingPage({
                 </button>
               </div>
             </div>
+            )}
           </div>
 
           <div className="flex justify-center mt-2">
