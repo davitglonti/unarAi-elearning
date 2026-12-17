@@ -68,7 +68,6 @@ public class UnarHireController : BaseApiController
     /// past interviews, Readiness Scorecards, AI CV, and opt-in UnarPass profile.
     /// </summary>
     [HttpGet("hub")]
-    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(UnarHireHubDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetHub()
     {

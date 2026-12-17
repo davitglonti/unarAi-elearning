@@ -546,6 +546,30 @@ public partial class UnarHireService : IUnarHireService
             ? $"{project.ProjectTitle} — {Truncate(project.ProjectDescription, 180)}"
             : "არ აურჩევია";
 
+        var passProfile = await _context.UnarPassProfiles.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.UserId == user.Id);
+        var cvContextBlock = string.Empty;
+        if (passProfile != null)
+        {
+            var cvSkills = DeserializeList<string>(passProfile.SkillsJson);
+            foreach (var s in cvSkills)
+            {
+                if (vocabSet.Count < 95) vocabSet.Add(s);
+            }
+            var aiCv = !string.IsNullOrWhiteSpace(passProfile.AiCvJson)
+                ? ParseJsonPayload<UnarHireCvDto>(passProfile.AiCvJson)
+                : null;
+            var cvHeadline = passProfile.Headline ?? aiCv?.Headline;
+            var cvExp = aiCv?.ExperienceLevel;
+            var cvSummary = Truncate(passProfile.CustomCvNotes ?? aiCv?.Summary, 240);
+            if (!string.IsNullOrWhiteSpace(cvHeadline) || cvSkills.Count > 0 || !string.IsNullOrWhiteSpace(cvSummary))
+            {
+                cvContextBlock = language == "en"
+                    ? $"\nCANDIDATE CV CONTEXT (use to tailor questions): Headline={cvHeadline ?? "N/A"}; Experience={cvExp ?? "N/A"}; Skills={string.Join(", ", cvSkills.Take(12))}; Summary={cvSummary}"
+                    : $"\nკანდიდატის ატვირთული CV-ის კონტექსტი (გამოიყენე კითხვების მოსარგებად): სათაური={cvHeadline ?? "—"}; გამოცდილება={cvExp ?? "—"}; უნარები={string.Join(", ", cvSkills.Take(12))}; შეჯამება={cvSummary}";
+            }
+        }
+
         var firstName = (user.FullName ?? "კანდიდატი").Split(' ', '@')[0];
 
         var prompt = language == "en"
@@ -555,7 +579,7 @@ public partial class UnarHireService : IUnarHireService
               COURSE TOPICS & CONCEPTS:
               {syllabusLines}
               STUDENT PROJECT: {projectText}
-              {(weakHints.Count > 0 ? $"QUIZ AREAS TO PROBE: {string.Join(", ", weakHints)}" : "")}
+              {(weakHints.Count > 0 ? $"QUIZ AREAS TO PROBE: {string.Join(", ", weakHints)}" : "")}{cvContextBlock}
 
               CONVERSATION RULES:
               - Keep each reply to 1–2 short sentences maximum. Never monologue.
@@ -580,7 +604,7 @@ public partial class UnarHireService : IUnarHireService
               კურსის მთავარი თემები და კონცეფციები:
               {syllabusLines}
               სტუდენტის პრაქტიკული პროექტი: {projectText}
-              {(weakHints.Count > 0 ? $"ქვიზებში სუსტი თემები (ჩაეკითხე): {string.Join(", ", weakHints)}" : "")}
+              {(weakHints.Count > 0 ? $"ქვიზებში სუსტი თემები (ჩაეკითხე): {string.Join(", ", weakHints)}" : "")}{cvContextBlock}
 
               საუბრისა და ბუნებრივი ქართულის წესები:
               - ისაუბრე ცოცხალი, თბილი, ბუნებრივი სასაუბრო ქართულით — ზუსტად ისე, როგორც რეალური ქართველი მენტორი ან გუნდის ლიდი ესაუბრება კოლეგას ყავაზე ან ზუმ-ზარზე. მოერიდე მშრალ, წიგნურ ან ოფიციალურ ფორმულირებებს (მაგ. „როგორ განახორციელე რეალიზაცია?“ → „ეგ ნაწილი როგორ ააწყვე?“).

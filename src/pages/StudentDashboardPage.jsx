@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Play, CheckCircle, Clock, BookOpen, Award, Search, Sparkles, Compass,
-  Receipt, Bot, Flame, Heart, Crown, Mic, FileText
+  Receipt, Bot, Flame, Heart, Crown, Mic
 } from 'lucide-react';
 import { api } from '../services/api';
 import { hireApi } from '../services/api/hireApi';
@@ -438,24 +438,11 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               )}
               <button
                 type="button"
-                onClick={() => setActivePage('cv')}
-                className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
-              >
-                <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>ჩემი CV</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setActivePage('hire')}
                 className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-[#16102B] text-white hover:bg-[#231942] transition-all shadow-sm flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
                 <Mic className="w-4 h-4 text-violet-300 shrink-0" />
-                <span>UnarHire AI ინტერვიუ</span>
-                {String(currentUser?.role || '').toLowerCase() !== 'admin' && (
-                  <span className="px-1.5 py-0.5 rounded-md bg-white/15 text-[10px] font-bold text-amber-200">
-                    მალე
-                  </span>
-                )}
+                <span>UnarHire · CV & ინტერვიუ</span>
               </button>
               <button
                 onClick={() => setActivePage('courses')}

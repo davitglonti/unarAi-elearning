@@ -408,7 +408,7 @@ export function AppRoutes({
         />
       )}
 
-      {activePage === 'hire' && renderAuthDecision.allowed && (
+      {(activePage === 'hire' || activePage === 'cv') && renderAuthDecision.allowed && (
         <UnarHirePage
           currentUser={currentUser}
           setActivePage={handleSafePageTransition}
@@ -416,13 +416,6 @@ export function AppRoutes({
             setActiveCourseToPlay(course);
             handleSafePageTransition('course-player', course);
           }}
-        />
-      )}
-
-      {activePage === 'cv' && renderAuthDecision.allowed && (
-        <CareerCvPage
-          currentUser={currentUser}
-          setActivePage={handleSafePageTransition}
         />
       )}
 

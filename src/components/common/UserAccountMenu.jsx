@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   ChevronDown, BookOpen, CreditCard, LogOut,
-  LayoutDashboard, Shield, Sparkles, Building2, Settings, Trophy, Crown, Mic, FileText
+  LayoutDashboard, Shield, Sparkles, Building2, Settings, Trophy, Crown, Mic
 } from 'lucide-react';
 import { api, resolveBackendUrl } from '../../services/api';
 import { UnarAvatarFrame, getAvatarFrameMeta } from '../UnarAvatarFrame';
@@ -205,20 +205,7 @@ export default function UserAccountMenu({
                   }`}
                 >
                   <Mic className="w-4 h-4 text-violet-600" />
-                  <span>UnarHire · AI ინტერვიუ</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('cv')}
-                  className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
-                    activePage === 'cv'
-                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
-                      : 'text-unar-navy hover:bg-gray-50'
-                  }`}
-                >
-                  <FileText className="w-4 h-4 text-emerald-600" />
-                  <span>ჩემი CV &amp; ვაკანსიები</span>
+                  <span>UnarHire · CV &amp; ინტერვიუ</span>
                 </button>
 
                 <button
@@ -296,20 +283,7 @@ export default function UserAccountMenu({
                   }`}
                 >
                   <Mic className="w-4 h-4 text-violet-600" />
-                  <span>UnarHire · AI ინტერვიუ</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('cv')}
-                  className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
-                    activePage === 'cv'
-                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
-                      : 'text-unar-navy hover:bg-gray-50'
-                  }`}
-                >
-                  <FileText className="w-4 h-4 text-emerald-600" />
-                  <span>ჩემი CV &amp; ვაკანსიები</span>
+                  <span>UnarHire · CV &amp; ინტერვიუ</span>
                 </button>
 
                 <button
@@ -361,20 +335,7 @@ export default function UserAccountMenu({
                   }`}
                 >
                   <Mic className="w-4 h-4 text-violet-600" />
-                  <span>UnarHire · AI ინტერვიუ</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('cv')}
-                  className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
-                    activePage === 'cv'
-                      ? 'bg-unar-teal-light text-unar-teal font-semibold'
-                      : 'text-unar-navy hover:bg-gray-50'
-                  }`}
-                >
-                  <FileText className="w-4 h-4 text-emerald-600" />
-                  <span>ჩემი CV &amp; ვაკანსიები</span>
+                  <span>UnarHire · CV &amp; ინტერვიუ</span>
                 </button>
 
                 <button
