@@ -319,132 +319,139 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
     <div className="min-h-screen bg-[#FAFAFB] pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-10">
       <div className="max-w-[1440px] mx-auto">
         {/* Welcome Header */}
-        <div
-          className={`relative overflow-hidden bg-white rounded-2xl p-6 lg:p-7 shadow-sm mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 border ${
-            currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess
-              ? 'border-amber-300/80 shadow-[0_12px_36px_-18px_rgba(245,158,11,0.35)]'
-              : 'border-[#E2E8F0]'
-          }`}
-        >
-          {(currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess) && (
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#F59E0B] via-[#7C3AED] to-[#FDE68A]" />
-          )}
-          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-            {courses.length > 0 && (
-              <UnarFox
-                variant="welcome"
-                size={136}
-                className="shrink-0 max-sm:!w-[96px] max-sm:!h-[96px]"
-              />
-            )}
-            <div className="space-y-1.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-unar-teal-light text-unar-teal text-xs font-bold tracking-wide uppercase">
-                <Sparkles className="w-3.5 h-3.5" />
-                სტუდენტის სასწავლო სივრცე
+        <div className="relative overflow-hidden bg-white rounded-3xl p-6 sm:p-7 lg:px-8 lg:py-7 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.12)] mb-8 border border-slate-200/80">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#F59E0B]/80" />
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+            <div className="flex items-start sm:items-center gap-4 sm:gap-5 min-w-0 flex-1">
+              {courses.length > 0 && (
+                <div className="shrink-0 rounded-2xl bg-[#F8F7FC] border border-violet-100/80 p-1.5">
+                  <UnarFox
+                    variant="welcome"
+                    size={104}
+                    className="shrink-0 max-sm:!w-[76px] max-sm:!h-[76px]"
+                  />
+                </div>
+              )}
+              <div className="space-y-2.5 min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-50 text-[#6D28D9] text-[11px] font-bold tracking-wide border border-violet-100">
+                    <Sparkles className="w-3 h-3" />
+                    სტუდენტის სივრცე
+                  </span>
+
+                  {currentUser?.isSubscribed && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-amber-200 text-[11px] font-bold tracking-wide border border-amber-400/40">
+                      <Crown className="w-3 h-3 text-amber-300 fill-amber-300 shrink-0" />
+                      <span>{currentUser.subscriptionPlan || 'PRO'} · სრული წვდომა</span>
+                    </span>
+                  )}
+
+                  {currentUser?.hasActiveOrganizationAccess && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-amber-200 text-[11px] font-bold tracking-wide border border-amber-400/40">
+                      <Crown className="w-3 h-3 text-amber-300 fill-amber-300 shrink-0" />
+                      <span>{currentUser.activeOrganizationName || 'კორპორატიული'} · B2B</span>
+                    </span>
+                  )}
+
+                  {currentUser?.hasAiSubscription && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold tracking-wide border border-emerald-200/80">
+                      <Bot className="w-3 h-3 shrink-0" />
+                      <span>
+                        AI გამოწერა
+                        {currentUser?.aiSubscriptionExpiresAt
+                          ? ` · ${new Date(currentUser.aiSubscriptionExpiresAt).toLocaleDateString('ka-GE', { month: 'short', day: 'numeric' })}-მდე`
+                          : ''}
+                      </span>
+                    </span>
+                  )}
+
+                  {Number(watchStats?.currentStreakDays ?? watchStats?.CurrentStreakDays ?? 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200/80">
+                      <Flame className="w-3 h-3 text-orange-500 fill-orange-400 shrink-0" />
+                      <span>{watchStats.currentStreakDays ?? watchStats.CurrentStreakDays}-დღიანი სტრიქი</span>
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenAchievementsPage()}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-white text-[11px] font-bold tracking-wide hover:opacity-95 transition-opacity cursor-pointer"
+                    style={{ background: frameMeta.badgeBg }}
+                  >
+                    <Award className="w-3 h-3 shrink-0" />
+                    <span>დონე {userLevel} · {frameMeta.name}</span>
+                  </button>
+                </div>
+
+                <div>
+                  <h1 className="font-poppins font-bold text-2xl sm:text-3xl text-unar-navy tracking-tight leading-snug">
+                    გამარჯობა,{' '}
+                    <span className="text-[#6D28D9]">
+                      {(() => {
+                        const raw = (currentUser?.fullName || '').trim();
+                        if (!raw) return 'სტუდენტო';
+                        return raw.includes('@') ? raw.split('@')[0] : raw;
+                      })()}
+                    </span>
+                    ! 👋
+                  </h1>
+                  <p className="font-poppins text-slate-500 text-sm mt-1">
+                    განაგრძეთ სწავლა იქიდან, სადაც გაჩერდით
+                    {(watchStats?.mostWatchedCourseTitle || watchStats?.MostWatchedCourseTitle || watchStats?.mostActiveCourseTitle || watchStats?.MostActiveCourseTitle)
+                      ? (
+                        <>
+                          {' '}· აქტიური კურსი:{' '}
+                          <span className="font-semibold text-slate-700">
+                            {watchStats.mostWatchedCourseTitle || watchStats.MostWatchedCourseTitle || watchStats.mostActiveCourseTitle || watchStats.MostActiveCourseTitle}
+                          </span>
+                        </>
+                      )
+                      : ' და მიაღწიეთ ახალ შედეგებს.'}
+                  </p>
+                </div>
               </div>
-
-              {currentUser?.isSubscribed && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm border border-amber-400/70">
-                  <Crown className="w-3.5 h-3.5 text-amber-300 fill-amber-300 shrink-0" />
-                  <span>{currentUser.subscriptionPlan || 'PRO'} წევრი · სრული წვდომა</span>
-                </div>
-              )}
-
-              {currentUser?.hasActiveOrganizationAccess && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#0B0719] via-[#271252] to-[#B45309] text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm border border-amber-400/70">
-                  <Crown className="w-3.5 h-3.5 text-amber-300 fill-amber-300 shrink-0" />
-                  <span>{currentUser.activeOrganizationName || 'კორპორატიული'} — B2B წვდომა</span>
-                </div>
-              )}
-
-              {currentUser?.hasAiSubscription && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#006C49] text-xs font-black tracking-wide uppercase shadow-sm border border-emerald-200">
-                  <Bot className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    AI გამოწერა აქტიურია
-                    {currentUser?.aiSubscriptionExpiresAt
-                      ? ` (${new Date(currentUser.aiSubscriptionExpiresAt).toLocaleDateString('ka-GE', { month: 'short', day: 'numeric' })}-მდე)`
-                      : ''}
-                  </span>
-                </div>
-              )}
-
-              {(watchStats?.mostWatchedCourseTitle || watchStats?.MostWatchedCourseTitle || watchStats?.mostActiveCourseTitle || watchStats?.MostActiveCourseTitle) && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F4F6] text-unar-teal text-xs font-bold tracking-wide border border-[#C7C4D8]/60 shadow-2xs">
-                  <span className="text-unar-gray">ყველაზე აქტიური კურსი:</span>
-                  <span className="font-extrabold">
-                    {watchStats.mostWatchedCourseTitle || watchStats.MostWatchedCourseTitle || watchStats.mostActiveCourseTitle || watchStats.MostActiveCourseTitle}
-                  </span>
-                </div>
-              )}
-
-              {Number(watchStats?.currentStreakDays ?? watchStats?.CurrentStreakDays ?? 0) > 0 && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-extrabold tracking-wide border border-amber-200 shadow-2xs">
-                  <Flame className="w-3.5 h-3.5 text-orange-500 fill-orange-400 shrink-0" />
-                  <span>{watchStats.currentStreakDays ?? watchStats.CurrentStreakDays}-დღიანი სტრიქი</span>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => handleOpenAchievementsPage()}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-white text-xs font-extrabold tracking-wide shadow-2xs hover:opacity-95 transition-opacity cursor-pointer"
-                style={{ background: frameMeta.badgeBg }}
-              >
-                <Award className="w-3.5 h-3.5 shrink-0" />
-                <span>დონე {userLevel} · {frameMeta.name}</span>
-              </button>
             </div>
 
-            <h1 className="font-poppins font-bold text-2xl sm:text-3xl lg:text-4xl text-unar-navy">
-              გამარჯობა, {currentUser?.fullName || 'სტუდენტო'}! 👋
-            </h1>
-            <p className="font-poppins text-unar-gray text-sm sm:text-base">
-              განაგრძეთ სწავლა იქიდან, სადაც გაჩერდით და მიაღწიეთ ახალ შედეგებს.
-            </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
-            {currentUser?.role === 'Student' && (
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {currentUser?.role === 'Student' && (
+                <button
+                  type="button"
+                  onClick={() => setReopenQuiz(true)}
+                  className="px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 hover:border-violet-300 hover:bg-violet-50/60 hover:text-[#6D28D9] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-[#6D28D9] shrink-0" />
+                  <span>პერსონალური ბილიკი</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setReopenQuiz(true)}
-                className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-full font-semibold text-xs sm:text-sm bg-[#F4F4F6] border border-[#E2E8F0] text-[#0B0719] hover:border-[#7C3AED]/50 hover:text-[#6D28D9] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                onClick={() => setActivePage('hire')}
+                className="px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-[#16102B] text-white hover:bg-[#231942] transition-all shadow-sm flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-[#6D28D9] shrink-0" />
-                <span>პერსონალური ბილიკი</span>
+                <Mic className="w-4 h-4 text-violet-300 shrink-0" />
+                <span>UnarHire AI ინტერვიუ</span>
+                {String(currentUser?.role || '').toLowerCase() !== 'admin' && (
+                  <span className="px-1.5 py-0.5 rounded-md bg-white/15 text-[10px] font-bold text-amber-200">
+                    მალე
+                  </span>
+                )}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setActivePage('hire')}
-              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white hover:opacity-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              <Mic className="w-4 h-4 shrink-0" />
-              <span>UnarHire AI ინტერვიუ</span>
-              {String(currentUser?.role || '').toLowerCase() !== 'admin' && (
-                <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">
-                  მალე
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActivePage('courses')}
-              className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold text-xs sm:text-sm bg-[#7C3AED] text-white hover:bg-[#6D28D9] transition-all shadow-sm hover:shadow flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              <Compass className="w-4 h-4 shrink-0" />
-              <span>კურსების კატალოგი</span>
-            </button>
-            {!currentUser?.isSubscribed && !currentUser?.hasActiveOrganizationAccess && (
               <button
-                onClick={() => setActivePage('membership')}
-                className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold text-xs sm:text-sm bg-white border border-[#E2E8F0] text-unar-navy hover:bg-[#F4F4F6] transition-all shadow-sm whitespace-nowrap cursor-pointer"
+                onClick={() => setActivePage('courses')}
+                className="px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-[#7C3AED] text-white hover:bg-[#6D28D9] transition-all shadow-sm hover:shadow flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
-                Pro პაკეტზე გადასვლა
+                <Compass className="w-4 h-4 shrink-0" />
+                <span>კურსების კატალოგი</span>
               </button>
-            )}
+              {!currentUser?.isSubscribed && !currentUser?.hasActiveOrganizationAccess && (
+                <button
+                  onClick={() => setActivePage('membership')}
+                  className="px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-white border border-slate-200 text-unar-navy hover:bg-slate-50 transition-all shadow-sm whitespace-nowrap cursor-pointer"
+                >
+                  Pro პაკეტი
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
