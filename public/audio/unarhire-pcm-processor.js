@@ -11,9 +11,9 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
         // 100ms @ 16kHz = 1600 samples; hold enough source samples cleanly before flushing
         this._targetChunkSize = 1600;
         this._muted = false;
-        this._noiseThresholdRms = 0.0065;
+        this._noiseThresholdRms = 0.0018;
         this._hangoverFrames = 0;
-        this._maxHangoverFrames = 4; // Keep ~400ms trailing speech frames so word endings aren't clipped
+        this._maxHangoverFrames = 6; // Keep ~600ms trailing speech frames so soft Georgian endings aren't clipped
 
         this.port.onmessage = (event) => {
             if (event?.data && typeof event.data.muted === 'boolean') {
@@ -63,8 +63,10 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
             } else if (this._hangoverFrames > 0) {
                 this._hangoverFrames -= 1;
             } else {
-                // Zero out quiet room hum during pauses so ASR doesn't hallucinate foreign words
-                pcm16.fill(0);
+                // Gently attenuate quiet room hum during pauses without hard-zeroing soft consonants
+                for (let i = 0; i < pcm16.length; i += 1) {
+                    pcm16[i] = Math.round(pcm16[i] * 0.15);
+                }
             }
 
             this.port.postMessage(

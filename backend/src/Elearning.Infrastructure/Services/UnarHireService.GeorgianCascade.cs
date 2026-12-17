@@ -16,6 +16,8 @@ public partial class UnarHireService
     private const string GeorgianVoiceSettingKey = "UnarHireGeorgianVoiceId";
     private const string GeorgianVoiceCacheKey = "unarhire:voice:ka:prompted:v1";
     private const string GeminiAsrLiveModel = "models/gemini-3.5-transcribe-live";
+    private const string ElevenLabsRealtimeAsrEndpoint = "wss://api.elevenlabs.io/v1/speech-to-text/realtime";
+    private const string DefaultElevenLabsAsrModel = "scribe_v2_realtime";
 
     private static readonly string[] CascadeBrainModels =
     [
@@ -103,6 +105,14 @@ public partial class UnarHireService
 
         ClientWebSocket? asrSocket = null;
         var asrSocketSync = new object();
+        var elevenLabsApiKey = _configuration["ElevenLabs:ApiKey"]?.Trim();
+        var elevenLabsAsrModel = _configuration["ElevenLabs:AsrModel"]?.Trim();
+        if (string.IsNullOrWhiteSpace(elevenLabsAsrModel))
+        {
+            elevenLabsAsrModel = DefaultElevenLabsAsrModel;
+        }
+        var preferElevenLabs = !string.IsNullOrWhiteSpace(elevenLabsApiKey);
+        var activeAsrIsElevenLabs = false;
 
         async Task SafeSendAsrAsync(object payloadObj)
         {
@@ -127,7 +137,74 @@ public partial class UnarHireService
             catch { }
         }
 
-        async Task<ClientWebSocket?> ConnectAsrSocketAsync()
+        async Task<ClientWebSocket?> ConnectElevenLabsAsrSocketAsync()
+        {
+            if (string.IsNullOrWhiteSpace(elevenLabsApiKey)) return null;
+
+            var ws = new ClientWebSocket();
+            try
+            {
+                ws.Options.SetRequestHeader("xi-api-key", elevenLabsApiKey);
+                var uri = new Uri(
+                    $"{ElevenLabsRealtimeAsrEndpoint}?model_id={Uri.EscapeDataString(elevenLabsAsrModel)}&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=1.2&language_code=ka");
+                await ws.ConnectAsync(uri, lifetimeCts.Token);
+
+                var buf = new byte[16 * 1024];
+                using var setupCts = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCts.Token);
+                setupCts.CancelAfter(TimeSpan.FromSeconds(10));
+
+                while (!setupCts.IsCancellationRequested)
+                {
+                    var raw = await ReceiveTextMessageAsync(ws, buf, setupCts.Token);
+                    if (raw == null) break;
+
+                    using var doc = JsonDocument.Parse(raw);
+                    var msgType = doc.RootElement.TryGetProperty("message_type", out var mtEl)
+                        ? mtEl.GetString()
+                        : null;
+
+                    if (msgType == "session_started")
+                    {
+                        if (elevenLabsAsrModel.Contains("v3", StringComparison.OrdinalIgnoreCase) && init.CustomVocabulary.Count > 0)
+                        {
+                            try
+                            {
+                                await SendJsonAsync(ws, new
+                                {
+                                    message_type = "update_keyterms",
+                                    keyterms = init.CustomVocabulary.Take(100).ToArray()
+                                }, setupCts.Token);
+                            }
+                            catch { }
+                        }
+
+                        lock (asrSocketSync)
+                        {
+                            asrSocket = ws;
+                            activeAsrIsElevenLabs = true;
+                        }
+                        _logger.LogInformation("UnarHire Georgian ASR connected via ElevenLabs ({Model}) for interview {InterviewId}", elevenLabsAsrModel, interviewId);
+                        return ws;
+                    }
+
+                    if (msgType is "auth_error" or "quota_exceeded" or "error")
+                    {
+                        var errMsg = doc.RootElement.TryGetProperty("error", out var errEl) ? errEl.GetString() : raw;
+                        _logger.LogWarning("ElevenLabs Scribe ASR rejected session ({MsgType}: {Error}) for interview {InterviewId}; falling back to Gemini ASR", msgType, errMsg, interviewId);
+                        break;
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "ElevenLabs Scribe ASR connection failed for interview {InterviewId}; falling back to Gemini ASR", interviewId);
+            }
+
+            try { ws.Dispose(); } catch { }
+            return null;
+        }
+
+        async Task<ClientWebSocket?> ConnectGeminiAsrSocketAsync()
         {
             var ws = new ClientWebSocket();
             var uri = new Uri($"{GeminiBidiEndpoint}?key={Uri.EscapeDataString(apiKey)}");
@@ -172,12 +249,29 @@ public partial class UnarHireService
                 using var doc = JsonDocument.Parse(raw);
                 if (doc.RootElement.TryGetProperty("setupComplete", out _))
                 {
-                    lock (asrSocketSync) asrSocket = ws;
+                    lock (asrSocketSync)
+                    {
+                        asrSocket = ws;
+                        activeAsrIsElevenLabs = false;
+                    }
+                    _logger.LogInformation("UnarHire Georgian ASR connected via Gemini ({Model}) for interview {InterviewId}", GeminiAsrLiveModel, interviewId);
                     return ws;
                 }
             }
 
             return null;
+        }
+
+        async Task<ClientWebSocket?> ConnectAsrSocketAsync()
+        {
+            if (preferElevenLabs)
+            {
+                var elWs = await ConnectElevenLabsAsrSocketAsync();
+                if (elWs != null) return elWs;
+                preferElevenLabs = false;
+            }
+
+            return await ConnectGeminiAsrSocketAsync();
         }
 
         var completeToolInvoked = false;
@@ -363,6 +457,69 @@ public partial class UnarHireService
                     using var doc = JsonDocument.Parse(rawJson);
                     var root = doc.RootElement;
 
+                    if (root.TryGetProperty("message_type", out var elMsgTypeEl))
+                    {
+                        var elMsgType = elMsgTypeEl.GetString();
+                        if (elMsgType == "partial_transcript" &&
+                            root.TryGetProperty("text", out var elPartialEl))
+                        {
+                            var interim = elPartialEl.GetString()?.Trim();
+                            if (!string.IsNullOrEmpty(interim))
+                            {
+                                lock (asrBufferLock) latestInterimText = interim;
+                                Interlocked.Exchange(ref candidateSpokeInTurn, 1);
+                                Interlocked.Exchange(ref lastCandidateActivityTicks, DateTime.UtcNow.Ticks);
+                                await SafeSendClientAsync(new
+                                {
+                                    type = "interim_transcript",
+                                    speaker = "candidate",
+                                    text = interim
+                                });
+                            }
+                        }
+                        else if ((elMsgType == "committed_transcript" || elMsgType == "committed_transcript_with_timestamps") &&
+                                 root.TryGetProperty("text", out var elFinalEl))
+                        {
+                            var finalSeg = elFinalEl.GetString()?.Trim();
+                            if (!string.IsNullOrEmpty(finalSeg))
+                            {
+                                lock (asrBufferLock)
+                                {
+                                    var existing = turnFinalBuffer.ToString();
+                                    if (!existing.EndsWith(finalSeg, StringComparison.Ordinal))
+                                    {
+                                        if (turnFinalBuffer.Length > 0) turnFinalBuffer.Append(' ');
+                                        turnFinalBuffer.Append(finalSeg);
+                                    }
+                                    asrGenDoneTcs?.TrySetResult(true);
+                                }
+                                Interlocked.Exchange(ref candidateSpokeInTurn, 1);
+                                Interlocked.Exchange(ref lastCandidateActivityTicks, DateTime.UtcNow.Ticks);
+                            }
+                            else
+                            {
+                                lock (asrBufferLock) asrGenDoneTcs?.TrySetResult(true);
+                            }
+                        }
+                        else if (elMsgType is "auth_error" or "quota_exceeded" or "error")
+                        {
+                            var errText = root.TryGetProperty("error", out var elErr) ? elErr.GetString() : rawJson;
+                            _logger.LogWarning("ElevenLabs Scribe ASR runtime error ({MsgType}: {Error}) for interview {InterviewId}; switching to Gemini ASR", elMsgType, errText, interviewId);
+                            if (elMsgType is "auth_error" or "quota_exceeded")
+                            {
+                                preferElevenLabs = false;
+                            }
+                            lock (asrSocketSync)
+                            {
+                                try { sock.Dispose(); } catch { }
+                                if (ReferenceEquals(asrSocket, sock)) asrSocket = null;
+                                activeAsrIsElevenLabs = false;
+                            }
+                        }
+
+                        continue;
+                    }
+
                     if (root.TryGetProperty("voiceActivity", out var va) &&
                         va.TryGetProperty("type", out var vaTypeEl))
                     {
@@ -460,13 +617,29 @@ public partial class UnarHireService
                             Interlocked.Exchange(ref activityEndTicks, 0);
                         }
 
-                        await SafeSendAsrAsync(new
+                        bool useElevenLabsFrame;
+                        lock (asrSocketSync) useElevenLabsFrame = activeAsrIsElevenLabs;
+
+                        if (useElevenLabsFrame)
                         {
-                            realtimeInput = new
+                            await SafeSendAsrAsync(new
                             {
-                                audio = new { data = b64, mimeType = "audio/pcm;rate=16000" }
-                            }
-                        });
+                                message_type = "input_audio_chunk",
+                                audio_base_64 = b64,
+                                commit = false,
+                                sample_rate = 16000
+                            });
+                        }
+                        else
+                        {
+                            await SafeSendAsrAsync(new
+                            {
+                                realtimeInput = new
+                                {
+                                    audio = new { data = b64, mimeType = "audio/pcm;rate=16000" }
+                                }
+                            });
+                        }
                     }
                     else if (msgType == "ai_playback_ended")
                     {
@@ -495,7 +668,11 @@ public partial class UnarHireService
                     }
                     else if (msgType == "audioStreamEnd")
                     {
-                        await SafeSendAsrAsync(new { realtimeInput = new { audioStreamEnd = true } });
+                        bool useElevenLabsEnd;
+                        lock (asrSocketSync) useElevenLabsEnd = activeAsrIsElevenLabs;
+                        await SafeSendAsrAsync(useElevenLabsEnd
+                            ? (object)new { message_type = "commit" }
+                            : new { realtimeInput = new { audioStreamEnd = true } });
                         if (Volatile.Read(ref candidateSpokeInTurn) == 1)
                         {
                             Interlocked.Exchange(ref forceEndTurnRequested, 1);
@@ -564,15 +741,40 @@ public partial class UnarHireService
                         Interlocked.Exchange(ref isAiTurnBusy, 1);
                         await SafeSendClientAsync(new { type = "ai_thinking", thinking = true });
 
-                        Task<bool> genDoneTask;
-                        lock (asrBufferLock)
-                        {
-                            asrGenDoneTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                            genDoneTask = asrGenDoneTcs.Task;
-                        }
+                        Task<bool>? genDoneTask = null;
+                        bool useElevenLabsCommit;
+                        lock (asrSocketSync) useElevenLabsCommit = activeAsrIsElevenLabs;
 
-                        await SafeSendAsrAsync(new { realtimeInput = new { audioStreamEnd = true } });
-                        await Task.WhenAny(genDoneTask, Task.Delay(750, lifetimeCts.Token));
+                        if (useElevenLabsCommit)
+                        {
+                            bool alreadyCommitted;
+                            lock (asrBufferLock)
+                            {
+                                alreadyCommitted = turnFinalBuffer.Length > 0;
+                                if (!alreadyCommitted)
+                                {
+                                    asrGenDoneTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                                    genDoneTask = asrGenDoneTcs.Task;
+                                }
+                            }
+
+                            if (!alreadyCommitted && genDoneTask != null)
+                            {
+                                await SafeSendAsrAsync(new { message_type = "commit" });
+                                await Task.WhenAny(genDoneTask, Task.Delay(750, lifetimeCts.Token));
+                            }
+                        }
+                        else
+                        {
+                            lock (asrBufferLock)
+                            {
+                                asrGenDoneTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                                genDoneTask = asrGenDoneTcs.Task;
+                            }
+
+                            await SafeSendAsrAsync(new { realtimeInput = new { audioStreamEnd = true } });
+                            await Task.WhenAny(genDoneTask, Task.Delay(750, lifetimeCts.Token));
+                        }
 
                         string candidateAnswer;
                         lock (asrBufferLock)

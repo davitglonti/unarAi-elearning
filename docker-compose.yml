@@ -80,6 +80,8 @@ services:
       - Auth__RequireEmailVerification=${Auth__RequireEmailVerification:-true}
       - Admin__Email=${Admin__Email:-}
       - Admin__Password=${Admin__Password:-}
+      - ElevenLabs__ApiKey=${ElevenLabs__ApiKey:-}
+      - ElevenLabs__AsrModel=${ElevenLabs__AsrModel:-scribe_v2_realtime}
     volumes:
       - backend-uploads:/app/wwwroot/uploads
       - backend-protected-uploads:/app/protected_uploads

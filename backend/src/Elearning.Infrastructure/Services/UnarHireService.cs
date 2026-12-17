@@ -681,7 +681,7 @@ public partial class UnarHireService : IUnarHireService
             }
             """;
 
-        var scoringModels = new[] { model, "gemini-3.5-flash-lite", "gemini-3.8-flash" }
+        var scoringModels = new[] { "gemini-3.8-flash", model, "gemini-3.5-flash-lite" }
             .Where(m => !string.IsNullOrWhiteSpace(m))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
