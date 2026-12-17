@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Play, CheckCircle, Clock, BookOpen, Award, Search, Sparkles, Compass,
-  Receipt, Bot, Flame, Heart, Crown, Mic
+  Receipt, Bot, Flame, Heart, Crown, Mic, FileText
 } from 'lucide-react';
 import { api } from '../services/api';
 import { hireApi } from '../services/api/hireApi';
@@ -436,6 +436,14 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                   <span>პერსონალური ბილიკი</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setActivePage('cv')}
+                className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              >
+                <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>ჩემი CV</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setActivePage('hire')}

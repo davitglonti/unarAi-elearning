@@ -185,6 +185,10 @@ public class SaveUnarPassCvDto
     public string? Headline { get; set; }
     public List<string>? Skills { get; set; }
     public bool? IsDiscoverableByEmployers { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public byte[]? FileBytes { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? FileContentType { get; set; }
 }
 
 public class UnarHireVacancyDto

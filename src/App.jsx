@@ -333,6 +333,8 @@ export default function App() {
         setActivePage('terms');
       } else if (cleanPath === '/hire' || cleanPath.startsWith('/hire/')) {
         navigateGuardedFromUrl('hire');
+      } else if (cleanPath === '/cv' || cleanPath.startsWith('/cv/')) {
+        navigateGuardedFromUrl('cv');
       } else if (cleanPath.startsWith('/pass/')) {
         const parts = cleanPath.split('/').filter(Boolean);
         const rawSlug = decodeURIComponent(parts[parts.length - 1] || '');

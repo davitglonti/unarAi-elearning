@@ -189,6 +189,7 @@ public class UnarHireController : BaseApiController
 
         string? uploadedUrl = null;
         string? uploadedFileName = null;
+        byte[]? uploadedPdfBytes = null;
 
         if (file != null && file.Length > 0)
         {
@@ -199,13 +200,14 @@ public class UnarHireController : BaseApiController
             if (ext is not (".pdf" or ".docx" or ".doc"))
                 return BadRequest(new { message = "დაშვებულია მხოლოდ PDF, DOC ან DOCX ფორმატი." });
 
-            using var stream = file.OpenReadStream();
-            var header = new byte[4];
-            var read = await stream.ReadAsync(header.AsMemory(0, 4));
+            using var ms = new MemoryStream();
+            await file.CopyToAsync(ms);
+            var rawBytes = ms.ToArray();
+
             var validHeader =
-                (ext == ".pdf" && read >= 4 && header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46) ||
-                (ext == ".docx" && read >= 2 && header[0] == 0x50 && header[1] == 0x4B) ||
-                (ext == ".doc" && read >= 2 && header[0] == 0xD0 && header[1] == 0xCF);
+                (ext == ".pdf" && rawBytes.Length >= 4 && rawBytes[0] == 0x25 && rawBytes[1] == 0x50 && rawBytes[2] == 0x44 && rawBytes[3] == 0x46) ||
+                (ext == ".docx" && rawBytes.Length >= 2 && rawBytes[0] == 0x50 && rawBytes[1] == 0x4B) ||
+                (ext == ".doc" && rawBytes.Length >= 2 && rawBytes[0] == 0xD0 && rawBytes[1] == 0xCF);
 
             if (!validHeader)
                 return BadRequest(new { message = "ფაილის შიგთავსი არ ემთხვევა არჩეულ ფორმატს." });
@@ -215,12 +217,12 @@ public class UnarHireController : BaseApiController
             var safeFileName = $"{Guid.NewGuid():N}{ext}";
             var fullPath = Path.Combine(uploadsDir, safeFileName);
 
-            stream.Position = 0;
-            await using var fs = new FileStream(fullPath, FileMode.Create);
-            await stream.CopyToAsync(fs);
+            await System.IO.File.WriteAllBytesAsync(fullPath, rawBytes);
 
             uploadedUrl = $"/uploads/cv/{safeFileName}";
             uploadedFileName = Path.GetFileName(file.FileName);
+            if (ext == ".pdf")
+                uploadedPdfBytes = rawBytes;
         }
 
         var skills = string.IsNullOrWhiteSpace(skillsCsv)
@@ -236,7 +238,9 @@ public class UnarHireController : BaseApiController
             CustomCvNotes = customCvNotes,
             Headline = headline,
             Skills = skills,
-            IsDiscoverableByEmployers = isDiscoverableByEmployers
+            IsDiscoverableByEmployers = isDiscoverableByEmployers,
+            FileBytes = uploadedPdfBytes,
+            FileContentType = uploadedPdfBytes != null ? "application/pdf" : null
         });
 
         return Ok(profile);

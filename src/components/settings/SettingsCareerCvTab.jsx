@@ -71,8 +71,16 @@ export default function SettingsCareerCvTab({ currentUser, setActivePage, setNot
       formData.append('isDiscoverableByEmployers', String(optIn));
       const updated = await hireApi.savePassCv(formData);
       setPass(updated);
+      setHeadline(updated?.headline || headline);
+      setSkillsCsv(Array.isArray(updated?.skills) ? updated.skills.join(', ') : skillsCsv);
+      setCvNotes(updated?.customCvNotes || cvNotes);
       setCvFile(null);
-      setNotice?.({ type: 'success', text: 'შენი CV და კარიერული პროფილი შენახულია.' });
+      setNotice?.({
+        type: 'success',
+        text: cvFile
+          ? 'CV აიტვირთა და AI-მ გააანალიზა უნარები და გამოცდილება!'
+          : 'შენი CV და კარიერული პროფილი შენახულია.',
+      });
     } catch (err) {
       setNotice?.({ type: 'error', text: err?.message || 'CV-ის შენახვა ვერ მოხერხდა.' });
     } finally {
@@ -162,7 +170,7 @@ export default function SettingsCareerCvTab({ currentUser, setActivePage, setNot
               ჩემი CV ვაკანსიებისთვის
             </h3>
             <p className="text-xs text-[#464555] mt-0.5">
-              შენახული CV და უნარები გამოიყენება პარტნიორი კომპანიების ვაკანსიებზე კანდიდატების შერჩევისას.
+              PDF-ის ატვირთვისას AI ავტომატურად ამოიკითხავს შენს უნარებსა და გამოცდილებას და მოგარგებს ვაკანსიებს.
             </p>
           </div>
           {pass?.verifiedScore != null && (

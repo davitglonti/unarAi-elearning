@@ -2,13 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   User, Target, PlayCircle, Bell, ShieldCheck, Camera,
   Save, CheckCircle, AlertCircle, Globe, Loader2, ArrowLeft, Building2, X,
-  CreditCard, Crown, FileText
+  CreditCard, Crown
 } from 'lucide-react';
 import { api, resolveBackendUrl } from '../services/api';
 import SettingsSubscriptionTab from '../components/settings/SettingsSubscriptionTab';
 import SettingsBillingTab from '../components/settings/SettingsBillingTab';
 import SettingsSecurityTab from '../components/settings/SettingsSecurityTab';
-import SettingsCareerCvTab from '../components/settings/SettingsCareerCvTab';
 import { UnarAvatarFrame, getAvatarFrameMeta } from '../components/UnarAvatarFrame';
 import { useUserLevel } from '../hooks/useUserLevel';
 
@@ -28,7 +27,6 @@ const GOAL_PRESETS_HOURS = [2, 5, 7, 10, 15];
 const SETTINGS_TABS = [
   { id: 'goal', label: 'მიზანი & პლეერი', desc: 'კვირის საათები, სიჩქარე', icon: Target },
   { id: 'profile', label: 'პირადი პროფილი', desc: 'სახელი, ფოტო, ბიო', icon: User },
-  { id: 'career', label: 'ჩემი CV & ვაკანსიები', desc: 'CV ატვირთვა, უნარები (Pro)', icon: FileText },
   { id: 'subscription', label: 'გამოწერის მართვა', desc: 'Pro, AI პაკეტი, რეფერალები', icon: Crown },
   { id: 'billing', label: 'გადახდები & ისტორია', desc: 'ბარათები, ჩეკები, დაბრუნება', icon: CreditCard },
   { id: 'notifications', label: 'შეტყობინებები', desc: 'ელ-ფოსტა და შეხსენებები', icon: Bell },
@@ -648,12 +646,6 @@ export default function UserSettingsPage({ currentUser, setActivePage, onUserUpd
                     </button>
                   </div>
                 </form>
-              ) : activeTab === 'career' ? (
-                <SettingsCareerCvTab
-                  currentUser={currentUser}
-                  setActivePage={setActivePage}
-                  setNotice={setNotice}
-                />
               ) : activeTab === 'subscription' ? (
                 <SettingsSubscriptionTab
                   currentUser={currentUser}

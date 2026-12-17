@@ -1,7 +1,9 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using Elearning.Application.DTOs;
 using Elearning.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Elearning.Infrastructure.Services;
 
@@ -59,11 +61,48 @@ public partial class UnarHireService
             .Cast<string>()
             .ToList();
 
+        CvPdfAnalysisResult? pdfAnalysis = null;
+        if (dto.FileBytes is { Length: > 0 } &&
+            string.Equals(dto.FileContentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            pdfAnalysis = await AnalyzeCvPdfWithGeminiAsync(dto.FileBytes);
+        }
+
+        var aiSkills = pdfAnalysis?.Skills ?? new List<string>();
         var mergedSkills = existingSkills
             .Concat(incomingSkills)
+            .Concat(aiSkills)
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Take(20)
+            .Take(25)
             .ToList();
+
+        var effectiveHeadline = !string.IsNullOrWhiteSpace(dto.Headline)
+            ? dto.Headline.Trim()
+            : (!string.IsNullOrWhiteSpace(pass?.Headline) ? pass.Headline : pdfAnalysis?.Headline);
+
+        var effectiveNotes = !string.IsNullOrWhiteSpace(dto.CustomCvNotes)
+            ? dto.CustomCvNotes.Trim()
+            : (!string.IsNullOrWhiteSpace(pdfAnalysis?.Summary) ? pdfAnalysis.Summary.Trim() : pass?.CustomCvNotes);
+
+        var existingAiCv = !string.IsNullOrWhiteSpace(pass?.AiCvJson)
+            ? ParseJsonPayload<UnarHireCvDto>(pass.AiCvJson)
+            : null;
+        if (pdfAnalysis != null)
+        {
+            existingAiCv ??= new UnarHireCvDto { FullName = user.FullName };
+            if (!string.IsNullOrWhiteSpace(effectiveHeadline))
+                existingAiCv.Headline = effectiveHeadline;
+            if (!string.IsNullOrWhiteSpace(pdfAnalysis.Summary))
+                existingAiCv.Summary = pdfAnalysis.Summary.Trim();
+            if (!string.IsNullOrWhiteSpace(pdfAnalysis.ExperienceLevel))
+                existingAiCv.ExperienceLevel = pdfAnalysis.ExperienceLevel.Trim();
+            existingAiCv.Skills = mergedSkills;
+        }
+        var updatedAiCvJson = existingAiCv != null
+            ? JsonSerializer.Serialize(existingAiCv, JsonOptions)
+            : pass?.AiCvJson;
 
         if (pass == null)
         {
@@ -72,11 +111,12 @@ public partial class UnarHireService
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 PublicSlug = GeneratePublicSlug(user.FullName, user.Id),
-                Headline = string.IsNullOrWhiteSpace(dto.Headline) ? null : dto.Headline.Trim(),
+                Headline = effectiveHeadline,
                 SkillsJson = JsonSerializer.Serialize(mergedSkills, JsonOptions),
+                AiCvJson = updatedAiCvJson,
                 UploadedCvUrl = dto.UploadedCvUrl,
                 UploadedCvFileName = dto.UploadedCvFileName,
-                CustomCvNotes = string.IsNullOrWhiteSpace(dto.CustomCvNotes) ? null : dto.CustomCvNotes.Trim(),
+                CustomCvNotes = effectiveNotes,
                 IsDiscoverableByEmployers = dto.IsDiscoverableByEmployers ?? false,
                 CvUpdatedAt = now
             };
@@ -89,12 +129,14 @@ public partial class UnarHireService
                 pass.UploadedCvUrl = dto.UploadedCvUrl;
                 pass.UploadedCvFileName = dto.UploadedCvFileName;
             }
-            if (dto.CustomCvNotes != null)
-                pass.CustomCvNotes = string.IsNullOrWhiteSpace(dto.CustomCvNotes) ? null : dto.CustomCvNotes.Trim();
-            if (dto.Headline != null)
-                pass.Headline = string.IsNullOrWhiteSpace(dto.Headline) ? pass.Headline : dto.Headline.Trim();
-            if (incomingSkills.Count > 0)
+            if (effectiveNotes != null)
+                pass.CustomCvNotes = effectiveNotes;
+            if (!string.IsNullOrWhiteSpace(effectiveHeadline))
+                pass.Headline = effectiveHeadline;
+            if (mergedSkills.Count > 0)
                 pass.SkillsJson = JsonSerializer.Serialize(mergedSkills, JsonOptions);
+            if (updatedAiCvJson != null)
+                pass.AiCvJson = updatedAiCvJson;
             if (dto.IsDiscoverableByEmployers.HasValue)
                 pass.IsDiscoverableByEmployers = dto.IsDiscoverableByEmployers.Value;
             pass.CvUpdatedAt = now;
@@ -102,6 +144,86 @@ public partial class UnarHireService
 
         await _context.SaveChangesAsync();
         return MapPassProfileDto(user, pass);
+    }
+
+    private sealed class CvPdfAnalysisResult
+    {
+        public string? Headline { get; set; }
+        public string? Summary { get; set; }
+        public string? ExperienceLevel { get; set; }
+        public List<string>? Skills { get; set; }
+    }
+
+    private async Task<CvPdfAnalysisResult?> AnalyzeCvPdfWithGeminiAsync(byte[] pdfBytes)
+    {
+        try
+        {
+            var (_, apiKey) = await ResolveGeminiTextConfigAsync();
+            if (string.IsNullOrWhiteSpace(apiKey)) return null;
+
+            var b64 = Convert.ToBase64String(pdfBytes);
+            var prompt = """
+                Analyze this uploaded candidate CV/Resume PDF accurately.
+                Extract:
+                - headline: concise professional role title (e.g., "Frontend Developer · React & TypeScript")
+                - summary: 2-3 clear sentences in Georgian summarizing work experience, key projects, and education
+                - experienceLevel: concise label (e.g., "გამოცდილების გარეშე", "6-12 თვე", "1-2 წელი", "3+ წელი")
+                - skills: array of up to 20 concrete technical/professional skills, tools, frameworks, and languages found in the CV (e.g. ["React", "TypeScript", "SQL", "Figma"])
+                Return strict JSON only:
+                {
+                  "headline": "...",
+                  "summary": "...",
+                  "experienceLevel": "...",
+                  "skills": ["..."]
+                }
+                """;
+
+            var models = new[] { "gemini-3.5-flash-lite", "gemini-3.8-flash" };
+            foreach (var model in models)
+            {
+                var url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent";
+                var payload = new
+                {
+                    contents = new[]
+                    {
+                        new
+                        {
+                            role = "user",
+                            parts = new object[]
+                            {
+                                new { text = prompt },
+                                new { inlineData = new { mimeType = "application/pdf", data = b64 } }
+                            }
+                        }
+                    },
+                    generationConfig = new
+                    {
+                        temperature = 0.1,
+                        maxOutputTokens = 800,
+                        responseMimeType = "application/json"
+                    }
+                };
+
+                using var req = new HttpRequestMessage(HttpMethod.Post, url);
+                req.Headers.Add("x-goog-api-key", apiKey);
+                req.Content = JsonContent.Create(payload);
+
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+                using var resp = await _httpClient.SendAsync(req, cts.Token);
+                if (!resp.IsSuccessStatusCode) continue;
+
+                var body = await resp.Content.ReadAsStringAsync(cts.Token);
+                var jsonText = ExtractFirstNonThoughtText(body);
+                var parsed = ParseJsonPayload<CvPdfAnalysisResult>(jsonText);
+                if (parsed != null) return parsed;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to analyze uploaded PDF CV with Gemini");
+        }
+
+        return null;
     }
 
     public async Task<List<UnarHireVacancyDto>> GetAdminVacanciesAsync()
