@@ -38,7 +38,15 @@ public partial class UnarHireService
         "Aoede"
     ];
 
-    public sealed record CascadeBrainTurn(string Reply, string Stage, bool ShouldComplete);
+    public sealed record CascadeBrainTurn(string Reply, string Stage, bool ShouldComplete, string? CorrectedCandidateText = null);
+
+    private static readonly string[] DefaultTechnicalKeyterms =
+    [
+        "HTML", "CSS", "JavaScript", "TypeScript", "React", "C#", ".NET", "SQL", "PostgreSQL",
+        "API", "REST", "JSON", "HTTP", "Docker", "Git", "Figma", "UI", "UX",
+        "h1", "h2", "h3", "h6", "body", "div", "span", "form", "input", "label", "button",
+        "async", "await", "useState", "useEffect", "props", "state", "DOM", "JWT", "CORS"
+    ];
 
     private sealed class CascadeHistoryEntry
     {
@@ -146,7 +154,7 @@ public partial class UnarHireService
             {
                 ws.Options.SetRequestHeader("xi-api-key", elevenLabsApiKey);
                 var uri = new Uri(
-                    $"{ElevenLabsRealtimeAsrEndpoint}?model_id={Uri.EscapeDataString(elevenLabsAsrModel)}&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=1.2&language_code=ka");
+                    $"{ElevenLabsRealtimeAsrEndpoint}?model_id={Uri.EscapeDataString(elevenLabsAsrModel)}&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=1.5&language_code=ka&no_verbatim=true&filter_background_audio=true");
                 await ws.ConnectAsync(uri, lifetimeCts.Token);
 
                 var buf = new byte[16 * 1024];
@@ -165,17 +173,26 @@ public partial class UnarHireService
 
                     if (msgType == "session_started")
                     {
-                        if (elevenLabsAsrModel.Contains("v3", StringComparison.OrdinalIgnoreCase) && init.CustomVocabulary.Count > 0)
+                        if (elevenLabsAsrModel.Contains("v3", StringComparison.OrdinalIgnoreCase))
                         {
-                            try
+                            var mergedKeyterms = init.CustomVocabulary
+                                .Concat(DefaultTechnicalKeyterms)
+                                .Where(k => !string.IsNullOrWhiteSpace(k))
+                                .Distinct(StringComparer.OrdinalIgnoreCase)
+                                .Take(100)
+                                .ToArray();
+                            if (mergedKeyterms.Length > 0)
                             {
-                                await SendJsonAsync(ws, new
+                                try
                                 {
-                                    message_type = "update_keyterms",
-                                    keyterms = init.CustomVocabulary.Take(100).ToArray()
-                                }, setupCts.Token);
+                                    await SendJsonAsync(ws, new
+                                    {
+                                        message_type = "update_keyterms",
+                                        keyterms = mergedKeyterms
+                                    }, setupCts.Token);
+                                }
+                                catch { }
                             }
-                            catch { }
                         }
 
                         lock (asrSocketSync)
@@ -827,6 +844,33 @@ public partial class UnarHireService
 
                         if (brainReply != null && !string.IsNullOrWhiteSpace(brainReply.Reply))
                         {
+                            var repairedCandidate = NormalizeSpokenGeorgianText(brainReply.CorrectedCandidateText);
+                            if (!string.IsNullOrWhiteSpace(repairedCandidate) &&
+                                !string.Equals(repairedCandidate, candidateAnswer, StringComparison.Ordinal))
+                            {
+                                lock (transcriptSync)
+                                {
+                                    for (var idx = transcriptTurns.Count - 1; idx >= 0; idx--)
+                                    {
+                                        if (transcriptTurns[idx].Speaker == "candidate")
+                                        {
+                                            transcriptTurns[idx].Text = repairedCandidate;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if (brainHistory.Count > 0 && brainHistory[^1].Role == "user")
+                                {
+                                    brainHistory[^1].Text = repairedCandidate;
+                                }
+                                await SafeSendClientAsync(new
+                                {
+                                    type = "transcript_corrected",
+                                    speaker = "candidate",
+                                    text = repairedCandidate
+                                });
+                            }
+
                             brainHistory.Add(new CascadeHistoryEntry { Role = "model", Text = brainReply.Reply });
                             await SpeakInterviewerTurnAsync(brainReply, lifetimeCts.Token);
                         }
@@ -1127,7 +1171,8 @@ public partial class UnarHireService
             {{baseSystemPrompt}}
 
             ტექნიკური ფორმატის აუცილებელი წესი:
-            - დააბრუნე მხოლოდ ვალიდური JSON ფორმატი: {"reply": "...", "stage": "intro|practical|debugging|closing", "shouldComplete": false}
+            - დააბრუნე მხოლოდ ვალიდური JSON ფორმატი: {"correctedCandidateText": "...", "reply": "...", "stage": "intro|practical|debugging|closing", "shouldComplete": false}
+            - თუ კანდიდატის ბოლო პასუხში აშკარა ხმის ამოცნობის (ASR) ფონეტიკური შეცდომაა (მაგ: „ლელემენტები“ → „ელემენტები“, „სტორი“ → „სწორი“, „Hash ერთი“ → „h1“), `correctedCandidateText`-ში ჩაწერე კონტექსტით გასწორებული ზუსტი ქართული/IT ვერსია აზრის შეცვლისა და სიტყვების დამატების გარეშე; თუ შეცდომა არ არის ან საუბარი ჯერ არ დაწყებულა, დატოვე ცარიელი "".
             - `reply` ველში ჩაწერე მხოლოდ ხმამაღლა წარმოსათქმელი ქართული ტექსტი (1-2 მოკლე, ბუნებრივი წინადადება, სლაშების `/` და ვარსკვლავების `*` გარეშე).
             - არასდროს ახსენო `[სისტემა: ...]` ან `shouldComplete` პასუხში.
             """;
@@ -1145,7 +1190,7 @@ public partial class UnarHireService
                 generationConfig = new
                 {
                     temperature = 0.35,
-                    maxOutputTokens = 320,
+                    maxOutputTokens = 450,
                     responseMimeType = "application/json",
                     thinkingConfig = new { thinkingLevel }
                 }
@@ -1358,8 +1403,11 @@ public partial class UnarHireService
                 var reply = root.TryGetProperty("reply", out var rEl) ? NormalizeSpokenGeorgianText(rEl.GetString()) : string.Empty;
                 var stage = root.TryGetProperty("stage", out var sEl) ? (sEl.GetString() ?? "practical") : "practical";
                 var shouldComplete = root.TryGetProperty("shouldComplete", out var cEl) && cEl.ValueKind == JsonValueKind.True;
+                var corrected = root.TryGetProperty("correctedCandidateText", out var ctEl)
+                    ? NormalizeSpokenGeorgianText(ctEl.GetString())
+                    : null;
                 if (!string.IsNullOrWhiteSpace(reply))
-                    return new CascadeBrainTurn(reply, stage, shouldComplete);
+                    return new CascadeBrainTurn(reply, stage, shouldComplete, string.IsNullOrWhiteSpace(corrected) ? null : corrected);
             }
         }
         catch { }

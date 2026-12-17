@@ -577,6 +577,18 @@ export default function UnarHireCallModal({
               }
               return [...prev, { speaker: payload.speaker, text: payload.text }];
             });
+          } else if (payload.type === 'transcript_corrected' && payload.text) {
+            setTranscript((prev) => {
+              const targetSpeaker = payload.speaker || 'candidate';
+              for (let i = prev.length - 1; i >= 0; i -= 1) {
+                if (prev[i].speaker === targetSpeaker) {
+                  const updated = [...prev];
+                  updated[i] = { ...updated[i], text: payload.text };
+                  return updated;
+                }
+              }
+              return prev;
+            });
           } else if (payload.type === 'interview_ready_to_score') {
             finalizeAndScoreInterview();
           } else if (payload.type === 'error') {
