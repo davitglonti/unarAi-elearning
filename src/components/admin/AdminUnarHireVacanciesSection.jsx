@@ -157,10 +157,10 @@ export default function AdminUnarHireVacanciesSection({ courses = [] }) {
         <div>
           <h4 className="font-poppins font-bold text-base text-unar-navy flex items-center gap-2">
             <Trophy className="w-4 h-4 text-amber-500" />
-            ვაკანსიები და სიძლიერის რეიტინგი (CV + UnarHire)
+            ვაკანსიები და CV-ების სიძლიერის რეიტინგი
           </h4>
           <p className="text-xs text-slate-500">
-            შექმენი ვაკანსია და სისტემა მომხმარებლების შენახული CV-ებისა და AI ინტერვიუს ქულებით ავტომატურად დაალაგებს საუკეთესო კანდიდატებს.
+            შექმენი ვაკანსია და სისტემა მომხმარებლების ატვირთული CV-ების, უნარებისა და გამოცდილების მიხედვით ავტომატურად დაალაგებს საუკეთესო კანდიდატებს.
           </p>
         </div>
         <button
@@ -396,15 +396,14 @@ export default function AdminUnarHireVacanciesSection({ courses = [] }) {
                         Match {c.strengthScore}/100
                       </span>
                       <span className="font-bold text-sm text-slate-900 truncate">{c.studentName}</span>
-                      {c.assessedLevel && (
+                      {c.experienceLevel && (
                         <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
-                          {c.assessedLevel} {c.overallScore != null ? `· ${c.overallScore}/100` : ''}
+                          გამოცდილება: {c.experienceLevel}
                         </span>
                       )}
-                      {c.experienceVerified && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          {c.experienceLevel || 'დადასტურებული'}
+                      {c.courseTitle && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                          {c.courseTitle}
                         </span>
                       )}
                     </div>

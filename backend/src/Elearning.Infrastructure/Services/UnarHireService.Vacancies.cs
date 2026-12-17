@@ -336,25 +336,39 @@ public partial class UnarHireService
 
         var profiles = await _context.UnarPassProfiles.AsNoTracking()
             .Include(p => p.User)
-            .Include(p => p.LatestInterview).ThenInclude(i => i!.Course)
             .Where(p => p.User != null)
             .ToListAsync();
 
         var userIds = profiles.Select(p => p.UserId).Distinct().ToList();
-        var completedInterviews = await _context.UnarHireInterviews.AsNoTracking()
-            .Include(i => i.Course)
-            .Where(i => userIds.Contains(i.UserId) && i.Status == "Completed")
+
+        // Check completed/certified courses directly from Certificates (independent of UnarHire interviews)
+        var certifiedCoursesByUser = await _context.Certificates.AsNoTracking()
+            .Where(c => userIds.Contains(c.UserId))
+            .Select(c => new { c.UserId, c.CourseId, Title = c.Course != null ? c.Course.Title : string.Empty })
             .ToListAsync();
 
-        var bestByUser = completedInterviews
-            .GroupBy(i => i.UserId)
-            .ToDictionary(
-                g => g.Key,
-                g => g.OrderByDescending(x => x.OverallScore).ThenByDescending(x => x.CompletedAt ?? x.CreatedAt).First());
+        var userCourseIds = new Dictionary<Guid, HashSet<Guid>>();
+        var userCourseTitles = new Dictionary<Guid, List<string>>();
+        foreach (var item in certifiedCoursesByUser)
+        {
+            if (!userCourseIds.TryGetValue(item.UserId, out var idSet))
+            {
+                idSet = new HashSet<Guid>();
+                userCourseIds[item.UserId] = idSet;
+            }
+            idSet.Add(item.CourseId);
 
-        var userCourseIds = completedInterviews
-            .GroupBy(i => i.UserId)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.CourseId).ToHashSet());
+            if (!string.IsNullOrWhiteSpace(item.Title))
+            {
+                if (!userCourseTitles.TryGetValue(item.UserId, out var titleList))
+                {
+                    titleList = new List<string>();
+                    userCourseTitles[item.UserId] = titleList;
+                }
+                if (!titleList.Contains(item.Title, StringComparer.OrdinalIgnoreCase))
+                    titleList.Add(item.Title);
+            }
+        }
 
         var ranked = new List<UnarHireRankedCandidateDto>();
 
@@ -366,22 +380,16 @@ public partial class UnarHireService
 
             if ((onlyWithCv || vacancy.RequireUploadedCv) && !hasUploadedCv)
                 continue;
-            if (!hasAnyCv && pass.LatestInterviewId == null)
+            if (!hasAnyCv)
                 continue;
             if (onlyOptIn && !pass.IsDiscoverableByEmployers)
-                continue;
-
-            bestByUser.TryGetValue(pass.UserId, out var bestInterview);
-            var interview = bestInterview ?? pass.LatestInterview;
-            var overallScore = interview?.Status == "Completed" ? interview.OverallScore : (int?)null;
-
-            if (vacancy.MinScore > 0 && (overallScore ?? 0) < vacancy.MinScore)
                 continue;
 
             var skills = DeserializeList<string>(pass.SkillsJson);
             var aiCv = !string.IsNullOrWhiteSpace(pass.AiCvJson)
                 ? ParseJsonPayload<UnarHireCvDto>(pass.AiCvJson)
                 : null;
+            userCourseTitles.TryGetValue(pass.UserId, out var completedCourseTitles);
 
             var searchableCorpus = string.Join(" ", new[]
             {
@@ -390,10 +398,10 @@ public partial class UnarHireService
                 pass.UploadedCvFileName ?? string.Empty,
                 aiCv?.Headline ?? string.Empty,
                 aiCv?.Summary ?? string.Empty,
+                aiCv?.ExperienceLevel ?? string.Empty,
                 string.Join(" ", aiCv?.VerifiedCourses ?? new List<string>()),
-                string.Join(" ", skills),
-                interview?.Course?.Title ?? string.Empty,
-                interview?.ExperienceSummary ?? string.Empty
+                string.Join(" ", completedCourseTitles ?? new List<string>()),
+                string.Join(" ", skills)
             });
 
             var matchedSkills = new List<string>();
@@ -407,54 +415,47 @@ public partial class UnarHireService
                 else missingSkills.Add(reqSkill);
             }
 
-            // 1) Skill & CV Match (0 - 40 pts)
+            // 1) Skill & CV Content Match (0 - 55 pts)
             double skillPts = requiredSkills.Count > 0
-                ? (matchedSkills.Count / (double)requiredSkills.Count) * 40.0
-                : Math.Min(40.0, skills.Count * 5.0 + (hasUploadedCv ? 15.0 : 0.0));
+                ? (matchedSkills.Count / (double)requiredSkills.Count) * 55.0
+                : Math.Min(55.0, skills.Count * 6.0 + (hasUploadedCv ? 20.0 : 0.0));
 
-            // 2) Verified UnarHire Interview Score (0 - 35 pts)
-            double interviewPts = overallScore.HasValue ? (overallScore.Value / 100.0) * 35.0 : 0.0;
+            // 2) CV Experience Level & Richness (0 - 25 pts)
+            var candidateExpRank = ParseExperienceRankFromCv(aiCv?.ExperienceLevel, pass.CustomCvNotes, pass.Headline);
+            double expPts = 0.0;
+            if (candidateExpRank >= minLevelRank) expPts += 15.0;
+            else if (candidateExpRank > 0) expPts += 8.0;
+            if (!string.IsNullOrWhiteSpace(pass.CustomCvNotes) || (aiCv?.Summary?.Length ?? 0) >= 30)
+                expPts += 10.0;
 
-            // 3) Level & Verified Experience Fit (0 - 15 pts)
-            var candidateLevelRank = GetLevelRank(interview?.AssessedLevel);
-            double levelPts = 0.0;
-            if (candidateLevelRank >= minLevelRank) levelPts += 10.0;
-            else if (candidateLevelRank > 0) levelPts += 5.0;
-            if (interview?.ExperienceVerified == true) levelPts += 5.0;
-
-            // 4) Preferred Course & Uploaded CV Bonus (0 - 10 pts)
-            double bonusPts = 0.0;
-            if (hasUploadedCv) bonusPts += 5.0;
+            // 3) Uploaded CV File & Preferred Course Match (0 - 20 pts)
+            double cvCoursePts = 0.0;
+            if (hasUploadedCv) cvCoursePts += 10.0;
             if (vacancy.PreferredCourseId.HasValue &&
                 userCourseIds.TryGetValue(pass.UserId, out var cIds) &&
                 cIds.Contains(vacancy.PreferredCourseId.Value))
             {
-                bonusPts += 5.0;
+                cvCoursePts += 10.0;
             }
-            else if (!vacancy.PreferredCourseId.HasValue && !string.IsNullOrWhiteSpace(pass.CustomCvNotes))
+            else if (!vacancy.PreferredCourseId.HasValue && (completedCourseTitles?.Count ?? 0) > 0)
             {
-                bonusPts += 5.0;
+                cvCoursePts += 10.0;
             }
 
-            var strengthScore = Math.Clamp((int)Math.Round(skillPts + interviewPts + levelPts + bonusPts), 0, 100);
+            var strengthScore = Math.Clamp((int)Math.Round(skillPts + expPts + cvCoursePts), 0, 100);
+            if (vacancy.MinScore > 0 && strengthScore < vacancy.MinScore)
+                continue;
 
             ranked.Add(new UnarHireRankedCandidateDto
             {
                 StrengthScore = strengthScore,
                 UserId = pass.UserId,
-                InterviewId = interview?.Id,
                 StudentName = pass.User.FullName,
                 StudentEmail = pass.User.Email,
                 AvatarUrl = pass.User.AvatarUrl,
                 Headline = pass.Headline ?? aiCv?.Headline,
-                AssessedLevel = interview?.AssessedLevel,
-                OverallScore = overallScore,
-                TechnicalDepthScore = interview?.TechnicalDepthScore,
-                PracticalThinkingScore = interview?.PracticalThinkingScore,
-                CommunicationScore = interview?.CommunicationScore,
-                ExperienceLevel = interview?.ExperienceLevel,
-                ExperienceVerified = interview?.ExperienceVerified ?? false,
-                CourseTitle = interview?.Course?.Title,
+                ExperienceLevel = aiCv?.ExperienceLevel,
+                CourseTitle = completedCourseTitles?.FirstOrDefault(),
                 PublicSlug = pass.PublicSlug,
                 IsDiscoverableByEmployers = pass.IsDiscoverableByEmployers,
                 UploadedCvUrl = pass.UploadedCvUrl,
@@ -470,7 +471,8 @@ public partial class UnarHireService
         var ordered = ranked
             .OrderByDescending(r => r.StrengthScore)
             .ThenByDescending(r => !string.IsNullOrWhiteSpace(r.UploadedCvUrl))
-            .ThenByDescending(r => r.OverallScore ?? 0)
+            .ThenByDescending(r => r.MatchedSkills.Count)
+            .ThenByDescending(r => r.CvUpdatedAt)
             .ToList();
 
         for (var i = 0; i < ordered.Count; i++)
@@ -479,6 +481,20 @@ public partial class UnarHireService
         }
 
         return ordered;
+    }
+
+    private static int ParseExperienceRankFromCv(string? expLevel, string? notes, string? headline)
+    {
+        var combined = $"{expLevel} {notes} {headline}".ToLowerInvariant();
+        if (combined.Contains("senior") || combined.Contains("5+") || combined.Contains("4+") || combined.Contains("3+"))
+            return 4;
+        if (combined.Contains("middle") || combined.Contains("2 წ") || combined.Contains("3 წ") || combined.Contains("2+") || combined.Contains("1-2 წ"))
+            return 3;
+        if (combined.Contains("junior") || combined.Contains("6-12") || combined.Contains("1 წ") || combined.Contains("თვე") || combined.Contains("month"))
+            return 2;
+        if (!string.IsNullOrWhiteSpace(expLevel) || !string.IsNullOrWhiteSpace(notes))
+            return 1;
+        return 0;
     }
 
     private static int GetLevelRank(string? level) => (level ?? string.Empty).Trim().ToLowerInvariant() switch
