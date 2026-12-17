@@ -2101,6 +2101,65 @@ namespace Elearning.Infrastructure.Migrations
                     b.ToTable("UnarHireInterviews");
                 });
 
+            modelBuilder.Entity("Elearning.Domain.Entities.UnarHireVacancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CompanyName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MinLevel")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("MinScore")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PreferredCourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("RequireUploadedCv")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("RequiredSkillsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PreferredCourseId");
+
+                    b.ToTable("UnarHireVacancies");
+                });
+
             modelBuilder.Entity("Elearning.Domain.Entities.UnarPassProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2115,6 +2174,12 @@ namespace Elearning.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CustomCvNotes")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CvUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("DeletedAt")
@@ -2143,6 +2208,12 @@ namespace Elearning.Infrastructure.Migrations
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UploadedCvFileName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UploadedCvUrl")
+                        .HasColumnType("text");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -3187,6 +3258,15 @@ namespace Elearning.Infrastructure.Migrations
                     b.Navigation("Course");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Elearning.Domain.Entities.UnarHireVacancy", b =>
+                {
+                    b.HasOne("Elearning.Domain.Entities.Course", "PreferredCourse")
+                        .WithMany()
+                        .HasForeignKey("PreferredCourseId");
+
+                    b.Navigation("PreferredCourse");
                 });
 
             modelBuilder.Entity("Elearning.Domain.Entities.UnarPassProfile", b =>

@@ -159,6 +159,120 @@ public class UnarHireController : BaseApiController
     }
 
     /// <summary>
+    /// Saves or uploads a candidate's CV file (PDF/DOC/DOCX) and structured CV notes/skills onto their UnarPass profile.
+    /// </summary>
+    [HttpPost("pass/cv")]
+    [Authorize(Roles = "Admin")]
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    [ProducesResponseType(typeof(UnarPassProfileDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SavePassCv(
+        [FromForm] IFormFile? file,
+        [FromForm] string? customCvNotes = null,
+        [FromForm] string? headline = null,
+        [FromForm] string? skillsCsv = null,
+        [FromForm] bool? isDiscoverableByEmployers = null)
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+
+        string? uploadedUrl = null;
+        string? uploadedFileName = null;
+
+        if (file != null && file.Length > 0)
+        {
+            if (file.Length > 10 * 1024 * 1024)
+                return BadRequest(new { message = "CV ფაილი არ უნდა აღემატებოდეს 10MB-ს." });
+
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (ext is not (".pdf" or ".docx" or ".doc"))
+                return BadRequest(new { message = "დაშვებულია მხოლოდ PDF, DOC ან DOCX ფორმატი." });
+
+            using var stream = file.OpenReadStream();
+            var header = new byte[4];
+            var read = await stream.ReadAsync(header.AsMemory(0, 4));
+            var validHeader =
+                (ext == ".pdf" && read >= 4 && header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46) ||
+                (ext == ".docx" && read >= 2 && header[0] == 0x50 && header[1] == 0x4B) ||
+                (ext == ".doc" && read >= 2 && header[0] == 0xD0 && header[1] == 0xCF);
+
+            if (!validHeader)
+                return BadRequest(new { message = "ფაილის შიგთავსი არ ემთხვევა არჩეულ ფორმატს." });
+
+            var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "cv");
+            Directory.CreateDirectory(uploadsDir);
+            var safeFileName = $"{Guid.NewGuid():N}{ext}";
+            var fullPath = Path.Combine(uploadsDir, safeFileName);
+
+            stream.Position = 0;
+            await using var fs = new FileStream(fullPath, FileMode.Create);
+            await stream.CopyToAsync(fs);
+
+            uploadedUrl = $"/uploads/cv/{safeFileName}";
+            uploadedFileName = Path.GetFileName(file.FileName);
+        }
+
+        var skills = string.IsNullOrWhiteSpace(skillsCsv)
+            ? null
+            : skillsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+        var profile = await _hireService.SavePassCvAsync(CurrentUserId.Value, new SaveUnarPassCvDto
+        {
+            UploadedCvUrl = uploadedUrl,
+            UploadedCvFileName = uploadedFileName,
+            CustomCvNotes = customCvNotes,
+            Headline = headline,
+            Skills = skills,
+            IsDiscoverableByEmployers = isDiscoverableByEmployers
+        });
+
+        return Ok(profile);
+    }
+
+    [HttpGet("admin/vacancies")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(List<UnarHireVacancyDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAdminVacancies()
+    {
+        return Ok(await _hireService.GetAdminVacanciesAsync());
+    }
+
+    [HttpPost("admin/vacancies")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(UnarHireVacancyDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> CreateAdminVacancy([FromBody] UpsertUnarHireVacancyDto dto)
+    {
+        return Ok(await _hireService.CreateAdminVacancyAsync(dto));
+    }
+
+    [HttpPut("admin/vacancies/{vacancyId:guid}")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(UnarHireVacancyDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateAdminVacancy(Guid vacancyId, [FromBody] UpsertUnarHireVacancyDto dto)
+    {
+        return Ok(await _hireService.UpdateAdminVacancyAsync(vacancyId, dto));
+    }
+
+    [HttpDelete("admin/vacancies/{vacancyId:guid}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteAdminVacancy(Guid vacancyId)
+    {
+        await _hireService.DeleteAdminVacancyAsync(vacancyId);
+        return NoContent();
+    }
+
+    [HttpGet("admin/vacancies/{vacancyId:guid}/ranked-candidates")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(List<UnarHireRankedCandidateDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRankedCandidatesForVacancy(
+        Guid vacancyId,
+        [FromQuery] bool onlyWithCv = false,
+        [FromQuery] bool onlyOptIn = false)
+    {
+        return Ok(await _hireService.GetRankedCandidatesForVacancyAsync(vacancyId, onlyWithCv, onlyOptIn));
+    }
+
+    /// <summary>
     /// Returns a public UnarPass verified portfolio when opted in (or when viewed by the owner / Admin).
     /// </summary>
     [HttpGet("pass/{slug}")]

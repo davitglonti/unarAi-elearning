@@ -58,6 +58,7 @@ public class ElearningDbContext : DbContext
     public DbSet<BlogPostLike> BlogPostLikes => Set<BlogPostLike>();
     public DbSet<UnarHireInterview> UnarHireInterviews => Set<UnarHireInterview>();
     public DbSet<UnarPassProfile> UnarPassProfiles => Set<UnarPassProfile>();
+    public DbSet<UnarHireVacancy> UnarHireVacancies => Set<UnarHireVacancy>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -17,6 +17,12 @@ public interface IUnarHireService
     Task<UnarHireInterviewDetailDto> CompleteInterviewAsync(Guid userId, Guid interviewId);
     Task<UnarHireInterviewDetailDto> GetInterviewDetailAsync(Guid userId, Guid interviewId);
     Task<UnarPassProfileDto> UpdatePassOptInAsync(Guid userId, UpdateUnarPassOptInDto dto);
+    Task<UnarPassProfileDto> SavePassCvAsync(Guid userId, SaveUnarPassCvDto dto);
     Task<UnarPassProfileDto> GetPublicPassAsync(string slug, Guid? viewerUserId = null, bool viewerIsAdmin = false);
     Task<List<UnarHireAdminCandidateDto>> GetAdminCandidatesAsync(Guid? courseId = null, int? minScore = null, string? level = null, bool? onlyOptIn = null, string? search = null);
+    Task<List<UnarHireVacancyDto>> GetAdminVacanciesAsync();
+    Task<UnarHireVacancyDto> CreateAdminVacancyAsync(UpsertUnarHireVacancyDto dto);
+    Task<UnarHireVacancyDto> UpdateAdminVacancyAsync(Guid vacancyId, UpsertUnarHireVacancyDto dto);
+    Task DeleteAdminVacancyAsync(Guid vacancyId);
+    Task<List<UnarHireRankedCandidateDto>> GetRankedCandidatesForVacancyAsync(Guid vacancyId, bool onlyWithCv = false, bool onlyOptIn = false);
 }

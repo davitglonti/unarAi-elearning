@@ -63,6 +63,13 @@ export const hireApi = {
     });
   },
 
+  async savePassCv(formData) {
+    return request('/hire/pass/cv', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
   async getPublicPass(slug) {
     return request(`/hire/pass/${encodeURIComponent(slug)}`);
   },
@@ -76,6 +83,40 @@ export const hireApi = {
     if (search) params.set('search', search);
     const qs = params.toString();
     return request(`/hire/admin/candidates${qs ? `?${qs}` : ''}`);
+  },
+
+  async getAdminVacancies() {
+    return request('/hire/admin/vacancies');
+  },
+
+  async createAdminVacancy(dto) {
+    return request('/hire/admin/vacancies', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async updateAdminVacancy(vacancyId, dto) {
+    return request(`/hire/admin/vacancies/${encodeURIComponent(vacancyId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async deleteAdminVacancy(vacancyId) {
+    return request(`/hire/admin/vacancies/${encodeURIComponent(vacancyId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getRankedCandidatesForVacancy(vacancyId, { onlyWithCv = false, onlyOptIn = false } = {}) {
+    const params = new URLSearchParams();
+    if (onlyWithCv) params.set('onlyWithCv', 'true');
+    if (onlyOptIn) params.set('onlyOptIn', 'true');
+    const qs = params.toString();
+    return request(
+      `/hire/admin/vacancies/${encodeURIComponent(vacancyId)}/ranked-candidates${qs ? `?${qs}` : ''}`,
+    );
   },
 
   buildWsUrl: buildUnarHireWsUrl,

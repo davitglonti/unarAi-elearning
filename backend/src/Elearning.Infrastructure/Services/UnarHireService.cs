@@ -961,6 +961,9 @@ public partial class UnarHireService : IUnarHireService
                 PublicSlug = pass?.PublicSlug,
                 IsDiscoverableByEmployers = isOptIn,
                 Headline = pass?.Headline,
+                UploadedCvUrl = pass?.UploadedCvUrl,
+                UploadedCvFileName = pass?.UploadedCvFileName,
+                CustomCvNotes = pass?.CustomCvNotes,
                 CompletedAt = interview.CompletedAt ?? interview.CreatedAt
             };
 
@@ -1034,6 +1037,10 @@ public partial class UnarHireService : IUnarHireService
         AiCv = !string.IsNullOrWhiteSpace(p.AiCvJson)
             ? ParseJsonPayload<UnarHireCvDto>(p.AiCvJson)
             : null,
+        UploadedCvUrl = p.UploadedCvUrl,
+        UploadedCvFileName = p.UploadedCvFileName,
+        CustomCvNotes = p.CustomCvNotes,
+        CvUpdatedAt = p.CvUpdatedAt,
         UpdatedAt = p.UpdatedAt ?? p.CreatedAt
     };
 

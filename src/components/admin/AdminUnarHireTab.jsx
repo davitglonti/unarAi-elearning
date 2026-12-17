@@ -17,11 +17,14 @@ import {
   ShieldAlert,
   ShieldCheck,
   X,
+  Download,
 } from 'lucide-react';
 import { hireApi } from '../../services/api/hireApi';
 import { resolveBackendUrl } from '../../services/api';
+import AdminUnarHireVacanciesSection from './AdminUnarHireVacanciesSection';
 
 export function AdminUnarHireTab({ courses = [] }) {
+  const [subTab, setSubTab] = useState('candidates'); // 'candidates' | 'vacancies'
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -101,82 +104,114 @@ export function AdminUnarHireTab({ courses = [] }) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={loadCandidates}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>განახლება</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="relative lg:col-span-2">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="ძებნა სახელით, ელფოსტით, უნარებით..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-medium text-slate-800 focus:outline-none focus:border-violet-500"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSubTab('candidates')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                subTab === 'candidates'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              კანდიდატების ბაზა
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('vacancies')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                subTab === 'vacancies'
+                  ? 'bg-violet-600 text-white'
+                  : 'bg-violet-50 text-violet-800 hover:bg-violet-100'
+              }`}
+            >
+              ვაკანსიები და სიძლიერით რეიტინგი
+            </button>
+            <button
+              type="button"
+              onClick={loadCandidates}
+              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>განახლება</span>
+            </button>
           </div>
-
-          <select
-            value={courseId}
-            onChange={(e) => setCourseId(e.target.value)}
-            className="px-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-slate-700 focus:outline-none focus:border-violet-500"
-          >
-            <option value="">ყველა კურსი</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-            className="px-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-slate-700 focus:outline-none focus:border-violet-500"
-          >
-            <option value="">ყველა დონე</option>
-            <option value="Middle">Middle</option>
-            <option value="Strong Junior">Strong Junior</option>
-            <option value="Junior">Junior</option>
-            <option value="Starter">Starter</option>
-          </select>
-
-          <select
-            value={minScore}
-            onChange={(e) => setMinScore(e.target.value)}
-            className="px-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-slate-700 focus:outline-none focus:border-violet-500"
-          >
-            <option value="">მინ. ქულა: ყველა</option>
-            <option value="85">85+ (ტოპ კანდიდატები)</option>
-            <option value="75">75+ (ძლიერი)</option>
-            <option value="60">60+ (საშუალო+)</option>
-          </select>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={onlyOptIn}
-              onChange={(e) => setOnlyOptIn(e.target.checked)}
-              className="w-4 h-4 rounded text-violet-600 focus:ring-violet-500"
-            />
-            <Filter className="w-3.5 h-3.5 text-violet-600" />
-            <span>მხოლოდ Opt-in კანდიდატები (ვინც თანხმობა ჩართო დამსაქმებლებისთვის)</span>
-          </label>
-
-          <span className="text-xs font-bold text-slate-500">
-            ნაპოვნია: {candidates.length} კანდიდატი
-          </span>
         </div>
       </div>
+
+      {subTab === 'vacancies' ? (
+        <div className="bg-white rounded-[24px] border border-[#E2E8F0] p-6 shadow-sm">
+          <AdminUnarHireVacanciesSection courses={courses} />
+        </div>
+      ) : (
+        <>
+          <div className="bg-white rounded-[24px] border border-[#E2E8F0] p-6 shadow-sm space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="relative lg:col-span-2">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="ძებნა სახელით, ელფოსტით, უნარებით..."
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-medium text-slate-800 focus:outline-none focus:border-violet-500"
+                />
+              </div>
+
+              <select
+                value={courseId}
+                onChange={(e) => setCourseId(e.target.value)}
+                className="px-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-slate-700 focus:outline-none focus:border-violet-500"
+              >
+                <option value="">ყველა კურსი</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={level}
+                onChange={(e) => setLevel(e.target.value)}
+                className="px-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-slate-700 focus:outline-none focus:border-violet-500"
+              >
+                <option value="">ყველა დონე</option>
+                <option value="Middle">Middle</option>
+                <option value="Strong Junior">Strong Junior</option>
+                <option value="Junior">Junior</option>
+                <option value="Starter">Starter</option>
+              </select>
+
+              <select
+                value={minScore}
+                onChange={(e) => setMinScore(e.target.value)}
+                className="px-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-slate-700 focus:outline-none focus:border-violet-500"
+              >
+                <option value="">მინ. ქულა: ყველა</option>
+                <option value="85">85+ (ტოპ კანდიდატები)</option>
+                <option value="75">75+ (ძლიერი)</option>
+                <option value="60">60+ (საშუალო+)</option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyOptIn}
+                  onChange={(e) => setOnlyOptIn(e.target.checked)}
+                  className="w-4 h-4 rounded text-violet-600 focus:ring-violet-500"
+                />
+                <Filter className="w-3.5 h-3.5 text-violet-600" />
+                <span>მხოლოდ Opt-in კანდიდატები (ვინც თანხმობა ჩართო დამსაქმებლებისთვის)</span>
+              </label>
+
+              <span className="text-xs font-bold text-slate-500">
+                ნაპოვნია: {candidates.length} კანდიდატი
+              </span>
+            </div>
+          </div>
 
       {error && (
         <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-700">
@@ -305,6 +340,18 @@ export function AdminUnarHireTab({ courses = [] }) {
 
                     <td className="py-3.5 px-4 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        {c.uploadedCvUrl && (
+                          <a
+                            href={resolveBackendUrl(c.uploadedCvUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-1 transition"
+                            title={c.uploadedCvFileName || 'CV-ის ნახვა'}
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>CV</span>
+                          </a>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleCopyShareCard(c)}
@@ -341,6 +388,8 @@ export function AdminUnarHireTab({ courses = [] }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
       {/* Candidate Detail & Transcript Modal */}
       {selected && (

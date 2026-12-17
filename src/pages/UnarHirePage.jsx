@@ -18,6 +18,8 @@ import {
   AlertTriangle,
   Loader2,
   Check,
+  Upload,
+  Download,
 } from 'lucide-react';
 import UnarFox from '../components/UnarFox';
 import UnarHireCallModal from '../components/hire/UnarHireCallModal';
@@ -56,6 +58,11 @@ export default function UnarHirePage({
   const [headlineInput, setHeadlineInput] = useState('');
   const [optIn, setOptIn] = useState(false);
   const [savingOptIn, setSavingOptIn] = useState(false);
+  const [cvFile, setCvFile] = useState(null);
+  const [cvNotes, setCvNotes] = useState('');
+  const [cvSkillsInput, setCvSkillsInput] = useState('');
+  const [savingCv, setSavingCv] = useState(false);
+  const [cvSavedOk, setCvSavedOk] = useState(false);
   const [copiedSlug, setCopiedSlug] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
 
@@ -67,6 +74,8 @@ export default function UnarHirePage({
       setHub(data);
       setHeadlineInput(data?.passProfile?.headline || '');
       setOptIn(Boolean(data?.passProfile?.isDiscoverableByEmployers));
+      setCvNotes(data?.passProfile?.customCvNotes || '');
+      setCvSkillsInput(Array.isArray(data?.passProfile?.skills) ? data.passProfile.skills.join(', ') : '');
       if (data?.interviews?.length > 0 && !selectedInterviewId) {
         setSelectedInterviewId(data.interviews[0].id);
       }
@@ -112,6 +121,29 @@ export default function UnarHirePage({
       setError(err?.message || 'პარამეტრების შენახვა ვერ მოხერხდა.');
     } finally {
       setSavingOptIn(false);
+    }
+  };
+
+  const handleSaveCv = async (e) => {
+    e.preventDefault();
+    setSavingCv(true);
+    setCvSavedOk(false);
+    setError('');
+    try {
+      const formData = new FormData();
+      if (cvFile) formData.append('file', cvFile);
+      formData.append('customCvNotes', cvNotes || '');
+      formData.append('headline', headlineInput || '');
+      formData.append('skillsCsv', cvSkillsInput || '');
+      const updated = await hireApi.savePassCv(formData);
+      setHub((prev) => (prev ? { ...prev, passProfile: updated } : prev));
+      setCvFile(null);
+      setCvSavedOk(true);
+      setTimeout(() => setCvSavedOk(false), 3000);
+    } catch (err) {
+      setError(err?.message || 'CV-ის შენახვა ვერ მოხერხდა.');
+    } finally {
+      setSavingCv(false);
     }
   };
 
@@ -653,6 +685,85 @@ export default function UnarHirePage({
                   </div>
                 )}
               </div>
+
+              {/* User Uploaded CV & Custom Notes */}
+              <form onSubmit={handleSaveCv} className="rounded-2xl bg-violet-50/60 border border-violet-200/80 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-violet-800">
+                    <Upload className="w-3.5 h-3.5" />
+                    ჩემი CV და უნარები (ვაკანსიებისთვის)
+                  </div>
+                  {cvSavedOk && (
+                    <span className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" />
+                      შენახულია
+                    </span>
+                  )}
+                </div>
+
+                {pass?.uploadedCvUrl && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-violet-200 px-3 py-2">
+                    <span className="text-xs font-semibold text-slate-800 truncate">
+                      {pass.uploadedCvFileName || 'ატვირთული CV.pdf'}
+                    </span>
+                    <a
+                      href={resolveBackendUrl(pass.uploadedCvUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-bold text-violet-700 hover:text-violet-900 inline-flex items-center gap-1 shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      გახსნა
+                    </a>
+                  </div>
+                )}
+
+                <label className="block">
+                  <span className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    CV ფაილი (PDF, DOC, DOCX · მაქს. 10MB)
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    onChange={(e) => setCvFile(e.target.files?.[0] || null)}
+                    className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-violet-600 file:text-white hover:file:bg-violet-700 cursor-pointer"
+                  />
+                </label>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    უნარები (მძიმით გამოყოფილი)
+                  </label>
+                  <input
+                    type="text"
+                    value={cvSkillsInput}
+                    onChange={(e) => setCvSkillsInput(e.target.value)}
+                    placeholder="მაგ: React, TypeScript, CSS, Figma, SQL"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    დამატებითი გამოცდილება / პორტფოლიო ბმულები
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={cvNotes}
+                    onChange={(e) => setCvNotes(e.target.value)}
+                    placeholder="გამოცდილება, პროექტები, GitHub / LinkedIn ბმულები..."
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingCv}
+                  className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  {savingCv ? 'ინახება...' : 'CV-ის შენახვა პროფილზე'}
+                </button>
+              </form>
 
               {/* AI CV Preview */}
               {pass?.aiCv ? (

@@ -18,6 +18,10 @@ public class UnarPassProfile : BaseEntity
     public string? Headline { get; set; }
     public string? SkillsJson { get; set; }
     public string? AiCvJson { get; set; }
+    public string? UploadedCvUrl { get; set; }
+    public string? UploadedCvFileName { get; set; }
+    public string? CustomCvNotes { get; set; }
+    public DateTime? CvUpdatedAt { get; set; }
 
     /// <summary>
     /// Strict opt-in consent: must be explicitly enabled by the student before appearing to partner employers.

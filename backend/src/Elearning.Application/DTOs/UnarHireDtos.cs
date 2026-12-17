@@ -101,6 +101,10 @@ public class UnarPassProfileDto
     public string? VerifiedCourseTitle { get; set; }
     public List<string> Skills { get; set; } = new();
     public UnarHireCvDto? AiCv { get; set; }
+    public string? UploadedCvUrl { get; set; }
+    public string? UploadedCvFileName { get; set; }
+    public string? CustomCvNotes { get; set; }
+    public DateTime? CvUpdatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
 
@@ -167,5 +171,76 @@ public class UnarHireAdminCandidateDto
     public string? PublicSlug { get; set; }
     public bool IsDiscoverableByEmployers { get; set; }
     public string? Headline { get; set; }
+    public string? UploadedCvUrl { get; set; }
+    public string? UploadedCvFileName { get; set; }
+    public string? CustomCvNotes { get; set; }
     public DateTime? CompletedAt { get; set; }
+}
+
+public class SaveUnarPassCvDto
+{
+    public string? UploadedCvUrl { get; set; }
+    public string? UploadedCvFileName { get; set; }
+    public string? CustomCvNotes { get; set; }
+    public string? Headline { get; set; }
+    public List<string>? Skills { get; set; }
+    public bool? IsDiscoverableByEmployers { get; set; }
+}
+
+public class UnarHireVacancyDto
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? CompanyName { get; set; }
+    public string? Description { get; set; }
+    public List<string> RequiredSkills { get; set; } = new();
+    public string MinLevel { get; set; } = "Starter";
+    public int MinScore { get; set; }
+    public Guid? PreferredCourseId { get; set; }
+    public string? PreferredCourseTitle { get; set; }
+    public bool RequireUploadedCv { get; set; }
+    public bool IsActive { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class UpsertUnarHireVacancyDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string? CompanyName { get; set; }
+    public string? Description { get; set; }
+    public List<string> RequiredSkills { get; set; } = new();
+    public string MinLevel { get; set; } = "Starter";
+    public int MinScore { get; set; }
+    public Guid? PreferredCourseId { get; set; }
+    public bool RequireUploadedCv { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+public class UnarHireRankedCandidateDto
+{
+    public int Rank { get; set; }
+    public int StrengthScore { get; set; }
+    public Guid UserId { get; set; }
+    public Guid? InterviewId { get; set; }
+    public string StudentName { get; set; } = string.Empty;
+    public string StudentEmail { get; set; } = string.Empty;
+    public string? AvatarUrl { get; set; }
+    public string? Headline { get; set; }
+    public string? AssessedLevel { get; set; }
+    public int? OverallScore { get; set; }
+    public int? TechnicalDepthScore { get; set; }
+    public int? PracticalThinkingScore { get; set; }
+    public int? CommunicationScore { get; set; }
+    public string? ExperienceLevel { get; set; }
+    public bool ExperienceVerified { get; set; }
+    public string? CourseTitle { get; set; }
+    public string? PublicSlug { get; set; }
+    public bool IsDiscoverableByEmployers { get; set; }
+    public string? UploadedCvUrl { get; set; }
+    public string? UploadedCvFileName { get; set; }
+    public string? CustomCvNotes { get; set; }
+    public List<string> Skills { get; set; } = new();
+    public List<string> MatchedSkills { get; set; } = new();
+    public List<string> MissingSkills { get; set; } = new();
+    public DateTime? CvUpdatedAt { get; set; }
 }
