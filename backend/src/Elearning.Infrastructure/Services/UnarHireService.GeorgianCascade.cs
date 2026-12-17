@@ -17,7 +17,7 @@ public partial class UnarHireService
     private const string GeorgianVoiceCacheKey = "unarhire:voice:ka:prompted:v1";
     private const string GeminiAsrLiveModel = "models/gemini-3.5-transcribe-live";
     private const string ElevenLabsRealtimeAsrEndpoint = "wss://api.elevenlabs.io/v1/speech-to-text/realtime";
-    private const string DefaultElevenLabsAsrModel = "scribe_v2_realtime";
+    private const string DefaultElevenLabsAsrModel = "scribe_v3_live";
 
     private static readonly string[] CascadeBrainModels =
     [
@@ -643,7 +643,7 @@ public partial class UnarHireService
                     }
                     else if (msgType == "ai_playback_ended")
                     {
-                        var nextAllowedTicks = DateTime.UtcNow.AddMilliseconds(220).Ticks;
+                        var nextAllowedTicks = DateTime.UtcNow.AddMilliseconds(50).Ticks;
                         Interlocked.Exchange(ref aiPlaybackEndsAtTicks, nextAllowedTicks);
                         Interlocked.Exchange(ref waitingStartTicks, nextAllowedTicks);
                     }

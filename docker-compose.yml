@@ -81,7 +81,7 @@ services:
       - Admin__Email=${Admin__Email:-}
       - Admin__Password=${Admin__Password:-}
       - ElevenLabs__ApiKey=${ElevenLabs__ApiKey:-}
-      - ElevenLabs__AsrModel=${ElevenLabs__AsrModel:-scribe_v2_realtime}
+      - ElevenLabs__AsrModel=${ElevenLabs__AsrModel:-scribe_v3_live}
     volumes:
       - backend-uploads:/app/wwwroot/uploads
       - backend-protected-uploads:/app/protected_uploads
