@@ -342,6 +342,35 @@ export default function SettingsCareerCvTab({ currentUser, setActivePage, setNot
                   ))}
                 </div>
               )}
+
+              {(() => {
+                const aiRoles = Array.isArray(pass?.aiCv?.targetRoles) && pass.aiCv.targetRoles.length > 0
+                  ? pass.aiCv.targetRoles
+                  : [
+                      aiHeadline ? `${aiHeadline}-ის პოზიციები` : null,
+                      skills.length > 0 ? `${skills.slice(0, 3).join(' / ')} ვაკანსიები` : null,
+                      aiExpLevel ? `${aiExpLevel} დონის როლები` : null,
+                    ].filter(Boolean);
+
+                if (aiRoles.length === 0) return null;
+                return (
+                  <div className="pt-3 mt-2 border-t border-slate-200/80 space-y-1.5">
+                    <div className="text-[11px] font-bold text-slate-600">
+                      რა ტიპის ვაკანსიებს მოგიძებნის სისტემა:
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {aiRoles.map((role, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[11px] font-bold"
+                        >
+                          {role}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         ) : (

@@ -98,6 +98,13 @@ public partial class UnarHireService
                 existingAiCv.Summary = pdfAnalysis.Summary.Trim();
             if (!string.IsNullOrWhiteSpace(pdfAnalysis.ExperienceLevel))
                 existingAiCv.ExperienceLevel = pdfAnalysis.ExperienceLevel.Trim();
+            if (pdfAnalysis.TargetRoles is { Count: > 0 })
+                existingAiCv.TargetRoles = pdfAnalysis.TargetRoles
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Select(r => r.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Take(5)
+                    .ToList();
             existingAiCv.Skills = mergedSkills;
         }
         var updatedAiCvJson = existingAiCv != null
@@ -152,6 +159,7 @@ public partial class UnarHireService
         public string? Summary { get; set; }
         public string? ExperienceLevel { get; set; }
         public List<string>? Skills { get; set; }
+        public List<string>? TargetRoles { get; set; }
     }
 
     private async Task<CvPdfAnalysisResult?> AnalyzeCvPdfWithGeminiAsync(byte[] pdfBytes)
@@ -169,12 +177,14 @@ public partial class UnarHireService
                 - summary: 2-3 clear sentences in Georgian summarizing work experience, key projects, and education
                 - experienceLevel: concise label (e.g., "გამოცდილების გარეშე", "6-12 თვე", "1-2 წელი", "3+ წელი")
                 - skills: array of up to 20 concrete technical/professional skills, tools, frameworks, and languages found in the CV (e.g. ["React", "TypeScript", "SQL", "Figma"])
+                - targetRoles: array of 2-4 specific vacancy/job types in Georgian or English that best fit this candidate (e.g. ["Junior Frontend Developer", "React სტაჟირება", "Web Markup Specialist"])
                 Return strict JSON only:
                 {
                   "headline": "...",
                   "summary": "...",
                   "experienceLevel": "...",
-                  "skills": ["..."]
+                  "skills": ["..."],
+                  "targetRoles": ["..."]
                 }
                 """;
 

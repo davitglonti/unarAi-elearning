@@ -70,6 +70,7 @@ public class UnarHireCvDto
     public string Headline { get; set; } = string.Empty;
     public string Summary { get; set; } = string.Empty;
     public List<string> Skills { get; set; } = new();
+    public List<string> TargetRoles { get; set; } = new();
     public List<string> VerifiedCourses { get; set; } = new();
     public List<string> PracticalProjects { get; set; } = new();
     public string? AssessedLevel { get; set; }
