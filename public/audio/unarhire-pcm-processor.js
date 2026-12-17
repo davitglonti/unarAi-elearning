@@ -45,29 +45,26 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
             const pcm16 = new Int16Array(this._targetChunkSize);
             let sumSquares = 0;
 
-            for (let i = 0; i < this._targetChunkSize; i += 1) {
-                const start = Math.floor(i * ratio);
-                const end = Math.min(chunk.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
-                let acc = 0;
-                for (let j = start; j < end; j += 1) {
-                    acc += chunk[j];
+            if (Math.abs(ratio - 1) < 0.001) {
+                for (let i = 0; i < this._targetChunkSize; i += 1) {
+                    const sample = Math.max(-1, Math.min(1, chunk[i] || 0));
+                    sumSquares += sample * sample;
+                    pcm16[i] = sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7FFF);
                 }
-                const sample = Math.max(-1, Math.min(1, acc / (end - start)));
-                sumSquares += sample * sample;
-                pcm16[i] = sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7FFF);
+            } else {
+                for (let i = 0; i < this._targetChunkSize; i += 1) {
+                    const pos = i * ratio;
+                    const idx = Math.floor(pos);
+                    const frac = pos - idx;
+                    const s0 = chunk[idx] || 0;
+                    const s1 = chunk[Math.min(chunk.length - 1, idx + 1)] || s0;
+                    const sample = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+                    sumSquares += sample * sample;
+                    pcm16[i] = sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7FFF);
+                }
             }
 
             const rms = Math.sqrt(sumSquares / this._targetChunkSize);
-            if (rms >= this._noiseThresholdRms) {
-                this._hangoverFrames = this._maxHangoverFrames;
-            } else if (this._hangoverFrames > 0) {
-                this._hangoverFrames -= 1;
-            } else {
-                // Gently attenuate quiet room hum during pauses without hard-zeroing soft consonants
-                for (let i = 0; i < pcm16.length; i += 1) {
-                    pcm16[i] = Math.round(pcm16[i] * 0.15);
-                }
-            }
 
             this.port.postMessage(
                 { type: 'audio', buffer: pcm16.buffer, rms },

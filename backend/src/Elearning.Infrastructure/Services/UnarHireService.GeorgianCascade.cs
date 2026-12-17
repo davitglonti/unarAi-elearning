@@ -727,8 +727,8 @@ public partial class UnarHireService
                             partialPreview = !string.IsNullOrWhiteSpace(finalNow) ? finalNow : latestInterimText;
                         }
                         var midThought = ShouldExtendGeorgianTurnGrace(partialPreview);
-                        var rawThresholdMs = midThought ? 2450.0 : 1150.0;
-                        var vadThresholdMs = midThought ? 2100.0 : 850.0;
+                        var rawThresholdMs = midThought ? 2750.0 : 1650.0;
+                        var vadThresholdMs = midThought ? 2300.0 : 1150.0;
 
                         var shouldFinalize =
                             Volatile.Read(ref forceEndTurnRequested) == 1 ||

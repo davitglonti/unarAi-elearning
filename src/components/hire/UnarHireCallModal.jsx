@@ -446,7 +446,12 @@ export default function UnarHireCallModal({
       await playbackCtx.resume();
       playbackCtxRef.current = playbackCtx;
 
-      const micCtx = new AudioCtx();
+      let micCtx;
+      try {
+        micCtx = new AudioCtx({ sampleRate: 16000 });
+      } catch {
+        micCtx = new AudioCtx();
+      }
       await micCtx.resume();
       micCtxRef.current = micCtx;
 
