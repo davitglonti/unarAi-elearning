@@ -41,7 +41,9 @@ public partial class UnarHireService
             .Include(p => p.LatestInterview).ThenInclude(i => i!.Course)
             .FirstOrDefaultAsync(p => p.UserId == userId);
 
-        return pass == null ? null : MapPassProfileDto(user, pass);
+        if (pass == null) return null;
+        var verifiedInterviews = await LoadVerifiedInterviewsForUserAsync(userId);
+        return MapPassProfileDto(user, pass, verifiedInterviews);
     }
 
     public async Task<UnarPassProfileDto> SavePassCvAsync(Guid userId, SaveUnarPassCvDto dto)
@@ -75,7 +77,7 @@ public partial class UnarHireService
             .Select(s => s.Trim())
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Take(25)
+            .Take(30)
             .ToList();
 
         var effectiveHeadline = !string.IsNullOrWhiteSpace(dto.Headline)
@@ -380,6 +382,13 @@ public partial class UnarHireService
             }
         }
 
+        var completedInterviewsList = await _context.UnarHireInterviews.AsNoTracking()
+            .Where(i => userIds.Contains(i.UserId) && i.Status == "Completed")
+            .ToListAsync();
+        var interviewsByUser = completedInterviewsList
+            .GroupBy(i => i.UserId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         var ranked = new List<UnarHireRankedCandidateDto>();
 
         foreach (var pass in profiles)
@@ -401,6 +410,8 @@ public partial class UnarHireService
                 : null;
             userCourseTitles.TryGetValue(pass.UserId, out var completedCourseTitles);
             userCourseIds.TryGetValue(pass.UserId, out var cIds);
+            interviewsByUser.TryGetValue(pass.UserId, out var candidateInterviews);
+            var relevantInterview = SelectRelevantInterview(vacancy, candidateInterviews);
 
             var (strengthScore, matchedSkills, missingSkills) = ComputeVacancyMatch(
                 vacancy,
@@ -410,7 +421,8 @@ public partial class UnarHireService
                 aiCv,
                 skills,
                 cIds,
-                completedCourseTitles);
+                completedCourseTitles,
+                relevantInterview);
 
             if (vacancy.MinScore > 0 && strengthScore < vacancy.MinScore)
                 continue;
@@ -495,11 +507,16 @@ public partial class UnarHireService
             ? ParseJsonPayload<UnarHireCvDto>(pass.AiCvJson)
             : null;
 
+        var userCompletedInterviews = await _context.UnarHireInterviews.AsNoTracking()
+            .Where(i => i.UserId == userId && i.Status == "Completed")
+            .ToListAsync();
+
         var results = new List<UnarHireMatchedVacancyDto>();
         foreach (var v in vacancies)
         {
             var requiredSkills = DeserializeList<string>(v.RequiredSkillsJson);
             var minLevelRank = GetLevelRank(v.MinLevel);
+            var relevantInterview = SelectRelevantInterview(v, userCompletedInterviews);
             var (score, matched, missing) = ComputeVacancyMatch(
                 v,
                 requiredSkills,
@@ -508,7 +525,8 @@ public partial class UnarHireService
                 aiCv,
                 skills,
                 userCourseIds,
-                completedCourseTitles);
+                completedCourseTitles,
+                relevantInterview);
 
             results.Add(new UnarHireMatchedVacancyDto
             {
@@ -530,6 +548,30 @@ public partial class UnarHireService
             .ToList();
     }
 
+    private static UnarHireInterview? SelectRelevantInterview(
+        UnarHireVacancy vacancy,
+        List<UnarHireInterview>? interviews)
+    {
+        if (interviews == null || interviews.Count == 0)
+            return null;
+
+        if (vacancy.PreferredCourseId.HasValue)
+        {
+            var exact = interviews
+                .Where(i => i.CourseId == vacancy.PreferredCourseId.Value)
+                .OrderByDescending(i => i.OverallScore)
+                .ThenByDescending(i => i.CompletedAt ?? i.CreatedAt)
+                .FirstOrDefault();
+            if (exact != null)
+                return exact;
+        }
+
+        return interviews
+            .OrderByDescending(i => i.OverallScore)
+            .ThenByDescending(i => i.CompletedAt ?? i.CreatedAt)
+            .FirstOrDefault();
+    }
+
     private static (int Score, List<string> MatchedSkills, List<string> MissingSkills) ComputeVacancyMatch(
         UnarHireVacancy vacancy,
         List<string> requiredSkills,
@@ -538,7 +580,8 @@ public partial class UnarHireService
         UnarHireCvDto? aiCv,
         List<string> skills,
         HashSet<Guid>? userCourseIds,
-        List<string>? completedCourseTitles)
+        List<string>? completedCourseTitles,
+        UnarHireInterview? relevantInterview = null)
     {
         var hasUploadedCv = !string.IsNullOrWhiteSpace(pass.UploadedCvUrl);
         var searchableCorpus = string.Join(" ", new[]
@@ -571,7 +614,10 @@ public partial class UnarHireService
             : Math.Min(50.0, skills.Count * 6.0 + (hasUploadedCv ? 15.0 : 0.0));
 
         // 2) Real Experience Level & Practical Projects (0 - 35 pts)
-        var candidateExpRank = ParseExperienceRankFromCv(aiCv?.ExperienceLevel, pass.CustomCvNotes, pass.Headline);
+        var effectiveExpLevel = !string.IsNullOrWhiteSpace(aiCv?.ExperienceLevel)
+            ? aiCv!.ExperienceLevel
+            : relevantInterview?.ExperienceLevel;
+        var candidateExpRank = ParseExperienceRankFromCv(effectiveExpLevel, pass.CustomCvNotes, pass.Headline);
         double expPts = 0.0;
         if (candidateExpRank >= minLevelRank) expPts += 25.0;
         else if (candidateExpRank > 0) expPts += 10.0;
@@ -597,7 +643,16 @@ public partial class UnarHireService
             certBonusPts = 2.0;
         }
 
-        var rawScore = (int)Math.Round(skillPts + expPts + cvQualityPts + certBonusPts);
+        // 5) Course-Relevant Verified AI Interview Bonus (0 - 10 pts)
+        double interviewBonusPts = 0.0;
+        if (relevantInterview != null)
+        {
+            interviewBonusPts = (relevantInterview.OverallScore / 100.0) * 8.0;
+            if (vacancy.PreferredCourseId.HasValue && relevantInterview.CourseId == vacancy.PreferredCourseId.Value)
+                interviewBonusPts += 2.0;
+        }
+
+        var rawScore = (int)Math.Round(skillPts + expPts + cvQualityPts + certBonusPts + interviewBonusPts);
         // Mismatch Cap: if vacancy specifies required skills and candidate matches 0%, cap total at 35
         if (requiredSkills.Count > 0 && matchedSkills.Count == 0)
             rawScore = Math.Min(rawScore, 35);

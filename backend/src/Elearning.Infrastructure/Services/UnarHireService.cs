@@ -214,6 +214,10 @@ public partial class UnarHireService : IUnarHireService
                 .ThenInclude(i => i!.Course)
             .FirstOrDefaultAsync(p => p.UserId == userId);
 
+        var verifiedInterviews = passEntity != null
+            ? await LoadVerifiedInterviewsForUserAsync(userId)
+            : new List<UnarPassVerifiedInterviewDto>();
+
         return new UnarHireHubDto
         {
             Config = config,
@@ -222,7 +226,7 @@ public partial class UnarHireService : IUnarHireService
                 .ThenBy(e => e.Title)
                 .ToList(),
             Interviews = userInterviews.Select(MapInterviewDto).ToList(),
-            PassProfile = passEntity != null ? MapPassProfileDto(user, passEntity) : null
+            PassProfile = passEntity != null ? MapPassProfileDto(user, passEntity, verifiedInterviews) : null
         };
     }
 
@@ -462,7 +466,8 @@ public partial class UnarHireService : IUnarHireService
             throw new KeyNotFoundException("ეს UnarPass პროფილი დახურულია და მხოლოდ მფლობელის თანხმობის შემდეგ გაიხსნება.");
         }
 
-        return MapPassProfileDto(pass.User!, pass);
+        var verifiedInterviews = await LoadVerifiedInterviewsForUserAsync(pass.UserId);
+        return MapPassProfileDto(pass.User!, pass, verifiedInterviews);
     }
 
     private async Task<(string SystemPrompt, List<string> CustomVocabulary)> BuildCompactInterviewContextAsync(
@@ -829,6 +834,20 @@ public partial class UnarHireService : IUnarHireService
         if (skills.Count == 0 && !string.IsNullOrWhiteSpace(course.Category?.Name))
             skills.Add(course.Category.Name);
 
+        var pass = await _context.UnarPassProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
+        var existingSkills = DeserializeList<string>(pass?.SkillsJson);
+        var mergedSkills = existingSkills
+            .Concat(skills)
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(30)
+            .ToList();
+
+        var existingAiCv = !string.IsNullOrWhiteSpace(pass?.AiCvJson)
+            ? ParseJsonPayload<UnarHireCvDto>(pass.AiCvJson)
+            : null;
+
         var cvDto = new UnarHireCvDto
         {
             FullName = user.FullName,
@@ -838,9 +857,10 @@ public partial class UnarHireService : IUnarHireService
             Summary = !string.IsNullOrWhiteSpace(parsed.CvSummary)
                 ? parsed.CvSummary.Trim()
                 : interview.Summary ?? string.Empty,
-            Skills = skills,
+            Skills = mergedSkills,
             VerifiedCourses = completedCourses,
             PracticalProjects = projects,
+            TargetRoles = existingAiCv?.TargetRoles ?? new List<string>(),
             AssessedLevel = interview.AssessedLevel,
             VerifiedScore = interview.OverallScore,
             ExperienceLevel = interview.ExperienceLevel,
@@ -848,7 +868,6 @@ public partial class UnarHireService : IUnarHireService
             ExperienceVerified = interview.ExperienceVerified
         };
 
-        var pass = await _context.UnarPassProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
         if (pass == null)
         {
             pass = new UnarPassProfile
@@ -858,7 +877,7 @@ public partial class UnarHireService : IUnarHireService
                 PublicSlug = GeneratePublicSlug(user.FullName, user.Id),
                 LatestInterviewId = interview.Id,
                 Headline = cvDto.Headline,
-                SkillsJson = JsonSerializer.Serialize(skills, JsonOptions),
+                SkillsJson = JsonSerializer.Serialize(mergedSkills, JsonOptions),
                 AiCvJson = JsonSerializer.Serialize(cvDto, JsonOptions),
                 IsDiscoverableByEmployers = false // Strict opt-in by default
             };
@@ -869,7 +888,7 @@ public partial class UnarHireService : IUnarHireService
             pass.LatestInterviewId = interview.Id;
             if (string.IsNullOrWhiteSpace(pass.Headline))
                 pass.Headline = cvDto.Headline;
-            pass.SkillsJson = JsonSerializer.Serialize(skills, JsonOptions);
+            pass.SkillsJson = JsonSerializer.Serialize(mergedSkills, JsonOptions);
             pass.AiCvJson = JsonSerializer.Serialize(cvDto, JsonOptions);
         }
     }
@@ -1040,7 +1059,41 @@ public partial class UnarHireService : IUnarHireService
         CompletedAt = i.CompletedAt
     };
 
-    private static UnarPassProfileDto MapPassProfileDto(User user, UnarPassProfile p) => new()
+    private async Task<List<UnarPassVerifiedInterviewDto>> LoadVerifiedInterviewsForUserAsync(Guid userId)
+    {
+        var completed = await _context.UnarHireInterviews.AsNoTracking()
+            .Include(i => i.Course)
+            .Where(i => i.UserId == userId && i.Status == "Completed")
+            .ToListAsync();
+
+        return completed
+            .GroupBy(i => i.CourseId)
+            .Select(g => g
+                .OrderByDescending(x => x.OverallScore)
+                .ThenByDescending(x => x.CompletedAt ?? x.CreatedAt)
+                .First())
+            .OrderByDescending(i => i.OverallScore)
+            .ThenByDescending(i => i.CompletedAt ?? i.CreatedAt)
+            .Select(i => new UnarPassVerifiedInterviewDto
+            {
+                InterviewId = i.Id,
+                CourseId = i.CourseId,
+                CourseTitle = i.Course?.Title ?? "კურსი",
+                AssessedLevel = i.AssessedLevel,
+                OverallScore = i.OverallScore,
+                TechnicalDepthScore = i.TechnicalDepthScore,
+                PracticalThinkingScore = i.PracticalThinkingScore,
+                CommunicationScore = i.CommunicationScore,
+                ExperienceLevel = i.ExperienceLevel,
+                CompletedAt = i.CompletedAt ?? i.CreatedAt
+            })
+            .ToList();
+    }
+
+    private static UnarPassProfileDto MapPassProfileDto(
+        User user,
+        UnarPassProfile p,
+        List<UnarPassVerifiedInterviewDto>? verifiedInterviews = null) => new()
     {
         Id = p.Id,
         PublicSlug = p.PublicSlug,
@@ -1058,6 +1111,7 @@ public partial class UnarHireService : IUnarHireService
         ExperienceVerified = p.LatestInterview?.ExperienceVerified ?? false,
         VerifiedCourseTitle = p.LatestInterview?.Course?.Title,
         Skills = DeserializeList<string>(p.SkillsJson),
+        VerifiedInterviews = verifiedInterviews ?? new List<UnarPassVerifiedInterviewDto>(),
         AiCv = !string.IsNullOrWhiteSpace(p.AiCvJson)
             ? ParseJsonPayload<UnarHireCvDto>(p.AiCvJson)
             : null,

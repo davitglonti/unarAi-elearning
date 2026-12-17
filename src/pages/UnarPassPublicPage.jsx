@@ -171,7 +171,60 @@ export default function UnarPassPublicPage({ slug, setActivePage }) {
               </div>
             )}
 
-            {profile.technicalDepthScore != null && (
+            {profile.verifiedInterviews?.length > 1 ? (
+              <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    ვერიფიცირებული მიმართულებები ({profile.verifiedInterviews.length})
+                  </div>
+                  <span className="text-[11px] font-semibold text-violet-700 bg-violet-100/80 px-2.5 py-0.5 rounded-full">
+                    მულტი-ტრეკ პროფილი
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {profile.verifiedInterviews.map((item) => (
+                    <div
+                      key={item.interviewId}
+                      className="rounded-xl bg-white border border-slate-200/90 p-4 space-y-3 shadow-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-extrabold text-slate-900 truncate">
+                            {item.courseTitle}
+                          </div>
+                          <div className="text-xs font-semibold text-slate-500 mt-0.5">
+                            დონე: <span className="text-violet-700 font-bold">{item.assessedLevel}</span>
+                          </div>
+                        </div>
+                        <div className="shrink-0 px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-800 text-sm font-black">
+                          {item.overallScore}/100
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 pt-1">
+                        {[
+                          { label: 'სიღრმე', val: item.technicalDepthScore, color: 'bg-violet-600' },
+                          { label: 'პრაქტიკა', val: item.practicalThinkingScore, color: 'bg-indigo-500' },
+                          { label: 'კომუნიკაცია', val: item.communicationScore, color: 'bg-emerald-500' },
+                        ].map((m) => (
+                          <div key={m.label} className="space-y-1">
+                            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                              <span>{m.label}</span>
+                              <span className="text-slate-900 font-bold">{m.val}</span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${m.color}`}
+                                style={{ width: `${Math.max(0, Math.min(100, m.val))}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : profile.technicalDepthScore != null && (
               <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-5 space-y-3.5">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Readiness Scorecard (ვერიფიცირებული კრიტერიუმები)

@@ -101,12 +101,27 @@ public class UnarPassProfileDto
     public bool ExperienceVerified { get; set; }
     public string? VerifiedCourseTitle { get; set; }
     public List<string> Skills { get; set; } = new();
+    public List<UnarPassVerifiedInterviewDto> VerifiedInterviews { get; set; } = new();
     public UnarHireCvDto? AiCv { get; set; }
     public string? UploadedCvUrl { get; set; }
     public string? UploadedCvFileName { get; set; }
     public string? CustomCvNotes { get; set; }
     public DateTime? CvUpdatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+}
+
+public class UnarPassVerifiedInterviewDto
+{
+    public Guid InterviewId { get; set; }
+    public Guid CourseId { get; set; }
+    public string CourseTitle { get; set; } = string.Empty;
+    public string AssessedLevel { get; set; } = string.Empty;
+    public int OverallScore { get; set; }
+    public int TechnicalDepthScore { get; set; }
+    public int PracticalThinkingScore { get; set; }
+    public int CommunicationScore { get; set; }
+    public string? ExperienceLevel { get; set; }
+    public DateTime CompletedAt { get; set; }
 }
 
 public class UnarHireHubDto
