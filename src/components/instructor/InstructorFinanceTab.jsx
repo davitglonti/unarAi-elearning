@@ -313,7 +313,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
           <div className="space-y-1.5 max-w-xl">
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 text-[10px] font-bold uppercase tracking-wider">
-                Watch-Time Pro-Rata სააბონენტო ფონდი
+                User-Centric სააბონენტო განაწილება
               </span>
               <span className="text-xs text-amber-300 font-bold">
                 ⭐ {subPoolShare}% ფონდი
@@ -465,7 +465,7 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed">
-                სტუდენტი იხდის UnarAi-ს ყოველთვიურ სააბონენტო გადასახადს. ყველა გამოწერიდან შემოსული თანხის <strong>{subPoolShare}% ერთიანდება საინსტრუქტორო ფონდში</strong> და ნაწილდება <strong>ნახვის წუთების პროპორციით (Watch-Time)</strong>.
+                თითოეული გამომწერის გამოწერის თანხის <strong>{subPoolShare}%</strong> ნაწილდება <strong>მხოლოდ იმ ლექტორებზე, ვისაც კონკრეტულად ამ სტუდენტმა უყურა</strong> — მის მიერ ნაყურები დროის პროპორციით (User-Centric მოდელი).
               </p>
 
               {/* Concrete Arithmetic Example Box */}
@@ -477,44 +477,44 @@ export function InstructorFinanceTab({ summary, currentUser, watchEarnings }) {
                 
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div className="p-2 rounded-lg bg-indigo-50/70">
-                    <span className="text-unar-gray block text-[10px]">1. აქტიური გამომწერი:</span>
-                    <strong className="text-unar-navy">1,000 სტუდენტი (₾29/თვე)</strong>
+                    <span className="text-unar-gray block text-[10px]">1. ერთი გამომწერის გადახდა:</span>
+                    <strong className="text-unar-navy">₾29.00 / თვე</strong>
                   </div>
                   <div className="p-2 rounded-lg bg-indigo-50/70">
-                    <span className="text-unar-gray block text-[10px]">2. თვის ბრუნვა:</span>
-                    <strong className="text-indigo-700">₾29,000 ლარი</strong>
+                    <span className="text-unar-gray block text-[10px]">2. ლექტორების წილი ({subPoolShare}%):</span>
+                    <strong className="text-emerald-700">₾{(29 * subPoolShare / 100).toFixed(2)} ლარი</strong>
                   </div>
                   <div className="p-2 rounded-lg bg-indigo-50/70">
-                    <span className="text-unar-gray block text-[10px]">3. საინსტრუქტორო ფონდი ({subPoolShare}%):</span>
-                    <strong className="text-emerald-700">₾{(29000 * subPoolShare / 100).toLocaleString()} ლარი</strong>
+                    <span className="text-unar-gray block text-[10px]">3. უყურა თქვენს კურსს:</span>
+                    <strong className="text-indigo-700">3 საათი (75%)</strong>
                   </div>
                   <div className="p-2 rounded-lg bg-indigo-50/70">
-                    <span className="text-unar-gray block text-[10px]">4. პლატფორმის ყურების დრო:</span>
-                    <strong className="text-unar-navy">100,000 წუთი</strong>
+                    <span className="text-unar-gray block text-[10px]">4. უყურა სხვა ლექტორს:</span>
+                    <strong className="text-unar-navy">1 საათი (25%)</strong>
                   </div>
                 </div>
 
                 <div className="p-2.5 rounded-lg bg-indigo-600 text-white space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span>თქვენს კურსებს უყურეს 15,000 წუთი:</span>
-                    <span className="font-black bg-white/20 px-2 py-0.5 rounded text-[11px]">15% წილი</span>
+                    <span>თუ მხოლოდ თქვენ გიყურათ, იღებთ:</span>
+                    <span className="font-black bg-white/20 px-2 py-0.5 rounded text-[11px]">100% · ₾{(29 * subPoolShare / 100).toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between font-poppins pt-1 border-t border-white/20">
-                    <span className="text-xs font-semibold">თქვენი წმინდა დარიცხვა ამ თვეში:</span>
+                    <span className="text-xs font-semibold">თუ 2 ლექტორს გიყურათ (3სთ / 1სთ):</span>
                     <span className="text-sm font-black text-amber-300">
-                      ₾{((29000 * subPoolShare / 100) * 0.15).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ₾{((29 * subPoolShare / 100) * 0.75).toFixed(2)} + ₾{((29 * subPoolShare / 100) * 0.25).toFixed(2)}
                     </span>
                   </div>
                 </div>
 
                 <p className="text-[10px] text-slate-500 leading-relaxed italic">
-                  💡 ამ მაგალითში ყურების ყოველი წუთი ინსტრუქტორს მოუტანს ~{((29000 * subPoolShare / 100) / 100000).toFixed(3)}₾-ს. რაც უფრო საინტერესოა თქვენი კურსი, მით მეტ პასიურ შემოსავალს იღებთ!
+                  💡 სხვა სტუდენტების ბევრი საათი სხვა კურსებზე თქვენი გამომწერის თანხას არ გიკლებთ — ყველა გამომწერის ფული მხოლოდ მის მიერ ნანახ ლექტორებზე იყოფა.
                 </p>
               </div>
 
               {/* Formula String */}
               <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 text-[11px] font-mono text-indigo-900 text-center">
-                თქვენი წილი = (თქვენი კურსების წუთები ÷ 100,000 წთ) × ₾{(29000 * subPoolShare / 100).toLocaleString()}
+                თქვენი წილი = Σ [(სტუდენტის წილი × {subPoolShare}%) × (თქვენი დრო ამ სტუდენტთან ÷ სტუდენტის სრული დრო)]
               </div>
             </div>
 

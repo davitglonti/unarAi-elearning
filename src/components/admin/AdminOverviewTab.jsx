@@ -234,7 +234,7 @@ export function AdminOverviewTab({ stats, ordersList = [], watchTimeOverview: in
             </span>
           </div>
           <p className="text-xs text-unar-gray">
-            სააბონენტო შემოსავლის განაწილება ინსტრუქტორებზე მათი კურსების ყურების საათების პროპორციულად.
+            თითოეული გამომწერის სააბონენტო წილი ნაწილდება მხოლოდ იმ ლექტორებზე, ვის კურსებსაც კონკრეტულად ამ სტუდენტმა უყურა (ყურების დროის პროპორციულად).
           </p>
 
           <div className="space-y-3 pt-1">

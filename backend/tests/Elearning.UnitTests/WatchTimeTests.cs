@@ -403,4 +403,113 @@ public class WatchTimeTests
         stats.WeeklyProgressPercent.Should().Be(38); // 2700 / 7200 = 37.5% -> 38%
         stats.WeeklyRemainingSeconds.Should().Be(4500);
     }
+
+    [Fact]
+    public async Task PayoutCalculation_UserCentric_SplitsPerStudentOnlyToWatchedInstructors()
+    {
+        using var context = CreateInMemoryDbContext();
+        var service = new WatchTimeService(context);
+
+        var inst1 = new User { Id = Guid.NewGuid(), FullName = "Inst One", Email = "inst1@unarai.com", Role = UserRole.Instructor };
+        var inst2 = new User { Id = Guid.NewGuid(), FullName = "Inst Two", Email = "inst2@unarai.com", Role = UserRole.Instructor };
+        var subA = new User { Id = Guid.NewGuid(), FullName = "Sub A", Email = "suba@unarai.com", Role = UserRole.Student };
+        var subB = new User { Id = Guid.NewGuid(), FullName = "Sub B", Email = "subb@unarai.com", Role = UserRole.Student };
+        var subC = new User { Id = Guid.NewGuid(), FullName = "Sub C", Email = "subc@unarai.com", Role = UserRole.Student };
+
+        var course1 = new Course { Id = Guid.NewGuid(), Title = "React Mastery", InstructorId = inst1.Id };
+        var sec1 = new Section { Id = Guid.NewGuid(), Title = "Sec 1", CourseId = course1.Id };
+        var les1 = new Lesson { Id = Guid.NewGuid(), Title = "Les 1", SectionId = sec1.Id };
+
+        var course2 = new Course { Id = Guid.NewGuid(), Title = "UI/UX Design", InstructorId = inst2.Id };
+        var sec2 = new Section { Id = Guid.NewGuid(), Title = "Sec 2", CourseId = course2.Id };
+        var les2 = new Lesson { Id = Guid.NewGuid(), Title = "Les 2", SectionId = sec2.Id };
+
+        context.Users.AddRange(inst1, inst2, subA, subB, subC);
+        context.Courses.AddRange(course1, course2);
+        context.Sections.AddRange(sec1, sec2);
+        context.Lessons.AddRange(les1, les2);
+        context.Enrollments.AddRange(
+            new Enrollment { UserId = subA.Id, CourseId = course1.Id },
+            new Enrollment { UserId = subB.Id, CourseId = course2.Id },
+            new Enrollment { UserId = subC.Id, CourseId = course1.Id },
+            new Enrollment { UserId = subC.Id, CourseId = course2.Id });
+
+        // Each subscriber paid 100 GEL (default pool share 80% => 80 GEL each, total pool = 240 GEL)
+        context.Orders.AddRange(
+            new Order { Id = Guid.NewGuid(), UserId = subA.Id, OrderType = "Subscription", Amount = 100m, PaymentStatus = PaymentStatus.Paid },
+            new Order { Id = Guid.NewGuid(), UserId = subB.Id, OrderType = "Subscription", Amount = 100m, PaymentStatus = PaymentStatus.Paid },
+            new Order { Id = Guid.NewGuid(), UserId = subC.Id, OrderType = "Subscription", Amount = 100m, PaymentStatus = PaymentStatus.Paid });
+        await context.SaveChangesAsync();
+
+        // Sub A watches ONLY Inst 1 heavily (100s) -> 80 GEL goes 100% to Inst 1
+        for (int i = 0; i < 4; i++)
+            await service.RecordWatchTimeAsync(subA.Id, course1.Id, les1.Id, 25);
+
+        // Sub B watches ONLY Inst 2 lightly (10s) -> 80 GEL goes 100% to Inst 2
+        await service.RecordWatchTimeAsync(subB.Id, course2.Id, les2.Id, 10);
+
+        // Sub C watches BOTH: Inst 1 (30s = 75%) and Inst 2 (10s = 25%) -> 60 GEL to Inst 1, 20 GEL to Inst 2
+        await service.RecordWatchTimeAsync(subC.Id, course1.Id, les1.Id, 30);
+        await service.RecordWatchTimeAsync(subC.Id, course2.Id, les2.Id, 10);
+
+        var adminAnalytics = await service.GetAdminWatchTimeAnalyticsAsync();
+        adminAnalytics.SubscriptionPoolTotal.Should().Be(240m);
+
+        var share1 = adminAnalytics.InstructorPayoutShares.First(x => x.InstructorId == inst1.Id);
+        var share2 = adminAnalytics.InstructorPayoutShares.First(x => x.InstructorId == inst2.Id);
+        share1.EstimatedPayoutFromPool.Should().Be(140.00m); // 80 + 60 (NOT diluted by global hours)
+        share2.EstimatedPayoutFromPool.Should().Be(100.00m); // 80 + 20 (receives full 80 from Sub B + 20 from Sub C)
+
+        var earnings1 = await service.GetInstructorWatchTimeEarningsAsync(inst1.Id);
+        var earnings2 = await service.GetInstructorWatchTimeEarningsAsync(inst2.Id);
+        earnings1.EstimatedSubscriptionEarnings.Should().Be(140.00m);
+        earnings1.CourseBreakdown.Sum(c => c.EstimatedEarnings).Should().Be(140.00m);
+        earnings2.EstimatedSubscriptionEarnings.Should().Be(100.00m);
+        earnings2.CourseBreakdown.Sum(c => c.EstimatedEarnings).Should().Be(100.00m);
+    }
+
+    [Fact]
+    public async Task PayoutCalculation_UserCentric_DormantSubscriberPoolDistributedEvenlyPerActiveStudent()
+    {
+        using var context = CreateInMemoryDbContext();
+        var service = new WatchTimeService(context);
+
+        var inst1 = new User { Id = Guid.NewGuid(), FullName = "Inst One", Email = "inst1@unarai.com", Role = UserRole.Instructor };
+        var inst2 = new User { Id = Guid.NewGuid(), FullName = "Inst Two", Email = "inst2@unarai.com", Role = UserRole.Instructor };
+        var activeA = new User { Id = Guid.NewGuid(), FullName = "Active A", Email = "activea@unarai.com", Role = UserRole.Student };
+        var activeB = new User { Id = Guid.NewGuid(), FullName = "Active B", Email = "activeb@unarai.com", Role = UserRole.Student };
+        var dormantC = new User { Id = Guid.NewGuid(), FullName = "Dormant C", Email = "dormantc@unarai.com", Role = UserRole.Student };
+
+        var course1 = new Course { Id = Guid.NewGuid(), Title = "Backend C#", InstructorId = inst1.Id };
+        var sec1 = new Section { Id = Guid.NewGuid(), Title = "Sec 1", CourseId = course1.Id };
+        var les1 = new Lesson { Id = Guid.NewGuid(), Title = "Les 1", SectionId = sec1.Id };
+
+        var course2 = new Course { Id = Guid.NewGuid(), Title = "SQL Mastery", InstructorId = inst2.Id };
+        var sec2 = new Section { Id = Guid.NewGuid(), Title = "Sec 2", CourseId = course2.Id };
+        var les2 = new Lesson { Id = Guid.NewGuid(), Title = "Les 2", SectionId = sec2.Id };
+
+        context.Users.AddRange(inst1, inst2, activeA, activeB, dormantC);
+        context.Courses.AddRange(course1, course2);
+        context.Sections.AddRange(sec1, sec2);
+        context.Lessons.AddRange(les1, les2);
+        context.Enrollments.AddRange(
+            new Enrollment { UserId = activeA.Id, CourseId = course1.Id },
+            new Enrollment { UserId = activeB.Id, CourseId = course2.Id });
+
+        // Each paid 50 GEL => 40 GEL each in pool (total pool = 120 GEL; 40 GEL from dormantC)
+        context.Orders.AddRange(
+            new Order { Id = Guid.NewGuid(), UserId = activeA.Id, OrderType = "Subscription", Amount = 50m, PaymentStatus = PaymentStatus.Paid },
+            new Order { Id = Guid.NewGuid(), UserId = activeB.Id, OrderType = "Subscription", Amount = 50m, PaymentStatus = PaymentStatus.Paid },
+            new Order { Id = Guid.NewGuid(), UserId = dormantC.Id, OrderType = "Subscription", Amount = 50m, PaymentStatus = PaymentStatus.Paid });
+        await context.SaveChangesAsync();
+
+        await service.RecordWatchTimeAsync(activeA.Id, course1.Id, les1.Id, 30);
+        await service.RecordWatchTimeAsync(activeA.Id, course1.Id, les1.Id, 30); // 60s
+        await service.RecordWatchTimeAsync(activeB.Id, course2.Id, les2.Id, 20); // 20s
+
+        var analytics = await service.GetAdminWatchTimeAnalyticsAsync();
+        analytics.SubscriptionPoolTotal.Should().Be(120m);
+        analytics.InstructorPayoutShares.First(x => x.InstructorId == inst1.Id).EstimatedPayoutFromPool.Should().Be(60.00m);
+        analytics.InstructorPayoutShares.First(x => x.InstructorId == inst2.Id).EstimatedPayoutFromPool.Should().Be(60.00m);
+    }
 }

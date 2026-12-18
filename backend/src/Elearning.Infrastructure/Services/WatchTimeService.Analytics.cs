@@ -64,45 +64,9 @@ public partial class WatchTimeService
         var totalPlatformSeconds = records.Sum(r => r.WatchedSeconds);
         var totalPlatformHours = Math.Round((double)totalPlatformSeconds / 3600.0, 1);
 
-        // Calculate subscription revenue pool
-        decimal totalPool;
-        if (customPoolAmount.HasValue)
-        {
-            totalPool = customPoolAmount.Value;
-        }
-        else
-        {
-            var poolSharePercent = 80m;
-            if (_settingsService != null)
-            {
-                var settings = await _settingsService.GetSettingsAsync();
-                poolSharePercent = settings.SubscriptionPoolShare;
-            }
-            else
-            {
-                var setting = await _context.SiteSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == "SiteSetting:SubscriptionPoolShare");
-                if (setting != null && decimal.TryParse(setting.Value, out var val))
-                    poolSharePercent = val;
-            }
-
-            var orderQuery = _context.Orders.AsNoTracking().Where(o => o.PaymentStatus == PaymentStatus.Paid);
-            if (fromDate.HasValue)
-                orderQuery = orderQuery.Where(o => o.CreatedAt >= fromDate.Value);
-            if (toDate.HasValue)
-                orderQuery = orderQuery.Where(o => o.CreatedAt <= toDate.Value);
-
-            var subscriptionRevenue = await orderQuery
-                .Where(o => o.OrderType == "Subscription")
-                .SumAsync(o => (decimal?)o.Amount) ?? 0m;
-
-            if (subscriptionRevenue == 0m)
-            {
-                subscriptionRevenue = await orderQuery
-                    .SumAsync(o => (decimal?)o.Amount) ?? 0m;
-            }
-
-            totalPool = subscriptionRevenue * (poolSharePercent / 100m);
-        }
+        // Calculate subscription revenue pool & per-subscriber pool weights (User-Centric model)
+        var (totalPool, userDirectWeights) = await ResolveSubscriptionPoolAsync(fromDate, toDate, customPoolAmount);
+        var (instructorRawPayouts, _) = ComputeUserCentricPayouts(records, totalPool, userDirectWeights);
 
         // Top courses by watch time
         var topCoursesGroup = records
@@ -159,12 +123,13 @@ public partial class WatchTimeService
         {
             instructorsDict.TryGetValue(g.InstructorId, out var inst);
             var watchHours = Math.Round((double)g.Seconds / 3600.0, 1);
-            var percentageShare = totalPlatformSeconds > 0
-                ? Math.Round((double)g.Seconds / totalPlatformSeconds * 100.0, 2)
-                : 0;
-            var estimatedPayout = totalPlatformSeconds > 0
-                ? Math.Round((decimal)g.Seconds / totalPlatformSeconds * totalPool, 2)
-                : 0m;
+            var rawPayout = instructorRawPayouts.GetValueOrDefault(g.InstructorId, 0m);
+            var estimatedPayout = Math.Round(rawPayout, 2);
+            var percentageShare = totalPool > 0m
+                ? Math.Round((double)(rawPayout / totalPool * 100m), 2)
+                : (totalPlatformSeconds > 0
+                    ? Math.Round((double)g.Seconds / totalPlatformSeconds * 100.0, 2)
+                    : 0);
 
             return new InstructorPayoutShareDto
             {
@@ -176,7 +141,10 @@ public partial class WatchTimeService
                 PercentageShare = percentageShare,
                 EstimatedPayoutFromPool = estimatedPayout
             };
-        }).ToList();
+        })
+        .OrderByDescending(s => s.EstimatedPayoutFromPool)
+        .ThenByDescending(s => s.WatchedSeconds)
+        .ToList();
 
         return new AdminWatchTimeAnalyticsDto
         {
@@ -202,48 +170,16 @@ public partial class WatchTimeService
         var instructorSeconds = instructorRecords.Sum(r => r.WatchedSeconds);
         var instructorHours = Math.Round((double)instructorSeconds / 3600.0, 1);
 
-        decimal totalPool;
-        if (customPoolAmount.HasValue)
-        {
-            totalPool = customPoolAmount.Value;
-        }
-        else
-        {
-            var poolSharePercent = 80m;
-            if (_settingsService != null)
-            {
-                var settings = await _settingsService.GetSettingsAsync();
-                poolSharePercent = settings.SubscriptionPoolShare;
-            }
-            else
-            {
-                var setting = await _context.SiteSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == "SiteSetting:SubscriptionPoolShare");
-                if (setting != null && decimal.TryParse(setting.Value, out var val))
-                    poolSharePercent = val;
-            }
+        var (totalPool, userDirectWeights) = await ResolveSubscriptionPoolAsync(null, null, customPoolAmount);
+        var (instructorRawPayouts, courseRawPayouts) = ComputeUserCentricPayouts(allRecords, totalPool, userDirectWeights);
 
-            var subscriptionRevenue = await _context.Orders
-                .AsNoTracking()
-                .Where(o => o.PaymentStatus == PaymentStatus.Paid && o.OrderType == "Subscription")
-                .SumAsync(o => (decimal?)o.Amount) ?? 0m;
-
-            if (subscriptionRevenue == 0m)
-            {
-                subscriptionRevenue = await _context.Orders
-                    .AsNoTracking()
-                    .Where(o => o.PaymentStatus == PaymentStatus.Paid)
-                    .SumAsync(o => (decimal?)o.Amount) ?? 0m;
-            }
-
-            totalPool = subscriptionRevenue * (poolSharePercent / 100m);
-        }
-
-        var percentageShare = totalPlatformSeconds > 0
-            ? Math.Round((double)instructorSeconds / totalPlatformSeconds * 100.0, 2)
-            : 0;
-        var estimatedEarnings = totalPlatformSeconds > 0
-            ? Math.Round((decimal)instructorSeconds / totalPlatformSeconds * totalPool, 2)
-            : 0m;
+        var instructorRawEarnings = instructorRawPayouts.GetValueOrDefault(instructorId, 0m);
+        var estimatedEarnings = Math.Round(instructorRawEarnings, 2);
+        var percentageShare = totalPool > 0m
+            ? Math.Round((double)(instructorRawEarnings / totalPool * 100m), 2)
+            : (totalPlatformSeconds > 0
+                ? Math.Round((double)instructorSeconds / totalPlatformSeconds * 100.0, 2)
+                : 0);
 
         // Course breakdown
         var courseGroups = instructorRecords
@@ -267,9 +203,7 @@ public partial class WatchTimeService
         {
             coursesDict.TryGetValue(g.CourseId, out var c);
             var courseHours = Math.Round((double)g.Seconds / 3600.0, 1);
-            var courseEarnings = totalPlatformSeconds > 0
-                ? Math.Round((decimal)g.Seconds / totalPlatformSeconds * totalPool, 2)
-                : 0m;
+            var courseEarnings = Math.Round(courseRawPayouts.GetValueOrDefault(g.CourseId, 0m), 2);
 
             return new InstructorCourseWatchBreakdownDto
             {
@@ -293,5 +227,122 @@ public partial class WatchTimeService
             PlatformPoolTotal = totalPool,
             CourseBreakdown = courseBreakdown
         };
+    }
+
+    private async Task<(decimal TotalPool, Dictionary<Guid, decimal> UserDirectWeights)> ResolveSubscriptionPoolAsync(
+        DateTime? fromDate,
+        DateTime? toDate,
+        decimal? customPoolAmount)
+    {
+        if (customPoolAmount.HasValue)
+        {
+            return (customPoolAmount.Value, new Dictionary<Guid, decimal>());
+        }
+
+        var poolSharePercent = 80m;
+        if (_settingsService != null)
+        {
+            var settings = await _settingsService.GetSettingsAsync();
+            poolSharePercent = settings.SubscriptionPoolShare;
+        }
+        else
+        {
+            var setting = await _context.SiteSettings.AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Key == "SiteSetting:SubscriptionPoolShare");
+            if (setting != null && decimal.TryParse(setting.Value, out var val))
+                poolSharePercent = val;
+        }
+
+        var orderQuery = _context.Orders.AsNoTracking().Where(o => o.PaymentStatus == PaymentStatus.Paid);
+        if (fromDate.HasValue)
+            orderQuery = orderQuery.Where(o => o.CreatedAt >= fromDate.Value);
+        if (toDate.HasValue)
+            orderQuery = orderQuery.Where(o => o.CreatedAt <= toDate.Value);
+
+        var subOrdersByUser = await orderQuery
+            .Where(o => o.OrderType == "Subscription")
+            .GroupBy(o => o.UserId)
+            .Select(g => new { UserId = g.Key, PaidAmount = g.Sum(o => o.Amount) })
+            .ToListAsync();
+
+        if (subOrdersByUser.Count > 0)
+        {
+            var ratio = poolSharePercent / 100m;
+            var totalSubPool = subOrdersByUser.Sum(x => x.PaidAmount) * ratio;
+            var userWeights = subOrdersByUser
+                .Where(x => x.PaidAmount > 0m)
+                .ToDictionary(x => x.UserId, x => x.PaidAmount * ratio);
+            return (totalSubPool, userWeights);
+        }
+
+        var fallbackRevenue = await orderQuery.SumAsync(o => (decimal?)o.Amount) ?? 0m;
+        return (fallbackRevenue * (poolSharePercent / 100m), new Dictionary<Guid, decimal>());
+    }
+
+    /// <summary>
+    /// User-Centric subscription pool distribution:
+    /// Each active subscriber's pool contribution is split across ONLY the instructors/courses
+    /// that specific student watched (proportional to their watch time).
+    /// Any remaining pool (dormant subscribers, B2B/non-order watchers, or customPoolAmount)
+    /// is distributed equally per active watching student, and within each student by watch time.
+    /// </summary>
+    private static (Dictionary<Guid, decimal> InstructorPayouts, Dictionary<Guid, decimal> CoursePayouts) ComputeUserCentricPayouts(
+        List<WatchTimeRecord> records,
+        decimal totalPool,
+        Dictionary<Guid, decimal> userDirectWeights)
+    {
+        var instructorPayouts = new Dictionary<Guid, decimal>();
+        var coursePayouts = new Dictionary<Guid, decimal>();
+
+        if (totalPool <= 0m || records.Count == 0)
+            return (instructorPayouts, coursePayouts);
+
+        var studentGroups = records
+            .Where(r => r.WatchedSeconds > 0)
+            .GroupBy(r => r.UserId)
+            .Select(g => new
+            {
+                UserId = g.Key,
+                TotalSeconds = g.Sum(r => r.WatchedSeconds),
+                CourseSlices = g
+                    .GroupBy(r => new { r.CourseId, r.InstructorId })
+                    .Select(cg => new
+                    {
+                        cg.Key.CourseId,
+                        cg.Key.InstructorId,
+                        Seconds = cg.Sum(x => x.WatchedSeconds)
+                    })
+                    .ToList()
+            })
+            .Where(s => s.TotalSeconds > 0)
+            .ToList();
+
+        if (studentGroups.Count == 0)
+            return (instructorPayouts, coursePayouts);
+
+        var allocatedDirect = studentGroups.Sum(s => userDirectWeights.GetValueOrDefault(s.UserId, 0m));
+        var scaleDirect = allocatedDirect > totalPool && allocatedDirect > 0m
+            ? totalPool / allocatedDirect
+            : 1m;
+        var remainderPerStudent = allocatedDirect < totalPool
+            ? (totalPool - allocatedDirect) / studentGroups.Count
+            : 0m;
+
+        foreach (var student in studentGroups)
+        {
+            var direct = userDirectWeights.GetValueOrDefault(student.UserId, 0m) * scaleDirect;
+            var studentBudget = direct + remainderPerStudent;
+            if (studentBudget <= 0m)
+                continue;
+
+            foreach (var slice in student.CourseSlices)
+            {
+                var share = studentBudget * (slice.Seconds / (decimal)student.TotalSeconds);
+                instructorPayouts[slice.InstructorId] = instructorPayouts.GetValueOrDefault(slice.InstructorId, 0m) + share;
+                coursePayouts[slice.CourseId] = coursePayouts.GetValueOrDefault(slice.CourseId, 0m) + share;
+            }
+        }
+
+        return (instructorPayouts, coursePayouts);
     }
 }
