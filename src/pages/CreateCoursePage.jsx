@@ -76,7 +76,10 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
     handleSectionTitleChange,
     handleMoveSection,
     handleMoveLesson,
+    handleReorderSection,
+    handleReorderLesson,
     handleAddLesson,
+    handleDuplicateLesson,
     handleAddFinalExam,
     handleRemoveLesson,
     handleLessonChange,
@@ -332,11 +335,14 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
             handleAddSection={handleAddSection}
             handleRemoveSection={handleRemoveSection}
             handleMoveSection={handleMoveSection}
+            handleReorderSection={handleReorderSection}
             handleSectionTitleChange={handleSectionTitleChange}
             handleAddLesson={handleAddLesson}
+            handleDuplicateLesson={handleDuplicateLesson}
             handleAddFinalExam={handleAddFinalExam}
             handleRemoveLesson={handleRemoveLesson}
             handleMoveLesson={handleMoveLesson}
+            handleReorderLesson={handleReorderLesson}
             handleLessonChange={handleLessonChange}
             handleBackToDetails={() => {
               setBuilderStep('details');

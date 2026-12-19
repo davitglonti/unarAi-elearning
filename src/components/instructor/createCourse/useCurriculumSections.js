@@ -78,7 +78,7 @@ export function useCurriculumSections({ sections, setSections, clearValidationEr
   };
 
   // Lesson Management within Section
-  const handleAddLesson = (secIndex) => {
+  const handleAddLesson = (secIndex, initialTitle = '') => {
     setSections((prev) =>
       prev.map((sec, sI) => {
         if (sI !== secIndex) return sec;
@@ -88,8 +88,8 @@ export function useCurriculumSections({ sections, setSections, clearValidationEr
           lessons: [
             ...(sec.lessons || []),
             {
-              id: `les-${Date.now()}`,
-              title: '',
+              id: `les-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              title: typeof initialTitle === 'string' ? initialTitle : '',
               videoUrl: '',
               durationMinutes: 0,
               contentText: '',
@@ -103,6 +103,67 @@ export function useCurriculumSections({ sections, setSections, clearValidationEr
         };
       })
     );
+  };
+
+  const handleDuplicateLesson = (secIndex, lesIndex) => {
+    setSections((prev) =>
+      prev.map((sec, sI) => {
+        if (sI !== secIndex) return sec;
+        const source = sec.lessons?.[lesIndex];
+        if (!source) return sec;
+        const clone = {
+          ...source,
+          id: `les-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title: source.title ? `${source.title} (ასლი)` : '',
+          resources: (source.resources || []).map((r) => ({ ...r, id: `res-${Date.now()}-${Math.random().toString(36).slice(2, 5)}` })),
+          quiz: source.quiz ? JSON.parse(JSON.stringify(source.quiz)) : null,
+        };
+        const nextLessons = [...sec.lessons];
+        nextLessons.splice(lesIndex + 1, 0, clone);
+        return {
+          ...sec,
+          lessons: nextLessons.map((l, idx) => ({ ...l, orderIndex: idx + 1 })),
+        };
+      })
+    );
+  };
+
+  const handleReorderSection = (fromIdx, toIdx) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    setSections((prev) => {
+      if (fromIdx >= prev.length || toIdx >= prev.length) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(fromIdx, 1);
+      copy.splice(toIdx, 0, moved);
+      return copy.map((s, idx) => ({ ...s, orderIndex: idx + 1 }));
+    });
+  };
+
+  const handleReorderLesson = (fromSecIdx, fromLesIdx, toSecIdx, toLesIdx) => {
+    if (fromSecIdx === toSecIdx && fromLesIdx === toLesIdx) return;
+    setSections((prev) => {
+      const sourceSec = prev[fromSecIdx];
+      const targetSec = prev[toSecIdx];
+      if (!sourceSec || !targetSec) return prev;
+      // Don't leave source module with 0 lessons when dragging out to another module
+      if (fromSecIdx !== toSecIdx && (sourceSec.lessons?.length || 0) <= 1) {
+        notify('მოდული უნდა შეიცავდეს მინიმუმ ერთ ლექციას.', 'warning');
+        return prev;
+      }
+
+      const next = prev.map((s) => ({ ...s, lessons: [...(s.lessons || [])] }));
+      const [moved] = next[fromSecIdx].lessons.splice(fromLesIdx, 1);
+      if (!moved) return prev;
+
+      const safeTargetIdx = Math.max(0, Math.min(toLesIdx, next[toSecIdx].lessons.length));
+      next[toSecIdx].lessons.splice(safeTargetIdx, 0, moved);
+
+      next[fromSecIdx].lessons = next[fromSecIdx].lessons.map((l, idx) => ({ ...l, orderIndex: idx + 1 }));
+      if (fromSecIdx !== toSecIdx) {
+        next[toSecIdx].lessons = next[toSecIdx].lessons.map((l, idx) => ({ ...l, orderIndex: idx + 1 }));
+      }
+      return next;
+    });
   };
 
   const handleAddFinalExam = (secIndex) => {
@@ -262,7 +323,10 @@ export function useCurriculumSections({ sections, setSections, clearValidationEr
     handleSectionTitleChange,
     handleMoveSection,
     handleMoveLesson,
+    handleReorderSection,
+    handleReorderLesson,
     handleAddLesson,
+    handleDuplicateLesson,
     handleAddFinalExam,
     handleRemoveLesson,
     handleLessonChange,
