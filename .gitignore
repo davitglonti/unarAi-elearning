@@ -76,3 +76,5 @@ $RECYCLE.BIN/
 # Temporary scratch & test artifacts
 scratch/
 check_register.ps1
+playwright-report/
+test-results/
