@@ -3,6 +3,8 @@ import { defaultHomeContent } from './defaultHomeContent';
 import { defaultMembershipContent } from './defaultMembershipContent';
 import { defaultSettings } from './defaultSettings';
 import { defaultInstructorGuide } from './defaultInstructorGuide';
+import { defaultUnarHireLanding } from './defaultUnarHireLanding';
+import { defaultBusinessContent } from './defaultBusinessContent';
 
 export function parseHomeContent(homeContentJson) {
   if (!homeContentJson) return defaultHomeContent;
@@ -172,6 +174,78 @@ export function parseInstructorGuide(instructorGuideJson) {
   }
 }
 
+export function parseUnarHireLanding(json) {
+  if (!json) return defaultUnarHireLanding;
+  try {
+    const parsed = JSON.parse(json);
+    return {
+      ...defaultUnarHireLanding,
+      ...parsed,
+      trustMetrics:
+        Array.isArray(parsed.trustMetrics) && parsed.trustMetrics.length > 0
+          ? parsed.trustMetrics
+          : defaultUnarHireLanding.trustMetrics,
+      steps:
+        Array.isArray(parsed.steps) && parsed.steps.length > 0
+          ? parsed.steps
+          : defaultUnarHireLanding.steps,
+      features:
+        Array.isArray(parsed.features) && parsed.features.length > 0
+          ? parsed.features
+          : defaultUnarHireLanding.features,
+      candidatesCard: {
+        ...defaultUnarHireLanding.candidatesCard,
+        ...(parsed.candidatesCard || {}),
+        bullets:
+          Array.isArray(parsed.candidatesCard?.bullets) && parsed.candidatesCard.bullets.length > 0
+            ? parsed.candidatesCard.bullets
+            : defaultUnarHireLanding.candidatesCard.bullets,
+      },
+      companiesCard: {
+        ...defaultUnarHireLanding.companiesCard,
+        ...(parsed.companiesCard || {}),
+        bullets:
+          Array.isArray(parsed.companiesCard?.bullets) && parsed.companiesCard.bullets.length > 0
+            ? parsed.companiesCard.bullets
+            : defaultUnarHireLanding.companiesCard.bullets,
+      },
+      faqs:
+        Array.isArray(parsed.faqs) && parsed.faqs.length > 0
+          ? parsed.faqs
+          : defaultUnarHireLanding.faqs,
+    };
+  } catch (e) {
+    console.warn('Could not parse unarHireLandingJson:', e.message);
+    return defaultUnarHireLanding;
+  }
+}
+
+export function parseBusinessContent(json) {
+  if (!json) return defaultBusinessContent;
+  try {
+    const parsed = JSON.parse(json);
+    return {
+      ...defaultBusinessContent,
+      ...parsed,
+      benefits:
+        Array.isArray(parsed.benefits) && parsed.benefits.length > 0
+          ? parsed.benefits
+          : defaultBusinessContent.benefits,
+      howItWorks:
+        Array.isArray(parsed.howItWorks) && parsed.howItWorks.length > 0
+          ? parsed.howItWorks
+          : defaultBusinessContent.howItWorks,
+      packages:
+        Array.isArray(parsed.packages) && parsed.packages.length > 0
+          ? parsed.packages
+          : defaultBusinessContent.packages,
+    };
+  } catch (e) {
+    console.warn('Could not parse businessContentJson:', e.message);
+    return defaultBusinessContent;
+  }
+}
+
 export function normalizeSettings(data) {
   return {
     logoUrl: data.logoUrl || '',
@@ -206,6 +280,8 @@ export function normalizeSettings(data) {
     partners: parsePartners(data.partnersJson),
     blogPosts: parseBlogPosts(data.blogPostsJson),
     instructorGuide: parseInstructorGuide(data.instructorGuideJson),
+    unarHireLanding: parseUnarHireLanding(data.unarHireLandingJson),
+    businessContent: parseBusinessContent(data.businessContentJson),
   };
 }
 
@@ -218,6 +294,8 @@ export function serializeSettingsPayload(newData) {
     'partners',
     'blogPosts',
     'instructorGuide',
+    'unarHireLanding',
+    'businessContent',
   ];
   for (const key of jsonFieldKeys) {
     if (payload[key]) {

@@ -20,76 +20,24 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
+import { defaultUnarHireLanding } from '../context/settings/defaultUnarHireLanding';
 
-const STEPS = [
-  {
-    num: '01',
-    icon: FileText,
-    title: 'ატვირთე CV ან გაიარე კურსი',
-    desc: 'ატვირთე შენი PDF/DOCX რეზიუმე — AI წამებში ამოიკითხავს გამოცდილებას, ტექნოლოგიებს და ზუსტად გეტყვის, რა ტიპის ვაკანსიებს შეესაბამები.',
-    accent: 'from-violet-600 to-indigo-600',
-  },
-  {
-    num: '02',
-    icon: Mic,
-    title: 'გაიარე ცოცხალი ქართული AI ინტერვიუ',
-    desc: 'ჩაერთე რეალურ ხმოვან ტექნიკურ გასაუბრებაში ქართულ ენაზე. გამოიყენე ავტომატური რეჟიმი ან „ფიქრის რეჟიმი“ (Space), რომ მშვიდად ჩამოაყალიბო პასუხი.',
-    accent: 'from-fuchsia-600 to-purple-600',
-  },
-  {
-    num: '03',
-    icon: ShieldCheck,
-    title: 'მიიღე შეფასება და UnarPass',
-    desc: 'გასაუბრების დასრულებისთანავე მიიღებ 4-კრიტერიუმიან შეფასებას, ძლიერ მხარეებს, რჩევებს და საჯარო ვერიფიცირებულ UnarPass ბმულს.',
-    accent: 'from-emerald-600 to-teal-600',
-  },
-  {
-    num: '04',
-    icon: TrendingUp,
-    title: 'მოხვდი ვაკანსიების ტოპ-რეიტინგში',
-    desc: 'ჩართე „დამსაქმებლებისთვის ჩვენება (Opt-in)“ და პარტნიორი კომპანიების ვაკანსიებზე ავტომატურად დალაგდები რეალური კომპეტენციის მიხედვით.',
-    accent: 'from-amber-500 to-orange-600',
-  },
-];
-
-const FEATURES = [
-  {
-    icon: Mic,
-    title: 'ცოცხალი ქართული ხმოვანი AI',
-    desc: 'ბუნებრივი ტექნიკური დიალოგი ქართულ ენაზე, მყისიერი რეაქციითა და „ფიქრის რეჟიმით“, რომ შუა აზრზე არ გაგაწყვეტინოს.',
-    badge: 'Live Audio',
-  },
-  {
-    icon: FileText,
-    title: 'ჭკვიანი CV ანალიზი (PDF / DOCX)',
-    desc: 'AI ავტომატურად აანალიზებს შენს რეზიუმეს, გამოყოფს გამოცდილების წლებს, უნარებს და გაჩვენებს შესაბამის კარიერულ მიმართულებებს.',
-    badge: 'AI Parser',
-  },
-  {
-    icon: Layers,
-    title: 'მულტი-მიმართულების პროფილი',
-    desc: 'სწავლობ ან მუშაობ ორივე მიმართულებით (მაგ: UI/UX + React)? გაიარე გასაუბრება თითოეულზე და მიიღე ცალ-ცალკე ვერიფიცირებული ქულა.',
-    badge: 'Multi-Track',
-  },
-  {
-    icon: BarChart3,
-    title: 'სამართლიანი ვაკანსიის რეიტინგი',
-    desc: 'კანდიდატები ლაგდებიან რეალური გამოცდილების, ტექნიკური გასაუბრების შედეგისა და უნარების თანხვედრით — არა „ლამაზი CV შაბლონით“.',
-    badge: 'Smart Ranking',
-  },
-  {
-    icon: QrCode,
-    title: 'ვერიფიცირებული UnarPass ბმული',
-    desc: 'ერთი საჯარო პორტფოლიო ბმული LinkedIn-ისთვის და დამსაქმებლებისთვის — სერტიფიკატები, უნარები და AI შეფასება ერთ სივრცეში.',
-    badge: 'Verified',
-  },
-  {
-    icon: Lock,
-    title: 'სრული კონტროლი კონფიდენციალურობაზე',
-    desc: 'მხოლოდ შენ წყვეტ, იყოს თუ არა შენი CV და შედეგები ხილული კომპანიებისთვის — Opt-in ჩართვა და გამორთვა 1 კლიკით ნებისმიერ დროს.',
-    badge: 'Privacy First',
-  },
-];
+const ICON_MAP = {
+  FileText,
+  Mic,
+  ShieldCheck,
+  TrendingUp,
+  Layers,
+  BarChart3,
+  QrCode,
+  Lock,
+  Sparkles,
+  Award,
+  Briefcase,
+  Target,
+  Zap,
+};
 
 const SAMPLE_SCORES = [
   { label: 'ტექნიკური სიღრმე', score: 92, bar: 'bg-[#6C2BFF]' },
@@ -98,34 +46,19 @@ const SAMPLE_SCORES = [
   { label: 'არქიტექტურა და პრობლემის გადაჭრა', score: 86, bar: 'bg-fuchsia-500' },
 ];
 
-const FAQS = [
-  {
-    q: 'რა ენაზე მიმდინარეობს UnarHire AI გასაუბრება?',
-    a: 'გასაუბრება სრულად მიმდინარეობს ქართულ ენაზე (ტექნიკური ტერმინების ბუნებრივი გაგებით). AI გისვამს მიმართულებაზე მორგებულ ტექნიკურ და პრაქტიკულ კითხვებს და აფასებს შენს რეალურ აზროვნებას.',
-  },
-  {
-    q: 'რა ხდება, თუ რამდენიმე მიმართულებით ვცდილობ დასაქმებას (მაგ: UI/UX და React)?',
-    a: 'UnarHire-ზე შეგიძლია რამდენიმე კურსსა და მიმართულებაზე გაიარო დამოუკიდებელი AI გასაუბრება. ვაკანსიების რეიტინგში სისტემა ავტომატურად იყენებს კონკრეტულ ვაკანსიასთან ყველაზე შესაბამის შედეგს.',
-  },
-  {
-    q: 'როგორ ითვლება კანდიდატის პოზიცია ვაკანსიის რეიტინგში?',
-    a: 'რეიტინგი სამართლიანად აერთიანებს ვაკანსიის მოთხოვნებთან რეალური გამოცდილების შესაბამისობას, ტექნიკური უნარების თანხვედრას, UnarHire AI გასაუბრების ქულას და დამატებით პლიუსად — პლატფორმის ვერიფიცირებულ სერტიფიკატებს.',
-  },
-  {
-    q: 'ჩემი CV და ქულები ყველასთვის ღია იქნება?',
-    a: 'არა — ნაგულისხმევად შენი შედეგები პირადია. დამსაქმებლების რეიტინგში გამოჩნდები მხოლოდ მას შემდეგ, რაც თავად ჩართავ „დამსაქმებლებისთვის ჩვენება (Opt-in)“ ღილაკს, რომლის გამორთვაც ნებისმიერ წამს შეგიძლია.',
-  },
-  {
-    q: 'როგორ შეუძლიათ კომპანიებს UnarHire-ით სარგებლობა?',
-    a: 'პარტნიორ კომპანიებს აქვთ წვდომა B2B პანელზე, სადაც ვაკანსიის მოთხოვნების მითითებისთანავე იღებენ საუკეთესო, წინასწარ შეფასებული კანდიდატების დალაგებულ სიას CV-სა და UnarPass შეფასებებთან ერთად.',
-  },
-];
+const METRIC_COLOR_CLASS = {
+  white: 'text-white',
+  emerald: 'text-[#00C896]',
+  violet: 'text-[#C4B5FD]',
+};
 
 export default function UnarHireLandingPage({
   currentUser,
   setActivePage,
   openAuthModal,
 }) {
+  const { settings } = useSettings();
+  const content = settings?.unarHireLanding || defaultUnarHireLanding;
   const [openFaq, setOpenFaq] = useState(0);
 
   const handleStartClick = () => {
@@ -150,6 +83,13 @@ export default function UnarHireLandingPage({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const steps = content.steps || defaultUnarHireLanding.steps;
+  const features = content.features || defaultUnarHireLanding.features;
+  const faqs = content.faqs || defaultUnarHireLanding.faqs;
+  const trustMetrics = content.trustMetrics || defaultUnarHireLanding.trustMetrics;
+  const candidatesCard = content.candidatesCard || defaultUnarHireLanding.candidatesCard;
+  const companiesCard = content.companiesCard || defaultUnarHireLanding.companiesCard;
+
   return (
     <div className="min-h-screen bg-white text-[#0B0719]">
       {/* 1. HERO SECTION */}
@@ -169,20 +109,19 @@ export default function UnarHireLandingPage({
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#C4B5FD]">
                 <Sparkles className="w-3.5 h-3.5 text-[#00C896]" />
-                <span>UnarHire • ქართული AI ინტერვიუ და კარიერული რეიტინგი</span>
+                <span>{content.heroBadge}</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.16] tracking-tight">
-                დაამტკიცე შენი ცოდნა{' '}
+                {content.heroTitleBefore}{' '}
                 <span className="bg-gradient-to-r from-[#A78BFA] via-[#C084FC] to-[#00C896] bg-clip-text text-transparent">
-                  ცოცხალ AI გასაუბრებაზე
+                  {content.heroTitleHighlight}
                 </span>{' '}
-                და მოხვდი ტოპ ვაკანსიებში
+                {content.heroTitleAfter}
               </h1>
 
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                UnarHire აერთიანებს CV-ს ავტომატურ AI ანალიზს, რეალურ ხმოვან ტექნიკურ გასაუბრებას ქართულ ენაზე,
-                ვერიფიცირებულ UnarPass პორტფოლიოს და პარტნიორი კომპანიების ვაკანსიებზე ავტომატურ რეიტინგს.
+                {content.heroSubtitle}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -220,18 +159,18 @@ export default function UnarHireLandingPage({
 
               {/* Mini Trust Strip */}
               <div className="grid grid-cols-3 gap-5 pt-4 border-t border-white/10 max-w-lg">
-                <div>
-                  <p className="text-xl sm:text-2xl font-extrabold text-white whitespace-nowrap">100%</p>
-                  <p className="text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">ქართული AI ხმოვანი ინტერვიუ</p>
-                </div>
-                <div>
-                  <p className="text-xl sm:text-2xl font-extrabold text-[#00C896] whitespace-nowrap">0–100</p>
-                  <p className="text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">4-კრიტერიუმიანი შეფასება</p>
-                </div>
-                <div>
-                  <p className="text-xl sm:text-2xl font-extrabold text-[#C4B5FD] whitespace-nowrap">Opt-in</p>
-                  <p className="text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">კონტროლირებადი ხილვადობა</p>
-                </div>
+                {trustMetrics.map((m, idx) => (
+                  <div key={`${m.value}-${idx}`}>
+                    <p
+                      className={`text-xl sm:text-2xl font-extrabold whitespace-nowrap ${
+                        METRIC_COLOR_CLASS[m.color] || 'text-white'
+                      }`}
+                    >
+                      {m.value}
+                    </p>
+                    <p className="text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">{m.label}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -308,37 +247,39 @@ export default function UnarHireLandingPage({
         </div>
       </section>
 
-      {/* 2. HOW IT WORKS (4 STEPS) */}
+      {/* 2. HOW IT WORKS */}
       <section className="py-16 sm:py-20 bg-[#FAFAFB] border-b border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12 space-y-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-50 border border-violet-200 text-[#6D28D9] text-xs font-extrabold">
               <Zap className="w-3.5 h-3.5" />
-              <span>მარტივი 4-ეტაპიანი პროცესი</span>
+              <span>{content.stepsBadge}</span>
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0B0719]">
-              როგორ მუშაობს UnarHire?
+              {content.stepsHeading}
             </h2>
-            <p className="text-sm text-[#464555]">
-              CV-ს ატვირთვიდან დამსაქმებლის ტოპ-რეიტინგში მოხვედრამდე — ყველაფერი ერთ სისტემაში, გამჭვირვალედ.
-            </p>
+            <p className="text-sm text-[#464555]">{content.stepsSubtitle}</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {STEPS.map((step) => {
-              const Icon = step.icon;
+            {steps.map((step, idx) => {
+              const Icon = ICON_MAP[step.icon] || Sparkles;
               return (
                 <div
-                  key={step.num}
+                  key={`${step.num || idx}-${step.title}`}
                   className="p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#7C3AED]/40 transition-all flex flex-col gap-4"
                 >
                   <div className="flex items-center justify-between">
                     <div
-                      className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${step.accent} text-white flex items-center justify-center shadow-sm`}
+                      className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${
+                        step.accent || 'from-violet-600 to-indigo-600'
+                      } text-white flex items-center justify-center shadow-sm`}
                     >
                       <Icon className="w-5 h-5" />
                     </div>
-                    <span className="text-2xl font-black text-[#E2E8F0] font-mono">{step.num}</span>
+                    <span className="text-2xl font-black text-[#E2E8F0] font-mono">
+                      {step.num || String(idx + 1).padStart(2, '0')}
+                    </span>
                   </div>
                   <div className="space-y-2">
                     <h3 className="font-extrabold text-base text-[#0B0719] leading-snug">{step.title}</h3>
@@ -357,31 +298,31 @@ export default function UnarHireLandingPage({
           <div className="text-center max-w-2xl mx-auto mb-12 space-y-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#006C49] text-xs font-extrabold">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>უპირატესობები და შესაძლებლობები</span>
+              <span>{content.featuresBadge}</span>
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0B0719]">
-              რით განსხვავდება UnarHire?
+              {content.featuresHeading}
             </h2>
-            <p className="text-sm text-[#464555]">
-              სტანდარტული CV-ების გადაგზავნის ნაცვლად, აჩვენე შენი რეალური ცოდნა და გამოცდილება ობიექტურად.
-            </p>
+            <p className="text-sm text-[#464555]">{content.featuresSubtitle}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURES.map((feat) => {
-              const Icon = feat.icon;
+            {features.map((feat, idx) => {
+              const Icon = ICON_MAP[feat.icon] || Sparkles;
               return (
                 <div
-                  key={feat.title}
+                  key={`${feat.title}-${idx}`}
                   className="p-6 rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0] hover:bg-white hover:border-[#7C3AED]/40 hover:shadow-md transition-all space-y-3.5"
                 >
                   <div className="flex items-center justify-between">
                     <div className="w-10 h-10 rounded-xl bg-violet-100 text-[#6C2BFF] flex items-center justify-center">
                       <Icon className="w-5 h-5" />
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10px] font-bold text-[#464555]">
-                      {feat.badge}
-                    </span>
+                    {feat.badge && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10px] font-bold text-[#464555]">
+                        {feat.badge}
+                      </span>
+                    )}
                   </div>
                   <h3 className="font-extrabold text-base text-[#0B0719]">{feat.title}</h3>
                   <p className="text-xs text-[#464555] leading-relaxed">{feat.desc}</p>
@@ -401,19 +342,14 @@ export default function UnarHireLandingPage({
               <div className="space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 border border-violet-200 text-[#6D28D9] text-xs font-extrabold">
                   <UserCheck className="w-3.5 h-3.5" />
-                  <span>კანდიდატებისა და სტუდენტებისთვის</span>
+                  <span>{candidatesCard.badge}</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-extrabold text-[#0B0719]">
-                  მოემზადე რეალური გასაუბრებისთვის და გახდი შესამჩნევი
+                  {candidatesCard.title}
                 </h3>
                 <ul className="space-y-3 pt-1">
-                  {[
-                    'რეალური ტექნიკური გასაუბრების გამოცდილება სტრესის გარეშე, ქართულ ენაზე',
-                    'დეტალური AI უკუკავშირი: ზუსტად იცი რა იყო ძლიერი და რა გაქვს გასაუმჯობესებელი',
-                    'CV-ს ავტომატური ანალიზი და პერსონალური რეკომენდაცია შესაბამის ვაკანსიებზე',
-                    'საჯარო UnarPass ბმული, რომელიც ადასტურებს შენს ცოდნას დამსაქმებლის თვალში',
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#464555]">
+                  {(candidatesCard.bullets || []).map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#464555]">
                       <CheckCircle2 className="w-4 h-4 text-[#00C896] shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
@@ -436,19 +372,14 @@ export default function UnarHireLandingPage({
               <div className="space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#00C896] text-xs font-extrabold">
                   <Briefcase className="w-3.5 h-3.5" />
-                  <span>კომპანიებისა და HR გუნდებისთვის</span>
+                  <span>{companiesCard.badge}</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-                  იპოვე წინასწარ შეფასებული საუკეთესო კანდიდატები წამებში
+                  {companiesCard.title}
                 </h3>
                 <ul className="space-y-3 pt-1">
-                  {[
-                    'შექმენი ვაკანსია და მომენტალურად მიიღე კანდიდატების სიძლიერის მიხედვით დალაგებული სია',
-                    '0 სპამი — ყველა კანდიდატს აქვს AI-ით გაანალიზებული CV და ვერიფიცირებული ტექნიკური ქულა',
-                    'დაზოგე ათობით საათი პირველად ტექნიკურ სკრინინგზე და გადადი პირდაპირ ფინალურ გასაუბრებაზე',
-                    'სრული წვდომა კანდიდატის CV-ზე, UnarPass პორტფოლიოზე და დასრულებულ სერტიფიკატებზე',
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-300">
+                  {(companiesCard.bullets || []).map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-300">
                       <CheckCircle2 className="w-4 h-4 text-[#00C896] shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
@@ -481,11 +412,11 @@ export default function UnarHireLandingPage({
           </div>
 
           <div className="space-y-3">
-            {FAQS.map((item, idx) => {
+            {faqs.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <div
-                  key={item.q}
+                  key={`${item.q}-${idx}`}
                   className="rounded-2xl border border-[#E2E8F0] bg-[#FAFAFB] overflow-hidden"
                 >
                   <button
@@ -516,12 +447,8 @@ export default function UnarHireLandingPage({
       {/* 6. BOTTOM CTA */}
       <section className="py-14 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-5xl mx-auto rounded-3xl bg-gradient-to-br from-[#0B0719] via-[#1B113B] to-[#0B0719] p-8 sm:p-12 text-center text-white space-y-5 shadow-xl">
-          <h2 className="text-2xl sm:text-4xl font-extrabold">
-            მზად ხარ შენი პირველი AI გასაუბრებისთვის?
-          </h2>
-          <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto">
-            დარეგისტრირდი წამებში, ატვირთე შენი CV და შექმენი ვერიფიცირებული UnarPass პროფილი.
-          </p>
+          <h2 className="text-2xl sm:text-4xl font-extrabold">{content.ctaHeading}</h2>
+          <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto">{content.ctaSubtitle}</p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"

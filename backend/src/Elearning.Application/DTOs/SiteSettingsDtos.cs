@@ -18,6 +18,8 @@ public class SiteSettingsDto
     public string? PartnersJson { get; set; }
     public string? BlogPostsJson { get; set; }
     public string? InstructorGuideJson { get; set; }
+    public string? UnarHireLandingJson { get; set; }
+    public string? BusinessContentJson { get; set; }
 
     // Revenue Sharing and Payout Rules
     public int InstructorReferralShare { get; set; } = 80;
@@ -56,6 +58,8 @@ public class UpdateSiteSettingsDto
     public string? PartnersJson { get; set; }
     public string? BlogPostsJson { get; set; }
     public string? InstructorGuideJson { get; set; }
+    public string? UnarHireLandingJson { get; set; }
+    public string? BusinessContentJson { get; set; }
 
     // Revenue Sharing and Payout Rules
     public int? InstructorReferralShare { get; set; }

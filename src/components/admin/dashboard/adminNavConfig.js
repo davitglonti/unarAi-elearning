@@ -46,6 +46,7 @@ export const ADMIN_TAB_PATHS = {
   promo_codes: '/admin/promo-codes',
   revenue_rules: '/admin/revenue-rules',
   home_cms: '/admin/cms',
+  pages_cms: '/admin/pages-cms',
   instructor_guide_cms: '/admin/instructor-guide',
   blog_cms: '/admin/blog',
   partners_cms: '/admin/partners',
@@ -146,6 +147,7 @@ export function buildAdminSections({
       alertCount: 0,
       subTabs: [
         { id: 'home_cms', label: 'მთავარი გვერდის CMS', icon: Layout, count: null, alert: false },
+        { id: 'pages_cms', label: 'UnarHire & Business CMS', icon: Sparkles, count: null, alert: false },
         { id: 'instructor_guide_cms', label: 'ლექტორის გზამკვლევი', icon: BookOpen, count: null, alert: false },
         { id: 'blog_cms', label: 'ბლოგის სტატიები', icon: Newspaper, count: null, alert: false },
         { id: 'partners_cms', label: 'პარტნიორი კომპანიები', icon: Handshake, count: partnersCount, alert: false },
@@ -296,6 +298,12 @@ export const ADMIN_TAB_META = {
     category: 'მომხმარებლები',
     description: 'სტუდენტებისთვის, ლექტორებისთვის ან B2B გუნდებისთვის ერთი კლიკით ზარისა და ელ-ფოსტის გაგზავნა.',
     icon: Send,
+  },
+  pages_cms: {
+    title: 'UnarHire & Business გვერდების CMS',
+    category: 'კონტენტი & ჯილდოები',
+    description: 'UnarHire (/unarhire) და ბიზნესის (/business) გვერდების ტექსტების, ნაბიჯების, უპირატესობების, პაკეტებისა და FAQ-ის მართვა ბაზიდან.',
+    icon: Sparkles,
   },
   achievement_rewards: {
     title: 'მიღწევების დონეები და ჯილდოები',

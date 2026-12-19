@@ -5,116 +5,32 @@ import {
   Calendar, Compass
 } from 'lucide-react';
 import { UnarFox } from '../components/UnarFox';
+import { useSettings } from '../context/SettingsContext';
+import { defaultBusinessContent } from '../context/settings/defaultBusinessContent';
 
-const BENEFITS = [
-  {
-    icon: Layers,
-    title: 'სრული წვდომა კურსების კატალოგზე',
-    description:
-      'IT და პროგრამირება, UI/UX დიზაინი, მონაცემთა ანალიზი, ბიზნეს მენეჯმენტი და ციფრული მარკეტინგი — ყველაფერი ერთ კორპორატიულ სივრცეში.',
-    accent: 'text-[#6D28D9] bg-[#F4F4F6]',
-  },
-  {
-    icon: Bot,
-    title: 'ჩაშენებული AI სასწავლო სტუდია 24/7',
-    description:
-      'გუნდის თითოეული წევრი იღებს პერსონალურ AI მენტორს: ვიდეოს ნებისმიერ წამზე ახსნა, კონსპექტები, პრაქტიკული პროექტები და ფლეშბარათები.',
-    accent: 'text-[#006C49] bg-emerald-50',
-  },
-  {
-    icon: Repeat,
-    title: 'მოქნილი ადგილების (Seats) მართვა',
-    description:
-      'იყიდე გუნდისთვის საჭირო რაოდენობის ლიცენზია და საჭიროებისამებრ გადაანაწილე ადგილები თანამშრომლებს შორის ზედმეტი ბიუროკრატიის გარეშე.',
-    accent: 'text-[#6D28D9] bg-[#F4F4F6]',
-  },
-  {
-    icon: BarChart3,
-    title: 'HR და მენეჯერის ლაივ ანალიტიკა',
-    description:
-      'აკონტროლე დასწრება, გავლილი მოდულები, ტესტების ქულები და თითოეული თანამშრომლის პროგრესი კომპანიის ცენტრალიზებული პანელიდან.',
-    accent: 'text-[#006C49] bg-emerald-50',
-  },
-  {
-    icon: Award,
-    title: 'QR-ვერიფიცირებული სერტიფიკატები',
-    description:
-      'კურსისა და ფინალური გამოცდის დასრულების შემდეგ გაიცემა უნიკალური ID-ით დაცული სერტიფიკატი LinkedIn-ისა და შიდა HR შეფასებისთვის.',
-    accent: 'text-[#6D28D9] bg-[#F4F4F6]',
-  },
-  {
-    icon: FileText,
-    title: 'ინვოისი, ხელშეკრულება და მხარდაჭერა',
-    description:
-      'ოფიციალური უნაღდო ანგარიშსწორება, დოკუმენტაცია და პერსონალური კონსულტანტი კურსებისა და სასწავლო ბილიკების შერჩევაში.',
-    accent: 'text-[#006C49] bg-emerald-50',
-  },
-];
-
-const HOW_IT_WORKS = [
-  {
-    step: '01',
-    title: 'მოთხოვნის გაგზავნა და გეგმის შერჩევა',
-    description: 'გაგზავნე მოკლე ფორმა გუნდის ზომითა და სასურველი მიმართულებებით — მიიღებ ინდივიდუალურ შეთავაზებას.',
-  },
-  {
-    icon: Building2,
-    step: '02',
-    title: 'ორგანიზაციის კაბინეტის გააქტიურება',
-    description: 'იხსნება კომპანიის HR პანელი, სადაც ჩანს აქტიური ადგილები (Seats) და ხელმისაწვდომი კურსები.',
-  },
-  {
-    step: '03',
-    title: 'თანამშრომლების მოწვევა 1 კლიკით',
-    description: 'გაგზავნე მოწვევები ელ-ფოსტაზე — თანამშრომელი შედის პლატფორმაზე და მყისიერად იწყებს სწავლას B2B სტატუსით.',
-  },
-  {
-    step: '04',
-    title: 'პროგრესის მონიტორინგი და შედეგები',
-    description: 'ადევნე თვალი გუნდის განვითარებას, საგამოცდო შედეგებსა და მიღებულ სერტიფიკატებს ერთ სივრცეში.',
-  },
-];
-
-const PACKAGES = [
-  {
-    name: 'Team Starter',
-    seats: '5 – 19 ადგილი',
-    badge: 'მცირე გუნდებისთვის',
-    highlight: false,
-    features: [
-      'სრული წვდომა არჩეულ კატეგორიებზე ან კატალოგზე',
-      'AI მენტორი, კონსპექტები და ფლეშბარათები',
-      'თანამშრომლების მოწვევა ელ-ფოსტით',
-      'QR-ვერიფიცირებული სერტიფიკატები',
-    ],
-  },
-  {
-    name: 'Business Growth',
-    seats: '20 – 99 ადგილი',
-    badge: 'ყველაზე პოპულარული',
-    highlight: true,
-    features: [
-      'შეუზღუდავი წვდომა მთელ კატალოგზე',
-      'HR ანალიტიკის დაშბორდი და პროგრეს-რეპორტები',
-      'ადგილების (Seats) როტაცია გუნდის წევრებს შორის',
-      'ინვოისით გადახდა და პერსონალური მენეჯერი',
-    ],
-  },
-  {
-    name: 'Enterprise',
-    seats: '100+ ადგილი',
-    badge: 'დიდი კომპანიებისთვის',
-    highlight: false,
-    features: [
-      'ინდივიდუალური კორპორატიული ტარიფი',
-      'კომპანიაზე მორგებული სასწავლო ტრეკები',
-      'მრავალი HR ადმინისტრატორი (OrgAdmin)',
-      'პრიორიტეტული მხარდაჭერა და SLA',
-    ],
-  },
-];
+const BUSINESS_ICON_MAP = {
+  Layers,
+  Bot,
+  Repeat,
+  BarChart3,
+  Award,
+  FileText,
+  Building2,
+  Briefcase,
+  Users,
+  Sparkles,
+  ShieldCheck,
+  Calendar,
+  Compass,
+};
 
 export default function BusinessPage({ setActivePage, currentUser }) {
+  const { settings } = useSettings();
+  const content = settings?.businessContent || defaultBusinessContent;
+  const benefits = content.benefits || defaultBusinessContent.benefits;
+  const howItWorks = content.howItWorks || defaultBusinessContent.howItWorks;
+  const packages = content.packages || defaultBusinessContent.packages;
+
   const goTo = (page) => {
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -131,16 +47,16 @@ export default function BusinessPage({ setActivePage, currentUser }) {
           <div className="lg:col-span-7 space-y-5 relative z-10">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-emerald-300 text-xs font-bold">
               <Briefcase className="w-3.5 h-3.5" />
-              <span>UnarAi Business · კორპორატიული სწავლება</span>
+              <span>{content.heroBadge}</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight text-white">
-              განავითარე შენი გუნდი პრაქტიკული კურსებით და{' '}
-              <span className="text-violet-300">AI სასწავლო სტუდიით</span>
+              {content.heroTitleBefore}{' '}
+              <span className="text-violet-300">{content.heroTitleHighlight}</span>
             </h1>
 
             <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl">
-              ერთიანი კორპორატიული სივრცე კომპანიებისთვის — მოქნილი ადგილების მართვა, 24/7 AI მენტორი ყველა თანამშრომლისთვის, HR პროგრეს-ანალიტიკა და ვერიფიცირებული სერტიფიკატები.
+              {content.heroSubtitle}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -249,14 +165,14 @@ export default function BusinessPage({ setActivePage, currentUser }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {BENEFITS.map((item) => {
-            const Icon = item.icon;
+          {benefits.map((item, idx) => {
+            const Icon = BUSINESS_ICON_MAP[item.icon] || Layers;
             return (
               <div
-                key={item.title}
+                key={`${item.title}-${idx}`}
                 className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-2xs hover:shadow-lg transition-all space-y-3"
               >
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${item.accent}`}>
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${item.accent || 'text-[#6D28D9] bg-[#F4F4F6]'}`}>
                   <Icon className="w-5 h-5" />
                 </div>
                 <h3 className="text-base sm:text-lg font-bold text-[#0B0719]">{item.title}</h3>
@@ -290,9 +206,9 @@ export default function BusinessPage({ setActivePage, currentUser }) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {HOW_IT_WORKS.map((step) => (
+            {howItWorks.map((step, idx) => (
               <div
-                key={step.step}
+                key={`${step.step || idx}-${step.title}`}
                 className="rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0] p-5 space-y-3"
               >
                 <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-[#6D28D9] text-white font-mono text-xs font-extrabold">
@@ -321,9 +237,9 @@ export default function BusinessPage({ setActivePage, currentUser }) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-          {PACKAGES.map((pkg) => (
+          {packages.map((pkg, idx) => (
             <div
-              key={pkg.name}
+              key={`${pkg.name}-${idx}`}
               className={`rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6 ${
                 pkg.highlight
                   ? 'bg-[#0B0719] text-white border border-white/10 shadow-2xl ring-2 ring-[#7C3AED]'

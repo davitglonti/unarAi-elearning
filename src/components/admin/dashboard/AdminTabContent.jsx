@@ -24,6 +24,7 @@ const AdminSecurityTab = lazy(() =>
   import('../AdminSecurityTab').then((m) => ({ default: m.AdminSecurityTab || m.default }))
 );
 const AdminCmsSettingsTab = lazy(() => import('../AdminCmsSettingsTab'));
+const AdminPagesCmsTab = lazy(() => import('../AdminPagesCmsTab'));
 const AdminMembershipCmsTab = lazy(() =>
   import('../AdminMembershipCmsTab').then((m) => ({ default: m.AdminMembershipCmsTab || m.default }))
 );
@@ -254,6 +255,11 @@ export function AdminTabContent({
         {/* Tab 8: Membership & Pricing CMS */}
         {activeTab === 'membership_cms' && (
           <AdminMembershipCmsTab setActivePage={setActivePage} />
+        )}
+
+        {/* Tab 8.5: UnarHire & Business Pages CMS */}
+        {activeTab === 'pages_cms' && (
+          <AdminPagesCmsTab />
         )}
 
         {/* Tab 9: AI Mentor Settings */}

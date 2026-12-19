@@ -1,6 +1,8 @@
 import { BLOG_POSTS } from '../../data/blogPosts';
 import { defaultHomeContent } from './defaultHomeContent';
 import { defaultMembershipContent } from './defaultMembershipContent';
+import { defaultUnarHireLanding } from './defaultUnarHireLanding';
+import { defaultBusinessContent } from './defaultBusinessContent';
 
 export const defaultSettings = {
   logoUrl: '',
@@ -24,6 +26,8 @@ export const defaultSettings = {
   refundBufferDays: 14,
   homeContent: defaultHomeContent,
   membershipContent: defaultMembershipContent,
+  unarHireLanding: defaultUnarHireLanding,
+  businessContent: defaultBusinessContent,
   blogPosts: BLOG_POSTS,
   achievementRewards: [
     { levelNumber: 1, levelTitle: 'დამწყები მკვლევარი', rewardEnabled: false, rewardType: 'open', rewardTitle: 'ჯილდო მალე დაემატება', rewardDescription: 'დონე 1-ის დახურვის ჯილდოს ადმინისტრატორი განსაზღვრავს', rewardValue: 0 },

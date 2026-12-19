@@ -31,6 +31,8 @@ public class SettingsService : ISettingsService
     private const string KeyPartners = "SiteSetting:Partners";
     private const string KeyBlogPosts = "SiteSetting:BlogPosts";
     private const string KeyInstructorGuide = "SiteSetting:InstructorGuide";
+    private const string KeyUnarHireLanding = "SiteSetting:UnarHireLanding";
+    private const string KeyBusinessContent = "SiteSetting:BusinessContent";
     private const string KeyUnarHirePublicEnabled = "FeatureFlag:UnarHirePublicEnabled";
     private const string KeyMaintenanceModeEnabled = "FeatureFlag:MaintenanceModeEnabled";
     private const string KeyMaintenanceMessage = "FeatureFlag:MaintenanceMessage";
@@ -320,6 +322,8 @@ public class SettingsService : ISettingsService
                 : dict[KeyPartners],
             BlogPostsJson = dict.GetValueOrDefault(KeyBlogPosts, string.Empty),
             InstructorGuideJson = dict.GetValueOrDefault(KeyInstructorGuide, string.Empty),
+            UnarHireLandingJson = dict.GetValueOrDefault(KeyUnarHireLanding, string.Empty),
+            BusinessContentJson = dict.GetValueOrDefault(KeyBusinessContent, string.Empty),
 
             // Revenue and Payout configurations
             InstructorReferralShare = ParseIntOrDefault(KeyInstructorReferralShare, 80),
@@ -383,6 +387,8 @@ public class SettingsService : ISettingsService
         Upsert(KeyPartners, dto.PartnersJson);
         Upsert(KeyBlogPosts, dto.BlogPostsJson);
         Upsert(KeyInstructorGuide, dto.InstructorGuideJson);
+        Upsert(KeyUnarHireLanding, dto.UnarHireLandingJson);
+        Upsert(KeyBusinessContent, dto.BusinessContentJson);
 
         // Revenue Share Settings
         if (dto.InstructorReferralShare.HasValue) Upsert(KeyInstructorReferralShare, dto.InstructorReferralShare.Value.ToString());

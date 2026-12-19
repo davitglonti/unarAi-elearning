@@ -125,6 +125,22 @@ export function SettingsProvider({ children }) {
     return updated;
   };
 
+  const updateUnarHireLanding = async (newContent) => {
+    const updated = await api.settings.update({
+      unarHireLandingJson: JSON.stringify(newContent),
+    });
+    await fetchSettings();
+    return updated;
+  };
+
+  const updateBusinessContent = async (newContent) => {
+    const updated = await api.settings.update({
+      businessContentJson: JSON.stringify(newContent),
+    });
+    await fetchSettings();
+    return updated;
+  };
+
   return (
     <SettingsContext.Provider
       value={{
@@ -138,6 +154,8 @@ export function SettingsProvider({ children }) {
         updatePartners,
         updateBlogPosts,
         updateInstructorGuide,
+        updateUnarHireLanding,
+        updateBusinessContent,
       }}
     >
       {children}
