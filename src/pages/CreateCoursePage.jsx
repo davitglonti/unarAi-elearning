@@ -211,7 +211,12 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
       variant="instructor"
       activeNavId="builder"
       onSelectNav={(id) => {
-        if (id !== 'builder') setActivePage('instructor-dashboard');
+        if (id !== 'builder') {
+          try {
+            sessionStorage.setItem('unarai_instructor_tab', id);
+          } catch {}
+          setActivePage('instructor-dashboard');
+        }
       }}
       currentUser={currentUser}
       setActivePage={setActivePage}

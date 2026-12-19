@@ -30,6 +30,7 @@ public class SettingsService : ISettingsService
     private const string KeyAchievementRewards = "SiteSetting:AchievementRewards";
     private const string KeyPartners = "SiteSetting:Partners";
     private const string KeyBlogPosts = "SiteSetting:BlogPosts";
+    private const string KeyInstructorGuide = "SiteSetting:InstructorGuide";
     private const string KeyUnarHirePublicEnabled = "FeatureFlag:UnarHirePublicEnabled";
     private const string KeyMaintenanceModeEnabled = "FeatureFlag:MaintenanceModeEnabled";
     private const string KeyMaintenanceMessage = "FeatureFlag:MaintenanceMessage";
@@ -318,6 +319,7 @@ public class SettingsService : ISettingsService
                 ? DefaultPartnersJson
                 : dict[KeyPartners],
             BlogPostsJson = dict.GetValueOrDefault(KeyBlogPosts, string.Empty),
+            InstructorGuideJson = dict.GetValueOrDefault(KeyInstructorGuide, string.Empty),
 
             // Revenue and Payout configurations
             InstructorReferralShare = ParseIntOrDefault(KeyInstructorReferralShare, 80),
@@ -380,6 +382,7 @@ public class SettingsService : ISettingsService
         Upsert(KeyAchievementRewards, dto.AchievementRewardsJson);
         Upsert(KeyPartners, dto.PartnersJson);
         Upsert(KeyBlogPosts, dto.BlogPostsJson);
+        Upsert(KeyInstructorGuide, dto.InstructorGuideJson);
 
         // Revenue Share Settings
         if (dto.InstructorReferralShare.HasValue) Upsert(KeyInstructorReferralShare, dto.InstructorReferralShare.Value.ToString());

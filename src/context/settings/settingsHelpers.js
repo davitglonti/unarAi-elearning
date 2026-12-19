@@ -2,6 +2,7 @@ import { BLOG_POSTS } from '../../data/blogPosts';
 import { defaultHomeContent } from './defaultHomeContent';
 import { defaultMembershipContent } from './defaultMembershipContent';
 import { defaultSettings } from './defaultSettings';
+import { defaultInstructorGuide } from './defaultInstructorGuide';
 
 export function parseHomeContent(homeContentJson) {
   if (!homeContentJson) return defaultHomeContent;
@@ -149,6 +150,28 @@ export function parseBlogPosts(blogPostsJson) {
   return BLOG_POSTS;
 }
 
+export function parseInstructorGuide(instructorGuideJson) {
+  if (!instructorGuideJson) return defaultInstructorGuide;
+  try {
+    const parsed = JSON.parse(instructorGuideJson);
+    return {
+      title: parsed.title || defaultInstructorGuide.title,
+      subtitle: parsed.subtitle || defaultInstructorGuide.subtitle,
+      steps:
+        Array.isArray(parsed.steps) && parsed.steps.length > 0
+          ? parsed.steps
+          : defaultInstructorGuide.steps,
+      faqs:
+        Array.isArray(parsed.faqs) && parsed.faqs.length > 0
+          ? parsed.faqs
+          : defaultInstructorGuide.faqs,
+    };
+  } catch (e) {
+    console.warn('Could not parse instructorGuideJson:', e.message);
+    return defaultInstructorGuide;
+  }
+}
+
 export function normalizeSettings(data) {
   return {
     logoUrl: data.logoUrl || '',
@@ -182,6 +205,7 @@ export function normalizeSettings(data) {
     achievementRewards: parseAchievementRewards(data.achievementRewardsJson),
     partners: parsePartners(data.partnersJson),
     blogPosts: parseBlogPosts(data.blogPostsJson),
+    instructorGuide: parseInstructorGuide(data.instructorGuideJson),
   };
 }
 
@@ -193,6 +217,7 @@ export function serializeSettingsPayload(newData) {
     'achievementRewards',
     'partners',
     'blogPosts',
+    'instructorGuide',
   ];
   for (const key of jsonFieldKeys) {
     if (payload[key]) {

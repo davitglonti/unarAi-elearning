@@ -8,6 +8,7 @@ import {
 import { api } from '../services/api';
 import { useSettings } from '../context/SettingsContext';
 import { InstructorFinanceTab } from '../components/instructor/InstructorFinanceTab';
+import { InstructorGuideTab } from '../components/instructor/InstructorGuideTab';
 import UnarPortalShell from '../components/common/UnarPortalShell';
 import { useLessonRatingsLive } from '../hooks/useLessonRatingsLive';
 
@@ -18,7 +19,16 @@ export default function InstructorDashboardPage({ currentUser, setActivePage, se
 
   const [summary, setSummary] = useState(null);
   const [watchEarnings, setWatchEarnings] = useState(null);
-  const [activeTab, setActiveTab] = useState('courses');
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('unarai_instructor_tab');
+      if (saved) {
+        sessionStorage.removeItem('unarai_instructor_tab');
+        if (['overview', 'courses', 'qa', 'finance'].includes(saved)) return saved;
+      }
+    } catch {}
+    return 'overview';
+  });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actionMessage, setActionMessage] = useState(null);
@@ -135,10 +145,16 @@ export default function InstructorDashboardPage({ currentUser, setActivePage, se
   return (
     <UnarPortalShell
       variant="instructor"
-      activeNavId={activeTab === 'finance' ? 'finance' : 'overview'}
+      activeNavId={activeTab}
       onSelectNav={(id) => {
-        if (id === 'finance') setActiveTab('finance');
-        else setActiveTab('courses');
+        if (id === 'builder') {
+          setActivePage('create-course');
+          return;
+        }
+        if (['overview', 'courses', 'qa', 'finance'].includes(id)) {
+          setActiveTab(id);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }}
       currentUser={currentUser}
       setActivePage={setActivePage}
@@ -229,7 +245,8 @@ export default function InstructorDashboardPage({ currentUser, setActivePage, se
           </div>
         )}
 
-        {/* Instructor Metrics & Watch Time Telemetry */}
+        {/* Instructor Metrics & Watch Time Telemetry (Overview & Finance) */}
+        {(activeTab === 'overview' || activeTab === 'finance') && (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 sm:gap-6 mb-12">
           {/* My Courses */}
           <div className="bg-white p-6 rounded-[24px] border border-[#E2E8F0] shadow-sm flex items-center gap-4">
@@ -319,13 +336,14 @@ export default function InstructorDashboardPage({ currentUser, setActivePage, se
             </div>
           </div>
         </div>
+        )}
 
         {/* Navigation Tabs */}
         <div className="flex flex-wrap items-center gap-3 mb-6">
           <button
             onClick={() => setActiveTab('courses')}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 ${
-              activeTab === 'courses'
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'courses' || activeTab === 'overview'
                 ? 'bg-unar-navy text-white shadow-md'
                 : 'bg-white text-unar-gray hover:text-unar-navy hover:bg-[#F4F4F6] border border-[#E2E8F0]'
             }`}
@@ -333,15 +351,27 @@ export default function InstructorDashboardPage({ currentUser, setActivePage, se
             <BookOpen className="w-4 h-4" />
             <span>ჩემი კურსები</span>
             <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-              activeTab === 'courses' ? 'bg-white/20 text-white' : 'bg-gray-100 text-unar-gray'
+              activeTab === 'courses' || activeTab === 'overview' ? 'bg-white/20 text-white' : 'bg-gray-100 text-unar-gray'
             }`}>
               {courses.length}
             </span>
           </button>
 
           <button
+            onClick={() => setActiveTab('qa')}
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'qa'
+                ? 'bg-unar-navy text-white shadow-md'
+                : 'bg-white text-unar-gray hover:text-unar-navy hover:bg-[#F4F4F6] border border-[#E2E8F0]'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>კითხვა-პასუხი & გზამკვლევი</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('finance')}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 ${
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'finance'
                 ? 'bg-unar-navy text-white shadow-md'
                 : 'bg-white text-unar-gray hover:text-unar-navy hover:bg-[#F4F4F6] border border-[#E2E8F0]'
@@ -357,8 +387,13 @@ export default function InstructorDashboardPage({ currentUser, setActivePage, se
           </button>
         </div>
 
+        {/* Instructor Guide & Q&A Tab */}
+        {activeTab === 'qa' && (
+          <InstructorGuideTab setActivePage={setActivePage} />
+        )}
+
         {/* Curriculum Management Table */}
-        {activeTab === 'courses' && (
+        {(activeTab === 'courses' || activeTab === 'overview') && (
         <div className="bg-white rounded-[28px] border border-[#E2E8F0] shadow-sm overflow-hidden mb-12">
           <div className="p-6 sm:p-8 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>

@@ -117,6 +117,14 @@ export function SettingsProvider({ children }) {
     return updated;
   };
 
+  const updateInstructorGuide = async (newGuide) => {
+    const updated = await api.settings.update({
+      instructorGuideJson: JSON.stringify(newGuide),
+    });
+    await fetchSettings();
+    return updated;
+  };
+
   return (
     <SettingsContext.Provider
       value={{
@@ -129,6 +137,7 @@ export function SettingsProvider({ children }) {
         updateAchievementRewards,
         updatePartners,
         updateBlogPosts,
+        updateInstructorGuide,
       }}
     >
       {children}

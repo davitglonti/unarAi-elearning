@@ -61,6 +61,9 @@ const AdminPayoutsTab = lazy(() =>
 const AdminAuditLogTab = lazy(() =>
   import('../AdminAuditLogTab').then((m) => ({ default: m.AdminAuditLogTab || m.default }))
 );
+const AdminInstructorGuideCmsTab = lazy(() =>
+  import('../AdminInstructorGuideCmsTab').then((m) => ({ default: m.AdminInstructorGuideCmsTab || m.default }))
+);
 
 function AdminTabFallback() {
   return (
@@ -268,6 +271,10 @@ export function AdminTabContent({
 
         {activeTab === 'blog_cms' && (
           <AdminBlogTab setActionMessage={setActionMessage} setActivePage={setActivePage} />
+        )}
+
+        {activeTab === 'instructor_guide_cms' && (
+          <AdminInstructorGuideCmsTab />
         )}
 
         {activeTab === 'promo_codes' && (

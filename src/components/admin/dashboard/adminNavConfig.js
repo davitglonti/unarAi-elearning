@@ -46,6 +46,7 @@ export const ADMIN_TAB_PATHS = {
   promo_codes: '/admin/promo-codes',
   revenue_rules: '/admin/revenue-rules',
   home_cms: '/admin/cms',
+  instructor_guide_cms: '/admin/instructor-guide',
   blog_cms: '/admin/blog',
   partners_cms: '/admin/partners',
   achievement_rewards: '/admin/rewards',
@@ -145,6 +146,7 @@ export function buildAdminSections({
       alertCount: 0,
       subTabs: [
         { id: 'home_cms', label: 'მთავარი გვერდის CMS', icon: Layout, count: null, alert: false },
+        { id: 'instructor_guide_cms', label: 'ლექტორის გზამკვლევი (Q&A)', icon: BookOpen, count: null, alert: false },
         { id: 'blog_cms', label: 'ბლოგის სტატიები', icon: Newspaper, count: null, alert: false },
         { id: 'partners_cms', label: 'პარტნიორი კომპანიები', icon: Handshake, count: partnersCount, alert: false },
         { id: 'achievement_rewards', label: 'მიღწევების ჯილდოები', icon: Gift, count: null, alert: false },
@@ -234,6 +236,12 @@ export const ADMIN_TAB_META = {
     category: 'AI & სისტემა',
     description: 'ყველა მნიშვნელოვანი ადმინისტრაციული მოქმედების ისტორია და უსაფრთხოების კვალი.',
     icon: ClipboardList,
+  },
+  instructor_guide_cms: {
+    title: 'ლექტორის გზამკვლევი და კითხვა-პასუხი',
+    category: 'კონტენტი & ჯილდოები',
+    description: 'ლექტორებისთვის განკუთვნილი ნაბიჯ-ნაბიჯ ინსტრუქციების, ფოტოებისა და FAQ-ის მართვა.',
+    icon: BookOpen,
   },
   membership_cms: {
     title: 'გამოწერის პაკეტები და ფასები',
