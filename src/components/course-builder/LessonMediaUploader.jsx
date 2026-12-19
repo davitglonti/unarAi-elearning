@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  UploadCloud, Loader2, Video, Trash2,
+  UploadCloud, Loader2, Video, Trash2, Play, EyeOff,
   Paperclip, FileText, CheckCircle2, ExternalLink, Sparkles, RefreshCw
 } from 'lucide-react';
 import { resolveAuthorizedMediaUrl } from '../../services/api';
+import { isBunnyIframeUrl, buildBunnyIframeUrl } from '../player/bunnyPlayerHelpers';
 
 export function LessonMediaUploader({
   sIdx,
@@ -55,14 +56,17 @@ export function LessonMediaUploader({
   };
 
   const isResourceUploading = uploadingResourceKey === itemKey;
+  const [showVideoPreview, setShowVideoPreview] = useState(true);
+  const resolvedVideoSrc = lesson.videoUrl ? resolveAuthorizedMediaUrl(lesson.videoUrl) : '';
+  const isBunnyEmbed = isBunnyIframeUrl(lesson.videoUrl);
 
   return (
     <div className="space-y-3">
       {/* Side-by-side clean 2-card media row for Video lessons; clean attachments-only card for Quiz exams */}
-      <div className={`grid grid-cols-1 ${isQuizOnly ? '' : 'md:grid-cols-2'} gap-3`}>
+      <div className={`grid grid-cols-1 ${isQuizOnly ? '' : 'md:grid-cols-12 items-start'} gap-3`}>
         {!isQuizOnly && (
           <div
-            className={`p-3.5 rounded-xl bg-[#FAFAFB] border flex flex-col justify-between gap-3 ${
+            className={`md:col-span-7 p-3.5 rounded-xl bg-[#FAFAFB] border flex flex-col justify-between gap-3 ${
               videoHasError ? 'border-rose-400 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
             }`}
           >
@@ -149,51 +153,91 @@ export function LessonMediaUploader({
                 />
               </label>
             ) : (
-              <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E2E8F0]">
-                <span className="text-[11px] font-mono text-[#464555] truncate flex-1">
-                  {lesson.videoUrl.split('/').pop()}
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <a
-                    href={resolveAuthorizedMediaUrl(lesson.videoUrl)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-1.5 rounded-lg text-[#7C3AED] hover:bg-[#F4F4F6] transition-colors"
-                    title="ვიდეოს ნახვა"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                  <label
-                    htmlFor={`lesson-video-replace-${sIdx}-${lIdx}`}
-                    className="cursor-pointer px-2.5 py-1 rounded-lg bg-[#F4F4F6] hover:bg-[#E4E4E9] text-[#6D28D9] text-[11px] font-bold transition-colors"
-                  >
-                    შეცვლა
-                    <input
-                      id={`lesson-video-replace-${sIdx}-${lIdx}`}
-                      type="file"
-                      accept="video/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          handleVideoUpload(sIdx, lIdx, file, lesson.title);
-                        }
-                        e.target.value = '';
-                      }}
-                      className="hidden"
-                    />
-                  </label>
+              <div className="space-y-2.5">
+                {showVideoPreview && (
+                  <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#0B0719] border border-[#E2E8F0] shadow-xs">
+                    {isBunnyEmbed ? (
+                      <iframe
+                        key={lesson.videoUrl}
+                        src={buildBunnyIframeUrl(lesson.videoUrl)}
+                        title={lesson.title || 'ლექციის ვიდეო'}
+                        loading="lazy"
+                        allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                        allowFullScreen
+                        className="w-full h-full border-0"
+                      />
+                    ) : (
+                      <video
+                        key={resolvedVideoSrc}
+                        src={resolvedVideoSrc}
+                        controls
+                        preload="metadata"
+                        className="w-full h-full object-contain bg-black"
+                      />
+                    )}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-[#E2E8F0]">
                   <button
                     type="button"
-                    onClick={() => {
-                      handleLessonChange(sIdx, lIdx, 'videoUrl', '');
-                      handleLessonChange(sIdx, lIdx, 'aiTranscript', '');
-                      handleLessonChange(sIdx, lIdx, 'aiTranscriptFile', '');
-                    }}
-                    className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
-                    title="ვიდეოს წაშლა"
+                    onClick={() => setShowVideoPreview((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-[#6D28D9] text-[11px] font-bold transition-colors cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    {showVideoPreview ? (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>პლეერის დამალვა</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5" />
+                        <span>ვიდეოს ნახვა</span>
+                      </>
+                    )}
                   </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <a
+                      href={resolvedVideoSrc}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1.5 rounded-lg text-[#7C3AED] hover:bg-[#F4F4F6] transition-colors"
+                      title="გახსნა ახალ ფანჯარაში"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <label
+                      htmlFor={`lesson-video-replace-${sIdx}-${lIdx}`}
+                      className="cursor-pointer px-2.5 py-1 rounded-lg bg-[#F4F4F6] hover:bg-[#E4E4E9] text-[#6D28D9] text-[11px] font-bold transition-colors"
+                    >
+                      შეცვლა
+                      <input
+                        id={`lesson-video-replace-${sIdx}-${lIdx}`}
+                        type="file"
+                        accept="video/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            handleVideoUpload(sIdx, lIdx, file, lesson.title);
+                          }
+                          e.target.value = '';
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleLessonChange(sIdx, lIdx, 'videoUrl', '');
+                        handleLessonChange(sIdx, lIdx, 'aiTranscript', '');
+                        handleLessonChange(sIdx, lIdx, 'aiTranscriptFile', '');
+                      }}
+                      className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                      title="ვიდეოს წაშლა"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -201,7 +245,7 @@ export function LessonMediaUploader({
         )}
 
         {/* Downloadable Resources Card */}
-        <div className="p-3.5 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] flex flex-col justify-between gap-2.5">
+        <div className={`${isQuizOnly ? '' : 'md:col-span-5'} p-3.5 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] flex flex-col justify-between gap-2.5`}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-[#0B0719]">
               <Paperclip className="w-4 h-4 text-[#7C3AED]" />
