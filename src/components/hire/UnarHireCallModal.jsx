@@ -57,6 +57,8 @@ export default function UnarHireCallModal({
               aiSpeaking={call.aiSpeaking}
               aiThinking={call.aiThinking}
               muted={call.muted}
+              turnMode={call.turnMode}
+              onChangeTurnMode={call.handleChangeTurnMode}
               micLevel={call.micLevel}
               transcript={call.transcript}
               interimText={call.interimText}

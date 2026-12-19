@@ -3,6 +3,7 @@ using System.Text.Json;
 using Elearning.Application.DTOs;
 using Elearning.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
 namespace Elearning.Infrastructure.Services;
@@ -30,6 +31,32 @@ public partial class UnarHireService
         if (string.IsNullOrWhiteSpace(apiKey))
             throw new InvalidOperationException("Gemini API გასაღები არ არის კონფიგურირებული.");
 
+        string? tempAudioPath = null;
+        string? audioBase64 = null;
+        if (_cache.TryGetValue(GetInterviewAudioCacheKey(interview.Id), out string? cachedAudioPath) &&
+            !string.IsNullOrWhiteSpace(cachedAudioPath) &&
+            File.Exists(cachedAudioPath))
+        {
+            tempAudioPath = cachedAudioPath;
+            try
+            {
+                var info = new FileInfo(cachedAudioPath);
+                if (info.Length > 0 && info.Length <= 8 * 1024 * 1024)
+                {
+                    var bytes = await File.ReadAllBytesAsync(cachedAudioPath);
+                    audioBase64 = Convert.ToBase64String(bytes);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Could not load temp Opus audio for scoring interview {InterviewId}", interview.Id);
+            }
+        }
+
+        var audioNote = audioBase64 != null
+            ? "\n            - ATTACHED CANDIDATE AUDIO: The candidate's actual voice recording is attached alongside the transcript. Use it to verify any unclear technical terms, mixed Georgian/English phrases, or minor ASR artifacts so speech-to-text typos NEVER lower the score."
+            : string.Empty;
+
         var langLabel = interview.Language == "en" ? "English" : "Georgian (ქართული ენა)";
         var evalPrompt = $$"""
             Evaluate this completed technical voice interview objectively. Output text fields in {{langLabel}}.
@@ -47,7 +74,7 @@ public partial class UnarHireService
 
             SCORING RULES & CALIBRATION RUBRIC:
             - AUTHENTICITY & ANTI-CHEAT: If TabSwitches >= 2 or LongSilences >= 2 followed by overly textbook answers, lower PracticalThinking/OverallScore realistically and note that spontaneous reasoning needs improvement (do NOT accuse harshly unless extreme).
-            - ASR TOLERANCE: Spoken Georgian with mixed English IT terminology can occasionally produce minor phonetic ASR typos or partial words. Always evaluate the candidate's ACTUAL technical intent, reasoning, and meaning in context — NEVER deduct points for minor speech-to-text spelling artifacts.
+            - ASR TOLERANCE: Spoken Georgian with mixed English IT terminology can occasionally produce minor phonetic ASR typos or partial words. Always evaluate the candidate's ACTUAL technical intent, reasoning, and meaning in context — NEVER deduct points for minor speech-to-text spelling artifacts.{{audioNote}}
             - EVIDENCE-BASED SCORING RUBRIC (0-100):
               * 0-35: Missing foundational concepts, off-topic/non-technical answers, or contradictions without substance.
               * 36-55 (Starter): Understands basic definitions, struggles with real-world application or edge cases.
@@ -91,12 +118,22 @@ public partial class UnarHireService
         string? lastErrBody = null;
         var lastStatus = 0;
 
+        var requestParts = audioBase64 != null
+            ? new object[]
+            {
+                new { text = evalPrompt },
+                new { inlineData = new { mimeType = "audio/ogg", data = audioBase64 } }
+            }
+            : new object[] { new { text = evalPrompt } };
+
+        try
+        {
         foreach (var scoringModel in scoringModels)
         {
             var url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(scoringModel)}:generateContent";
             var payload = new
             {
-                contents = new[] { new { role = "user", parts = new[] { new { text = evalPrompt } } } },
+                contents = new[] { new { role = "user", parts = requestParts } },
                 generationConfig = new
                 {
                     responseMimeType = "application/json",
@@ -111,7 +148,7 @@ public partial class UnarHireService
                 req.Headers.Add("x-goog-api-key", apiKey);
                 req.Content = JsonContent.Create(payload);
 
-                using var attemptCts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+                using var attemptCts = new CancellationTokenSource(TimeSpan.FromSeconds(audioBase64 != null ? 75 : 45));
                 using var resp = await _httpClient.SendAsync(req, attemptCts.Token);
                 var respBody = await resp.Content.ReadAsStringAsync(attemptCts.Token);
                 if (!resp.IsSuccessStatusCode)
@@ -132,6 +169,15 @@ public partial class UnarHireService
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "UnarHire scoring Gemini {Model} attempt failed, trying fallback", scoringModel);
+            }
+        }
+        }
+        finally
+        {
+            if (!string.IsNullOrWhiteSpace(tempAudioPath))
+            {
+                _cache.Remove(GetInterviewAudioCacheKey(interview.Id));
+                try { if (File.Exists(tempAudioPath)) File.Delete(tempAudioPath); } catch { }
             }
         }
 

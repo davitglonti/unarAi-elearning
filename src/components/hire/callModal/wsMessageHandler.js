@@ -60,7 +60,7 @@ export function createWsMessageHandler({
         }
         setTranscript((prev) => {
           if (payload.isFinalTurn) {
-            return [...prev, { speaker: payload.speaker, text: payload.text }];
+            return [...prev, { speaker: payload.speaker, text: payload.text, turnId: payload.turnId ?? null }];
           }
           const last = prev[prev.length - 1];
           if (last && last.speaker === payload.speaker) {
@@ -71,11 +71,20 @@ export function createWsMessageHandler({
             };
             return updated;
           }
-          return [...prev, { speaker: payload.speaker, text: payload.text }];
+          return [...prev, { speaker: payload.speaker, text: payload.text, turnId: payload.turnId ?? null }];
         });
       } else if (payload.type === 'transcript_corrected' && payload.text) {
         setTranscript((prev) => {
           const targetSpeaker = payload.speaker || 'candidate';
+          const targetTurnId = payload.turnId ?? null;
+          if (targetTurnId !== null) {
+            const matchIdx = prev.findIndex((t) => t.speaker === targetSpeaker && t.turnId === targetTurnId);
+            if (matchIdx >= 0) {
+              const updated = [...prev];
+              updated[matchIdx] = { ...updated[matchIdx], text: payload.text };
+              return updated;
+            }
+          }
           for (let i = prev.length - 1; i >= 0; i -= 1) {
             if (prev[i].speaker === targetSpeaker) {
               const updated = [...prev];

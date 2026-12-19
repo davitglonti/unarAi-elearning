@@ -47,6 +47,7 @@ public partial class UnarHireService
 
     private static string GetWsSessionCacheKey(Guid interviewId, string ticket) => $"unarhire:ws:{interviewId}:{ticket}";
     private static string GetInterviewPromptCacheKey(Guid interviewId) => $"unarhire:prompt:{interviewId}";
+    private static string GetInterviewAudioCacheKey(Guid interviewId) => $"unarhire:audio:{interviewId}";
 
     private static string Truncate(string? raw, int maxLen)
     {

@@ -98,7 +98,7 @@ export async function setupCallAudioPipeline({
   }
   mediaStreamRef.current = stream;
 
-  await micCtx.audioWorklet.addModule('/audio/unarhire-pcm-processor.js');
+  await micCtx.audioWorklet.addModule('/audio/unarhire-pcm-processor.js?v=2');
   const source = micCtx.createMediaStreamSource(stream);
   const workletNode = new AudioWorkletNode(micCtx, 'unarhire-pcm-processor');
   workletNodeRef.current = workletNode;

@@ -1,5 +1,6 @@
 using System.Net.WebSockets;
 using System.Text.Json;
+using System.Threading.Channels;
 
 namespace Elearning.Infrastructure.Services;
 
@@ -115,6 +116,24 @@ public partial class UnarHireService
                 if (Volatile.Read(ref state.IsAiTurnBusy) == 1 || nowTicks < Interlocked.Read(ref state.AiPlaybackEndsAtTicks))
                     continue;
 
+                // Capture clean candidate-only PCM16 audio for post-call Opus audio-assisted scoring (capped at 20 MB ≈ 10.5 min)
+                if (state.CandidateAudioPcmStream != null && state.CandidateAudioBytesWritten < 20L * 1024 * 1024)
+                {
+                    try
+                    {
+                        var pcmBytes = Convert.FromBase64String(b64);
+                        lock (state.CandidateAudioSync)
+                        {
+                            if (state.CandidateAudioPcmStream != null && state.CandidateAudioBytesWritten + pcmBytes.Length <= 20L * 1024 * 1024)
+                            {
+                                state.CandidateAudioPcmStream.Write(pcmBytes, 0, pcmBytes.Length);
+                                state.CandidateAudioBytesWritten += pcmBytes.Length;
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
                 if (HasAudiblePcmActivity(b64))
                 {
                     Interlocked.Exchange(ref state.CandidateSpokeInTurn, 1);
@@ -202,6 +221,12 @@ public partial class UnarHireService
             {
                 Interlocked.Increment(ref state.TabSwitchCount);
             }
+            else if (msgType == "turn_mode" && doc.RootElement.TryGetProperty("mode", out var modeEl))
+            {
+                var mode = (modeEl.GetString() ?? "vad").Trim().ToLowerInvariant();
+                state.ManualTurnMode = mode == "manual";
+                await SafeSendClientAsync(state, new { type = "turn_mode", mode = state.ManualTurnMode ? "manual" : "vad" });
+            }
             else if (msgType == "end")
             {
                 await SafeSendClientAsync(state, new { type = "interview_ready_to_score", interviewId = state.InterviewId });
@@ -236,25 +261,28 @@ public partial class UnarHireService
             // Silence watchdog when candidate has not spoken since AI finished speaking
             var waitTicks = Interlocked.Read(ref state.WaitingStartTicks);
             var silenceSec = (now - new DateTime(waitTicks, DateTimeKind.Utc)).TotalSeconds;
+            var nudgeThreshold = state.ManualTurnMode ? 22.0 : 11.0;
+            var skipThreshold = state.ManualTurnMode ? 45.0 : 25.0;
+            var closeThreshold = state.ManualTurnMode ? 90.0 : 60.0;
 
-            if (silenceSec >= 11 && Interlocked.CompareExchange(ref state.Nudged11s, 1, 0) == 0)
+            if (silenceSec >= nudgeThreshold && Interlocked.CompareExchange(ref state.Nudged11s, 1, 0) == 0)
             {
                 Interlocked.Increment(ref state.LongPauseCount);
                 Interlocked.Exchange(ref state.IsAiTurnBusy, 1);
-                await SafeSendClientAsync(state, new { type = "silence_nudge", seconds = 11 });
+                await SafeSendClientAsync(state, new { type = "silence_nudge", seconds = (int)nudgeThreshold });
                 await DeliverProactiveInterviewerTurnAsync(
                     state,
-                    "[სისტემა: კანდიდატი 11 წამია დუმს. 1 მოკლე მეგობრული წინადადებით სთხოვე პირველი აზრი თავისი სიტყვებით გაგიზიაროს.]");
+                    "[სისტემა: კანდიდატი დუმს. 1 მოკლე მეგობრული წინადადებით სთხოვე პირველი აზრი თავისი სიტყვებით გაგიზიაროს.]");
             }
-            else if (silenceSec >= 25 && Interlocked.CompareExchange(ref state.Skipped25s, 1, 0) == 0)
+            else if (silenceSec >= skipThreshold && Interlocked.CompareExchange(ref state.Skipped25s, 1, 0) == 0)
             {
                 Interlocked.Exchange(ref state.IsAiTurnBusy, 1);
                 var elapsedSec = Math.Max(0, (int)(DateTime.UtcNow - state.StartedAt).TotalSeconds);
                 await DeliverProactiveInterviewerTurnAsync(
                     state,
-                    $"[სისტემა: 25 წამი გავიდა პასუხის გარეშე (გასული დრო {elapsedSec}წმ). აღარ დაელოდო — ნეიტრალურად გადადი შემდეგ საკითხზე და დასვი მოკლე პრაქტიკული კითხვა.]");
+                    $"[სისტემა: დრო გავიდა პასუხის გარეშე (გასული დრო {elapsedSec}წმ). აღარ დაელოდო — ნეიტრალურად გადადი შემდეგ საკითხზე და დასვი მოკლე პრაქტიკული კითხვა.]");
             }
-            else if (silenceSec >= 60)
+            else if (silenceSec >= closeThreshold)
             {
                 await SafeSendClientAsync(state, new { type = "interview_ready_to_score", interviewId = state.InterviewId, reason = "inactivity" });
                 state.LifetimeCts.Cancel();
@@ -281,10 +309,11 @@ public partial class UnarHireService
         var rawThresholdMs = midThought ? 3400.0 : 2300.0;
         var vadThresholdMs = midThought ? 2800.0 : 1650.0;
 
-        var shouldFinalize =
-            Volatile.Read(ref state.ForceEndTurnRequested) == 1 ||
-            msSinceActivity >= rawThresholdMs ||
-            (endSignalTicks > 0 && msSinceVadEnd >= vadThresholdMs && msSinceActivity >= vadThresholdMs);
+        var shouldFinalize = state.ManualTurnMode
+            ? Volatile.Read(ref state.ForceEndTurnRequested) == 1
+            : (Volatile.Read(ref state.ForceEndTurnRequested) == 1 ||
+               msSinceActivity >= rawThresholdMs ||
+               (endSignalTicks > 0 && msSinceVadEnd >= vadThresholdMs && msSinceActivity >= vadThresholdMs));
 
         if (!shouldFinalize)
             return;
@@ -368,35 +397,91 @@ public partial class UnarHireService
             return;
         }
 
+        var turnId = state.CandidateTurnCount + 1;
         AddFinalTranscriptTurn(state, "candidate", candidateAnswer);
         await SafeSendClientAsync(state, new
         {
             type = "transcript",
             speaker = "candidate",
             text = candidateAnswer,
-            isFinalTurn = true
+            isFinalTurn = true,
+            turnId
         });
 
         Interlocked.Exchange(ref state.Nudged11s, 0);
         Interlocked.Exchange(ref state.Skipped25s, 0);
-        state.CandidateTurnCount++;
+        state.CandidateTurnCount = turnId;
 
         var elapsedSec = Math.Max(0, (int)(DateTime.UtcNow - state.StartedAt).TotalSeconds);
         var stageHint = ResolveGeorgianStageDirective(state.CandidateTurnCount, elapsedSec);
 
         state.BrainHistory.Add(new CascadeHistoryEntry { Role = "user", Text = candidateAnswer });
-        var brainReply = await GenerateCascadeBrainTurnAsync(
+
+        // Prepare sentence-by-sentence streaming TTS consumer so sentence 1 plays immediately (~1s latency)
+        CancellationTokenSource linkedTtsCts;
+        lock (state.TtsCtsSync)
+        {
+            state.CurrentTtsCts?.Cancel();
+            state.CurrentTtsCts?.Dispose();
+            state.CurrentTtsCts = CancellationTokenSource.CreateLinkedTokenSource(state.LifetimeCts.Token);
+            linkedTtsCts = state.CurrentTtsCts;
+        }
+
+        var sentenceChannel = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
+        var defaultStage = state.CandidateTurnCount >= 8 ? "closing" : (state.CandidateTurnCount >= 5 ? "debugging" : "practical");
+        var totalPcmBytesSent = 0;
+
+        var ttsConsumerTask = Task.Run(async () =>
+        {
+            var ttsStyle = ResolveTtsStyleForStage(defaultStage);
+            await foreach (var sentence in sentenceChannel.Reader.ReadAllAsync(linkedTtsCts.Token))
+            {
+                if (string.IsNullOrWhiteSpace(sentence) || linkedTtsCts.IsCancellationRequested)
+                    continue;
+                var (bytesSent, usedVoiceId) = await StreamGeorgianTtsAudioAsync(
+                    state.ApiKey,
+                    state.CurrentVoiceId,
+                    sentence,
+                    ttsStyle,
+                    chunk => SafeSendClientAsync(state, new { type = "audio", data = chunk }),
+                    linkedTtsCts.Token);
+                totalPcmBytesSent += bytesSent;
+                state.CurrentVoiceId = usedVoiceId;
+            }
+        }, CancellationToken.None);
+
+        var (brainReply, streamedReplyChars) = await GenerateCascadeBrainTurnStreamingAsync(
             state.ApiKey,
             state.Init.SystemPrompt,
             state.BrainHistory,
             stageHint,
+            sentence => sentenceChannel.Writer.TryWrite(sentence),
             state.LifetimeCts.Token);
 
         if (brainReply != null && !string.IsNullOrWhiteSpace(brainReply.Reply))
         {
+            // Flush any remaining tail of the reply not yet emitted during streaming
+            var normalizedFullReply = NormalizeSpokenGeorgianText(brainReply.Reply);
+            if (streamedReplyChars == 0)
+            {
+                sentenceChannel.Writer.TryWrite(normalizedFullReply);
+            }
+            else if (streamedReplyChars < normalizedFullReply.Length)
+            {
+                var tail = NormalizeSpokenGeorgianText(normalizedFullReply[streamedReplyChars..]);
+                if (!string.IsNullOrWhiteSpace(tail))
+                    sentenceChannel.Writer.TryWrite(tail);
+            }
+            sentenceChannel.Writer.TryComplete();
+
+            // Defensive lengthRatio + turnId guard for ASR phonetic self-correction
             var repairedCandidate = NormalizeSpokenGeorgianText(brainReply.CorrectedCandidateText);
+            var lengthRatio = candidateAnswer.Length > 0
+                ? (double)repairedCandidate.Length / candidateAnswer.Length
+                : 0.0;
             if (!string.IsNullOrWhiteSpace(repairedCandidate) &&
-                !string.Equals(repairedCandidate, candidateAnswer, StringComparison.Ordinal))
+                !string.Equals(repairedCandidate, candidateAnswer, StringComparison.Ordinal) &&
+                lengthRatio >= 0.5 && lengthRatio <= 1.65)
             {
                 lock (state.TranscriptSync)
                 {
@@ -417,15 +502,71 @@ public partial class UnarHireService
                 {
                     type = "transcript_corrected",
                     speaker = "candidate",
-                    text = repairedCandidate
+                    text = repairedCandidate,
+                    turnId
                 });
             }
 
-            state.BrainHistory.Add(new CascadeHistoryEntry { Role = "model", Text = brainReply.Reply });
-            await SpeakInterviewerTurnAsync(state, brainReply, state.LifetimeCts.Token);
+            state.BrainHistory.Add(new CascadeHistoryEntry { Role = "model", Text = normalizedFullReply });
+
+            lock (state.AsrBufferLock)
+            {
+                state.TurnFinalBuffer.Clear();
+                state.LatestInterimText = string.Empty;
+                state.HasUncommittedInterim = false;
+            }
+            Interlocked.Exchange(ref state.UncommittedAudioMs, 0);
+
+            AddFinalTranscriptTurn(state, "interviewer", normalizedFullReply);
+            await SafeSendClientAsync(state, new
+            {
+                type = "transcript",
+                speaker = "interviewer",
+                text = normalizedFullReply,
+                isFinalTurn = true
+            });
+
+            if (brainReply.ShouldComplete)
+            {
+                state.CompleteToolInvoked = true;
+            }
+
+            try { await ttsConsumerTask; } catch (OperationCanceledException) { }
+
+            var estimatedPlaybackMs = totalPcmBytesSent > 0
+                ? Math.Clamp((totalPcmBytesSent / 48000.0) * 1000.0, 400.0, 28000.0)
+                : 600.0;
+
+            if (linkedTtsCts.IsCancellationRequested)
+            {
+                Interlocked.Exchange(ref state.AiPlaybackEndsAtTicks, DateTime.UtcNow.Ticks);
+            }
+            else
+            {
+                var endTicks = DateTime.UtcNow.AddMilliseconds(estimatedPlaybackMs + 350).Ticks;
+                Interlocked.Exchange(ref state.AiPlaybackEndsAtTicks, endTicks);
+                Interlocked.Exchange(ref state.WaitingStartTicks, endTicks);
+                await SafeSendClientAsync(state, new
+                {
+                    type = "turnComplete",
+                    audioDurationMs = Math.Round(estimatedPlaybackMs)
+                });
+            }
+
+            if (brainReply.ShouldComplete && !state.LifetimeCts.IsCancellationRequested)
+            {
+                var waitBeforeCloseMs = linkedTtsCts.IsCancellationRequested
+                    ? 500
+                    : (int)Math.Clamp(estimatedPlaybackMs + 1100, 1200, 29000);
+                await Task.Delay(waitBeforeCloseMs, state.LifetimeCts.Token);
+                await SafeSendClientAsync(state, new { type = "interview_ready_to_score", interviewId = state.InterviewId });
+                state.LifetimeCts.Cancel();
+            }
         }
         else
         {
+            sentenceChannel.Writer.TryComplete();
+            try { await ttsConsumerTask; } catch (OperationCanceledException) { }
             await SafeSendClientAsync(state, new { type = "ai_thinking", thinking = false });
         }
 

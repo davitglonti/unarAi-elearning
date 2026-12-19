@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using Elearning.Application.DTOs;
 using Elearning.Domain.Entities;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
 namespace Elearning.Infrastructure.Services;
@@ -79,8 +81,14 @@ public partial class UnarHireService
         public bool ActiveAsrIsElevenLabs;
 
         public volatile bool CompleteToolInvoked;
+        public volatile bool ManualTurnMode;
         public int TabSwitchCount;
         public int LongPauseCount;
+
+        public object CandidateAudioSync { get; } = new();
+        public FileStream? CandidateAudioPcmStream;
+        public string? CandidateAudioPcmPath;
+        public long CandidateAudioBytesWritten;
 
         public int IsAiTurnBusy = 1; // 1 while opening greeting is preparing/playing
         public int CandidateSpokeInTurn;
@@ -192,6 +200,20 @@ public partial class UnarHireService
         };
 
         state.CurrentVoiceId = await EnsureGeorgianVoiceIdAsync(apiKey, lifetimeCts.Token);
+
+        // Prepare temporary candidate PCM16 audio capture for post-call Opus audio-assisted scoring
+        try
+        {
+            var audioDir = Path.Combine(Path.GetTempPath(), "unarhire_audio");
+            Directory.CreateDirectory(audioDir);
+            var pcmPath = Path.Combine(audioDir, $"{interviewId:N}.pcm");
+            state.CandidateAudioPcmPath = pcmPath;
+            state.CandidateAudioPcmStream = new FileStream(pcmPath, FileMode.Create, FileAccess.Write, FileShare.Read, 16384);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not open temp audio capture for interview {InterviewId}", interviewId);
+        }
 
         try
         {
@@ -311,9 +333,112 @@ public partial class UnarHireService
             interview.Status = "PendingScore";
         }
 
-        await _context.SaveChangesAsync(CancellationToken.None);
-        await CloseWithReasonAsync(state.ClientSocket, WebSocketCloseStatus.NormalClosure, "Call finished");
-        sessionLock.Release();
-        ActiveRelayLocks.TryRemove(state.InterviewId, out _);
+        try
+        {
+            await FinalizeCandidateAudioForScoringAsync(state);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Audio backup finalization failed for interview {InterviewId}", state.InterviewId);
+        }
+
+        try
+        {
+            await _context.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to persist UnarHire interview {InterviewId} on disconnect", state.InterviewId);
+        }
+        finally
+        {
+            try
+            {
+                await CloseWithReasonAsync(state.ClientSocket, WebSocketCloseStatus.NormalClosure, "Call finished");
+            }
+            catch { }
+            try { sessionLock.Release(); } catch { }
+            ActiveRelayLocks.TryRemove(state.InterviewId, out _);
+        }
+    }
+
+    private async Task FinalizeCandidateAudioForScoringAsync(GeorgianCascadeSessionState state)
+    {
+        string? pcmPath;
+        long bytesWritten;
+        lock (state.CandidateAudioSync)
+        {
+            try { state.CandidateAudioPcmStream?.Flush(); } catch { }
+            try { state.CandidateAudioPcmStream?.Dispose(); } catch { }
+            state.CandidateAudioPcmStream = null;
+            pcmPath = state.CandidateAudioPcmPath;
+            bytesWritten = state.CandidateAudioBytesWritten;
+        }
+
+        if (string.IsNullOrWhiteSpace(pcmPath) || !File.Exists(pcmPath))
+            return;
+
+        // Need at least ~1 second of 16kHz mono PCM16 (32,000 bytes)
+        if (bytesWritten < 32_000)
+        {
+            try { File.Delete(pcmPath); } catch { }
+            return;
+        }
+
+        var oggPath = Path.ChangeExtension(pcmPath, ".ogg");
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "ffmpeg",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            psi.ArgumentList.Add("-y");
+            psi.ArgumentList.Add("-f");
+            psi.ArgumentList.Add("s16le");
+            psi.ArgumentList.Add("-ar");
+            psi.ArgumentList.Add("16000");
+            psi.ArgumentList.Add("-ac");
+            psi.ArgumentList.Add("1");
+            psi.ArgumentList.Add("-i");
+            psi.ArgumentList.Add(pcmPath);
+            psi.ArgumentList.Add("-c:a");
+            psi.ArgumentList.Add("libopus");
+            psi.ArgumentList.Add("-b:a");
+            psi.ArgumentList.Add("24k");
+            psi.ArgumentList.Add("-vbr");
+            psi.ArgumentList.Add("on");
+            psi.ArgumentList.Add(oggPath);
+
+            using var proc = Process.Start(psi);
+            if (proc != null)
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                var outTask = proc.StandardOutput.ReadToEndAsync(cts.Token);
+                var errTask = proc.StandardError.ReadToEndAsync(cts.Token);
+                await Task.WhenAll(outTask, errTask, proc.WaitForExitAsync(cts.Token));
+
+                if (proc.ExitCode == 0 && File.Exists(oggPath) && new FileInfo(oggPath).Length > 0)
+                {
+                    _cache.Set(GetInterviewAudioCacheKey(state.InterviewId), oggPath, TimeSpan.FromMinutes(30));
+                }
+                else if (File.Exists(oggPath))
+                {
+                    try { File.Delete(oggPath); } catch { }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Opus encoding skipped for interview {InterviewId}", state.InterviewId);
+            try { if (File.Exists(oggPath)) File.Delete(oggPath); } catch { }
+        }
+        finally
+        {
+            try { File.Delete(pcmPath); } catch { }
+        }
     }
 }

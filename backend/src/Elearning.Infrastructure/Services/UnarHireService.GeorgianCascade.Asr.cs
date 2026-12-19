@@ -303,6 +303,7 @@ public partial class UnarHireService
             {
                 lock (state.AsrBufferLock)
                 {
+                    state.LatestInterimText = string.Empty;
                     state.HasUncommittedInterim = false;
                     state.AsrGenDoneTcs?.TrySetResult(true);
                 }

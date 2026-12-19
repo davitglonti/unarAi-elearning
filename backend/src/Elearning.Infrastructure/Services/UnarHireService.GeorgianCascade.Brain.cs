@@ -53,9 +53,9 @@ public partial class UnarHireService
             {{baseSystemPrompt}}
 
             ტექნიკური ფორმატის აუცილებელი წესი:
-            - დააბრუნე მხოლოდ ვალიდური JSON ფორმატი: {"correctedCandidateText": "...", "reply": "...", "stage": "intro|practical|debugging|closing", "shouldComplete": false}
-            - თუ კანდიდატის ბოლო პასუხში აშკარა ხმის ამოცნობის (ASR) ფონეტიკური შეცდომაა (მაგ: „ლელემენტები“ → „ელემენტები“, „სტორი“ → „სწორი“, „Hash ერთი“ → „h1“), `correctedCandidateText`-ში ჩაწერე კონტექსტით გასწორებული ზუსტი ქართული/IT ვერსია აზრის შეცვლისა და სიტყვების დამატების გარეშე; თუ შეცდომა არ არის ან საუბარი ჯერ არ დაწყებულა, დატოვე ცარიელი "".
+            - დააბრუნე მხოლოდ ვალიდური JSON ფორმატი ზუსტად ამ ველების თანმიმდევრობით (`reply` ყოველთვის პირველი ველი): {"reply": "...", "stage": "intro|practical|debugging|closing", "shouldComplete": false, "correctedCandidateText": ""}
             - `reply` ველში ჩაწერე მხოლოდ ხმამაღლა წარმოსათქმელი ქართული ტექსტი (1-2 მოკლე, ბუნებრივი წინადადება, სლაშების `/` და ვარსკვლავების `*` გარეშე).
+            - თუ კანდიდატის ბოლო პასუხში აშკარა ხმის ამოცნობის (ASR) ფონეტიკური შეცდომაა (მაგ: „ლელემენტები“ → „ელემენტები“, „სტორი“ → „სწორი“, „Hash ერთი“ → „h1“), `correctedCandidateText`-ში ჩაწერე კონტექსტით გასწორებული ზუსტი ქართული/IT ვერსია აზრის შეცვლისა და სიტყვების დამატების გარეშე; თუ შეცდომა არ არის ან საუბარი ჯერ არ დაწყებულა, დატოვე ცარიელი "".
             - არასდროს ახსენო `[სისტემა: ...]` ან `shouldComplete` პასუხში.
             """;
 
@@ -112,6 +112,216 @@ public partial class UnarHireService
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Streams Gemini brain response via SSE and emits complete sentences from the leading `"reply"` JSON field
+    /// as soon as they finish, so TTS can begin playing sentence 1 (~1s latency) while Gemini completes sentence 2.
+    /// </summary>
+    private async Task<(CascadeBrainTurn? Turn, int StreamedReplyChars)> GenerateCascadeBrainTurnStreamingAsync(
+        string apiKey,
+        string baseSystemPrompt,
+        List<CascadeHistoryEntry> history,
+        string systemDirective,
+        Action<string> onSentenceReady,
+        CancellationToken ct)
+    {
+        var contents = new List<object>();
+        foreach (var h in history)
+        {
+            contents.Add(new
+            {
+                role = h.Role == "model" ? "model" : "user",
+                parts = new[] { new { text = h.Text } }
+            });
+        }
+        contents.Add(new { role = "user", parts = new[] { new { text = systemDirective } } });
+
+        var effectiveSystemPrompt = $$"""
+            {{baseSystemPrompt}}
+
+            ტექნიკური ფორმატის აუცილებელი წესი:
+            - დააბრუნე მხოლოდ ვალიდური JSON ფორმატი ზუსტად ამ ველების თანმიმდევრობით (`reply` ყოველთვის პირველი ველი): {"reply": "...", "stage": "intro|practical|debugging|closing", "shouldComplete": false, "correctedCandidateText": ""}
+            - `reply` ველში ჩაწერე მხოლოდ ხმამაღლა წარმოსათქმელი ქართული ტექსტი (1-2 მოკლე, ბუნებრივი წინადადება, სლაშების `/` და ვარსკვლავების `*` გარეშე).
+            - თუ კანდიდატის ბოლო პასუხში აშკარა ხმის ამოცნობის (ASR) ფონეტიკური შეცდომაა (მაგ: „ლელემენტები“ → „ელემენტები“, „სტორი“ → „სწორი“, „Hash ერთი“ → „h1“), `correctedCandidateText`-ში ჩაწერე კონტექსტით გასწორებული ზუსტი ქართული/IT ვერსია აზრის შეცვლისა და სიტყვების დამატების გარეშე; თუ შეცდომა არ არის ან საუბარი ჯერ არ დაწყებულა, დატოვე ცარიელი "".
+            - არასდროს ახსენო `[სისტემა: ...]` ან `shouldComplete` პასუხში.
+            """;
+
+        foreach (var modelName in CascadeBrainModels)
+        {
+            if (ct.IsCancellationRequested) break;
+
+            var thinkingLevel = modelName == "gemini-3.8-flash" ? "low" : "minimal";
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(modelName)}:streamGenerateContent?alt=sse";
+            var payload = new
+            {
+                systemInstruction = new { parts = new[] { new { text = effectiveSystemPrompt } } },
+                contents,
+                generationConfig = new
+                {
+                    temperature = 0.35,
+                    maxOutputTokens = 450,
+                    responseMimeType = "application/json",
+                    thinkingConfig = new { thinkingLevel }
+                }
+            };
+
+            var emittedChars = 0;
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, url);
+                req.Headers.Add("x-goog-api-key", apiKey);
+                req.Content = JsonContent.Create(payload);
+
+                using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                attemptCts.CancelAfter(TimeSpan.FromSeconds(16));
+
+                using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, attemptCts.Token);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    var errBody = await resp.Content.ReadAsStringAsync(attemptCts.Token);
+                    _logger.LogWarning("Cascade streaming brain {Model} HTTP {Status}: {Body}", modelName, (int)resp.StatusCode, errBody);
+                    continue;
+                }
+
+                await using var stream = await resp.Content.ReadAsStreamAsync(attemptCts.Token);
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+
+                var fullText = new StringBuilder();
+                while (!attemptCts.IsCancellationRequested)
+                {
+                    var line = await reader.ReadLineAsync(attemptCts.Token);
+                    if (line == null) break;
+                    if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
+
+                    var dataJson = line[5..].Trim();
+                    if (string.IsNullOrEmpty(dataJson) || dataJson == "[DONE]") continue;
+
+                    var deltaText = ExtractFirstNonThoughtText(dataJson);
+                    if (string.IsNullOrEmpty(deltaText)) continue;
+                    fullText.Append(deltaText);
+
+                    var (replyPrefix, isReplyComplete) = ExtractStreamingJsonStringFieldPrefix(fullText.ToString(), "reply");
+                    if (replyPrefix.Length > emittedChars)
+                    {
+                        var newlyAvailable = replyPrefix[emittedChars..];
+                        var splitIdx = FindCompleteSentenceEnd(newlyAvailable, isReplyComplete);
+                        while (splitIdx > 0)
+                        {
+                            var sentence = NormalizeSpokenGeorgianText(newlyAvailable[..splitIdx]);
+                            emittedChars += splitIdx;
+                            if (!string.IsNullOrWhiteSpace(sentence))
+                            {
+                                onSentenceReady(sentence);
+                            }
+                            newlyAvailable = replyPrefix[emittedChars..];
+                            splitIdx = FindCompleteSentenceEnd(newlyAvailable, isReplyComplete);
+                        }
+                    }
+                }
+
+                var parsed = ParseCascadeBrainJson(fullText.ToString());
+                if (parsed != null && !string.IsNullOrWhiteSpace(parsed.Reply))
+                {
+                    return (parsed, emittedChars);
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Cascade streaming brain {Model} failed", modelName);
+                if (emittedChars > 0)
+                    return (null, emittedChars);
+            }
+        }
+
+        // Fallback to non-streaming call if no sentence was emitted
+        var fallback = await GenerateCascadeBrainTurnAsync(apiKey, baseSystemPrompt, history, systemDirective, ct);
+        return (fallback, 0);
+    }
+
+    public static (string Value, bool IsComplete) ExtractStreamingJsonStringFieldPrefix(string jsonSoFar, string fieldName)
+    {
+        var token = $"\"{fieldName}\"";
+        var keyIdx = jsonSoFar.IndexOf(token, StringComparison.Ordinal);
+        if (keyIdx < 0) return (string.Empty, false);
+
+        var colonIdx = jsonSoFar.IndexOf(':', keyIdx + token.Length);
+        if (colonIdx < 0) return (string.Empty, false);
+
+        var startQuote = -1;
+        for (var i = colonIdx + 1; i < jsonSoFar.Length; i++)
+        {
+            if (char.IsWhiteSpace(jsonSoFar[i])) continue;
+            if (jsonSoFar[i] == '"') startQuote = i;
+            break;
+        }
+        if (startQuote < 0) return (string.Empty, false);
+
+        var sb = new StringBuilder();
+        for (var i = startQuote + 1; i < jsonSoFar.Length; i++)
+        {
+            var ch = jsonSoFar[i];
+            if (ch == '\\')
+            {
+                if (i + 1 >= jsonSoFar.Length) break;
+                var next = jsonSoFar[++i];
+                switch (next)
+                {
+                    case '"': sb.Append('"'); break;
+                    case '\\': sb.Append('\\'); break;
+                    case '/': sb.Append('/'); break;
+                    case 'n': sb.Append(' '); break;
+                    case 'r': break;
+                    case 't': sb.Append(' '); break;
+                    case 'u':
+                        if (i + 4 < jsonSoFar.Length &&
+                            int.TryParse(jsonSoFar.AsSpan(i + 1, 4), System.Globalization.NumberStyles.HexNumber, null, out var code))
+                        {
+                            sb.Append((char)code);
+                            i += 4;
+                        }
+                        else
+                        {
+                            return (sb.ToString(), false);
+                        }
+                        break;
+                    default: sb.Append(next); break;
+                }
+                continue;
+            }
+            if (ch == '"')
+            {
+                return (sb.ToString(), true);
+            }
+            sb.Append(ch);
+        }
+
+        return (sb.ToString(), false);
+    }
+
+    private static int FindCompleteSentenceEnd(string text, bool isFinal)
+    {
+        if (string.IsNullOrEmpty(text)) return 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
+            if (ch is '.' or '?' or '!' && i >= 16)
+            {
+                if (i + 1 < text.Length && char.IsWhiteSpace(text[i + 1]))
+                {
+                    return i + 1;
+                }
+            }
+        }
+        if (isFinal && text.Trim().Length > 0)
+        {
+            return text.Length;
+        }
+        return 0;
     }
 
     public static string ExtractFirstNonThoughtText(string rawGenerateContentJson)

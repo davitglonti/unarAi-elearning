@@ -12,6 +12,7 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
   const [phase, setPhase] = useState('precall'); // 'precall' | 'connecting' | 'live' | 'scoring' | 'error'
   const [language, setLanguage] = useState('ka');
   const [muted, setMuted] = useState(false);
+  const [turnMode, setTurnMode] = useState('vad'); // 'vad' | 'manual' (Thinking Mode)
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [micLevel, setMicLevel] = useState(0);
   const [aiThinking, setAiThinking] = useState(false);
@@ -98,6 +99,7 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
       cleanupMediaAndSocket();
       setPhase('precall');
       setMuted(false);
+      setTurnMode('vad');
       setElapsedSeconds(0);
       setMicLevel(0);
       setAiSpeaking(false);
@@ -157,13 +159,13 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
       e.preventDefault();
       if (aiSpeaking) {
         handleInterruptAi();
-      } else if (!aiThinking && !muted && interimText) {
+      } else if (!aiThinking && !muted && (turnMode === 'manual' || interimText)) {
         handleFinishTurn();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, phase, aiSpeaking, aiThinking, muted, interimText]);
+  }, [isOpen, phase, aiSpeaking, aiThinking, muted, interimText, turnMode]);
 
   const finalizeAndScoreInterview = async () => {
     if (finishingRef.current) return;
@@ -314,12 +316,24 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
     }
   };
 
+  const handleChangeTurnMode = (nextMode) => {
+    const normalized = nextMode === 'manual' ? 'manual' : 'vad';
+    setTurnMode(normalized);
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ type: 'turn_mode', mode: normalized }));
+      } catch {}
+    }
+  };
+
   return {
     phase,
     setPhase,
     language,
     setLanguage,
     muted,
+    turnMode,
+    handleChangeTurnMode,
     elapsedSeconds,
     micLevel,
     aiSpeaking,

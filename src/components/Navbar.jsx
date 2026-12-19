@@ -114,24 +114,28 @@ export default function Navbar({
       { name: 'ადმინ პანელი', id: 'admin-dashboard' },
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
+      { name: 'UnarHire', id: 'hire', isHireCta: true },
     ];
   } else if (currentUser?.role === 'Instructor') {
     navLinks = [
       { name: 'ინსტრუქტორის სტუდია', id: 'instructor-dashboard' },
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
+      { name: 'UnarHire', id: 'hire', isHireCta: true },
     ];
   } else if (currentUser) {
     // Authenticated Student
     navLinks = [
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
+      { name: 'UnarHire', id: 'hire', isHireCta: true },
       ...(!currentUser?.isOrgAdmin && !hasFullPlan ? [{ name: 'Pro გამოწერა', id: 'membership', isProCta: true }] : []),
     ];
   } else {
     // Guest
     navLinks = [
       { name: 'კურსები', id: 'courses' },
+      { name: 'UnarHire', id: 'unarhire-home', isHireCta: true },
       { name: 'გამოწერა', id: 'membership' },
       { name: 'ბიზნესისთვის', id: 'business' },
       { name: 'პარტნიორები', id: 'partners' },
@@ -144,10 +148,19 @@ export default function Navbar({
   }
 
   const handleNavClick = (id) => {
-    setActivePage(id);
     setMobileMenuOpen(false);
     setUserDropdownOpen(false);
     setMoreMenuOpen(false);
+    if (id === 'unarhire-home') {
+      setActivePage('home');
+      setTimeout(() => {
+        const el = document.getElementById('unarhire-showcase');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 80);
+      return;
+    }
+    setActivePage(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

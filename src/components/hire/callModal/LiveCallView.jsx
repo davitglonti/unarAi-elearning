@@ -11,6 +11,8 @@ export default function LiveCallView({
   aiSpeaking,
   aiThinking,
   muted,
+  turnMode,
+  onChangeTurnMode,
   micLevel,
   transcript,
   interimText,
@@ -86,6 +88,8 @@ export default function LiveCallView({
       {/* Controls */}
       <CallControls
         muted={muted}
+        turnMode={turnMode}
+        onChangeTurnMode={onChangeTurnMode}
         aiSpeaking={aiSpeaking}
         aiThinking={aiThinking}
         interimText={interimText}

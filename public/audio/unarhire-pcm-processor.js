@@ -11,6 +11,7 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
         // 100ms @ 16kHz = 1600 samples; hold enough source samples cleanly before flushing
         this._targetChunkSize = 1600;
         this._muted = false;
+        this._sentMutedLevel = false;
         this._noiseThresholdRms = 0.0018;
         this._hangoverFrames = 0;
         this._maxHangoverFrames = 6; // Keep ~600ms trailing speech frames so soft Georgian endings aren't clipped
@@ -18,6 +19,15 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
         this.port.onmessage = (event) => {
             if (event?.data && typeof event.data.muted === 'boolean') {
                 this._muted = event.data.muted;
+                if (this._muted) {
+                    this._sourceBuffer = [];
+                    if (!this._sentMutedLevel) {
+                        this._sentMutedLevel = true;
+                        this.port.postMessage({ type: 'level', rms: 0 });
+                    }
+                } else {
+                    this._sentMutedLevel = false;
+                }
             }
         };
     }
@@ -29,7 +39,13 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
         }
 
         if (this._muted) {
-            this.port.postMessage({ type: 'level', rms: 0 });
+            if (this._sourceBuffer.length > 0) {
+                this._sourceBuffer = [];
+            }
+            if (!this._sentMutedLevel) {
+                this._sentMutedLevel = true;
+                this.port.postMessage({ type: 'level', rms: 0 });
+            }
             return true;
         }
 

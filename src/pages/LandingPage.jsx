@@ -6,6 +6,7 @@ import {
   LandingFaqSection,
 } from '../components/landing/LandingShowcaseSections';
 import { LandingAiStudioSection } from '../components/landing/LandingAiStudioSection';
+import LandingUnarHireSection from '../components/landing/LandingUnarHireSection';
 import { LandingHeroSection } from '../components/landing/LandingHeroSection';
 import { LandingCoursesSection } from '../components/landing/LandingCoursesSection';
 import { LandingTestimonialsSection } from '../components/landing/LandingTestimonialsSection';
@@ -216,6 +217,16 @@ export default function LandingPage({
           }
         }}
         onExploreCourses={() => handleOpenCourses('')}
+      />
+
+      {/* SECTION 4B: UNARHIRE CAREER & AI VOICE INTERVIEW SHOWCASE */}
+      <LandingUnarHireSection
+        isLoggedIn={isLoggedIn}
+        onOpenHire={() => {
+          setActivePage('hire');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenAuth={() => openAuthModal('register')}
       />
 
       {/* SECTION 5: FEATURED MENTORS + STUDENT TESTIMONIALS (Merged) */}
