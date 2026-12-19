@@ -146,7 +146,7 @@ export function buildAdminSections({
       alertCount: 0,
       subTabs: [
         { id: 'home_cms', label: 'მთავარი გვერდის CMS', icon: Layout, count: null, alert: false },
-        { id: 'instructor_guide_cms', label: 'ლექტორის გზამკვლევი (Q&A)', icon: BookOpen, count: null, alert: false },
+        { id: 'instructor_guide_cms', label: 'ლექტორის გზამკვლევი', icon: BookOpen, count: null, alert: false },
         { id: 'blog_cms', label: 'ბლოგის სტატიები', icon: Newspaper, count: null, alert: false },
         { id: 'partners_cms', label: 'პარტნიორი კომპანიები', icon: Handshake, count: partnersCount, alert: false },
         { id: 'achievement_rewards', label: 'მიღწევების ჯილდოები', icon: Gift, count: null, alert: false },
@@ -238,9 +238,9 @@ export const ADMIN_TAB_META = {
     icon: ClipboardList,
   },
   instructor_guide_cms: {
-    title: 'ლექტორის გზამკვლევი და კითხვა-პასუხი',
+    title: 'ლექტორის გზამკვლევი',
     category: 'კონტენტი & ჯილდოები',
-    description: 'ლექტორებისთვის განკუთვნილი ნაბიჯ-ნაბიჯ ინსტრუქციების, ფოტოებისა და FAQ-ის მართვა.',
+    description: 'ლექტორებისთვის განკუთვნილი ნაბიჯ-ნაბიჯ ინსტრუქციების, რეალური ფოტოებისა და FAQ-ის მართვა.',
     icon: BookOpen,
   },
   membership_cms: {

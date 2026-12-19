@@ -113,7 +113,7 @@ export function InstructorGuideTab({ setActivePage }) {
                       <img
                         src={imgSrc}
                         alt={step.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
                       />
                       <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#0B0719]/85 text-white text-[11px] font-bold backdrop-blur-xs">
                         {step.badge || `ნაბიჯი ${idx + 1}`}

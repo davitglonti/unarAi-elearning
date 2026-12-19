@@ -366,7 +366,7 @@ export default function InstructorDashboardPage({ currentUser, setActivePage, se
             }`}
           >
             <FileText className="w-4 h-4" />
-            <span>კითხვა-პასუხი & გზამკვლევი</span>
+            <span>გზამკვლევი</span>
           </button>
 
           <button

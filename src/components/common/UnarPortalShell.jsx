@@ -42,9 +42,8 @@ export function UnarPortalShell({
     variant === 'instructor'
       ? [
           { id: 'overview', label: 'მთავარი პანელი', icon: LayoutDashboard },
-          { id: 'courses', label: 'ჩემი კურსები', icon: BookOpen },
           { id: 'builder', label: 'კონსტრუქტორი', icon: Layers, page: 'create-course' },
-          { id: 'qa', label: 'კითხვა-პასუხი', icon: MessageSquare },
+          { id: 'qa', label: 'გზამკვლევი', icon: BookOpen },
           { id: 'finance', label: 'ფინანსები', icon: DollarSign },
         ]
       : variant === 'b2b'
