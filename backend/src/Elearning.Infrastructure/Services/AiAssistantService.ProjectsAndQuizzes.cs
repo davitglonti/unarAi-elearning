@@ -293,12 +293,11 @@ public partial class AiAssistantService
         var (jsonText, pt, ct) = await CallGeminiAsync(apiKey, config.Model, BuildSystemInstruction(config.SystemPrompt, contextBlock), contents, responseMimeType: "application/json", maxOutputTokens: 1800);
         await LogUsageAsync(userId, courseId, lessonId, "SubmitTask", config.Model, pt, ct);
 
-        var parsed = ParseJsonPayload<TaskReviewJsonPayload>(jsonText) ?? new TaskReviewJsonPayload
+        var parsed = ParseJsonPayload<TaskReviewJsonPayload>(jsonText);
+        if (parsed == null)
         {
-            Passed = true,
-            Score = 8,
-            Feedback = jsonText
-        };
+            throw new InvalidOperationException("AI შეფასების დამუშავება ვერ მოხერხდა. გთხოვთ სცადოთ დავალების ხელახლა გაგზავნა.");
+        }
 
         var normalizedScore = parsed.Score.HasValue
             ? Math.Clamp(parsed.Score.Value, 1, 10)

@@ -244,11 +244,15 @@ public partial class AiAssistantService
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.LessonId == lessonId);
 
-        if (analysis != null && !string.IsNullOrWhiteSpace(analysis.TranscriptText))
+        var existingTranscript = analysis != null
+            ? await ReadTranscriptFromFileOrDbAsync(analysis)
+            : null;
+
+        if (analysis != null && !string.IsNullOrWhiteSpace(existingTranscript))
         {
             await EnsureAutoLessonQuizBankAsync(
                 lesson,
-                analysis.TranscriptText,
+                existingTranscript,
                 analysis.Summary,
                 analysis.TopicsAndKeyPoints,
                 apiKey,

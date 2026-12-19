@@ -232,7 +232,10 @@ public partial class AiAssistantService
             using var cts = new CancellationTokenSource(timeoutMs);
             try
             {
-                await process.WaitForExitAsync(cts.Token);
+                // Drain stdout and stderr concurrently to prevent pipe-buffer deadlocks on verbose ffmpeg output
+                var stdoutTask = process.StandardOutput.ReadToEndAsync(cts.Token);
+                var stderrTask = process.StandardError.ReadToEndAsync(cts.Token);
+                await Task.WhenAll(stdoutTask, stderrTask, process.WaitForExitAsync(cts.Token));
                 return process.ExitCode;
             }
             catch (OperationCanceledException)

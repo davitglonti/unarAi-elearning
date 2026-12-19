@@ -76,7 +76,7 @@ public partial class UnarHireService
         public bool PreferElevenLabs;
         public bool ActiveAsrIsElevenLabs;
 
-        public bool CompleteToolInvoked;
+        public volatile bool CompleteToolInvoked;
         public int TabSwitchCount;
         public int LongPauseCount;
 

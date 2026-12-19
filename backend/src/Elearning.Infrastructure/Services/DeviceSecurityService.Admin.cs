@@ -149,29 +149,12 @@ public partial class DeviceSecurityService
 
     public async Task<AdminUserSecurityDetailDto> GetAdminUserSecurityDetailAsync(Guid userId)
     {
-        var overview = await GetAdminSecurityOverviewAsync();
-        var userSummary = overview.Accounts.FirstOrDefault(a => a.UserId == userId);
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId)
+            ?? throw new KeyNotFoundException("მომხმარებელი ვერ მოიძებნა.");
 
-        if (userSummary == null)
-        {
-            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId)
-                ?? throw new KeyNotFoundException("მომხმარებელი ვერ მოიძებნა.");
-
-            userSummary = new AdminSuspiciousUserDto
-            {
-                UserId = user.Id,
-                FullName = user.FullName,
-                Email = user.Email,
-                Role = user.Role.ToString(),
-                AvatarUrl = user.AvatarUrl,
-                IsSuspended = user.IsSuspended,
-                SuspensionReason = user.SuspensionReason,
-                SuspendedAt = user.SuspendedAt,
-                MaxDevices = MaxBoundDevices,
-                RiskLevel = user.IsSuspended ? "High" : "Low",
-                RiskScore = user.IsSuspended ? 100 : 0
-            };
-        }
+        var now = _utcNow();
+        var since7d = now.AddDays(-7);
+        var since24h = now.AddHours(-24);
 
         var devices = await _context.UserDevices
             .AsNoTracking()
@@ -179,6 +162,71 @@ public partial class DeviceSecurityService
             .OrderBy(d => d.IsRevoked)
             .ThenByDescending(d => d.LastActiveAt)
             .ToListAsync();
+
+        var events7d = await _context.UserSecurityEvents
+            .AsNoTracking()
+            .Where(e => e.UserId == userId && e.CreatedAt >= since7d)
+            .Select(e => new { e.EventType, e.IpAddress, e.CreatedAt })
+            .ToListAsync();
+
+        var activeDevices = devices.Where(d => !d.IsRevoked).ToList();
+        var activeDevicesCount = activeDevices.Count;
+        var lastDev = activeDevices.OrderByDescending(d => d.LastActiveAt).FirstOrDefault();
+
+        var concurrentBlocks = events7d.Count(e => e.EventType == "CONCURRENT_PLAYBACK_BLOCKED");
+        var takeovers = events7d.Count(e => e.EventType == "PLAYBACK_TAKEOVER");
+        var deviceLimitBlocks = events7d.Count(e => e.EventType == "DEVICE_LIMIT_BLOCKED");
+
+        var uniqueIps7d = events7d
+            .Where(e => !string.IsNullOrWhiteSpace(e.IpAddress))
+            .Select(e => e.IpAddress!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+        var uniqueIps24h = events7d
+            .Where(e => e.CreatedAt >= since24h && !string.IsNullOrWhiteSpace(e.IpAddress))
+            .Select(e => e.IpAddress!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+        var lastEventAt = events7d.Count > 0 ? events7d.Max(e => (DateTime?)e.CreatedAt) : null;
+        var lastEventIp = events7d
+            .OrderByDescending(e => e.CreatedAt)
+            .Select(e => e.IpAddress)
+            .FirstOrDefault(ip => !string.IsNullOrWhiteSpace(ip));
+
+        var (score, level, reasons) = ComputeRisk(
+            activeDevicesCount,
+            uniqueIps24h,
+            uniqueIps7d,
+            concurrentBlocks,
+            takeovers,
+            deviceLimitBlocks,
+            user.IsSuspended);
+
+        var userSummary = new AdminSuspiciousUserDto
+        {
+            UserId = user.Id,
+            FullName = user.FullName,
+            Email = user.Email,
+            Role = user.Role.ToString(),
+            AvatarUrl = user.AvatarUrl,
+            IsSuspended = user.IsSuspended,
+            SuspensionReason = user.SuspensionReason,
+            SuspendedAt = user.SuspendedAt,
+            RiskScore = score,
+            RiskLevel = level,
+            RiskReasons = reasons,
+            ActiveDevicesCount = activeDevicesCount,
+            MaxDevices = MaxBoundDevices,
+            UniqueIps24h = uniqueIps24h,
+            UniqueIps7d = uniqueIps7d,
+            ConcurrentBlocks7d = concurrentBlocks,
+            Takeovers7d = takeovers,
+            DeviceLimitBlocks7d = deviceLimitBlocks,
+            LastIpAddress = lastDev?.LastIpAddress ?? lastEventIp,
+            LastActivityAt = lastDev?.LastActiveAt ?? lastEventAt
+        };
 
         var events = await _context.UserSecurityEvents
             .AsNoTracking()

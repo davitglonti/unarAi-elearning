@@ -61,11 +61,31 @@ public partial class InstructorCourseService : IInstructorCourseService
                 .ToDictionaryAsync(x => x.CourseId)
             : new();
 
+        var courseOrders = instructorCourseIds.Count > 0
+            ? await _context.Orders
+                .AsNoTracking()
+                .Where(o => !o.IsDeleted
+                    && o.CourseId.HasValue
+                    && instructorCourseIds.Contains(o.CourseId.Value)
+                    && (o.PaymentStatus == PaymentStatus.Paid || o.PaymentStatus == PaymentStatus.Refunded))
+                .ToListAsync()
+            : new List<Order>();
+
+        var refundedOrdersCount = courseOrders.Count(o => o.PaymentStatus == PaymentStatus.Refunded);
+        var paidOrders = courseOrders
+            .Where(o => o.PaymentStatus == PaymentStatus.Paid)
+            .ToList();
+
+        var paidRevenueByCourse = paidOrders
+            .Where(o => o.CourseId.HasValue)
+            .GroupBy(o => o.CourseId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(o => o.Amount));
+
         var courseItems = courses.Select(c =>
         {
             var totalLessons = c.Sections.Sum(s => s.Lessons.Count);
             var studentsCount = c.Enrollments.Count;
-            var revenue = studentsCount * c.Price;
+            var revenue = paidRevenueByCourse.GetValueOrDefault(c.Id, 0m);
             var avgRating = c.Reviews.Count > 0 ? c.Reviews.Average(r => r.Rating) : 5.0;
             lessonRatingByCourse.TryGetValue(c.Id, out var lessonRatingAgg);
 
@@ -102,52 +122,34 @@ public partial class InstructorCourseService : IInstructorCourseService
         var totalCoursesCount = courseItems.Count;
         var totalLessonsCount = courseItems.Sum(c => c.LessonsCount);
         var totalStudentsCount = courseItems.Sum(c => c.StudentsCount);
-        var totalRevenueAmount = courseItems.Sum(c => c.Revenue);
+        var totalRevenueAmount = paidOrders.Sum(o => o.Amount);
         var overallRating = courseItems.Count > 0 ? courseItems.Average(c => c.Rating) : 5.0;
 
         decimal clearedRevenue = 0m;
         decimal bufferedRevenue = 0m;
         int earlyReleasedOrdersCount = 0;
-        int refundedOrdersCount = 0;
 
-        if (instructorCourseIds.Count > 0)
+        if (paidOrders.Count > 0)
         {
-            var courseOrders = await _context.Orders
-                .AsNoTracking()
-                .Where(o => !o.IsDeleted
-                    && o.CourseId.HasValue
-                    && instructorCourseIds.Contains(o.CourseId.Value)
-                    && (o.PaymentStatus == PaymentStatus.Paid || o.PaymentStatus == PaymentStatus.Refunded))
-                .ToListAsync();
-
-            refundedOrdersCount = courseOrders.Count(o => o.PaymentStatus == PaymentStatus.Refunded);
-
-            var paidOrders = courseOrders
-                .Where(o => o.PaymentStatus == PaymentStatus.Paid)
-                .ToList();
-
-            if (paidOrders.Count > 0)
+            var eligibilities = await _refundService.EvaluateOrdersEligibilityBatchAsync(paidOrders);
+            foreach (var order in paidOrders)
             {
-                var eligibilities = await _refundService.EvaluateOrdersEligibilityBatchAsync(paidOrders);
-                foreach (var order in paidOrders)
+                if (!eligibilities.TryGetValue(order.Id, out var el))
                 {
-                    if (!eligibilities.TryGetValue(order.Id, out var el))
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    if (el.IsBufferCleared)
+                if (el.IsBufferCleared)
+                {
+                    clearedRevenue += order.Amount;
+                    if (el.DaysRemaining > 0)
                     {
-                        clearedRevenue += order.Amount;
-                        if (el.DaysRemaining > 0)
-                        {
-                            earlyReleasedOrdersCount++;
-                        }
+                        earlyReleasedOrdersCount++;
                     }
-                    else
-                    {
-                        bufferedRevenue += order.Amount;
-                    }
+                }
+                else
+                {
+                    bufferedRevenue += order.Amount;
                 }
             }
         }

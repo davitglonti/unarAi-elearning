@@ -83,7 +83,18 @@ public partial class UnarHireService
             var rawMsg = await ReceiveTextMessageAsync(state.ClientSocket, buffer, state.LifetimeCts.Token);
             if (rawMsg == null) break;
 
-            using var doc = JsonDocument.Parse(rawMsg);
+            JsonDocument doc;
+            try
+            {
+                doc = JsonDocument.Parse(rawMsg);
+            }
+            catch (JsonException)
+            {
+                continue;
+            }
+
+            using (doc)
+            {
             var msgType = doc.RootElement.TryGetProperty("type", out var tEl) ? tEl.GetString() : null;
 
             if (msgType == "audio" && doc.RootElement.TryGetProperty("data", out var dataEl))
@@ -173,6 +184,7 @@ public partial class UnarHireService
                 await SafeSendClientAsync(state, new { type = "interview_ready_to_score", interviewId = state.InterviewId });
                 state.LifetimeCts.Cancel();
                 break;
+            }
             }
         }
     }

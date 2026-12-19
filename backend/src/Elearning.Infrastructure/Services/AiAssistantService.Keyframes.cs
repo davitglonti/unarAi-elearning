@@ -220,8 +220,10 @@ public partial class AiAssistantService
             if (process.Start())
             {
                 using var cts = new CancellationTokenSource(15_000);
-                var stdout = await process.StandardOutput.ReadToEndAsync(cts.Token);
-                await process.WaitForExitAsync(cts.Token);
+                var stdoutTask = process.StandardOutput.ReadToEndAsync(cts.Token);
+                var stderrTask = process.StandardError.ReadToEndAsync(cts.Token);
+                await Task.WhenAll(stdoutTask, stderrTask, process.WaitForExitAsync(cts.Token));
+                var stdout = stdoutTask.Result;
                 if (process.ExitCode == 0 &&
                     double.TryParse(stdout.Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsed) &&
                     parsed > 1)
@@ -270,8 +272,10 @@ public partial class AiAssistantService
             using var cts = new CancellationTokenSource(180_000);
             try
             {
-                var stderr = await process.StandardError.ReadToEndAsync(cts.Token);
-                await process.WaitForExitAsync(cts.Token);
+                var stdoutTask = process.StandardOutput.ReadToEndAsync(cts.Token);
+                var stderrTask = process.StandardError.ReadToEndAsync(cts.Token);
+                await Task.WhenAll(stdoutTask, stderrTask, process.WaitForExitAsync(cts.Token));
+                var stderr = stderrTask.Result;
 
                 foreach (Match match in ShowInfoPtsTimeRegex.Matches(stderr))
                 {

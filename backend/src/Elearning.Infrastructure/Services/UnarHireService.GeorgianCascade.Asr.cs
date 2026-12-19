@@ -124,7 +124,17 @@ public partial class UnarHireService
         {
             var raw = await ReceiveTextMessageAsync(ws, buf, setupCts.Token);
             if (raw == null) return null;
-            using var doc = JsonDocument.Parse(raw);
+            JsonDocument doc;
+            try
+            {
+                doc = JsonDocument.Parse(raw);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogWarning(ex, "Ignoring malformed Gemini ASR setup frame for interview {InterviewId}", state.InterviewId);
+                continue;
+            }
+            using (doc)
             if (doc.RootElement.TryGetProperty("setupComplete", out _))
             {
                 lock (state.AsrSocketSync)
@@ -209,17 +219,30 @@ public partial class UnarHireService
                 continue;
             }
 
-            using var doc = JsonDocument.Parse(rawJson);
-            var root = doc.RootElement;
-
-            if (root.TryGetProperty("message_type", out var elMsgTypeEl))
+            JsonDocument doc;
+            try
             {
-                await HandleElevenLabsAsrMessageAsync(state, sock, elMsgTypeEl.GetString(), root, rawJson);
+                doc = JsonDocument.Parse(rawJson);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogWarning(ex, "Ignoring malformed ASR WebSocket frame for interview {InterviewId}", state.InterviewId);
                 continue;
             }
 
-            HandleGeminiAsrVoiceActivity(state, root);
-            await HandleGeminiAsrServerContentAsync(state, root);
+            using (doc)
+            {
+                var root = doc.RootElement;
+
+                if (root.TryGetProperty("message_type", out var elMsgTypeEl))
+                {
+                    await HandleElevenLabsAsrMessageAsync(state, sock, elMsgTypeEl.GetString(), root, rawJson);
+                    continue;
+                }
+
+                HandleGeminiAsrVoiceActivity(state, root);
+                await HandleGeminiAsrServerContentAsync(state, root);
+            }
         }
     }
 
