@@ -28,6 +28,8 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
   const mediaStreamRef = useRef(null);
   const workletNodeRef = useRef(null);
   const timerRef = useRef(null);
+  const elapsedSecondsRef = useRef(0);
+  elapsedSecondsRef.current = elapsedSeconds;
   const finishingRef = useRef(false);
   const stopMicTestRef = useRef(stopMicTest);
   stopMicTestRef.current = stopMicTest;
@@ -267,7 +269,7 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
 
       ws.onclose = (ev) => {
         if (!finishingRef.current && ev.code !== 1000) {
-          if (elapsedSeconds >= 25) {
+          if (elapsedSecondsRef.current >= 25) {
             finalizeAndScoreInterview();
           } else {
             setErrorMessage(ev.reason || 'ხმოვანი სესია დასრულდა.');

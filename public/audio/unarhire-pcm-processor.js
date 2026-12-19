@@ -52,13 +52,16 @@ class UnarHirePcmProcessor extends AudioWorkletProcessor {
                     pcm16[i] = sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7FFF);
                 }
             } else {
+                // Box-averaging anti-aliasing low-pass downsample so Georgian sibilants/consonants
+                // stay crisp when converting 48kHz/44.1kHz mic audio down to 16kHz PCM16
                 for (let i = 0; i < this._targetChunkSize; i += 1) {
-                    const pos = i * ratio;
-                    const idx = Math.floor(pos);
-                    const frac = pos - idx;
-                    const s0 = chunk[idx] || 0;
-                    const s1 = chunk[Math.min(chunk.length - 1, idx + 1)] || s0;
-                    const sample = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+                    const start = Math.floor(i * ratio);
+                    const end = Math.min(chunk.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+                    let acc = 0;
+                    for (let j = start; j < end; j += 1) {
+                        acc += chunk[j] || 0;
+                    }
+                    const sample = Math.max(-1, Math.min(1, acc / (end - start)));
                     sumSquares += sample * sample;
                     pcm16[i] = sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7FFF);
                 }

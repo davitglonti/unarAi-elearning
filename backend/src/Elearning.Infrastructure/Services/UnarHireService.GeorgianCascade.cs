@@ -67,6 +67,8 @@ public partial class UnarHireService
         public object AsrBufferLock { get; } = new();
         public StringBuilder TurnFinalBuffer { get; } = new();
         public string LatestInterimText = string.Empty;
+        public bool HasUncommittedInterim;
+        public int UncommittedAudioMs;
         public TaskCompletionSource<bool>? AsrGenDoneTcs;
 
         public ClientWebSocket? AsrSocket;

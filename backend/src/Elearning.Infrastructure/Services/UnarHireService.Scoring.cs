@@ -105,25 +105,33 @@ public partial class UnarHireService
                 }
             };
 
-            using var req = new HttpRequestMessage(HttpMethod.Post, url);
-            req.Headers.Add("x-goog-api-key", apiKey);
-            req.Content = JsonContent.Create(payload);
-
-            using var resp = await _httpClient.SendAsync(req);
-            var respBody = await resp.Content.ReadAsStringAsync();
-            if (!resp.IsSuccessStatusCode)
+            try
             {
-                lastStatus = (int)resp.StatusCode;
-                lastErrBody = respBody;
-                _logger.LogWarning("UnarHire scoring Gemini {Model} error ({Status}): {Body}", scoringModel, lastStatus, respBody);
-                continue;
+                using var req = new HttpRequestMessage(HttpMethod.Post, url);
+                req.Headers.Add("x-goog-api-key", apiKey);
+                req.Content = JsonContent.Create(payload);
+
+                using var attemptCts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+                using var resp = await _httpClient.SendAsync(req, attemptCts.Token);
+                var respBody = await resp.Content.ReadAsStringAsync(attemptCts.Token);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    lastStatus = (int)resp.StatusCode;
+                    lastErrBody = respBody;
+                    _logger.LogWarning("UnarHire scoring Gemini {Model} error ({Status}): {Body}", scoringModel, lastStatus, respBody);
+                    continue;
+                }
+
+                var extracted = ExtractFirstNonThoughtText(respBody);
+                if (!string.IsNullOrWhiteSpace(extracted))
+                {
+                    rawJson = extracted;
+                    break;
+                }
             }
-
-            var extracted = ExtractFirstNonThoughtText(respBody);
-            if (!string.IsNullOrWhiteSpace(extracted))
+            catch (Exception ex)
             {
-                rawJson = extracted;
-                break;
+                _logger.LogWarning(ex, "UnarHire scoring Gemini {Model} attempt failed, trying fallback", scoringModel);
             }
         }
 
@@ -177,7 +185,10 @@ public partial class UnarHireService
         interview.WeakTopicsJson = JsonSerializer.Serialize(weakTopics, JsonOptions);
 
         // Update / create UnarPassProfile + AI CV
-        await UpsertUnarPassProfileAsync(user!, course, interview, parsed);
+        if (user != null)
+        {
+            await UpsertUnarPassProfileAsync(user, course, interview, parsed);
+        }
         await _context.SaveChangesAsync();
     }
 

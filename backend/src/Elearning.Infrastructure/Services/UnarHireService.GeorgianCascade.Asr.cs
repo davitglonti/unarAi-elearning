@@ -15,7 +15,7 @@ public partial class UnarHireService
         {
             ws.Options.SetRequestHeader("xi-api-key", state.ElevenLabsApiKey);
             var uri = new Uri(
-                $"{ElevenLabsRealtimeAsrEndpoint}?model_id={Uri.EscapeDataString(state.ElevenLabsAsrModel)}&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=1.5&language_code=ka&no_verbatim=true&filter_background_audio=true");
+                $"{ElevenLabsRealtimeAsrEndpoint}?model_id={Uri.EscapeDataString(state.ElevenLabsAsrModel)}&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=1.8&language_code=ka&secondary_languages=en&multilang_mode=true");
             await ws.ConnectAsync(uri, state.LifetimeCts.Token);
 
             var buf = new byte[16 * 1024];
@@ -256,10 +256,17 @@ public partial class UnarHireService
         if (elMsgType == "partial_transcript" &&
             root.TryGetProperty("text", out var elPartialEl))
         {
+            if (DateTime.UtcNow.Ticks < Interlocked.Read(ref state.AiPlaybackEndsAtTicks))
+                return;
+
             var interim = elPartialEl.GetString()?.Trim();
             if (!string.IsNullOrEmpty(interim))
             {
-                lock (state.AsrBufferLock) state.LatestInterimText = interim;
+                lock (state.AsrBufferLock)
+                {
+                    state.LatestInterimText = interim;
+                    state.HasUncommittedInterim = true;
+                }
                 Interlocked.Exchange(ref state.CandidateSpokeInTurn, 1);
                 Interlocked.Exchange(ref state.LastCandidateActivityTicks, DateTime.UtcNow.Ticks);
                 await SafeSendClientAsync(state, new
@@ -273,6 +280,7 @@ public partial class UnarHireService
         else if ((elMsgType == "committed_transcript" || elMsgType == "committed_transcript_with_timestamps") &&
                  root.TryGetProperty("text", out var elFinalEl))
         {
+            Interlocked.Exchange(ref state.UncommittedAudioMs, 0);
             var finalSeg = elFinalEl.GetString()?.Trim();
             if (!string.IsNullOrEmpty(finalSeg))
             {
@@ -284,6 +292,8 @@ public partial class UnarHireService
                         if (state.TurnFinalBuffer.Length > 0) state.TurnFinalBuffer.Append(' ');
                         state.TurnFinalBuffer.Append(finalSeg);
                     }
+                    state.LatestInterimText = string.Empty;
+                    state.HasUncommittedInterim = false;
                     state.AsrGenDoneTcs?.TrySetResult(true);
                 }
                 Interlocked.Exchange(ref state.CandidateSpokeInTurn, 1);
@@ -291,8 +301,18 @@ public partial class UnarHireService
             }
             else
             {
-                lock (state.AsrBufferLock) state.AsrGenDoneTcs?.TrySetResult(true);
+                lock (state.AsrBufferLock)
+                {
+                    state.HasUncommittedInterim = false;
+                    state.AsrGenDoneTcs?.TrySetResult(true);
+                }
             }
+        }
+        else if (elMsgType is "commit_throttled" or "input_error")
+        {
+            var errText = root.TryGetProperty("error", out var elErr) ? elErr.GetString() : rawJson;
+            _logger.LogDebug("ElevenLabs Scribe ASR notice ({MsgType}: {Error}) for interview {InterviewId}", elMsgType, errText, state.InterviewId);
+            lock (state.AsrBufferLock) state.AsrGenDoneTcs?.TrySetResult(true);
         }
         else if (elMsgType is "auth_error" or "quota_exceeded" or "error")
         {

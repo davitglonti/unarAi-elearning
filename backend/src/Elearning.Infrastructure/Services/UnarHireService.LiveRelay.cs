@@ -283,7 +283,18 @@ public partial class UnarHireService
                         break;
                     }
 
-                    using var doc = JsonDocument.Parse(rawJson);
+                    JsonDocument doc;
+                    try
+                    {
+                        doc = JsonDocument.Parse(rawJson);
+                    }
+                    catch (JsonException ex)
+                    {
+                        _logger.LogWarning(ex, "Ignoring malformed Gemini Live frame for interview {InterviewId}", interviewId);
+                        continue;
+                    }
+                    using (doc)
+                    {
                     var root = doc.RootElement;
 
                     if (root.TryGetProperty("setupComplete", out _))
@@ -389,11 +400,17 @@ public partial class UnarHireService
                             await SafeSendGeminiAsync(new { toolResponse = new { functionResponses = responses } });
                             _ = Task.Run(async () =>
                             {
-                                await Task.Delay(5500, CancellationToken.None);
-                                await SafeSendClientAsync(new { type = "interview_ready_to_score", interviewId });
-                                lifetimeCts.Cancel();
+                                try
+                                {
+                                    await Task.Delay(5500, lifetimeCts.Token);
+                                    await SafeSendClientAsync(new { type = "interview_ready_to_score", interviewId });
+                                    lifetimeCts.Cancel();
+                                }
+                                catch (OperationCanceledException) { }
+                                catch (ObjectDisposedException) { }
                             });
                         }
+                    }
                     }
                 }
             }, lifetimeCts.Token);
@@ -422,7 +439,17 @@ public partial class UnarHireService
                     var rawMsg = await ReceiveTextMessageAsync(clientSocket, buffer, lifetimeCts.Token);
                     if (rawMsg == null) break;
 
-                    using var doc = JsonDocument.Parse(rawMsg);
+                    JsonDocument doc;
+                    try
+                    {
+                        doc = JsonDocument.Parse(rawMsg);
+                    }
+                    catch (JsonException)
+                    {
+                        continue;
+                    }
+                    using (doc)
+                    {
                     var msgType = doc.RootElement.TryGetProperty("type", out var tEl) ? tEl.GetString() : null;
 
                     if (msgType == "audio" && doc.RootElement.TryGetProperty("data", out var dataEl))
@@ -461,6 +488,7 @@ public partial class UnarHireService
                         await SafeSendClientAsync(new { type = "interview_ready_to_score", interviewId });
                         lifetimeCts.Cancel();
                         break;
+                    }
                     }
                 }
             }, lifetimeCts.Token);

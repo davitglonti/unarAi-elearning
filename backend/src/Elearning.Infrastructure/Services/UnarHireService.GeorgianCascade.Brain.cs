@@ -125,7 +125,12 @@ public partial class UnarHireService
             return string.Empty;
         }
 
-        var parts = cands[0].GetProperty("content").GetProperty("parts");
+        if (!cands[0].TryGetProperty("content", out var contentEl) ||
+            !contentEl.TryGetProperty("parts", out var parts) ||
+            parts.ValueKind != JsonValueKind.Array)
+        {
+            return string.Empty;
+        }
         var sb = new StringBuilder();
         foreach (var part in parts.EnumerateArray())
         {

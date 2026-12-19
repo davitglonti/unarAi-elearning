@@ -10,6 +10,14 @@ public partial class UnarHireService
         CascadeBrainTurn turn,
         CancellationToken turnToken)
     {
+        lock (state.AsrBufferLock)
+        {
+            state.TurnFinalBuffer.Clear();
+            state.LatestInterimText = string.Empty;
+            state.HasUncommittedInterim = false;
+        }
+        Interlocked.Exchange(ref state.UncommittedAudioMs, 0);
+
         AddFinalTranscriptTurn(state, "interviewer", turn.Reply);
         await SafeSendClientAsync(state, new
         {
@@ -119,6 +127,7 @@ public partial class UnarHireService
 
                 if (useElevenLabsFrame)
                 {
+                    Interlocked.Add(ref state.UncommittedAudioMs, 100);
                     await SafeSendAsrAsync(state, new
                     {
                         message_type = "input_audio_chunk",
@@ -140,7 +149,7 @@ public partial class UnarHireService
             }
             else if (msgType == "ai_playback_ended")
             {
-                var nextAllowedTicks = DateTime.UtcNow.AddMilliseconds(50).Ticks;
+                var nextAllowedTicks = DateTime.UtcNow.AddMilliseconds(250).Ticks;
                 Interlocked.Exchange(ref state.AiPlaybackEndsAtTicks, nextAllowedTicks);
                 Interlocked.Exchange(ref state.WaitingStartTicks, nextAllowedTicks);
             }
@@ -167,9 +176,23 @@ public partial class UnarHireService
             {
                 bool useElevenLabsEnd;
                 lock (state.AsrSocketSync) useElevenLabsEnd = state.ActiveAsrIsElevenLabs;
-                await SafeSendAsrAsync(state, useElevenLabsEnd
-                    ? (object)new { message_type = "commit" }
-                    : new { realtimeInput = new { audioStreamEnd = true } });
+                if (useElevenLabsEnd)
+                {
+                    if (Interlocked.Exchange(ref state.UncommittedAudioMs, 0) >= 350)
+                    {
+                        await SafeSendAsrAsync(state, new
+                        {
+                            message_type = "input_audio_chunk",
+                            audio_base_64 = "",
+                            commit = true,
+                            sample_rate = 16000
+                        });
+                    }
+                }
+                else
+                {
+                    await SafeSendAsrAsync(state, new { realtimeInput = new { audioStreamEnd = true } });
+                }
                 if (Volatile.Read(ref state.CandidateSpokeInTurn) == 1)
                 {
                     Interlocked.Exchange(ref state.ForceEndTurnRequested, 1);
@@ -255,8 +278,8 @@ public partial class UnarHireService
             partialPreview = !string.IsNullOrWhiteSpace(finalNow) ? finalNow : state.LatestInterimText;
         }
         var midThought = ShouldExtendGeorgianTurnGrace(partialPreview);
-        var rawThresholdMs = midThought ? 2750.0 : 1650.0;
-        var vadThresholdMs = midThought ? 2300.0 : 1150.0;
+        var rawThresholdMs = midThought ? 3400.0 : 2300.0;
+        var vadThresholdMs = midThought ? 2800.0 : 1650.0;
 
         var shouldFinalize =
             Volatile.Read(ref state.ForceEndTurnRequested) == 1 ||
@@ -275,21 +298,28 @@ public partial class UnarHireService
 
         if (useElevenLabsCommit)
         {
-            bool alreadyCommitted;
+            bool needsCommit;
             lock (state.AsrBufferLock)
             {
-                alreadyCommitted = state.TurnFinalBuffer.Length > 0;
-                if (!alreadyCommitted)
+                needsCommit = state.HasUncommittedInterim || state.TurnFinalBuffer.Length == 0;
+                if (needsCommit && Volatile.Read(ref state.UncommittedAudioMs) >= 350)
                 {
                     state.AsrGenDoneTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     genDoneTask = state.AsrGenDoneTcs.Task;
                 }
             }
 
-            if (!alreadyCommitted && genDoneTask != null)
+            if (needsCommit && genDoneTask != null)
             {
-                await SafeSendAsrAsync(state, new { message_type = "commit" });
-                await Task.WhenAny(genDoneTask, Task.Delay(750, state.LifetimeCts.Token));
+                Interlocked.Exchange(ref state.UncommittedAudioMs, 0);
+                await SafeSendAsrAsync(state, new
+                {
+                    message_type = "input_audio_chunk",
+                    audio_base_64 = "",
+                    commit = true,
+                    sample_rate = 16000
+                });
+                await Task.WhenAny(genDoneTask, Task.Delay(1200, state.LifetimeCts.Token));
             }
         }
         else
@@ -301,18 +331,27 @@ public partial class UnarHireService
             }
 
             await SafeSendAsrAsync(state, new { realtimeInput = new { audioStreamEnd = true } });
-            await Task.WhenAny(genDoneTask, Task.Delay(750, state.LifetimeCts.Token));
+            await Task.WhenAny(genDoneTask, Task.Delay(1200, state.LifetimeCts.Token));
         }
 
         string candidateAnswer;
         lock (state.AsrBufferLock)
         {
             var finalStr = state.TurnFinalBuffer.ToString().Trim();
-            candidateAnswer = !string.IsNullOrWhiteSpace(finalStr)
-                ? finalStr
-                : state.LatestInterimText.Trim();
+            var interimStr = state.LatestInterimText.Trim();
+            if (!string.IsNullOrWhiteSpace(finalStr) &&
+                !string.IsNullOrWhiteSpace(interimStr) &&
+                !finalStr.EndsWith(interimStr, StringComparison.Ordinal))
+            {
+                candidateAnswer = $"{finalStr} {interimStr}".Trim();
+            }
+            else
+            {
+                candidateAnswer = !string.IsNullOrWhiteSpace(finalStr) ? finalStr : interimStr;
+            }
             state.TurnFinalBuffer.Clear();
             state.LatestInterimText = string.Empty;
+            state.HasUncommittedInterim = false;
             state.AsrGenDoneTcs = null;
         }
 
