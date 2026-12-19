@@ -7,6 +7,7 @@ using Elearning.Infrastructure.Data;
 using Elearning.Infrastructure.Services;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Elearning.UnitTests;
 
@@ -920,5 +921,97 @@ public class WatchTimeSecurityTests
         var unboundedResp = await watchTimeService.RecordWatchTimeAsync(
             student.Id, unboundedCourse.Course.Id, unboundedCourse.PaidLesson.Id, 15, 600);
         unboundedResp.LastWatchedPositionSeconds.Should().Be(600);
+    }
+
+    [Fact]
+    public async Task RecordWatchTimeAsync_ServerSideLastHeartbeatUtc_BlocksRapidAndOverspeedFarming()
+    {
+        using var context = CreateDbContext();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var fakeNow = new DateTime(2026, 12, 19, 10, 0, 0, DateTimeKind.Utc);
+        var watchTimeService = new WatchTimeService(context, cache: cache, utcNow: () => fakeNow);
+
+        var instructor = await SeedUserAsync(context, UserRole.Instructor, "inst_pace");
+        var student = await SeedUserAsync(context, UserRole.Student, "student_pace");
+        var seeded = await SeedCourseAsync(context, instructor.Id, durationMinutes: 30);
+        context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = seeded.Course.Id });
+        await context.SaveChangesAsync();
+
+        // 1st heartbeat succeeds (15s)
+        var first = await watchTimeService.RecordWatchTimeAsync(student.Id, seeded.Course.Id, seeded.PaidLesson.Id, 15, 15);
+        first.RecordedSeconds.Should().Be(15);
+
+        // Immediate rapid burst (0.5s later) -> throttled to 0s!
+        fakeNow = fakeNow.AddMilliseconds(500);
+        var burst = await watchTimeService.RecordWatchTimeAsync(student.Id, seeded.Course.Id, seeded.PaidLesson.Id, 30, 45);
+        burst.Success.Should().BeTrue();
+        burst.RecordedSeconds.Should().Be(0);
+        burst.TotalWatchedSeconds.Should().Be(15);
+
+        // 5 seconds later claiming 30s -> clamped to wall-clock max (floor(5 * 2.1) + 2 = 12s)
+        fakeNow = fakeNow.AddSeconds(4.5); // 5.0s since 1st credited heartbeat
+        var overspeed = await watchTimeService.RecordWatchTimeAsync(student.Id, seeded.Course.Id, seeded.PaidLesson.Id, 30, 50);
+        overspeed.RecordedSeconds.Should().Be(12);
+        overspeed.TotalWatchedSeconds.Should().Be(27);
+    }
+
+    [Fact]
+    public async Task RecordWatchTimeAsync_EnforcesPerLessonAndDailyDurationCaps()
+    {
+        using var context = CreateDbContext();
+        var fakeNow = new DateTime(2026, 12, 19, 10, 0, 0, DateTimeKind.Utc);
+        var watchTimeService = new WatchTimeService(context, utcNow: () => fakeNow);
+
+        var instructor = await SeedUserAsync(context, UserRole.Instructor, "inst_cap");
+        var student = await SeedUserAsync(context, UserRole.Student, "student_cap");
+        // 5-minute lesson -> daily cap = Max(600, 5 * 60 * 2) = 600 seconds
+        var seeded = await SeedCourseAsync(context, instructor.Id, durationMinutes: 5);
+        context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = seeded.Course.Id });
+        context.WatchTimeRecords.Add(new WatchTimeRecord
+        {
+            UserId = student.Id,
+            CourseId = seeded.Course.Id,
+            LessonId = seeded.PaidLesson.Id,
+            InstructorId = instructor.Id,
+            WatchedSeconds = 590,
+            CreatedAt = fakeNow
+        });
+        await context.SaveChangesAsync();
+
+        // Only 10s remain under the 600s lesson cap
+        var capped = await watchTimeService.RecordWatchTimeAsync(student.Id, seeded.Course.Id, seeded.PaidLesson.Id, 30, 290);
+        capped.RecordedSeconds.Should().Be(10);
+        capped.TotalWatchedSeconds.Should().Be(600);
+
+        // Next heartbeat gets 0s
+        var overflow = await watchTimeService.RecordWatchTimeAsync(student.Id, seeded.Course.Id, seeded.PaidLesson.Id, 30, 295);
+        overflow.RecordedSeconds.Should().Be(0);
+        overflow.TotalWatchedSeconds.Should().Be(600);
+    }
+
+    [Fact]
+    public async Task RecordWatchTimeAsync_NullCurrentPosition_ClampsLastWatchedPositionToLessonDuration()
+    {
+        using var context = CreateDbContext();
+        var watchTimeService = new WatchTimeService(context);
+
+        var instructor = await SeedUserAsync(context, UserRole.Instructor, "inst_nullpos");
+        var student = await SeedUserAsync(context, UserRole.Student, "student_nullpos");
+        // 2-minute lesson => max position is 120 seconds
+        var seeded = await SeedCourseAsync(context, instructor.Id, durationMinutes: 2);
+        context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = seeded.Course.Id });
+        context.LessonProgresses.Add(new LessonProgress
+        {
+            UserId = student.Id,
+            LessonId = seeded.PaidLesson.Id,
+            LastWatchedPositionSeconds = 110
+        });
+        await context.SaveChangesAsync();
+
+        // Sending currentPositionSeconds: null with watchedSeconds: 30 must clamp position at 120s (not 140s)
+        var resp = await watchTimeService.RecordWatchTimeAsync(student.Id, seeded.Course.Id, seeded.PaidLesson.Id, 30, currentPositionSeconds: null);
+        resp.LastWatchedPositionSeconds.Should().Be(120);
+        var progress = await context.LessonProgresses.SingleAsync(lp => lp.UserId == student.Id && lp.LessonId == seeded.PaidLesson.Id);
+        progress.LastWatchedPositionSeconds.Should().Be(120);
     }
 }

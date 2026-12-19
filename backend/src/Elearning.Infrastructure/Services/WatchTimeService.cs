@@ -4,6 +4,7 @@ using Elearning.Application.Interfaces;
 using Elearning.Domain.Entities;
 using Elearning.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Elearning.Infrastructure.Services;
 
@@ -13,18 +14,36 @@ namespace Elearning.Infrastructure.Services;
 /// </summary>
 public partial class WatchTimeService : IWatchTimeService
 {
+    private const int MaxDailyWatchSeconds = 16 * 3600; // 16 hours/day hard cap per user
+    private const int DefaultLessonDailyCapSeconds = 4 * 3600; // 4 hours/day cap when lesson DurationMinutes == 0
+    private const int MinLessonDailyCapSeconds = 10 * 60; // At least 10 min/day for very short lessons
+    private const double MinHeartbeatIntervalSeconds = 2.0; // Reject sub-2s rapid/parallel bursts
+    private const double MaxPlaybackSpeedMultiplier = 2.1; // Supports up to 2x playback speed + slight jitter
+
+    private sealed class UserHeartbeatGate
+    {
+        public SemaphoreSlim Lock { get; } = new(1, 1);
+        public DateTime? LastHeartbeatUtc { get; set; }
+    }
+
     private readonly ElearningDbContext _context;
     private readonly ISettingsService? _settingsService;
     private readonly ICourseAccessService _courseAccessService;
+    private readonly IMemoryCache? _cache;
+    private readonly Func<DateTime> _utcNow;
 
     public WatchTimeService(
         ElearningDbContext context,
         ISettingsService? settingsService = null,
-        ICourseAccessService? courseAccessService = null)
+        ICourseAccessService? courseAccessService = null,
+        IMemoryCache? cache = null,
+        Func<DateTime>? utcNow = null)
     {
         _context = context;
         _settingsService = settingsService;
         _courseAccessService = courseAccessService ?? new CourseAccessService(_context);
+        _cache = cache;
+        _utcNow = utcNow ?? (() => DateTime.UtcNow);
     }
 
     /// <summary>
@@ -103,24 +122,92 @@ public partial class WatchTimeService : IWatchTimeService
         }
 
         var instructorId = course.InstructorId;
+        int? maxLessonPositionSeconds = lesson.DurationMinutes > 0
+            ? lesson.DurationMinutes * 60
+            : null;
 
-        // 5. Update LessonProgress position for all authorized viewers;
-        //    record per-day watch activity for weekly goals for every authorized course viewer (including Admin/Instructor),
-        //    while excluding Admin, course Author, and non-enrolled/unsubscribed Free Preview viewers from WatchTimeRecords & payout pools.
-        var now = DateTime.UtcNow;
+        // Serialize per-user heartbeats via cache-backed gate to defeat parallel burst farming
+        UserHeartbeatGate? userGate = null;
+        if (_cache != null)
+        {
+            userGate = _cache.GetOrCreate($"watchtime:gate:{userId:N}", entry =>
+            {
+                entry.SlidingExpiration = TimeSpan.FromMinutes(30);
+                return new UserHeartbeatGate();
+            });
+            await userGate!.Lock.WaitAsync();
+        }
+
+        try
+        {
+        // 5. Server-side wall-clock heartbeat pacing + per-lesson & daily duration caps
+        var now = _utcNow();
+        var creditedSeconds = watchedSeconds;
+
+        if (userGate != null && userGate.LastHeartbeatUtc.HasValue)
+        {
+            var elapsedSec = (now - userGate.LastHeartbeatUtc.Value).TotalSeconds;
+            if (elapsedSec < MinHeartbeatIntervalSeconds)
+            {
+                creditedSeconds = 0;
+            }
+            else
+            {
+                var maxByWallClock = Math.Min(30, (int)Math.Floor(elapsedSec * MaxPlaybackSpeedMultiplier) + 2);
+                creditedSeconds = Math.Min(creditedSeconds, Math.Max(0, maxByWallClock));
+            }
+        }
+
+        var today = now.Date;
+        var tomorrow = today.AddDays(1);
+        var offsetMinutes = NormalizeTimezoneOffset(user.TimezoneOffsetMinutes);
+        var localDateKey = now.AddMinutes(offsetMinutes).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        if (hasAccess && creditedSeconds > 0)
+        {
+            // Daily platform cap per user (16h/day)
+            var existingDailySeconds = await _context.UserDailyWatchTimes
+                .AsNoTracking()
+                .Where(d => d.UserId == userId && d.DateKey == localDateKey)
+                .Select(d => d.WatchedSeconds)
+                .FirstOrDefaultAsync();
+            var remainingDaily = Math.Max(0, MaxDailyWatchSeconds - existingDailySeconds);
+            creditedSeconds = Math.Min(creditedSeconds, remainingDaily);
+
+            // Per-lesson daily duration cap (2x lesson duration, min 10m; or 4h when DurationMinutes == 0)
+            if (!isInstructorOrAdmin && hasCourseAccess && creditedSeconds > 0)
+            {
+                var lessonDailyCap = lesson.DurationMinutes > 0
+                    ? Math.Max(MinLessonDailyCapSeconds, lesson.DurationMinutes * 60 * 2)
+                    : DefaultLessonDailyCapSeconds;
+
+                var existingLessonTodaySeconds = await _context.WatchTimeRecords
+                    .AsNoTracking()
+                    .Where(w => w.UserId == userId && w.CourseId == courseId && w.LessonId == lessonId && w.CreatedAt >= today && w.CreatedAt < tomorrow)
+                    .Select(w => w.WatchedSeconds)
+                    .FirstOrDefaultAsync();
+                var remainingLessonCap = Math.Max(0, lessonDailyCap - existingLessonTodaySeconds);
+                creditedSeconds = Math.Min(creditedSeconds, remainingLessonCap);
+            }
+        }
+
         var lastWatchedPositionSeconds = await UpsertLessonProgressPositionAsync(
             userId,
             lessonId,
-            watchedSeconds,
+            creditedSeconds,
             currentPositionSeconds,
+            maxLessonPositionSeconds,
             trackPersonalSeconds: isInstructorOrAdmin,
             now);
 
-        if (hasAccess)
+        if (hasAccess && creditedSeconds > 0)
         {
-            var offsetMinutes = NormalizeTimezoneOffset(user.TimezoneOffsetMinutes);
-            var localDateKey = now.AddMinutes(offsetMinutes).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            await UpsertUserDailyWatchTimeAsync(userId, localDateKey, watchedSeconds, now);
+            await UpsertUserDailyWatchTimeAsync(userId, localDateKey, creditedSeconds, now);
+        }
+
+        if (userGate != null && creditedSeconds > 0)
+        {
+            userGate.LastHeartbeatUtc = now;
         }
 
         if (isInstructorOrAdmin || !hasCourseAccess)
@@ -139,9 +226,26 @@ public partial class WatchTimeService : IWatchTimeService
             };
         }
 
+        if (creditedSeconds <= 0)
+        {
+            await _context.SaveChangesAsync();
+            var currentTotal = await _context.WatchTimeRecords
+                .AsNoTracking()
+                .Where(w => w.UserId == userId && w.CourseId == courseId && w.LessonId == lessonId && w.CreatedAt >= today && w.CreatedAt < tomorrow)
+                .Select(w => w.WatchedSeconds)
+                .FirstOrDefaultAsync();
+
+            return new RecordWatchTimeResponseDto
+            {
+                Success = true,
+                RecordedSeconds = 0,
+                TotalWatchedSeconds = currentTotal,
+                LastWatchedPositionSeconds = lastWatchedPositionSeconds,
+                Message = "Playback position updated (watch-time pacing or duration cap reached)."
+            };
+        }
+
         // 6. Update or insert WatchTimeRecord and increment existing Enrollment for student viewers
-        var today = now.Date;
-        var tomorrow = today.AddDays(1);
         int totalWatchedSeconds;
 
         if (_context.Database.IsRelational())
@@ -151,11 +255,11 @@ public partial class WatchTimeService : IWatchTimeService
 
             var updatedRecordRows = instructorId != Guid.Empty
                 ? await recordQuery.ExecuteUpdateAsync(s => s
-                    .SetProperty(w => w.WatchedSeconds, w => w.WatchedSeconds + watchedSeconds)
+                    .SetProperty(w => w.WatchedSeconds, w => w.WatchedSeconds + creditedSeconds)
                     .SetProperty(w => w.UpdatedAt, (DateTime?)now)
                     .SetProperty(w => w.InstructorId, w => w.InstructorId == Guid.Empty ? instructorId : w.InstructorId))
                 : await recordQuery.ExecuteUpdateAsync(s => s
-                    .SetProperty(w => w.WatchedSeconds, w => w.WatchedSeconds + watchedSeconds)
+                    .SetProperty(w => w.WatchedSeconds, w => w.WatchedSeconds + creditedSeconds)
                     .SetProperty(w => w.UpdatedAt, (DateTime?)now));
 
             if (updatedRecordRows == 0)
@@ -166,11 +270,11 @@ public partial class WatchTimeService : IWatchTimeService
                     CourseId = courseId,
                     LessonId = lessonId,
                     InstructorId = instructorId,
-                    WatchedSeconds = watchedSeconds,
+                    WatchedSeconds = creditedSeconds,
                     CreatedAt = now
                 };
                 _context.WatchTimeRecords.Add(record);
-                totalWatchedSeconds = watchedSeconds;
+                totalWatchedSeconds = creditedSeconds;
             }
             else
             {
@@ -184,7 +288,7 @@ public partial class WatchTimeService : IWatchTimeService
             await _context.Enrollments
                 .Where(e => e.UserId == userId && e.CourseId == courseId)
                 .ExecuteUpdateAsync(s => s
-                    .SetProperty(e => e.TotalWatchedSeconds, e => e.TotalWatchedSeconds + watchedSeconds)
+                    .SetProperty(e => e.TotalWatchedSeconds, e => e.TotalWatchedSeconds + creditedSeconds)
                     .SetProperty(e => e.UpdatedAt, (DateTime?)now));
         }
         else
@@ -195,7 +299,7 @@ public partial class WatchTimeService : IWatchTimeService
 
             if (record != null)
             {
-                record.WatchedSeconds += watchedSeconds;
+                record.WatchedSeconds += creditedSeconds;
                 record.UpdatedAt = now;
                 if (record.InstructorId == Guid.Empty && instructorId != Guid.Empty)
                 {
@@ -210,7 +314,7 @@ public partial class WatchTimeService : IWatchTimeService
                     CourseId = courseId,
                     LessonId = lessonId,
                     InstructorId = instructorId,
-                    WatchedSeconds = watchedSeconds,
+                    WatchedSeconds = creditedSeconds,
                     CreatedAt = now
                 };
                 _context.WatchTimeRecords.Add(record);
@@ -222,7 +326,7 @@ public partial class WatchTimeService : IWatchTimeService
 
             if (enrollment != null)
             {
-                enrollment.TotalWatchedSeconds += watchedSeconds;
+                enrollment.TotalWatchedSeconds += creditedSeconds;
                 enrollment.UpdatedAt = now;
             }
 
@@ -234,11 +338,16 @@ public partial class WatchTimeService : IWatchTimeService
         return new RecordWatchTimeResponseDto
         {
             Success = true,
-            RecordedSeconds = watchedSeconds,
+            RecordedSeconds = creditedSeconds,
             TotalWatchedSeconds = totalWatchedSeconds,
             LastWatchedPositionSeconds = lastWatchedPositionSeconds,
             Message = "Watch time recorded successfully."
         };
+        }
+        finally
+        {
+            userGate?.Lock.Release();
+        }
     }
 
     private async Task<int> UpsertLessonProgressPositionAsync(
@@ -246,31 +355,53 @@ public partial class WatchTimeService : IWatchTimeService
         Guid lessonId,
         int watchedSeconds,
         int? currentPositionSeconds,
+        int? maxLessonPositionSeconds,
         bool trackPersonalSeconds,
         DateTime now)
     {
         var hasExplicitPosition = currentPositionSeconds.HasValue && currentPositionSeconds.Value >= 0;
         var explicitPosition = hasExplicitPosition ? currentPositionSeconds!.Value : 0;
         var personalDelta = trackPersonalSeconds ? watchedSeconds : 0;
+        var maxPos = maxLessonPositionSeconds;
 
         if (_context.Database.IsRelational())
         {
             var progressQuery = _context.LessonProgresses
                 .Where(lp => lp.UserId == userId && lp.LessonId == lessonId);
 
-            var updatedProgressRows = hasExplicitPosition
-                ? await progressQuery.ExecuteUpdateAsync(s => s
+            int updatedProgressRows;
+            if (hasExplicitPosition)
+            {
+                updatedProgressRows = await progressQuery.ExecuteUpdateAsync(s => s
                     .SetProperty(lp => lp.LastWatchedPositionSeconds, explicitPosition)
                     .SetProperty(lp => lp.PersonalWatchedSeconds, lp => lp.PersonalWatchedSeconds + personalDelta)
-                    .SetProperty(lp => lp.UpdatedAt, (DateTime?)now))
-                : await progressQuery.ExecuteUpdateAsync(s => s
+                    .SetProperty(lp => lp.UpdatedAt, (DateTime?)now));
+            }
+            else if (maxPos.HasValue)
+            {
+                var cap = maxPos.Value;
+                updatedProgressRows = await progressQuery.ExecuteUpdateAsync(s => s
+                    .SetProperty(
+                        lp => lp.LastWatchedPositionSeconds,
+                        lp => lp.LastWatchedPositionSeconds + watchedSeconds > cap
+                            ? cap
+                            : lp.LastWatchedPositionSeconds + watchedSeconds)
+                    .SetProperty(lp => lp.PersonalWatchedSeconds, lp => lp.PersonalWatchedSeconds + personalDelta)
+                    .SetProperty(lp => lp.UpdatedAt, (DateTime?)now));
+            }
+            else
+            {
+                updatedProgressRows = await progressQuery.ExecuteUpdateAsync(s => s
                     .SetProperty(lp => lp.LastWatchedPositionSeconds, lp => lp.LastWatchedPositionSeconds + watchedSeconds)
                     .SetProperty(lp => lp.PersonalWatchedSeconds, lp => lp.PersonalWatchedSeconds + personalDelta)
                     .SetProperty(lp => lp.UpdatedAt, (DateTime?)now));
+            }
 
             if (updatedProgressRows == 0)
             {
-                var initialPos = hasExplicitPosition ? explicitPosition : watchedSeconds;
+                var initialPos = hasExplicitPosition
+                    ? explicitPosition
+                    : (maxPos.HasValue ? Math.Min(watchedSeconds, maxPos.Value) : watchedSeconds);
                 var progress = new LessonProgress
                 {
                     UserId = userId,
@@ -294,15 +425,25 @@ public partial class WatchTimeService : IWatchTimeService
 
         if (existingProgress != null)
         {
-            existingProgress.LastWatchedPositionSeconds = hasExplicitPosition
-                ? explicitPosition
-                : existingProgress.LastWatchedPositionSeconds + watchedSeconds;
+            if (hasExplicitPosition)
+            {
+                existingProgress.LastWatchedPositionSeconds = explicitPosition;
+            }
+            else
+            {
+                var nextPos = existingProgress.LastWatchedPositionSeconds + watchedSeconds;
+                existingProgress.LastWatchedPositionSeconds = maxPos.HasValue
+                    ? Math.Min(nextPos, maxPos.Value)
+                    : nextPos;
+            }
             existingProgress.PersonalWatchedSeconds += personalDelta;
             existingProgress.UpdatedAt = now;
             return existingProgress.LastWatchedPositionSeconds;
         }
 
-        var createdPos = hasExplicitPosition ? explicitPosition : watchedSeconds;
+        var createdPos = hasExplicitPosition
+            ? explicitPosition
+            : (maxPos.HasValue ? Math.Min(watchedSeconds, maxPos.Value) : watchedSeconds);
         _context.LessonProgresses.Add(new LessonProgress
         {
             UserId = userId,
