@@ -4,6 +4,7 @@ import {
   Loader2, X, ShieldCheck, Copy, Check, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { formatDateKa as formatKaDate } from '../../utils/formatters';
 
 const BANK_PRESETS = ['TBC Bank', 'Bank of Georgia', 'Liberty Bank', 'სხვა ბანკი'];
 
@@ -19,14 +20,7 @@ function formatExpiryInput(raw) {
 }
 
 function formatDateTimeKa(dateStr) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('ka-GE', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatKaDate(dateStr, { fallback: '' });
 }
 
 function formatCurrencyAmount(amount, currency) {

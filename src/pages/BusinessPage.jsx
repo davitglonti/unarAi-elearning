@@ -1,28 +1,12 @@
 import React from 'react';
 import {
   Briefcase, Building2, Users, Sparkles, CheckCircle2, ArrowRight,
-  BarChart3, ShieldCheck, FileText, Repeat, Bot, Award, Layers,
-  Calendar, Compass
+  ShieldCheck, Layers, Calendar, Compass
 } from 'lucide-react';
 import { UnarFox } from '../components/UnarFox';
 import { useSettings } from '../context/SettingsContext';
 import { defaultBusinessContent } from '../context/settings/defaultBusinessContent';
-
-const BUSINESS_ICON_MAP = {
-  Layers,
-  Bot,
-  Repeat,
-  BarChart3,
-  Award,
-  FileText,
-  Building2,
-  Briefcase,
-  Users,
-  Sparkles,
-  ShieldCheck,
-  Calendar,
-  Compass,
-};
+import { resolveCmsIcon } from '../utils/cmsIcons';
 
 export default function BusinessPage({ setActivePage, currentUser }) {
   const { settings } = useSettings();
@@ -170,7 +154,7 @@ export default function BusinessPage({ setActivePage, currentUser }) {
 
         <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-6 px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
           {benefits.map((item, idx) => {
-            const Icon = BUSINESS_ICON_MAP[item.icon] || Layers;
+            const Icon = resolveCmsIcon(item.icon, Layers);
             return (
               <div
                 key={`${item.title}-${idx}`}

@@ -171,14 +171,6 @@ public class SitemapService : ISitemapService
             new XElement(ns + "changefreq", changeFreq),
             new XElement(ns + "priority", priority));
 
-    private static string Slugify(string? text, Guid id)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return id.ToString("N")[..8];
-
-        var clean = Regex.Replace(text.Trim().ToLowerInvariant(), @"\s+", "-");
-        clean = InvalidSlugCharsRegex.Replace(clean, string.Empty);
-        clean = MultiHyphenRegex.Replace(clean, "-").Trim('-');
-        return string.IsNullOrWhiteSpace(clean) ? id.ToString("N")[..8] : clean;
-    }
+    private static string Slugify(string? text, Guid id) =>
+        TextAndJsonHelpers.Slugify(text, id, appendShortId: false);
 }

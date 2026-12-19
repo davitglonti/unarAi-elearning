@@ -4,16 +4,10 @@ import {
   Gift, AlertTriangle, ArrowUpRight, Loader2, X, CheckCircle2, ShieldCheck
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { formatDateKa as formatKaDate } from '../../utils/formatters';
 
 function formatDateKa(dateStr) {
-  if (!dateStr) return 'უვადო';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return 'უვადო';
-  return d.toLocaleDateString('ka-GE', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  return formatKaDate(dateStr, { month: 'long', fallback: 'უვადო' });
 }
 
 function getDaysRemaining(dateStr) {

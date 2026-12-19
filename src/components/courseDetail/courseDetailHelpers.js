@@ -22,6 +22,8 @@ export const DEFAULT_COURSE_FALLBACK = {
   sections: [],
 };
 
+import { formatDurationMinutesKa } from '../../utils/formatters';
+
 export function parseNumericPrice(rawPrice) {
   if (typeof rawPrice === 'number' && Number.isFinite(rawPrice)) return rawPrice;
   const cleaned = String(rawPrice ?? '').replace(/[^0-9.]/g, '');
@@ -36,12 +38,7 @@ export function formatGelPrice(rawPrice) {
 }
 
 export function formatDurationKa(totalMinutes) {
-  const mins = Math.max(0, Math.round(Number(totalMinutes || 0)));
-  if (mins === 0) return '15 წთ';
-  if (mins < 60) return `${mins} წთ`;
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
-  return rem > 0 ? `${hrs} სთ ${rem} წთ` : `${hrs} სთ`;
+  return formatDurationMinutesKa(totalMinutes, '15 წთ');
 }
 
 export function buildLearningOutcomes(courseData, sections, allCourseLessons) {

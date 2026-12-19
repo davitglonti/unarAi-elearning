@@ -27,6 +27,7 @@ import SettingsCareerCvTab from '../components/settings/SettingsCareerCvTab';
 import { hireApi } from '../services/api/hireApi';
 import { resolveBackendUrl } from '../services/api';
 import { useSettings } from '../context/SettingsContext';
+import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 
 function ScoreBar({ label, score, accentClass }) {
   const safe = Math.max(0, Math.min(100, Number(score || 0)));
@@ -67,7 +68,7 @@ export default function UnarHirePage({
   const [cvSkillsInput, setCvSkillsInput] = useState('');
   const [savingCv, setSavingCv] = useState(false);
   const [cvSavedOk, setCvSavedOk] = useState(false);
-  const [copiedSlug, setCopiedSlug] = useState(false);
+  const { copy: copyToClipboard, copied: copiedSlug } = useCopyToClipboard(2000);
   const [cvNotice, setCvNotice] = useState(null);
   const [showTranscript, setShowTranscript] = useState(false);
 
@@ -157,12 +158,7 @@ export default function UnarHirePage({
   const handleCopyPassLink = async () => {
     const slug = hub?.passProfile?.publicSlug;
     if (!slug) return;
-    const url = `${window.location.origin}/pass/${slug}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedSlug(true);
-      setTimeout(() => setCopiedSlug(false), 2000);
-    } catch {}
+    await copyToClipboard(`${window.location.origin}/pass/${slug}`, 'pass-link');
   };
 
   const handleOpenWeakLesson = (courseId, lessonId) => {

@@ -431,27 +431,8 @@ public partial class AiAssistantService
         return (replyText.Trim(), promptTokens, completionTokens);
     }
 
-    private static T? ParseJsonPayload<T>(string rawText) where T : class
-    {
-        if (string.IsNullOrWhiteSpace(rawText)) return null;
-        var clean = rawText.Trim();
-        if (clean.StartsWith("```", StringComparison.Ordinal))
-        {
-            var firstNewline = clean.IndexOf('\n');
-            if (firstNewline >= 0) clean = clean[(firstNewline + 1)..];
-            if (clean.EndsWith("```", StringComparison.Ordinal)) clean = clean[..^3];
-            clean = clean.Trim();
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<T>(clean, JsonOptions);
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    private static T? ParseJsonPayload<T>(string rawText) where T : class =>
+        TextAndJsonHelpers.ParseJsonPayload<T>(rawText, JsonOptions);
 
     private static List<VideoKeyTimestampDto> NormalizeTimestamps(List<VideoKeyTimestampDto>? items, int durationMinutes)
     {

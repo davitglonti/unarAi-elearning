@@ -557,14 +557,8 @@ public class SeoMetaService : ISeoMetaService
             : collapsed[..(maxLength - 1)].TrimEnd() + "…";
     }
 
-    private static string Slugify(string? title, Guid id)
-    {
-        var clean = (title ?? string.Empty).Trim().ToLowerInvariant();
-        clean = InvalidSlugCharsRegex.Replace(clean, "-");
-        clean = MultiHyphenRegex.Replace(clean, "-").Trim('-');
-        var shortId = id.ToString("N")[..6];
-        return string.IsNullOrWhiteSpace(clean) ? shortId : $"{clean}-{shortId}";
-    }
+    private static string Slugify(string? title, Guid id) =>
+        TextAndJsonHelpers.Slugify(title, id, appendShortId: true);
 
     public sealed record SeoPageMeta(
         string Title,

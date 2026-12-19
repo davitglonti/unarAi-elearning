@@ -47,16 +47,10 @@ export const AUDIT_ACTION_CONFIG = {
   },
 };
 
+import { formatDateKa } from '../../../utils/formatters';
+
 export function formatDate(dateValue, includeTime = false) {
-  if (!dateValue) return '—';
-  const parsed = new Date(dateValue);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return parsed.toLocaleDateString('ka-GE', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    ...(includeTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-  });
+  return formatDateKa(dateValue, { includeTime, fallback: '—' });
 }
 
 export function normalizeDomainDisplay(domain) {

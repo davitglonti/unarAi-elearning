@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { isGuidValue } from '../../hooks/useLessonRatingsLive';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 
 const DOMAIN_META = {
   programming: {
@@ -49,7 +50,7 @@ export default function LessonStudyMaterialsCard({ lessonId, initialMaterials = 
   const [materials, setMaterials] = useState(initialMaterials);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [copiedIdx, setCopiedIdx] = useState(null);
+  const { copy: copyText, copiedKey: copiedIdx } = useCopyToClipboard(2000);
   const [showAllAnswers, setShowAllAnswers] = useState(true);
   const [revealedMap, setRevealedMap] = useState({});
   const [isOpen, setIsOpen] = useState(true);
@@ -58,7 +59,6 @@ export default function LessonStudyMaterialsCard({ lessonId, initialMaterials = 
   useEffect(() => {
     setMaterials(initialMaterials || null);
     setError('');
-    setCopiedIdx(null);
     setRevealedMap({});
   }, [lessonId, initialMaterials]);
 
@@ -85,14 +85,7 @@ export default function LessonStudyMaterialsCard({ lessonId, initialMaterials = 
   }, [lessonId, initialMaterials, materials]);
 
   const handleCopyCode = (code, idx) => {
-    if (!code) return;
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(code).catch(() => {});
-    }
-    setCopiedIdx(idx);
-    setTimeout(() => {
-      setCopiedIdx((prev) => (prev === idx ? null : prev));
-    }, 2000);
+    copyText(code, idx);
   };
 
   const domainKey = materials?.domainType && DOMAIN_META[materials.domainType] ? materials.domainType : 'general';

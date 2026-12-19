@@ -1,13 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { API_BASE } from '../services/api/httpClient';
+import { isGuid } from '../utils/formatters';
 
 export const LESSON_RATING_UPDATED_EVENT = 'unar-lesson-rating-updated';
 
-const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isGuidValue(value) {
-  return typeof value === 'string' && GUID_REGEX.test(value.trim());
-}
+export const isGuidValue = isGuid;
 
 /**
  * Normalizes a lesson rating payload from API response, SSE event, or custom window event.

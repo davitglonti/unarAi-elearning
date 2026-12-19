@@ -13,36 +13,10 @@ import {
 import { useSettings } from '../../context/SettingsContext';
 import { defaultUnarHireLanding } from '../../context/settings/defaultUnarHireLanding';
 import { defaultBusinessContent } from '../../context/settings/defaultBusinessContent';
-
-const HIRE_ICON_OPTIONS = [
-  'FileText',
-  'Mic',
-  'ShieldCheck',
-  'TrendingUp',
-  'Layers',
-  'BarChart3',
-  'QrCode',
-  'Lock',
-  'Sparkles',
-  'Award',
-  'Briefcase',
-  'Target',
-  'Zap',
-];
-
-const BUSINESS_ICON_OPTIONS = [
-  'Layers',
-  'Bot',
-  'Repeat',
-  'BarChart3',
-  'Award',
-  'FileText',
-  'Building2',
-  'Briefcase',
-  'Users',
-  'Sparkles',
-  'ShieldCheck',
-];
+import {
+  HIRE_CMS_ICON_OPTIONS as HIRE_ICON_OPTIONS,
+  BUSINESS_CMS_ICON_OPTIONS as BUSINESS_ICON_OPTIONS,
+} from '../../utils/cmsIcons';
 
 export default function AdminPagesCmsTab() {
   const { settings, updateUnarHireLanding, updateBusinessContent } = useSettings();

@@ -49,12 +49,8 @@ public partial class UnarHireService
     private static string GetInterviewPromptCacheKey(Guid interviewId) => $"unarhire:prompt:{interviewId}";
     private static string GetInterviewAudioCacheKey(Guid interviewId) => $"unarhire:audio:{interviewId}";
 
-    private static string Truncate(string? raw, int maxLen)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
-        var clean = Regex.Replace(raw.Trim(), @"\s+", " ");
-        return clean.Length <= maxLen ? clean : clean[..maxLen] + "...";
-    }
+    private static string Truncate(string? raw, int maxLen) =>
+        TextAndJsonHelpers.Truncate(raw, maxLen);
 
     private static int CountWords(string text) =>
         string.IsNullOrWhiteSpace(text)
@@ -71,22 +67,9 @@ public partial class UnarHireService
         catch { return new List<T>(); }
     }
 
-    private static string StripMarkdownCodeFences(string raw)
-    {
-        var cleaned = raw.Trim();
-        if (cleaned.StartsWith("```", StringComparison.Ordinal))
-        {
-            cleaned = Regex.Replace(cleaned, @"^```(?:json)?\s*", "", RegexOptions.IgnoreCase);
-            cleaned = Regex.Replace(cleaned, @"\s*```$", "");
-        }
-        return cleaned;
-    }
+    private static string StripMarkdownCodeFences(string raw) =>
+        TextAndJsonHelpers.StripMarkdownCodeFences(raw);
 
-    private static T? ParseJsonPayload<T>(string raw) where T : class
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-        var cleaned = StripMarkdownCodeFences(raw);
-        try { return JsonSerializer.Deserialize<T>(cleaned, JsonOptions); }
-        catch { return null; }
-    }
+    private static T? ParseJsonPayload<T>(string raw) where T : class =>
+        TextAndJsonHelpers.ParseJsonPayload<T>(raw, JsonOptions);
 }

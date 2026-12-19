@@ -34,19 +34,15 @@ export function toUtcStartIso(dateStr) {
   return new Date(`${dateStr}T00:00:00.000Z`).toISOString();
 }
 
+import { formatDateKa as formatKaDate } from '../../../utils/formatters';
+
 export function toUtcEndIso(dateStr) {
   return new Date(`${dateStr}T23:59:59.999Z`).toISOString();
 }
 
 export function formatDateKa(isoString) {
   const date = parseUtcDate(isoString);
-  if (!date) return '—';
-  return date.toLocaleDateString('ka-GE', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+  return formatKaDate(date, { utc: true, fallback: '—' });
 }
 
 export function formatWatchDuration(seconds) {

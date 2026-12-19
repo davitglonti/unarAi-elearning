@@ -36,3 +36,28 @@ export function stripTextForMeta(raw, maxLength = 160) {
   if (cleaned.length <= maxLength) return cleaned;
   return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
 }
+
+export function formatDurationMinutesKa(totalMinutes, fallback = '15 წთ') {
+  const mins = Math.max(0, Math.round(Number(totalMinutes || 0)));
+  if (mins === 0) return fallback;
+  if (mins < 60) return `${mins} წთ`;
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? `${hrs} სთ ${rem} წთ` : `${hrs} სთ`;
+}
+
+export function formatDateKa(
+  dateValue,
+  { includeTime = false, month = 'short', utc = false, fallback = '—' } = {}
+) {
+  if (!dateValue) return fallback;
+  const parsed = dateValue instanceof Date ? dateValue : new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return fallback;
+  return parsed.toLocaleDateString('ka-GE', {
+    year: 'numeric',
+    month,
+    day: 'numeric',
+    ...(includeTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+    ...(utc ? { timeZone: 'UTC' } : {}),
+  });
+}

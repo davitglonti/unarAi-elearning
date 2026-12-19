@@ -2,42 +2,19 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   Award,
-  BarChart3,
   Briefcase,
   Building2,
   CheckCircle2,
   ChevronDown,
-  FileText,
-  Layers,
-  Lock,
-  Mic,
-  QrCode,
-  ShieldCheck,
   Sparkles,
   Target,
-  TrendingUp,
   UserCheck,
   Users,
   Zap,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { defaultUnarHireLanding } from '../context/settings/defaultUnarHireLanding';
-
-const ICON_MAP = {
-  FileText,
-  Mic,
-  ShieldCheck,
-  TrendingUp,
-  Layers,
-  BarChart3,
-  QrCode,
-  Lock,
-  Sparkles,
-  Award,
-  Briefcase,
-  Target,
-  Zap,
-};
+import { resolveCmsIcon } from '../utils/cmsIcons';
 
 const SAMPLE_SCORES = [
   { label: 'ტექნიკური სიღრმე', score: 92, bar: 'bg-[#6C2BFF]' },
@@ -267,7 +244,7 @@ export default function UnarHireLandingPage({
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
             {steps.map((step, idx) => {
-              const Icon = ICON_MAP[step.icon] || Sparkles;
+              const Icon = resolveCmsIcon(step.icon, Sparkles);
               return (
                 <div
                   key={`${step.num || idx}-${step.title}`}
@@ -316,7 +293,7 @@ export default function UnarHireLandingPage({
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
             {features.map((feat, idx) => {
-              const Icon = ICON_MAP[feat.icon] || Sparkles;
+              const Icon = resolveCmsIcon(feat.icon, Sparkles);
               return (
                 <div
                   key={`${feat.title}-${idx}`}

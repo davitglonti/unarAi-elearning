@@ -273,10 +273,6 @@ public class NotificationService : INotificationService
         await _context.SaveChangesAsync(ct);
     }
 
-    private static string Truncate(string value, int maxLength)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
-        var trimmed = value.Trim();
-        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
-    }
+    private static string Truncate(string value, int maxLength) =>
+        TextAndJsonHelpers.Truncate(value, maxLength, suffix: string.Empty, collapseWhitespace: false);
 }
