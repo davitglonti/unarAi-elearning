@@ -1,8 +1,9 @@
 import React from 'react';
-import { Check, CheckCircle, ShieldCheck, Star } from 'lucide-react';
+import { Check, CheckCircle, Clock, ShieldCheck, Star } from 'lucide-react';
 import BunnyPlayer from '../BunnyPlayer';
 import { LessonRatingWidget } from '../player/LessonRatingWidget';
 import { resolveVideoUrl } from './coursePlayerHelpers';
+import { formatRemainingWatchTime } from './useLessonWatchProgress';
 
 export function LessonVideoStage({
   isExamFocusActive,
@@ -22,6 +23,8 @@ export function LessonVideoStage({
   setActivePage,
   setCurrentVideoTime,
   handleCompleteCurrentLesson,
+  activeWatchState,
+  handleVideoEnded,
   completedLessonIds,
   activeLessonLiveRating,
   hasRatedActiveLesson,
@@ -92,7 +95,9 @@ export function LessonVideoStage({
                 }
               }}
               onEnded={() => {
-                if (activeLesson?.id) {
+                if (handleVideoEnded) {
+                  handleVideoEnded();
+                } else if (activeLesson?.id) {
                   handleCompleteCurrentLesson({
                     autoAdvance: Boolean(currentUser?.autoPlayNextLesson),
                     showRatingPrompt: !currentUser?.autoPlayNextLesson,
@@ -134,6 +139,33 @@ export function LessonVideoStage({
               <div className="w-full sm:w-auto justify-center px-4 py-2 sm:py-2.5 rounded-xl bg-[#ECFDF5] text-[#006C49] border border-[#10B981]/30 text-xs font-bold flex items-center gap-2">
                 <Check className="w-4 h-4 text-[#10B981]" />
                 <span>დასრულებულია</span>
+              </div>
+            ) : activeWatchState?.requiredWatchSeconds > 0 && !activeWatchState.canCompleteByWatchTime ? (
+              <div
+                title="გაკვეთილის დასრულებისთვის საჭიროა ვიდეოს მინიმუმ 80%-ის ყურება — 80%-ზე გაკვეთილი ავტომატურად ჩაითვლება."
+                className="w-full sm:w-auto min-w-[220px] px-3.5 py-2 rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] text-[#464555] text-xs font-semibold flex flex-col gap-1.5"
+              >
+                <div className="flex items-center justify-between gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 text-[#0B0719] font-bold">
+                    <Clock className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+                    <span>
+                      {activeWatchState.isSyncingCompletion
+                        ? 'სინქრონიზაცია...'
+                        : `უყურე ვიდეოს · ${activeWatchState.watchedPercent}% / 80%`}
+                    </span>
+                  </span>
+                  {!activeWatchState.isSyncingCompletion && activeWatchState.remainingRequiredSeconds > 0 && (
+                    <span className="text-[11px] text-[#6D28D9] font-semibold whitespace-nowrap">
+                      დარჩა ~{formatRemainingWatchTime(activeWatchState.remainingRequiredSeconds)}
+                    </span>
+                  )}
+                </div>
+                <div className="w-full h-1.5 bg-[#E4E4E7] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#7C3AED] rounded-full transition-all duration-500"
+                    style={{ width: `${activeWatchState.progressTowardTargetPercent}%` }}
+                  />
+                </div>
               </div>
             ) : (
               <button

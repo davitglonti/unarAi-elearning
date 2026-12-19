@@ -19,8 +19,19 @@ export function PlayerStatusHeader({
   loadEarnedCertificate,
   setShowCompletionCelebration,
   handleCompleteCurrentLesson,
+  activeWatchState,
+  isOpenAccessCourse,
 }) {
   const activeLessonIdx = allLessons.findIndex(l => l.id === activeLesson?.id);
+  const isActiveLessonCompleted = completedLessonIds.has(activeLesson?.id);
+  const watchRequirementUnmet = Boolean(
+    !isActiveLessonCompleted
+    && activeWatchState?.requiredWatchSeconds > 0
+    && !activeWatchState.canCompleteByWatchTime,
+  );
+  const nextLesson = activeLessonIdx >= 0 && activeLessonIdx < allLessons.length - 1
+    ? allLessons[activeLessonIdx + 1]
+    : null;
 
   return (
     <section className="w-full bg-white rounded-2xl border border-[#E2E8F0] shadow-xs p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 sm:gap-4">
@@ -135,14 +146,40 @@ export function PlayerStatusHeader({
                     <span className="hidden sm:inline">სერტიფიკატის ნახვა</span>
                   </button>
                 </>
+              ) : watchRequirementUnmet ? (
+                isOpenAccessCourse && nextLesson ? (
+                  <button
+                    type="button"
+                    onClick={() => handleLessonSwitch(nextLesson)}
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#7C3AED] text-white hover:bg-[#6D28D9] text-xs sm:text-[13px] font-semibold shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                  >
+                    <span className="sm:hidden">შემდეგი</span>
+                    <span className="hidden sm:inline">შემდეგი ლექცია</span>
+                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="შემდეგ გაკვეთილზე გადასასვლელად საჭიროა მიმდინარე ვიდეოს მინიმუმ 80%-ის ყურება"
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#F4F4F6] text-[#777587] border border-[#E2E8F0] text-xs sm:text-[13px] font-semibold cursor-not-allowed whitespace-nowrap"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+                    <span>
+                      {activeWatchState?.isSyncingCompletion
+                        ? 'სინქრონიზაცია...'
+                        : `ვიდეო: ${activeWatchState?.watchedPercent ?? 0}% / 80%`}
+                    </span>
+                  </button>
+                )
               ) : (
                 <button
                   type="button"
                   onClick={() => handleCompleteCurrentLesson({ autoAdvance: true, showRatingPrompt: false })}
                   className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#7C3AED] text-white hover:bg-[#6D28D9] text-xs sm:text-[13px] font-semibold shadow-sm transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <span className="sm:hidden">{completedLessonIds.has(activeLesson?.id) ? 'შემდეგი' : 'დასრულება და შემდეგი'}</span>
-                  <span className="hidden sm:inline">{completedLessonIds.has(activeLesson?.id) ? 'შემდეგი ლექცია' : 'მონიშნე და შემდეგი'}</span>
+                  <span className="sm:hidden">{isActiveLessonCompleted ? 'შემდეგი' : 'დასრულება და შემდეგი'}</span>
+                  <span className="hidden sm:inline">{isActiveLessonCompleted ? 'შემდეგი ლექცია' : 'მონიშნე და შემდეგი'}</span>
                   <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 </button>
               )}

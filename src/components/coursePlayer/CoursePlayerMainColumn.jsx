@@ -38,6 +38,8 @@ export function CoursePlayerMainColumn({
   setCurrentVideoTime,
   currentVideoTime,
   handleCompleteCurrentLesson,
+  activeWatchState,
+  handleVideoEnded,
   handleSeekToTime,
   activeLessonLiveRating,
   hasRatedActiveLesson,
@@ -134,6 +136,8 @@ export function CoursePlayerMainColumn({
             setActivePage={setActivePage}
             setCurrentVideoTime={setCurrentVideoTime}
             handleCompleteCurrentLesson={handleCompleteCurrentLesson}
+            activeWatchState={activeWatchState}
+            handleVideoEnded={handleVideoEnded}
             completedLessonIds={completedLessonIds}
             activeLessonLiveRating={activeLessonLiveRating}
             hasRatedActiveLesson={hasRatedActiveLesson}

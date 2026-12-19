@@ -40,12 +40,22 @@ export function ModuleUnlockBanner({
         </div>
       )}
 
-      {successNotice && (
-        <div className="p-3.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold rounded-xl flex items-center gap-2 animate-in fade-in">
-          <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
-          <span>{successNotice}</span>
-        </div>
-      )}
+      {successNotice && (() => {
+        const isWarning = successNotice.startsWith('🔒')
+          || successNotice.includes('მინიმუმ 80%')
+          || successNotice.includes('ვერ მოხერხდა')
+          || successNotice.includes('აუცილებელია');
+        return (
+          <div className={`p-3.5 text-xs font-semibold rounded-xl flex items-center gap-2 border animate-in fade-in ${
+            isWarning
+              ? 'bg-amber-50 border-amber-200 text-amber-900'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+          }`}>
+            <Sparkles className={`w-4 h-4 shrink-0 ${isWarning ? 'text-amber-600' : 'text-emerald-600'}`} />
+            <span>{successNotice}</span>
+          </div>
+        );
+      })()}
     </>
   );
 }

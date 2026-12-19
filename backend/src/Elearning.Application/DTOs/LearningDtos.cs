@@ -46,6 +46,8 @@ public class LessonLearnDto
     public bool HasQuiz { get; set; } = false;
     public bool IsCompleted { get; set; }
     public int LastWatchedPositionSeconds { get; set; }
+    public int WatchedSeconds { get; set; }
+    public int RequiredWatchSeconds { get; set; }
     public double AverageRating { get; set; }
     public int RatingsCount { get; set; }
     public int? MyRating { get; set; }

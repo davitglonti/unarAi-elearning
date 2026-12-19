@@ -25,6 +25,7 @@ import { useQuizExamEngine } from '../components/coursePlayer/useQuizExamEngine'
 import { useCourseLoader } from '../components/coursePlayer/useCourseLoader';
 import { useLessonChapters } from '../components/coursePlayer/useLessonChapters';
 import { useLessonQaAndNotes } from '../components/coursePlayer/useLessonQaAndNotes';
+import { useLessonWatchProgress } from '../components/coursePlayer/useLessonWatchProgress';
 import { PlayerTopBar } from '../components/coursePlayer/PlayerTopBar';
 import { CoursePlayerMainColumn } from '../components/coursePlayer/CoursePlayerMainColumn';
 
@@ -217,15 +218,18 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     quizEngine.loadQuizForLesson(lesson.id, lesson);
   };
 
-  const handleCompleteCurrentLesson = async ({ autoAdvance = true, showRatingPrompt = false } = {}) => {
+  const handleCompleteCurrentLesson = async ({ autoAdvance = true, showRatingPrompt = false, isAutoComplete = false } = {}) => {
     if (!activeLesson) return;
 
     const alreadyCompleted = completedLessonIds.has(activeLesson.id);
 
     if (!alreadyCompleted) {
-      if (activeLesson.lessonType === 'Quiz' || activeLesson.quiz) {
+      if (activeLesson.lessonType === 'Quiz' || activeLesson.hasQuiz || activeLesson.quiz) {
         if (!passedQuizIds.has(activeLesson.id)) {
-          alert('ამ ლექციის დასასრულებლად აუცილებელია თანდართული ტესტის წარმატებით ჩაბარება.');
+          if (!isAutoComplete) {
+            setSuccessNotice('ამ ლექციის დასასრულებლად აუცილებელია თანდართული ტესტის წარმატებით ჩაბარება.');
+            setTimeout(() => setSuccessNotice(''), 5500);
+          }
           return;
         }
       }
@@ -235,7 +239,10 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
           await api.learning.completeLesson(activeLesson.id, currentVideoTime, true);
         } catch (e) {
           console.warn('Could not complete lesson on server:', e.message);
-          alert(e.message || 'ლექციის დასრულება ვერ მოხერხდა.');
+          if (!isAutoComplete) {
+            setSuccessNotice(e.message || 'ლექციის დასრულება ვერ მოხერხდა.');
+            setTimeout(() => setSuccessNotice(''), 5500);
+          }
           return;
         }
       }
@@ -269,8 +276,12 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     }
 
     if (!alreadyCompleted) {
-      setSuccessNotice('ლექცია მონიშნულია როგორც დასრულებული! 🎉');
-      setTimeout(() => setSuccessNotice(''), 3500);
+      setSuccessNotice(
+        isAutoComplete
+          ? 'გაკვეთილი ავტომატურად დასრულდა (ვიდეოს 80%+ ნანახია) 🎉'
+          : 'ლექცია მონიშნულია როგორც დასრულებული! 🎉',
+      );
+      setTimeout(() => setSuccessNotice(''), 4000);
     }
 
     if (isAllComplete) {
@@ -280,6 +291,18 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
       handleLessonSwitch(nextLesson);
     }
   };
+
+  // Real watch-time progress (80% video rule + auto-complete once server confirms >= 80%)
+  const { activeWatchState, handleVideoEnded } = useLessonWatchProgress({
+    courseContent,
+    activeLesson,
+    currentUser: resolvedUser,
+    isAuthorOrAdmin,
+    completedLessonIds,
+    passedQuizIds,
+    handleCompleteCurrentLesson,
+    setSuccessNotice,
+  });
 
   const handleSeekToTime = (seconds) => {
     const cleanSeconds = Math.max(0, Number(seconds || 0));
@@ -328,6 +351,8 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
               loadEarnedCertificate={loadEarnedCertificate}
               setShowCompletionCelebration={setShowCompletionCelebration}
               handleCompleteCurrentLesson={handleCompleteCurrentLesson}
+              activeWatchState={activeWatchState}
+              isOpenAccessCourse={isOpenAccessCourse}
             />
 
             {/* Main Split Grid */}
@@ -365,6 +390,8 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                 setCurrentVideoTime={setCurrentVideoTime}
                 currentVideoTime={currentVideoTime}
                 handleCompleteCurrentLesson={handleCompleteCurrentLesson}
+                activeWatchState={activeWatchState}
+                handleVideoEnded={handleVideoEnded}
                 handleSeekToTime={handleSeekToTime}
                 activeLessonLiveRating={activeLessonLiveRating}
                 hasRatedActiveLesson={hasRatedActiveLesson}

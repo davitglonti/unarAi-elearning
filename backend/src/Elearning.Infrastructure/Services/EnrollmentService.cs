@@ -217,6 +217,13 @@ public class EnrollmentService : IEnrollmentService
             .Where(lp => lp.UserId == progressUserId)
             .ToDictionaryAsync(lp => lp.LessonId, lp => lp);
 
+        var lessonWatchedSecondsMap = await _context.WatchTimeRecords
+            .AsNoTracking()
+            .Where(w => w.UserId == progressUserId && w.CourseId == courseId)
+            .GroupBy(w => w.LessonId)
+            .Select(g => new { LessonId = g.Key, TotalSeconds = g.Sum(x => x.WatchedSeconds) })
+            .ToDictionaryAsync(x => x.LessonId, x => x.TotalSeconds);
+
         var courseLessonRatings = await _context.LessonRatings
             .AsNoTracking()
             .Where(lr => lr.CourseId == courseId)
@@ -259,6 +266,10 @@ public class EnrollmentService : IEnrollmentService
                     var hasProgress = userProgressMap.TryGetValue(l.Id, out var lp);
                     var canAccess = isEnrolled || l.IsFreePreview;
                     lessonRatingsByLesson.TryGetValue(l.Id, out var ratingInfo);
+                    lessonWatchedSecondsMap.TryGetValue(l.Id, out var watchedSeconds);
+                    var requiredWatchSeconds = (isInstructorOrAdmin || !isEnrolled)
+                        ? 0
+                        : ComputeRequiredWatchSeconds(l);
 
                     List<LessonResourceDto> resourcesList = new();
                     if (!string.IsNullOrWhiteSpace(l.ResourcesJson))
@@ -285,6 +296,8 @@ public class EnrollmentService : IEnrollmentService
                         HasQuiz = l.Quiz != null,
                         IsCompleted = hasProgress && lp!.IsCompleted,
                         LastWatchedPositionSeconds = hasProgress ? lp!.LastWatchedPositionSeconds : 0,
+                        WatchedSeconds = watchedSeconds,
+                        RequiredWatchSeconds = requiredWatchSeconds,
                         AverageRating = ratingInfo.AverageRating,
                         RatingsCount = ratingInfo.RatingsCount,
                         MyRating = ratingInfo.MyRating,
@@ -337,6 +350,34 @@ public class EnrollmentService : IEnrollmentService
                 if (!hasPassedQuiz)
                 {
                     throw new InvalidOperationException("This lesson contains a required quiz. You must achieve a passing score on the quiz to complete this lesson.");
+                }
+            }
+        }
+
+        // Video Watch-Time Integrity: enrolled students must watch at least 80% of video duration before completing
+        if (dto.MarkAsComplete && hasAccess && !isInstructorOrAdmin)
+        {
+            var requiredWatchSeconds = ComputeRequiredWatchSeconds(lesson);
+            if (requiredWatchSeconds > 0)
+            {
+                var alreadyCompleted = await _context.LessonProgresses
+                    .AsNoTracking()
+                    .AnyAsync(lp => lp.LessonId == lessonId && lp.UserId == userId && lp.IsCompleted);
+
+                if (!alreadyCompleted)
+                {
+                    var totalWatchedSeconds = await _context.WatchTimeRecords
+                        .AsNoTracking()
+                        .Where(w => w.UserId == userId && w.LessonId == lessonId)
+                        .SumAsync(w => (int?)w.WatchedSeconds) ?? 0;
+
+                    if (totalWatchedSeconds < requiredWatchSeconds)
+                    {
+                        var totalDurationSeconds = lesson.DurationMinutes * 60.0;
+                        var watchedPct = Math.Clamp((int)Math.Floor((totalWatchedSeconds / totalDurationSeconds) * 100.0), 0, 79);
+                        throw new InvalidOperationException(
+                            $"ამ გაკვეთილის დასასრულებლად საჭიროა ვიდეოს მინიმუმ 80%-ის ყურება (ამჟამად: {watchedPct}% / 80%).");
+                    }
                 }
             }
         }
@@ -722,6 +763,21 @@ public class EnrollmentService : IEnrollmentService
         var hasAccess = await _courseAccessService.HasCourseAccessAsync(userId, lessonCourse.Id);
         if (!hasAccess)
             throw new UnauthorizedAccessException("You must be enrolled in the course to manage lesson notes.");
+    }
+
+    public const double RequiredVideoWatchRatio = 0.80;
+
+    internal static int ComputeRequiredWatchSeconds(Lesson? lesson)
+    {
+        if (lesson == null
+            || string.IsNullOrWhiteSpace(lesson.VideoUrl)
+            || lesson.DurationMinutes <= 0
+            || string.Equals(lesson.LessonType, "Quiz", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        return (int)Math.Ceiling(lesson.DurationMinutes * 60.0 * RequiredVideoWatchRatio);
     }
 
     private static bool IsCoursePublished(Course course) =>

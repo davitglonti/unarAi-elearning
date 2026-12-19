@@ -1014,4 +1014,167 @@ public class WatchTimeSecurityTests
         var progress = await context.LessonProgresses.SingleAsync(lp => lp.UserId == student.Id && lp.LessonId == seeded.PaidLesson.Id);
         progress.LastWatchedPositionSeconds.Should().Be(120);
     }
+
+    [Fact]
+    public async Task CompleteLessonAsync_VideoLessonUnder80Percent_BlocksStudentWithClearError()
+    {
+        using var context = CreateDbContext();
+        var enrollmentService = new EnrollmentService(context);
+
+        var instructor = await SeedUserAsync(context, UserRole.Instructor, "inst_80block");
+        var student = await SeedUserAsync(context, UserRole.Student, "student_80block");
+        // 5-minute video lesson => requires 240 seconds (80%)
+        var seeded = await SeedCourseAsync(context, instructor.Id, durationMinutes: 5);
+        context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = seeded.Course.Id });
+        context.WatchTimeRecords.Add(new WatchTimeRecord
+        {
+            UserId = student.Id,
+            CourseId = seeded.Course.Id,
+            LessonId = seeded.PaidLesson.Id,
+            InstructorId = instructor.Id,
+            WatchedSeconds = 120, // 40%
+            CreatedAt = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+
+        var act = async () => await enrollmentService.CompleteLessonAsync(
+            seeded.PaidLesson.Id,
+            student.Id,
+            new CompleteLessonDto { MarkAsComplete = true, LastWatchedPositionSeconds = 290 });
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*80%*");
+
+        var progress = await context.LessonProgresses
+            .FirstOrDefaultAsync(lp => lp.UserId == student.Id && lp.LessonId == seeded.PaidLesson.Id);
+        progress.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task CompleteLessonAsync_VideoLessonAtOrAbove80PercentAcrossDays_SucceedsAndHydratesDto()
+    {
+        using var context = CreateDbContext();
+        var enrollmentService = new EnrollmentService(context);
+
+        var instructor = await SeedUserAsync(context, UserRole.Instructor, "inst_80pass");
+        var student = await SeedUserAsync(context, UserRole.Student, "student_80pass");
+        // 5-minute video lesson => requires 240 seconds (80%)
+        var seeded = await SeedCourseAsync(context, instructor.Id, durationMinutes: 5);
+        context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = seeded.Course.Id });
+        context.WatchTimeRecords.AddRange(
+            new WatchTimeRecord
+            {
+                UserId = student.Id,
+                CourseId = seeded.Course.Id,
+                LessonId = seeded.PaidLesson.Id,
+                InstructorId = instructor.Id,
+                WatchedSeconds = 150,
+                CreatedAt = DateTime.UtcNow.AddDays(-1)
+            },
+            new WatchTimeRecord
+            {
+                UserId = student.Id,
+                CourseId = seeded.Course.Id,
+                LessonId = seeded.PaidLesson.Id,
+                InstructorId = instructor.Id,
+                WatchedSeconds = 90,
+                CreatedAt = DateTime.UtcNow
+            });
+        await context.SaveChangesAsync();
+
+        var courseDto = await enrollmentService.GetCourseLearningContentAsync(seeded.Course.Id, student.Id);
+        var paidLessonDto = courseDto.Sections.SelectMany(s => s.Lessons).Single(l => l.Id == seeded.PaidLesson.Id);
+        paidLessonDto.WatchedSeconds.Should().Be(240);
+        paidLessonDto.RequiredWatchSeconds.Should().Be(240);
+
+        var ok = await enrollmentService.CompleteLessonAsync(
+            seeded.PaidLesson.Id,
+            student.Id,
+            new CompleteLessonDto { MarkAsComplete = true, LastWatchedPositionSeconds = 240 });
+
+        ok.Should().BeTrue();
+        var progress = await context.LessonProgresses
+            .SingleAsync(lp => lp.UserId == student.Id && lp.LessonId == seeded.PaidLesson.Id);
+        progress.IsCompleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CompleteLessonAsync_AdminAndCourseAuthor_Bypass80PercentWatchRequirement()
+    {
+        using var context = CreateDbContext();
+        var enrollmentService = new EnrollmentService(context);
+
+        var instructor = await SeedUserAsync(context, UserRole.Instructor, "inst_bypass");
+        var admin = await SeedUserAsync(context, UserRole.Admin, "admin_bypass");
+        var seeded = await SeedCourseAsync(context, instructor.Id, durationMinutes: 10);
+
+        var adminContent = await enrollmentService.GetCourseLearningContentAsync(seeded.Course.Id, admin.Id);
+        adminContent.Sections.SelectMany(s => s.Lessons).All(l => l.RequiredWatchSeconds == 0).Should().BeTrue();
+
+        var instOk = await enrollmentService.CompleteLessonAsync(
+            seeded.PaidLesson.Id,
+            instructor.Id,
+            new CompleteLessonDto { MarkAsComplete = true, LastWatchedPositionSeconds = 0 });
+        var adminOk = await enrollmentService.CompleteLessonAsync(
+            seeded.PaidLesson.Id,
+            admin.Id,
+            new CompleteLessonDto { MarkAsComplete = true, LastWatchedPositionSeconds = 0 });
+
+        instOk.Should().BeTrue();
+        adminOk.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CompleteLessonAsync_TextLessonOrZeroDuration_DoesNotRequireWatchTime()
+    {
+        using var context = CreateDbContext();
+        var enrollmentService = new EnrollmentService(context);
+
+        var instructor = await SeedUserAsync(context, UserRole.Instructor, "inst_text");
+        var student = await SeedUserAsync(context, UserRole.Student, "student_text");
+        var seeded = await SeedCourseAsync(context, instructor.Id, durationMinutes: 10);
+        seeded.PaidLesson.VideoUrl = null; // Text-only lesson
+        seeded.PreviewLesson.DurationMinutes = 0; // Video lesson without duration metadata
+        context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = seeded.Course.Id });
+        await context.SaveChangesAsync();
+
+        var textOk = await enrollmentService.CompleteLessonAsync(
+            seeded.PaidLesson.Id,
+            student.Id,
+            new CompleteLessonDto { MarkAsComplete = true, LastWatchedPositionSeconds = 0 });
+        var zeroDurOk = await enrollmentService.CompleteLessonAsync(
+            seeded.PreviewLesson.Id,
+            student.Id,
+            new CompleteLessonDto { MarkAsComplete = true, LastWatchedPositionSeconds = 0 });
+
+        textOk.Should().BeTrue();
+        zeroDurOk.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CompleteLessonAsync_AlreadyCompletedVideoLesson_RemainsIdempotentWithoutWatchRecords()
+    {
+        using var context = CreateDbContext();
+        var enrollmentService = new EnrollmentService(context);
+
+        var instructor = await SeedUserAsync(context, UserRole.Instructor, "inst_idem");
+        var student = await SeedUserAsync(context, UserRole.Student, "student_idem");
+        var seeded = await SeedCourseAsync(context, instructor.Id, durationMinutes: 8);
+        context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = seeded.Course.Id });
+        context.LessonProgresses.Add(new LessonProgress
+        {
+            UserId = student.Id,
+            LessonId = seeded.PaidLesson.Id,
+            IsCompleted = true,
+            CompletedAt = DateTime.UtcNow.AddDays(-5)
+        });
+        await context.SaveChangesAsync();
+
+        var ok = await enrollmentService.CompleteLessonAsync(
+            seeded.PaidLesson.Id,
+            student.Id,
+            new CompleteLessonDto { MarkAsComplete = true, LastWatchedPositionSeconds = 100 });
+
+        ok.Should().BeTrue();
+    }
 }
