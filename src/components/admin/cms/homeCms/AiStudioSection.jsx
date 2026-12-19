@@ -19,7 +19,7 @@ export function AiStudioSection({ homeCmsForm, updateNestedCms }) {
     if (!file) return;
     try {
       setUploadingStudioImg(true);
-      const res = await api.uploads.uploadImage(file);
+      const res = await api.admin.uploadAsset(file);
       const url = res?.url || res?.fileUrl || res;
       if (url) {
         const list = [...(homeCmsForm.aiStudio?.features || defaultHomeContent.aiStudio.features)];
@@ -57,7 +57,7 @@ export function AiStudioSection({ homeCmsForm, updateNestedCms }) {
     if (!file) return;
     try {
       setUploadingStudioImg(true);
-      const res = await api.uploads.uploadImage(file);
+      const res = await api.admin.uploadAsset(file);
       const url = res?.url || res?.fileUrl || res;
       if (url) {
         updateAiStudioPreview('explain', 'imageUrl', url);

@@ -1,16 +1,34 @@
 import React from 'react';
 import { Code, FolderArchive, FileText, Download, ExternalLink } from 'lucide-react';
 
+function isSafeResourceUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export function LessonResourcesTab({ activeLesson, resolveVideoUrl }) {
   const getDownloadUrl = (url) => {
     if (!url || url === '#') return '#';
-    return resolveVideoUrl ? resolveVideoUrl(url) : url;
+    const resolved = resolveVideoUrl ? resolveVideoUrl(url) : url;
+    return isSafeResourceUrl(resolved) ? resolved : '#';
   };
 
   const handleDownload = async (e, res) => {
     if (!res.fileUrl || res.fileUrl === '#') return;
     const token = localStorage.getItem('unarai_token');
-    const resolved = resolveVideoUrl ? resolveVideoUrl(res.fileUrl) : res.fileUrl;
+    const resolved = getDownloadUrl(res.fileUrl);
+    if (resolved === '#') {
+      e.preventDefault();
+      return;
+    }
 
     if (resolved.includes('/api/media/secure') || resolved.includes('/media/secure')) {
       e.preventDefault();

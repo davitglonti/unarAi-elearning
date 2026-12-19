@@ -73,19 +73,38 @@ public static class JwtTokenValidationHelper
             return (false, "Token role claim no longer matches current user role.");
         }
 
-        if (deviceSecurityService != null && !string.IsNullOrWhiteSpace(deviceId))
+        if (deviceSecurityService != null)
         {
-            var (allowed, deviceFailure) = await deviceSecurityService.ValidateOrTouchAuthenticatedDeviceAsync(
-                userId,
-                userState.Role == UserRole.Admin,
-                deviceId,
-                userAgent,
-                ipAddress,
-                cancellationToken);
+            var effectiveDeviceId = !string.IsNullOrWhiteSpace(deviceId)
+                ? deviceId
+                : principal.FindFirst("device_id")?.Value;
 
-            if (!allowed)
+            if (!string.IsNullOrWhiteSpace(effectiveDeviceId))
             {
-                return (false, deviceFailure ?? "Device authorization failed.");
+                var (allowed, deviceFailure) = await deviceSecurityService.ValidateOrTouchAuthenticatedDeviceAsync(
+                    userId,
+                    userState.Role == UserRole.Admin,
+                    effectiveDeviceId,
+                    userAgent,
+                    ipAddress,
+                    cancellationToken);
+
+                if (!allowed)
+                {
+                    return (false, deviceFailure ?? "Device authorization failed.");
+                }
+            }
+            else if (userState.Role != UserRole.Admin)
+            {
+                // Prevent bypassing revoked-device checks or the 4-device limit by omitting X-Device-Id
+                var hasRegisteredDevices = await dbContext.UserDevices
+                    .AsNoTracking()
+                    .AnyAsync(d => d.UserId == userId, cancellationToken);
+
+                if (hasRegisteredDevices)
+                {
+                    return (false, "მოწყობილობის იდენტიფიკატორი აუცილებელია. გთხოვთ განაახლოთ გვერდი ან შეხვიდეთ თავიდან.");
+                }
             }
         }
 

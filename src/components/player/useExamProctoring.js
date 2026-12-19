@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 export function useExamProctoring({
   activeTab,
@@ -22,6 +22,8 @@ export function useExamProctoring({
   const [proctorToast, setProctorToast] = useState('');
   const [isFullscreenExam, setIsFullscreenExam] = useState(false);
   const [cooldownRemainingSeconds, setCooldownRemainingSeconds] = useState(0);
+  const onStrikeChangeRef = useRef(onStrikeChange);
+  onStrikeChangeRef.current = onStrikeChange;
 
   const getCooldownStorageKey = useCallback((lessonId) => {
     const uId = currentUserId || userEmail || 'student';
@@ -79,8 +81,8 @@ export function useExamProctoring({
 
       setExamStrikes(prev => {
         const nextStrikes = Math.min(3, prev + 1);
-        if (onStrikeChange) {
-          onStrikeChange(nextStrikes);
+        if (onStrikeChangeRef.current) {
+          onStrikeChangeRef.current(nextStrikes);
         }
         if (nextStrikes >= 3) {
           setExamTerminated(true);
@@ -139,7 +141,7 @@ export function useExamProctoring({
       window.removeEventListener('blur', onWindowBlur);
       if (debounceTimeout) clearTimeout(debounceTimeout);
     };
-  }, [activeTab, isExamStarted, quizResult, examTerminated, quizData, cooldownRemainingSeconds, activeLesson, getCooldownStorageKey, setIsExamStarted, setQuizResult, onStrikeChange]);
+  }, [activeTab, isExamStarted, quizResult, examTerminated, quizData, cooldownRemainingSeconds, activeLesson, getCooldownStorageKey, setIsExamStarted, setQuizResult]);
 
   // 1b. Warn before accidental tab close or reload during active exam
   useEffect(() => {

@@ -249,7 +249,7 @@ public class InstructorCoursesController : BaseApiController
             return BadRequest(new { message = "File exceeds 200MB size limit." });
 
         using var stream = file.OpenReadStream();
-        var url = await _mediaService.UploadFileAsync(stream, file.FileName, file.ContentType, isPublic);
+        var url = await _mediaService.UploadFileAsync(stream, file.FileName, file.ContentType, isPublic, CurrentUserId);
 
         return Ok(new { url });
     }

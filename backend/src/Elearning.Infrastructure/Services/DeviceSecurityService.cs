@@ -52,7 +52,7 @@ public partial class DeviceSecurityService : IDeviceSecurityService
 
         if (!string.IsNullOrEmpty(cleanDeviceId))
         {
-            var sem = DeviceBindLocks.GetOrAdd($"{user.Id}:{cleanDeviceId}", _ => new SemaphoreSlim(1, 1));
+            var sem = DeviceBindLocks.GetOrAdd(user.Id.ToString("N"), _ => new SemaphoreSlim(1, 1));
             await sem.WaitAsync(cancellationToken);
             try
             {
@@ -164,7 +164,7 @@ public partial class DeviceSecurityService : IDeviceSecurityService
         var cleanIp = NormalizeIp(ipAddress);
         var (deviceName, browser, osName, deviceType) = ParseUserAgent(userAgent);
 
-        var sem = DeviceBindLocks.GetOrAdd($"{userId}:{cleanDeviceId}", _ => new SemaphoreSlim(1, 1));
+        var sem = DeviceBindLocks.GetOrAdd(userId.ToString("N"), _ => new SemaphoreSlim(1, 1));
         await sem.WaitAsync(cancellationToken);
         try
         {

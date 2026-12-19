@@ -13,7 +13,7 @@ export function useCertificateManager({
 
   // Fetch or issue certificate for this course
   const loadEarnedCertificate = async () => {
-    const courseId = activeCourse?.id || courseContent?.id;
+    const courseId = activeCourse?.courseId || activeCourse?.id || courseContent?.id;
     if (!courseId) return null;
 
     setIsLoadingCertificate(true);

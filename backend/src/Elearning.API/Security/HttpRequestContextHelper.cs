@@ -31,20 +31,8 @@ public static class HttpRequestContextHelper
             userAgent = null;
         }
 
-        // X-Real-IP is set directly by Nginx ($remote_addr) so it cannot be spoofed when behind Nginx
-        var ipAddress = req.Headers["X-Real-IP"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(ipAddress))
-        {
-            var forwardedFor = req.Headers["X-Forwarded-For"].FirstOrDefault();
-            if (!string.IsNullOrWhiteSpace(forwardedFor))
-            {
-                ipAddress = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
-            }
-        }
-        if (string.IsNullOrWhiteSpace(ipAddress))
-        {
-            ipAddress = httpContext.Connection.RemoteIpAddress?.ToString();
-        }
+        // Use Connection.RemoteIpAddress after ASP.NET Core ForwardedHeadersMiddleware validates trusted proxies
+        var ipAddress = httpContext.Connection.RemoteIpAddress?.ToString();
         if (string.Equals(ipAddress, "::1", StringComparison.Ordinal))
         {
             ipAddress = "127.0.0.1";

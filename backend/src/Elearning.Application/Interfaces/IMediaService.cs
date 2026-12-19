@@ -10,6 +10,8 @@ public interface IMediaService
 {
     Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType);
     Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType, bool isPublic);
+    Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType, bool isPublic, Guid? uploaderUserId) =>
+        UploadFileAsync(fileStream, fileName, contentType, isPublic);
     string? GetProtectedFilePath(string fileName);
     string GetContentType(string fileName);
     Task<bool> CanAccessProtectedMediaAsync(string fileName, Guid? userId, bool isAdmin);

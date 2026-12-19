@@ -274,7 +274,7 @@ export function LessonWorkspaceTabs({
               }
             >
               <LessonAiMentorTab
-                courseId={activeCourse?.id}
+                courseId={activeCourse?.courseId || activeCourse?.id}
                 lessonId={activeLesson?.id}
                 lessonTitle={activeLesson?.title}
                 hasVideo={Boolean(activeLesson?.videoUrl)}

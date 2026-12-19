@@ -84,7 +84,7 @@ export function useCourseLoader({
               const requestedSeconds = Number(activeCourse?.targetSeconds || 0);
               if (requestedSeconds > 0 && activeCourse?.targetLessonId === targetLesson.id) {
                 targetLesson = { ...targetLesson, lastWatchedPositionSeconds: requestedSeconds };
-                setSeekRequest({ time: requestedSeconds, id: Date.now() });
+                setSeekRequest({ seconds: requestedSeconds, nonce: Date.now() });
               }
               setActiveLesson(targetLesson);
               const localBackup = readLocalExamSession(userStorageKey, targetLesson.id);

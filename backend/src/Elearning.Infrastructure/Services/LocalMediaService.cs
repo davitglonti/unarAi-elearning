@@ -75,7 +75,10 @@ public class LocalMediaService : IMediaService
         return UploadFileAsync(fileStream, fileName, contentType, isPublic: isImage);
     }
 
-    public async Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType, bool isPublic)
+    public Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType, bool isPublic)
+        => UploadFileAsync(fileStream, fileName, contentType, isPublic, uploaderUserId: null);
+
+    public async Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType, bool isPublic, Guid? uploaderUserId)
     {
         if (fileStream == null)
             throw new ArgumentNullException(nameof(fileStream), "File content stream cannot be null.");
@@ -113,7 +116,9 @@ public class LocalMediaService : IMediaService
         // Only images may be stored publicly; documents and videos are strictly stored in protected storage
         var shouldBePublic = isPublic && isImage;
 
-        var uniqueName = $"{Guid.NewGuid():N}{ext}";
+        var uniqueName = !shouldBePublic && uploaderUserId.HasValue
+            ? $"u{uploaderUserId.Value:N}_{Guid.NewGuid():N}{ext}"
+            : $"{Guid.NewGuid():N}{ext}";
         var targetDir = shouldBePublic ? _publicUploadRoot : _protectedUploadRoot;
         var filePath = Path.Combine(targetDir, uniqueName);
 
@@ -202,14 +207,10 @@ public class LocalMediaService : IMediaService
 
         if (!matchedLessons.Any())
         {
-            // If not associated with any lesson, allow if user is an instructor or admin
-            if (userId.HasValue)
+            // Unlinked protected draft asset: restrict strictly to the uploader (encoded in filename prefix) or Admin (already allowed above)
+            if (userId.HasValue && TryExtractUploaderId(cleanName, out var uploaderId) && uploaderId == userId.Value)
             {
-                var user = await _context.Users.FindAsync(userId.Value);
-                if (user != null && user.Role is UserRole.Instructor or UserRole.Admin)
-                {
-                    return true;
-                }
+                return true;
             }
             return false;
         }
@@ -268,5 +269,14 @@ public class LocalMediaService : IMediaService
         }
 
         return false;
+    }
+
+    private static bool TryExtractUploaderId(string fileName, out Guid uploaderId)
+    {
+        uploaderId = Guid.Empty;
+        if (string.IsNullOrEmpty(fileName) || fileName.Length < 34 || fileName[0] != 'u' || fileName[33] != '_')
+            return false;
+
+        return Guid.TryParseExact(fileName.AsSpan(1, 32), "N", out uploaderId);
     }
 }

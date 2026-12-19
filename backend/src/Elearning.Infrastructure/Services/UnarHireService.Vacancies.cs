@@ -468,8 +468,10 @@ public partial class UnarHireService
     {
         var combined = $"{expLevel} {notes} {headline}".ToLowerInvariant();
         if (combined.Contains("senior") || combined.Contains("5+") || combined.Contains("4+") || combined.Contains("3+"))
+            return 5;
+        if (combined.Contains("middle") || combined.Contains("2 წ") || combined.Contains("3 წ") || combined.Contains("2+"))
             return 4;
-        if (combined.Contains("middle") || combined.Contains("2 წ") || combined.Contains("3 წ") || combined.Contains("2+") || combined.Contains("1-2 წ"))
+        if (combined.Contains("strong junior") || combined.Contains("1-2 წ"))
             return 3;
         if (combined.Contains("junior") || combined.Contains("6-12") || combined.Contains("1 წ") || combined.Contains("თვე") || combined.Contains("month"))
             return 2;

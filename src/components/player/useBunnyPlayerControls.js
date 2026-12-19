@@ -154,8 +154,10 @@ export function useBunnyPlayerControls({
 
     // If stream URL contains resolution templates (like Bunny play_720p.mp4), adapt smoothly
     if (videoRef.current && finalSrc.includes('_') && finalSrc.includes('.mp4')) {
-      const updatedSrc = finalSrc.replace(/play_\d+p\.mp4/, `play_${qualityId}.mp4`);
-      if (updatedSrc !== finalSrc) {
+      const updatedSrc = qualityId === 'Auto'
+        ? finalSrc
+        : finalSrc.replace(/play_\d+p\.mp4/, `play_${qualityId}.mp4`);
+      if (updatedSrc && videoRef.current.src !== updatedSrc) {
         videoRef.current.src = updatedSrc;
         videoRef.current.currentTime = savedTime;
         if (wasPlaying) {
