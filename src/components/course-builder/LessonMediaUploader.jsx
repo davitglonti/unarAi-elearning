@@ -318,7 +318,7 @@ export function LessonMediaUploader({
         </div>
       </div>
 
-      {/* Status Notice / AI Transcript */}
+      {/* Status Notice */}
       {!isQuizOnly && currentNotice && (
         <div
           className={`px-3 py-2 rounded-xl text-[11px] font-semibold flex items-center justify-between gap-2 ${
@@ -357,20 +357,6 @@ export function LessonMediaUploader({
             </button>
           </div>
         </div>
-      )}
-
-      {!isQuizOnly && lesson.aiTranscript && (
-        <details className="p-2.5 rounded-xl bg-[#F4F4F6]/60 border border-[#C7C4D8]/60 text-[11px]">
-          <summary className="font-bold text-[#6D28D9] cursor-pointer select-none flex items-center justify-between">
-            <span>📄 ვიდეოს ტრანსკრიპტი მზადაა AI-სთვის</span>
-            {lesson.aiTranscriptFile && (
-              <span className="font-mono text-[10px] text-[#7C3AED]">{lesson.aiTranscriptFile}</span>
-            )}
-          </summary>
-          <p className="mt-2 p-2.5 rounded-lg bg-white border border-[#E2E8F0] text-unar-navy whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
-            {lesson.aiTranscript}
-          </p>
-        </details>
       )}
     </div>
   );

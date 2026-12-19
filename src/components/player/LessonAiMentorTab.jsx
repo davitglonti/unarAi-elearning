@@ -32,7 +32,6 @@ export function LessonAiMentorTab({
   const [analyzingVideo, setAnalyzingVideo] = useState(false);
   const [savedTimestampMap, setSavedTimestampMap] = useState({});
   const [generatingInstantNote, setGeneratingInstantNote] = useState(false);
-  const [copiedTranscript, setCopiedTranscript] = useState(false);
 
   // Personal Project & Tailored Task state
   const [project, setProject] = useState(null);
@@ -135,7 +134,6 @@ export function LessonAiMentorTab({
     setAnalysis(null);
     setCheatSheet(null);
     setSavedTimestampMap({});
-    setCopiedTranscript(false);
     setTask(null);
     setSubmissionText('');
     setAiQuiz(null);
@@ -187,15 +185,6 @@ export function LessonAiMentorTab({
     } finally {
       setAnalyzingVideo(false);
     }
-  };
-
-  const handleCopyTranscript = async () => {
-    if (!analysis?.transcriptText) return;
-    try {
-      await navigator.clipboard.writeText(analysis.transcriptText);
-      setCopiedTranscript(true);
-      setTimeout(() => setCopiedTranscript(false), 2000);
-    } catch {}
   };
 
   const handleSaveNoteAtTimestamp = async (key, text, seconds) => {
@@ -533,8 +522,6 @@ export function LessonAiMentorTab({
           handleCreateAiNoteAtCurrentTime={handleCreateAiNoteAtCurrentTime}
           savedTimestampMap={savedTimestampMap}
           handleSaveNoteAtTimestamp={handleSaveNoteAtTimestamp}
-          copiedTranscript={copiedTranscript}
-          handleCopyTranscript={handleCopyTranscript}
           cheatSheet={cheatSheet}
           loadingCheatSheet={loadingCheatSheet}
           handleLoadCheatSheet={handleLoadCheatSheet}

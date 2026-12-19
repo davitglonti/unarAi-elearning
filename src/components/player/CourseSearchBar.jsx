@@ -91,7 +91,7 @@ export function CourseSearchBar({
               const typeLabel = item.matchType === 'moment'
                 ? 'მომენტი'
                 : item.matchType === 'transcript'
-                ? 'ტრანსკრიპტი'
+                ? 'ვიდეო'
                 : item.matchType === 'summary'
                 ? 'შეჯამება'
                 : 'გაკვეთილი';

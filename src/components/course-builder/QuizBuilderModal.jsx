@@ -262,11 +262,11 @@ export function QuizBuilderModal({
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/80 border border-purple-100 text-[11px]">
               <span className={`font-semibold ${isAiAnalyzing ? 'text-indigo-700' : hasTranscriptReady ? 'text-emerald-700' : 'text-amber-700'}`}>
                 {isAiAnalyzing
-                  ? '⏳ ვიდეოს ტექსტი ჯერ მუშავდება — დაელოდეთ ანალიზის დასრულებას ზუსტი კითხვებისთვის.'
+                  ? '⏳ ვიდეო ჯერ მუშავდება — დაელოდეთ ანალიზის დასრულებას ზუსტი კითხვებისთვის.'
                   : hasTranscriptReady
-                  ? '✓ ვიდეოს ტრანსკრიპტი მზადაა — კითხვები აეწყობა ვიდეოს რეალური მასალიდან.'
+                  ? '✓ ვიდეოს AI ანალიზი მზადაა — კითხვები აეწყობა ვიდეოს რეალური მასალიდან.'
                   : lesson?.videoUrl
-                  ? '🤖 დაჭერისას AI ჯერ ამოიღებს ვიდეოს ტრანსკრიპტს და შემდეგ შეადგენს კითხვებს.'
+                  ? '🤖 დაჭერისას AI ჯერ გააანალიზებს ვიდეოს და შემდეგ შეადგენს კითხვებს.'
                   : 'ℹ️ ვიდეო არ არის ატვირთული — კითხვები აეწყობა გაკვეთილის სათაურიდან და აღწერიდან.'}
               </span>
               <label className="inline-flex items-center gap-1.5 text-purple-900 font-bold shrink-0">
