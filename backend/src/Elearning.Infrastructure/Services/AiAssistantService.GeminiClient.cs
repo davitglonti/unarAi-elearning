@@ -686,6 +686,8 @@ public partial class AiAssistantService
 
     private sealed class VideoAnalysisJsonPayload
     {
+        public string? SuggestedTitle { get; set; }
+        public string? SuggestedDescription { get; set; }
         public string? Transcript { get; set; }
         public string? Summary { get; set; }
         public string? TopicsAndKeyPoints { get; set; }

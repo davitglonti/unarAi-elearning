@@ -114,6 +114,9 @@ public class LessonAiAnalysisDto
     public LessonStudyMaterialsDto? StudyMaterials { get; set; }
     public string SourceType { get; set; } = "LessonContext";
     public DateTime AnalyzedAt { get; set; }
+    public string? SuggestedTitle { get; set; }
+    public string? SuggestedDescription { get; set; }
+    public GeneratedLessonQuizDto? GeneratedQuiz { get; set; }
 }
 
 public class StudyExampleItemDto
@@ -223,6 +226,8 @@ public class GeneratedLessonQuizDto
 {
     public Guid LessonId { get; set; }
     public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public int PassingScorePercentage { get; set; } = 70;
     public string? TranscriptText { get; set; }
     public List<GeneratedQuizQuestionDto> Questions { get; set; } = new();
 }

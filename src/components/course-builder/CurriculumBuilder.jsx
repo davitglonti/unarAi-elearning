@@ -17,17 +17,6 @@ import {
 } from 'lucide-react';
 import { StudioLessonEditor } from './StudioLessonEditor';
 
-function cleanTitleFromFilename(filename) {
-  const base = String(filename || '')
-    .replace(/\.[^.]+$/, '')
-    .replace(/^\d+[\s._-]+/, '')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!base) return 'ახალი ლექცია';
-  return base.charAt(0).toUpperCase() + base.slice(1);
-}
-
 export function CurriculumBuilder({
   sections,
   setSections,
@@ -157,20 +146,20 @@ export function CurriculumBuilder({
         if (idx !== sIdx) return sec;
         const base = canReuseFirstEmpty ? [] : [...(sec.lessons || [])];
         videoFiles.forEach((file, offset) => {
-          const cleanTitle = cleanTitleFromFilename(file.name);
+          const isFirstCourseLesson = sIdx === 0 && base.length === 0;
           base.push({
             id: `les-${Date.now()}-${offset}-${Math.random().toString(36).slice(2, 5)}`,
-            title: cleanTitle,
+            title: '',
             videoUrl: '',
             durationMinutes: 0,
-            contentText: cleanTitle,
-            isFreePreview: false,
+            contentText: '',
+            isFreePreview: isFirstCourseLesson,
             lessonType: 'Video',
             orderIndex: base.length + 1,
             resources: [],
             quiz: null,
           });
-          uploadQueue.push({ lIdx: startIdx + offset, file, title: cleanTitle });
+          uploadQueue.push({ lIdx: startIdx + offset, file, title: '' });
         });
         return { ...sec, lessons: base };
       })

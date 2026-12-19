@@ -267,7 +267,76 @@ public partial class AiAssistantService
         }
     }
 
-    private async Task EnsureAutoLessonQuizBankAsync(
+    private async Task<GeneratedLessonQuizDto?> GenerateAutoQuizBankDtoAsync(
+        string lessonTitle,
+        string transcriptText,
+        string? summary,
+        string? topics,
+        int durationMinutes,
+        string apiKey,
+        string model,
+        Guid userId,
+        Guid? courseId = null,
+        Guid? lessonId = null)
+    {
+        if (string.IsNullOrWhiteSpace(transcriptText))
+            return null;
+
+        // Generate a rich question bank (18-30 questions) so students receive random 5-15 question subsets per attempt
+        var bankCount = durationMinutes >= 25 ? 30 : durationMinutes >= 12 ? 25 : 20;
+        var condensedTranscript = CondenseTranscriptForAnalysisPrompt(transcriptText, 22000);
+        var contextSummary =
+            $"გაკვეთილი: {lessonTitle}\n\n" +
+            $"ვიდეოდან ამოღებული სრული ტრანსკრიპტი:\n{condensedTranscript}\n\n" +
+            $"შეჯამება:\n{summary}\n\n" +
+            $"ძირითადი თემები:\n{topics}";
+
+        var prompt = BuildQuizGenerationPrompt(contextSummary, bankCount, forExamBank: true);
+        var contents = new List<object> { new { role = "user", parts = new[] { new { text = prompt } } } };
+
+        var (jsonText, pt, ct) = await CallGeminiAsync(
+            apiKey,
+            model,
+            QuizAuthorSystemPrompt,
+            contents,
+            responseMimeType: "application/json",
+            maxOutputTokens: 5600);
+
+        await LogUsageAsync(userId, courseId, lessonId, "AutoQuizBank", model, pt, ct);
+
+        var parsed = ParseJsonPayload<GeneratedQuizJsonPayload>(jsonText);
+        if (parsed?.Questions == null || parsed.Questions.Count == 0)
+            return null;
+
+        var validQuestions = parsed.Questions
+            .Where(q => !string.IsNullOrWhiteSpace(q.QuestionText) && q.Options != null && q.Options.Count >= 2)
+            .Select(q =>
+            {
+                var options = q.Options.Take(4).Select(SanitizeQuizOptionText).ToList();
+                var correctIdx = Math.Clamp(q.CorrectIndex, 0, Math.Max(0, options.Count - 1));
+                return new GeneratedQuizQuestionDto
+                {
+                    QuestionText = SanitizeQuizQuestionText(q.QuestionText),
+                    Explanation = SanitizeQuizOptionText(q.Explanation ?? string.Empty),
+                    Options = options,
+                    CorrectIndex = correctIdx
+                };
+            })
+            .ToList();
+
+        if (validQuestions.Count == 0)
+            return null;
+
+        return new GeneratedLessonQuizDto
+        {
+            Title = string.IsNullOrWhiteSpace(parsed.Title) ? $"ტესტი: {lessonTitle}" : parsed.Title.Trim(),
+            Description = "AI-ის მიერ ვიდეოს შინაარსიდან ავტომატურად გენერირებული კითხვების ბანკი (თითო მცდელობაზე სტუდენტს შემთხვევითად 5-15 კითხვა ეძლევა).",
+            PassingScorePercentage = 70,
+            Questions = validQuestions
+        };
+    }
+
+    private async Task<GeneratedLessonQuizDto?> EnsureAutoLessonQuizBankAsync(
         Lesson lesson,
         string transcriptText,
         string? summary,
@@ -277,46 +346,30 @@ public partial class AiAssistantService
         Guid userId)
     {
         if (string.Equals(lesson.LessonType, "Quiz", StringComparison.OrdinalIgnoreCase))
-            return;
+            return null;
 
         var existingQuiz = await _context.Quizzes
             .Include(q => q.Questions)
+                .ThenInclude(qu => qu.Options)
             .FirstOrDefaultAsync(q => q.LessonId == lesson.Id);
 
         if (existingQuiz != null && existingQuiz.Questions.Count > 0)
-            return;
+            return null;
 
-        var condensedTranscript = CondenseTranscriptForAnalysisPrompt(transcriptText, 22000);
-        var contextSummary =
-            $"გაკვეთილი: {lesson.Title}\n\n" +
-            $"ვიდეოდან ამოღებული სრული ტრანსკრიპტი:\n{condensedTranscript}\n\n" +
-            $"შეჯამება:\n{summary}\n\n" +
-            $"ძირითადი თემები:\n{topics}";
-
-        var prompt = BuildQuizGenerationPrompt(contextSummary, 25, forExamBank: true);
-
-        var contents = new List<object> { new { role = "user", parts = new[] { new { text = prompt } } } };
-
-        var (jsonText, pt, ct) = await CallGeminiAsync(
+        var generated = await GenerateAutoQuizBankDtoAsync(
+            lesson.Title,
+            transcriptText,
+            summary,
+            topics,
+            lesson.DurationMinutes,
             apiKey,
             model,
-            QuizAuthorSystemPrompt,
-            contents,
-            responseMimeType: "application/json",
-            maxOutputTokens: 5200);
+            userId,
+            lesson.Section?.CourseId,
+            lesson.Id);
 
-        await LogUsageAsync(userId, lesson.Section?.CourseId, lesson.Id, "AutoQuizBank", model, pt, ct);
-
-        var parsed = ParseJsonPayload<GeneratedQuizJsonPayload>(jsonText);
-        if (parsed?.Questions == null || parsed.Questions.Count == 0)
-            return;
-
-        var validQuestions = parsed.Questions
-            .Where(q => !string.IsNullOrWhiteSpace(q.QuestionText) && q.Options != null && q.Options.Count >= 2)
-            .ToList();
-
-        if (validQuestions.Count == 0)
-            return;
+        if (generated == null || generated.Questions.Count == 0)
+            return null;
 
         var quiz = existingQuiz;
         if (quiz == null)
@@ -325,37 +378,35 @@ public partial class AiAssistantService
             {
                 Id = Guid.NewGuid(),
                 LessonId = lesson.Id,
-                Title = string.IsNullOrWhiteSpace(parsed.Title) ? $"გამოცდა: {lesson.Title}" : parsed.Title.Trim(),
-                Description = "AI-ის მიერ ვიდეოს შინაარსიდან ავტომატურად გენერირებული საგამოცდო კითხვების ბანკი (თითო მცდელობაზე შემთხვევითი 15 კითხვა).",
-                PassingScorePercentage = 70,
+                Title = generated.Title,
+                Description = generated.Description,
+                PassingScorePercentage = generated.PassingScorePercentage,
                 CreatedAt = DateTime.UtcNow
             };
             _context.Quizzes.Add(quiz);
         }
 
-        for (var i = 0; i < validQuestions.Count; i++)
+        for (var i = 0; i < generated.Questions.Count; i++)
         {
-            var q = validQuestions[i];
-            var options = q.Options.Take(4).Select(SanitizeQuizOptionText).ToList();
-            var correctIdx = Math.Clamp(q.CorrectIndex, 0, Math.Max(0, options.Count - 1));
-
+            var q = generated.Questions[i];
             var question = new QuizQuestion
             {
                 Id = Guid.NewGuid(),
                 QuizId = quiz.Id,
-                QuestionText = SanitizeQuizQuestionText(q.QuestionText),
-                Explanation = SanitizeQuizOptionText(q.Explanation ?? string.Empty),
+                QuestionText = q.QuestionText,
+                Explanation = q.Explanation,
                 OrderIndex = i + 1,
-                Options = options.Select((optText, optIdx) => new QuizOption
+                Options = q.Options.Select((optText, optIdx) => new QuizOption
                 {
                     Id = Guid.NewGuid(),
                     OptionText = optText,
-                    IsCorrect = optIdx == correctIdx
+                    IsCorrect = optIdx == q.CorrectIndex
                 }).ToList()
             };
             _context.QuizQuestions.Add(question);
         }
 
         await _context.SaveChangesAsync();
+        return generated;
     }
 }

@@ -92,7 +92,7 @@ export function StudioLessonEditor({
     );
     if (file && handleVideoUpload) {
       setEditorTab('media');
-      handleVideoUpload(sIdx, lIdx, file, lesson.title || file.name.replace(/\.[^.]+$/, ''));
+      handleVideoUpload(sIdx, lIdx, file, lesson.title || '');
     }
   };
 
@@ -184,6 +184,12 @@ export function StudioLessonEditor({
       <div className="p-5 sm:p-6 space-y-5 flex-1">
         {/* Clean Notion-style Title & Short Summary */}
         <div className="space-y-3">
+          {Boolean(analyzingAiMap?.[lessonKey]) && (
+            <div className="px-4 py-2.5 rounded-xl bg-violet-50 border border-violet-200 text-[#6D28D9] text-xs font-bold flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <span>AI აანალიზებს ვიდეოს — ავტომატურად შეივსება სათაური, აღწერა და ტესტის კითხვების ბანკი...</span>
+            </div>
+          )}
           <div>
             <label className="block text-[11px] font-bold text-[#464555] mb-1">
               {isQuizOnly ? 'ფინალური გამოცდის სათაური *' : 'ლექციის სათაური *'}

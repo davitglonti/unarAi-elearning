@@ -105,8 +105,8 @@ public class QuizService : IQuizService
             .FirstOrDefaultAsync();
 
         var selectedQuestions = activeSession != null
-            ? ResolveSessionQuestions(quiz, activeSession)
-            : DrawAttemptQuestions(quiz);
+            ? ResolveSessionQuestions(quiz, activeSession, lesson.DurationMinutes)
+            : DrawAttemptQuestions(quiz, lesson.DurationMinutes);
 
         return new QuizDto
         {
@@ -472,14 +472,31 @@ public class QuizService : IQuizService
         return Math.Max(0, (int)Math.Ceiling((cooldownExpiry - DateTime.UtcNow).TotalSeconds));
     }
 
-    private static List<QuizQuestion> DrawAttemptQuestions(Quiz quiz)
+    private static int ResolveAttemptQuestionCount(Quiz quiz, int? durationMinutesOverride = null)
     {
-        return quiz.Questions.Count > MaxQuestionsPerAttempt
-            ? quiz.Questions.OrderBy(_ => Random.Shared.Next()).Take(MaxQuestionsPerAttempt).ToList()
-            : quiz.Questions.OrderBy(qu => qu.OrderIndex).ToList();
+        var duration = durationMinutesOverride ?? quiz.Lesson?.DurationMinutes ?? 0;
+        if (duration <= 0) return MaxQuestionsPerAttempt;
+        if (duration <= 5) return 5;
+        if (duration <= 12) return 8;
+        if (duration <= 20) return 10;
+        if (duration <= 30) return 12;
+        return MaxQuestionsPerAttempt;
     }
 
-    private static List<QuizQuestion> ResolveSessionQuestions(Quiz quiz, QuizSession session)
+    private static List<QuizQuestion> DrawAttemptQuestions(Quiz quiz, int? durationMinutesOverride = null)
+    {
+        if (quiz.Questions.Count > MaxQuestionsPerAttempt)
+        {
+            var drawCount = Math.Clamp(ResolveAttemptQuestionCount(quiz, durationMinutesOverride), 5, MaxQuestionsPerAttempt);
+            return quiz.Questions
+                .OrderBy(_ => Random.Shared.Next())
+                .Take(Math.Min(drawCount, quiz.Questions.Count))
+                .ToList();
+        }
+        return quiz.Questions.OrderBy(qu => qu.OrderIndex).ToList();
+    }
+
+    private static List<QuizQuestion> ResolveSessionQuestions(Quiz quiz, QuizSession session, int? durationMinutesOverride = null)
     {
         var orderedIds = DeserializeGuidList(session.QuestionIdsJson);
         if (orderedIds.Count > 0)
@@ -491,7 +508,7 @@ public class QuizService : IQuizService
                 .ToList();
             if (matched.Count > 0) return matched;
         }
-        return DrawAttemptQuestions(quiz);
+        return DrawAttemptQuestions(quiz, durationMinutesOverride);
     }
 
     private static List<QuizQuestionDto> MapQuestionsDto(List<QuizQuestion> questions)

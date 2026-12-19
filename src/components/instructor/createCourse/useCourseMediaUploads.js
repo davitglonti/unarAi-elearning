@@ -4,6 +4,7 @@ import { notify } from '../../common/dialogService';
 
 export function useCourseMediaUploads({
   sections,
+  setSections,
   handleLessonChange,
   setThumbnailUrl,
   setSuccessMessage
@@ -73,12 +74,63 @@ export function useCourseMediaUploads({
         }
       }
 
+      // Auto-populate title, description, and rich question bank ONLY if instructor left them empty
+      if (setSections && aiRes) {
+        const autoTitle = (aiRes.suggestedTitle || '').trim();
+        const autoDesc = (aiRes.suggestedDescription || aiRes.summary || '').trim();
+        const genQuiz = aiRes.generatedQuiz;
+
+        setSections((prev) =>
+          prev.map((sec, si) => {
+            if (si !== sIdx) return sec;
+            return {
+              ...sec,
+              lessons: (sec.lessons || []).map((les, li) => {
+                if (li !== lIdx) return les;
+                const nextTitle = les.title && les.title.trim() ? les.title : autoTitle;
+                const nextDesc = les.contentText && les.contentText.trim() ? les.contentText : autoDesc;
+
+                let nextQuiz = les.quiz;
+                const hasExistingQuestions = Array.isArray(les.quiz?.questions) && les.quiz.questions.length > 0;
+                if (!hasExistingQuestions && genQuiz?.questions?.length > 0 && les.lessonType !== 'Quiz') {
+                  nextQuiz = {
+                    title: genQuiz.title || (nextTitle ? `ტესტი: ${nextTitle}` : 'ლექციის ტესტი'),
+                    description:
+                      genQuiz.description ||
+                      'AI-ის მიერ გენერირებული კითხვების ბანკი (თითო მცდელობაზე სტუდენტს შემთხვევითად 5-15 კითხვა ეძლევა).',
+                    passingScorePercentage: genQuiz.passingScorePercentage || 70,
+                    questions: genQuiz.questions.map((q, qIdx) => ({
+                      id: `q-ai-${Date.now()}-${qIdx}`,
+                      questionText: q.questionText || '',
+                      explanation: q.explanation || '',
+                      options: (q.options || []).map((optText, oIdx) => ({
+                        id: `opt-ai-${Date.now()}-${qIdx}-${oIdx}`,
+                        optionText: optText,
+                        isCorrect: oIdx === (q.correctIndex ?? 0),
+                      })),
+                    })),
+                  };
+                }
+
+                return {
+                  ...les,
+                  title: nextTitle,
+                  contentText: nextDesc,
+                  quiz: nextQuiz,
+                };
+              }),
+            };
+          })
+        );
+      }
+
+      const bankCount = aiRes?.generatedQuiz?.questions?.length || 0;
       const doneNotice = {
         key: itemKey,
         isSuccess: true,
         status: 'success',
-        message: aiRes?.transcriptFileName
-          ? `✓ ვიდეო აიტვირთა, სრული ტექსტი ამოიღო (${aiRes.transcriptFileName}) და AI ანალიზი მზადაა!`
+        message: bankCount > 0
+          ? `✓ AI ანალიზი დასრულდა — სათაური, აღწერა და ${bankCount}-კითხვიანი ტესტის ბანკი ავტომატურად შეივსო!`
           : `✓ ვიდეო აიტვირთა, სრული ტექსტი ამოიღო და AI ანალიზი მზადაა!`
       };
       setUploadNotices((prev) => ({ ...prev, [itemKey]: doneNotice }));

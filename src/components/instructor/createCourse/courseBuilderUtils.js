@@ -11,7 +11,7 @@ export function createInitialSections() {
           videoUrl: '',
           durationMinutes: 0,
           contentText: '',
-          isFreePreview: false,
+          isFreePreview: true,
           lessonType: 'Video',
           orderIndex: 1,
           resources: [],

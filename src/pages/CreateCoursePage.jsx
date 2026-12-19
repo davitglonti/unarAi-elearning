@@ -116,6 +116,7 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
     handleRetryAiAnalysis
   } = useCourseMediaUploads({
     sections,
+    setSections,
     handleLessonChange,
     setThumbnailUrl,
     setSuccessMessage
