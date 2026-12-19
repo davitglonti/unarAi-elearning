@@ -59,6 +59,11 @@ public class ElearningDbContext : DbContext
     public DbSet<UnarHireInterview> UnarHireInterviews => Set<UnarHireInterview>();
     public DbSet<UnarPassProfile> UnarPassProfiles => Set<UnarPassProfile>();
     public DbSet<UnarHireVacancy> UnarHireVacancies => Set<UnarHireVacancy>();
+    public DbSet<CareerTrack> CareerTracks => Set<CareerTrack>();
+    public DbSet<CareerTrackCourse> CareerTrackCourses => Set<CareerTrackCourse>();
+    public DbSet<CareerTrackEnrollment> CareerTrackEnrollments => Set<CareerTrackEnrollment>();
+    public DbSet<TrackCapstoneSubmission> TrackCapstoneSubmissions => Set<TrackCapstoneSubmission>();
+    public DbSet<TrackCertificate> TrackCertificates => Set<TrackCertificate>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

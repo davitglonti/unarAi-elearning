@@ -114,6 +114,7 @@ export default function Navbar({
       { name: 'ადმინ პანელი', id: 'admin-dashboard' },
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
+      { name: 'ბილიკები', id: 'tracks' },
       { name: 'UnarHire', id: 'hire', isHireCta: true },
     ];
   } else if (currentUser?.role === 'Instructor') {
@@ -121,6 +122,7 @@ export default function Navbar({
       { name: 'ინსტრუქტორის სტუდია', id: 'instructor-dashboard' },
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
+      { name: 'ბილიკები', id: 'tracks' },
       { name: 'UnarHire', id: 'hire', isHireCta: true },
     ];
   } else if (currentUser) {
@@ -128,6 +130,7 @@ export default function Navbar({
     navLinks = [
       { name: 'ჩემი სწავლა', id: 'dashboard' },
       { name: 'კურსები', id: 'courses' },
+      { name: 'ბილიკები', id: 'tracks' },
       { name: 'UnarHire', id: 'hire', isHireCta: true },
       ...(!currentUser?.isOrgAdmin && !hasFullPlan ? [{ name: 'Pro გამოწერა', id: 'membership', isProCta: true }] : []),
     ];
@@ -135,6 +138,7 @@ export default function Navbar({
     // Guest
     navLinks = [
       { name: 'კურსები', id: 'courses' },
+      { name: 'ბილიკები', id: 'tracks' },
       { name: 'UnarHire', id: 'unarhire-home', isHireCta: true },
       { name: 'გამოწერა', id: 'membership' },
       { name: 'ბიზნესისთვის', id: 'business' },

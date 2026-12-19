@@ -49,6 +49,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILessonRatingService, LessonRatingService>();
         services.AddScoped<ILessonQuestionService, LessonQuestionService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<ICareerTrackService, CareerTrackService>();
         services.AddScoped<ISitemapService, SitemapService>();
         services.AddHttpClient<ISeoMetaService, SeoMetaService>(client =>
         {

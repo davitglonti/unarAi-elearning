@@ -52,6 +52,9 @@ const AdminTrustModerationTab = lazy(() =>
 const AdminBroadcastTab = lazy(() =>
   import('../AdminBroadcastTab').then((m) => ({ default: m.AdminBroadcastTab || m.default }))
 );
+const AdminTracksTab = lazy(() =>
+  import('../AdminTracksTab').then((m) => ({ default: m.AdminTracksTab || m.default }))
+);
 
 function AdminTabFallback() {
   return (
@@ -195,6 +198,14 @@ export function AdminTabContent({
             setActivePage={setActivePage}
             handleDeleteCourse={handleDeleteCourse}
             onRefresh={loadAdminData}
+            setActionMessage={setActionMessage}
+          />
+        )}
+
+        {/* Tab 4.1: Career Tracks / Roadmaps */}
+        {activeTab === 'tracks' && (
+          <AdminTracksTab
+            coursesList={coursesList}
             setActionMessage={setActionMessage}
           />
         )}

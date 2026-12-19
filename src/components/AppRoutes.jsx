@@ -6,6 +6,8 @@ import { UnarFox } from './UnarFox';
 // Route-level code-splitting (TSK-017)
 const CoursesPage = lazy(() => import('../pages/CoursesPage'));
 const CourseDetailPage = lazy(() => import('../pages/CourseDetailPage'));
+const TracksPage = lazy(() => import('../pages/TracksPage'));
+const TrackDetailPage = lazy(() => import('../pages/TrackDetailPage'));
 const BlogPage = lazy(() => import('../pages/BlogPage'));
 const BlogDetailPage = lazy(() => import('../pages/BlogDetailPage'));
 const MembershipPage = lazy(() => import('../pages/MembershipPage'));
@@ -67,6 +69,7 @@ export function AppRoutes({
   selectedCertificateData,
   certificateIdentifier,
   passSlug,
+  selectedTrackSlug,
   resetPasswordToken,
   verifyEmailToken,
   inviteToken,
@@ -82,6 +85,31 @@ export function AppRoutes({
           openVideoModal={() => handleOpenVideoModal(null)}
           openAssessmentModal={() => setAssessmentModalOpen(true)}
           setActivePage={handleSafePageTransition}
+        />
+      )}
+
+      {activePage === 'tracks' && (
+        <TracksPage
+          currentUser={currentUser}
+          setActivePage={handleSafePageTransition}
+          onOpenTrack={(track) => handleSafePageTransition('track-detail', track)}
+        />
+      )}
+
+      {activePage === 'track-detail' && (
+        <TrackDetailPage
+          trackSlug={selectedTrackSlug}
+          currentUser={currentUser}
+          openAuthModal={openAuthModal}
+          setActivePage={handleSafePageTransition}
+          onSelectCourse={(course) => {
+            setSelectedCourse(course);
+            handleSafePageTransition('course-detail', course);
+          }}
+          onPlayCourse={(course) => {
+            setActiveCourseToPlay(course);
+            handleSafePageTransition('course-player', course);
+          }}
         />
       )}
 

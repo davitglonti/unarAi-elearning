@@ -14,6 +14,7 @@ import { EarnedBadgesShowcaseBar } from '../components/student/StudentAchievemen
 import { getWishlistCourses, subscribeWishlistChanges } from '../utils/wishlist';
 import { formatWatchedTime } from '../utils/formatters';
 import ContinueLearningBanner from '../components/student/dashboard/ContinueLearningBanner';
+import StudentActiveTracksCard from '../components/student/dashboard/StudentActiveTracksCard';
 import StudentWishlistTab from '../components/student/dashboard/StudentWishlistTab';
 import StudentOrdersTab from '../components/student/dashboard/StudentOrdersTab';
 import StudentCertificatesTab from '../components/student/dashboard/StudentCertificatesTab';
@@ -580,6 +581,10 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-8">
+            <StudentActiveTracksCard
+              currentUser={currentUser}
+              setActivePage={setActivePage}
+            />
             <ContinueLearningBanner
               continueCourse={continueCourse}
               resumeCourses={resumeCourses}

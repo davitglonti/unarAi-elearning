@@ -23,11 +23,13 @@ import {
   Award,
   Send,
   Mic,
+  Compass,
 } from 'lucide-react';
 
 export const ADMIN_TAB_PATHS = {
   overview: '/admin',
   courses: '/admin/courses',
+  tracks: '/admin/tracks',
   approvals: '/admin/approvals',
   categories: '/admin/categories',
   trust_moderation: '/admin/moderation',
@@ -88,6 +90,7 @@ export function buildAdminSections({
       alertCount: pendingReviewTotal,
       subTabs: [
         { id: 'courses', label: 'კურსების კატალოგი', icon: BookOpen, count: coursesCount || null, alert: false },
+        { id: 'tracks', label: 'სასწავლო ბილიკები', icon: Compass, count: null, alert: false },
         { id: 'approvals', label: 'მოდერაცია & წაშლა', icon: CheckSquare, count: pendingReviewTotal > 0 ? pendingReviewTotal : null, alert: pendingReviewTotal > 0 },
         { id: 'categories', label: 'კატეგორიები', icon: Layers, count: categoriesCount || null, alert: false },
         { id: 'trust_moderation', label: 'სერტიფიკატები & შეფასებები', icon: Award, count: null, alert: false },
@@ -255,6 +258,12 @@ export const ADMIN_TAB_META = {
     category: 'კურსები',
     description: 'გაცემული სერტიფიკატების ძებნა/გაუქმება და კურსების შეფასებების მოდერაცია.',
     icon: Award,
+  },
+  tracks: {
+    title: 'კარიერული სასწავლო ბილიკები (Tracks)',
+    category: 'კურსები',
+    description: 'მრავალკურსიანი სასწავლო ბილიკების შექმნა, კურსების თანმიმდევრობა და საფინალო პროექტების შეფასება.',
+    icon: Compass,
   },
   broadcast: {
     title: '1-Click მასობრივი შეტყობინება & Email',

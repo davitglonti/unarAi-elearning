@@ -42,6 +42,8 @@ export const resolveInitialPageHint = () => {
   if (clean.startsWith('/instructor/')) return 'instructor-profile';
   if (clean === '/courses') return 'courses';
   if (clean.startsWith('/courses/')) return 'course-detail';
+  if (clean === '/tracks') return 'tracks';
+  if (clean.startsWith('/tracks/')) return 'track-detail';
   if (clean === '/learn' || clean.startsWith('/learn/')) return 'course-player';
   if (clean === '/my-courses' || clean === '/dashboard') return 'dashboard';
   if (clean === '/hire' || clean.startsWith('/hire/')) return 'hire';
@@ -106,6 +108,14 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
     }
     case 'courses':
       return '/courses';
+    case 'tracks':
+      return '/tracks';
+    case 'track-detail': {
+      const slug = typeof extraToken === 'string' && extraToken.trim()
+        ? extraToken.trim()
+        : (course?.slug || course?.trackSlug || course?.id || 'roadmap');
+      return `/tracks/${encodeURIComponent(slug)}`;
+    }
     case 'course-detail': {
       const active = course || playCourse;
       const slug = active ? (active.slug || slugify(active.title, active.id || active.courseId)) : 'overview';

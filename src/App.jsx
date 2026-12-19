@@ -29,6 +29,7 @@ export default function App() {
   const [selectedCertificateData, setSelectedCertificateData] = useState(null);
   const [certificateIdentifier, setCertificateIdentifier] = useState('');
   const [passSlug, setPassSlug] = useState('');
+  const [selectedTrackSlug, setSelectedTrackSlug] = useState('');
   const [currentUser, setCurrentUser] = useState(() => api.auth.getCurrentUser());
   const [resetPasswordToken, setResetPasswordToken] = useState('');
   const [verifyEmailToken, setVerifyEmailToken] = useState('');
@@ -332,6 +333,13 @@ export default function App() {
         setActivePage('privacy-policy');
       } else if (cleanPath === '/terms') {
         setActivePage('terms');
+      } else if (cleanPath === '/tracks') {
+        setActivePage('tracks');
+      } else if (cleanPath.startsWith('/tracks/')) {
+        const parts = cleanPath.split('/').filter(Boolean);
+        const rawSlug = decodeURIComponent(parts[parts.length - 1] || '');
+        setSelectedTrackSlug(rawSlug);
+        setActivePage('track-detail');
       } else if (cleanPath === '/hire' || cleanPath.startsWith('/hire/')) {
         navigateGuardedFromUrl('hire');
       } else if (cleanPath === '/cv' || cleanPath.startsWith('/cv/')) {
@@ -490,6 +498,9 @@ export default function App() {
         nextBlogPost = extraData;
         setSelectedBlogPost(extraData);
         writeSessionJson(SESSION_KEYS.BLOG_POST, extraData);
+      } else if (targetPage === 'track-detail') {
+        const slug = typeof extraData === 'string' ? extraData : (extraData?.slug || extraData?.trackSlug || extraData?.id || '');
+        setSelectedTrackSlug(slug);
       } else if (targetPage === 'instructor-profile') {
         setSelectedInstructor(extraData);
       } else if (targetPage === 'certificate-detail') {
@@ -612,6 +623,7 @@ export default function App() {
           selectedCertificateData={selectedCertificateData}
           certificateIdentifier={certificateIdentifier}
           passSlug={passSlug}
+          selectedTrackSlug={selectedTrackSlug}
           resetPasswordToken={resetPasswordToken}
           verifyEmailToken={verifyEmailToken}
           inviteToken={inviteToken}
