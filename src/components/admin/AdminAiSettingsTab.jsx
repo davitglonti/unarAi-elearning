@@ -12,6 +12,7 @@ export function AdminAiSettingsTab() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const [usage, setUsage] = useState(null);
   const [form, setForm] = useState({
     isEnabled: true,
     model: 'gemini-3.5-flash-lite',
@@ -29,12 +30,18 @@ export function AdminAiSettingsTab() {
     let cancelled = false;
     const load = async () => {
       try {
-        const data = await api.ai.getAdminSettings();
+        const [data, usageData] = await Promise.all([
+          api.ai.getAdminSettings(),
+          api.admin.getAiUsageOverview(30).catch(() => null),
+        ]);
         if (!cancelled && data) {
           setForm({
             ...data,
             apiKey: '',
           });
+        }
+        if (!cancelled && usageData) {
+          setUsage(usageData);
         }
       } catch (err) {
         if (!cancelled) {
@@ -235,6 +242,78 @@ export function AdminAiSettingsTab() {
           </button>
         </div>
       </div>
+
+      {/* Live AI Usage & UnarHire Cost Monitoring (Last 30 Days) */}
+      {usage && (
+        <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E2E8F0] shadow-sm space-y-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-poppins font-bold text-lg text-[#0B0719] flex items-center gap-2">
+                <Activity className="w-5 h-5 text-[#7C3AED]" />
+                <span>AI ხარჯებისა და მოხმარების მონიტორინგი (ბოლო {usage.days} დღე)</span>
+              </h4>
+              <p className="text-xs text-[#464555] mt-0.5">
+                Gemini ტოკენების მოხმარება, UnarHire ინტერვიუების წუთები და ყველაზე აქტიური მომხმარებლები.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0]">
+              <p className="text-[11px] font-bold text-[#464555]">AI მოთხოვნები (დღეს / 30დ)</p>
+              <p className="font-poppins font-black text-xl text-[#0B0719] mt-1">
+                {usage.requestsToday} / {usage.requestsPeriod}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0]">
+              <p className="text-[11px] font-bold text-[#464555]">ჯამური ტოკენები (30დ)</p>
+              <p className="font-poppins font-black text-xl text-[#7C3AED] mt-1">
+                {((usage.promptTokensPeriod || 0) + (usage.completionTokensPeriod || 0)).toLocaleString()}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0]">
+              <p className="text-[11px] font-bold text-[#464555]">UnarHire ინტერვიუები (30დ)</p>
+              <p className="font-poppins font-black text-xl text-[#006C49] mt-1">
+                {usage.interviewsPeriod} ({usage.interviewsToday} დღეს)
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0]">
+              <p className="text-[11px] font-bold text-[#464555]">UnarHire აუდიო წუთები (30დ)</p>
+              <p className="font-poppins font-black text-xl text-[#0B0719] mt-1">
+                {usage.interviewMinutesPeriod} წთ
+              </p>
+            </div>
+          </div>
+
+          {Array.isArray(usage.topUsers) && usage.topUsers.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#E2E8F0] text-[#464555] font-bold uppercase text-[10px]">
+                    <th className="py-2.5 px-3">ტოპ მომხმარებელი</th>
+                    <th className="py-2.5 px-3">დღეს</th>
+                    <th className="py-2.5 px-3">30 დღეში</th>
+                    <th className="py-2.5 px-3">ტოკენები</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {usage.topUsers.map((u) => (
+                    <tr key={u.userId}>
+                      <td className="py-2.5 px-3">
+                        <span className="font-bold text-[#0B0719]">{u.fullName}</span>{' '}
+                        <span className="text-[#464555]">({u.email})</span>
+                      </td>
+                      <td className="py-2.5 px-3 font-bold text-[#7C3AED]">{u.requestsToday}</td>
+                      <td className="py-2.5 px-3 font-bold text-[#0B0719]">{u.requestsPeriod}</td>
+                      <td className="py-2.5 px-3 font-mono text-[#464555]">{Number(u.totalTokens || 0).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </form>
   );
 }

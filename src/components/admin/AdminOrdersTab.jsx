@@ -4,6 +4,7 @@ import {
   Award, FileDown, CheckSquare
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { downloadCsv } from '../../utils/csvExport';
 
 function formatWatchedTime(seconds) {
   const sec = Math.max(0, Math.round(Number(seconds || 0)));
@@ -117,11 +118,37 @@ export function AdminOrdersTab({ stats, ordersList = [], onRefresh, setActionMes
           <p className="text-xs text-unar-gray">დადასტურებული Pro გამოწერები, კურსების შესყიდვები და 14-დღიანი დაბრუნების ბუფერი.</p>
         </div>
 
-        <div className="text-right">
-          <span className="text-xs font-bold text-unar-gray">სულ დამუშავებული: </span>
-          <span className="font-poppins font-black text-lg text-emerald-600">
-            ₾{stats ? Number(stats.totalRevenue).toLocaleString() : '0'}
-          </span>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <span className="text-xs font-bold text-unar-gray">სულ დამუშავებული: </span>
+            <span className="font-poppins font-black text-lg text-emerald-600">
+              ₾{stats ? Number(stats.totalRevenue).toLocaleString() : '0'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              downloadCsv(
+                `unarai-orders-${statusFilter.toLowerCase()}-${new Date().toISOString().slice(0, 10)}`,
+                [
+                  { label: 'ID', key: 'id' },
+                  { label: 'თარიღი', key: 'createdAt' },
+                  { label: 'მომხმარებელი', key: 'userName' },
+                  { label: 'ელ-ფოსტა', key: 'userEmail' },
+                  { label: 'პროდუქტი', value: (o) => o.courseTitle || o.subscriptionPlan || 'შეკვეთა' },
+                  { label: 'თანხა (GEL)', key: 'amount' },
+                  { label: 'გადახდის სტატუსი', key: 'paymentStatus' },
+                  { label: 'Refund სტატუსი', key: 'refundStatus' },
+                ],
+                filteredOrders
+              )
+            }
+            disabled={filteredOrders.length === 0}
+            className="px-3.5 py-2 rounded-full bg-[#006C49] hover:bg-[#005236] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>CSV ექსპორტი</span>
+          </button>
         </div>
       </div>
 

@@ -17,8 +17,10 @@ import {
   resolveAuthorizedRoute,
 } from './utils/appRouting';
 import { buildPageSeoConfig, applyPageSeo } from './utils/seo';
+import { useSettings } from './context/SettingsContext';
 
 export default function App() {
+  const { settings } = useSettings();
   const [activePage, setActivePage] = useState(() => resolveInitialPageHint());
   const [isScrolled, setIsScrolled] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState(() => readSessionJson(SESSION_KEYS.SELECTED_COURSE));
@@ -578,6 +580,20 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col font-poppins text-unar-navy bg-white selection:bg-unar-teal selection:text-white">
+      {/* Platform Maintenance Mode Banner (Feature Flag controlled from Admin System tab) */}
+      {settings?.maintenanceModeEnabled && (
+        <div className="w-full bg-amber-500 text-white px-4 py-2 text-center text-xs font-bold shadow-xs z-50">
+          <span>
+            🛠️ {settings.maintenanceMessage || 'პლატფორმაზე მიმდინარეობს გეგმიური ტექნიკური განახლება.'}
+          </span>
+          {String(effectiveRenderUser?.role || '').toLowerCase() === 'admin' && (
+            <span className="ml-2 px-2 py-0.5 rounded-full bg-black/20 text-[10px]">
+              ადმინის რეჟიმი
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Sticky/Floating Responsive Navbar with User Dropdown (hidden on dedicated classroom, instructor studio & B2B console) */}
       {!['course-player', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard'].includes(activePage) && (
         <Navbar

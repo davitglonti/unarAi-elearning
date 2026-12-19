@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Elearning.Application.DTOs;
 using Elearning.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -19,6 +20,7 @@ public class AdminController : BaseApiController
     private readonly IRefundService _refundService;
     private readonly IDeviceSecurityService? _deviceSecurityService;
     private readonly IAiAssistantService? _aiAssistantService;
+    private readonly IAdminOperationsService? _adminOpsService;
 
     public AdminController(
         IAdminService adminService,
@@ -26,7 +28,8 @@ public class AdminController : BaseApiController
         IWatchTimeService watchTimeService,
         IRefundService refundService,
         IDeviceSecurityService? deviceSecurityService = null,
-        IAiAssistantService? aiAssistantService = null)
+        IAiAssistantService? aiAssistantService = null,
+        IAdminOperationsService? adminOpsService = null)
     {
         _adminService = adminService;
         _bunnyService = bunnyService;
@@ -34,6 +37,15 @@ public class AdminController : BaseApiController
         _refundService = refundService;
         _deviceSecurityService = deviceSecurityService;
         _aiAssistantService = aiAssistantService;
+        _adminOpsService = adminOpsService;
+    }
+
+    private Task AuditAsync(string action, string targetType, string? targetId = null, string? targetLabel = null, string? details = null)
+    {
+        if (_adminOpsService == null || !CurrentUserId.HasValue) return Task.CompletedTask;
+        var email = User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "admin";
+        var ip = HttpContext?.Connection?.RemoteIpAddress?.ToString();
+        return _adminOpsService.LogActionAsync(CurrentUserId.Value, email, action, targetType, targetId, targetLabel, details, ip);
     }
 
     /// <summary>
@@ -110,6 +122,7 @@ public class AdminController : BaseApiController
         try
         {
             await _adminService.UpdateUserRoleAsync(id, dto.Role, CurrentUserId.Value);
+            await AuditAsync("USER_ROLE_UPDATED", "User", id.ToString(), null, $"ახალი როლი: {dto.Role}");
             return Ok(new { message = $"User role updated to {dto.Role} successfully.", userId = id, role = dto.Role });
         }
         catch (InvalidOperationException ex)

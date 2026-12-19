@@ -70,6 +70,15 @@ public partial class AuthService : IAuthService
 
     public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto, string? deviceId = null, string? userAgent = null, string? ipAddress = null)
     {
+        // Enforce platform Feature Flag: RegistrationsEnabled
+        var regFlag = await _context.SiteSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Key == "FeatureFlag:RegistrationsEnabled");
+        if (regFlag != null && bool.TryParse(regFlag.Value, out var regEnabled) && !regEnabled)
+        {
+            throw new InvalidOperationException("ახალი რეგისტრაციები დროებით შეჩერებულია. სცადეთ მოგვიანებით.");
+        }
+
         // Enforce role restriction: Only Student (0) is permitted for public self-registration.
         // Direct registration as Instructor or Administrator is strictly prohibited.
         if (dto.Role == UserRole.Admin || (int)dto.Role > 1 || (int)dto.Role < 0)

@@ -24,6 +24,8 @@ import {
   Send,
   Mic,
   Compass,
+  Wallet,
+  ClipboardList,
 } from 'lucide-react';
 
 export const ADMIN_TAB_PATHS = {
@@ -39,6 +41,7 @@ export const ADMIN_TAB_PATHS = {
   organizations: '/admin/organizations',
   corporate_inquiries: '/admin/inquiries',
   orders: '/admin/orders',
+  payouts: '/admin/payouts',
   membership_cms: '/admin/membership',
   promo_codes: '/admin/promo-codes',
   revenue_rules: '/admin/revenue-rules',
@@ -50,6 +53,7 @@ export const ADMIN_TAB_PATHS = {
   ai_settings: '/admin/ai-settings',
   unarhire: '/admin/unarhire',
   bunny: '/admin/bunny',
+  audit_logs: '/admin/audit-logs',
   system: '/admin/system',
 };
 
@@ -127,6 +131,7 @@ export function buildAdminSections({
       alertCount: pendingRefundsCount,
       subTabs: [
         { id: 'orders', label: 'შეკვეთები & დაბრუნება', icon: CreditCard, count: pendingRefundsCount > 0 ? pendingRefundsCount : (ordersCount || null), alert: pendingRefundsCount > 0 },
+        { id: 'payouts', label: 'ლექტორების ანაზღაურება', icon: Wallet, count: null, alert: false },
         { id: 'membership_cms', label: 'გამოწერის პაკეტები', icon: Sparkles, count: null, alert: false },
         { id: 'promo_codes', label: 'პრომო კოდები', icon: Tag, count: null, alert: false },
         { id: 'revenue_rules', label: '80/20 განაწილების წესები', icon: Percent, count: null, alert: false },
@@ -156,7 +161,8 @@ export function buildAdminSections({
         { id: 'ai_settings', label: 'AI მენტორი & ლიმიტები', icon: Bot, count: null, alert: false },
         { id: 'unarhire', label: 'UnarHire კანდიდატები', icon: Mic, count: null, alert: false },
         { id: 'bunny', label: 'Bunny Stream CDN', icon: Video, count: null, alert: false },
-        { id: 'system', label: 'სისტემა & არქიტექტურა', icon: Server, count: null, alert: false },
+        { id: 'audit_logs', label: 'Audit ლოგი', icon: ClipboardList, count: null, alert: false },
+        { id: 'system', label: 'სისტემა & Feature Flags', icon: Server, count: null, alert: false },
       ],
     },
   ];
@@ -216,6 +222,18 @@ export const ADMIN_TAB_META = {
     category: 'ფინანსები & ტარიფები',
     description: 'გაყიდვების ისტორია, ტრანზაქციები და სტუდენტების Refund მოთხოვნების მართვა.',
     icon: CreditCard,
+  },
+  payouts: {
+    title: 'ლექტორების თვიური ანაზღაურება',
+    category: 'ფინანსები & ტარიფები',
+    description: 'თვეების მიხედვით დათვლილი წილები, IBAN ჩანაწერები, გადახდის სტატუსი და CSV ექსპორტი.',
+    icon: Wallet,
+  },
+  audit_logs: {
+    title: 'ადმინისტრატორის Audit ლოგი',
+    category: 'AI & სისტემა',
+    description: 'ყველა მნიშვნელოვანი ადმინისტრაციული მოქმედების ისტორია და უსაფრთხოების კვალი.',
+    icon: ClipboardList,
   },
   membership_cms: {
     title: 'გამოწერის პაკეტები და ფასები',

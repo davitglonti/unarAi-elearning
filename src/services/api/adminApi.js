@@ -222,4 +222,77 @@ export const adminApi = {
       body: formData,
     });
   },
+
+  // --- Advanced Admin Operations (Manual Grants, Payouts, AI Usage, Audit Logs, Live Health) ---
+  async grantUserSubscription(userId, dto) {
+    return request(`/admin/ops/users/${encodeURIComponent(userId)}/grant-subscription`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async getUserEnrollments(userId) {
+    return request(`/admin/ops/users/${encodeURIComponent(userId)}/enrollments`);
+  },
+
+  async manualEnrollUser(userId, dto) {
+    return request(`/admin/ops/users/${encodeURIComponent(userId)}/enroll`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async manualUnenrollUser(userId, courseId) {
+    return request(`/admin/ops/users/${encodeURIComponent(userId)}/enroll/${encodeURIComponent(courseId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async verifyUserEmail(userId) {
+    return request(`/admin/ops/users/${encodeURIComponent(userId)}/verify-email`, {
+      method: 'POST',
+    });
+  },
+
+  async sendUserPasswordReset(userId) {
+    return request(`/admin/ops/users/${encodeURIComponent(userId)}/send-password-reset`, {
+      method: 'POST',
+    });
+  },
+
+  async getMonthlyPayouts(month = '') {
+    const q = month ? `?month=${encodeURIComponent(month)}` : '';
+    return request(`/admin/ops/payouts${q}`);
+  },
+
+  async markPayoutPaid(dto) {
+    return request('/admin/ops/payouts/mark-paid', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async getAiUsageOverview(days = 30) {
+    return request(`/admin/ops/ai-usage?days=${encodeURIComponent(days)}`);
+  },
+
+  async getAuditLogs({ search = '', action = '', limit = 100 } = {}) {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (action && action !== 'ALL') params.set('action', action);
+    if (limit) params.set('limit', String(limit));
+    const qs = params.toString();
+    return request(`/admin/ops/audit-logs${qs ? `?${qs}` : ''}`);
+  },
+
+  async getSystemHealth() {
+    return request('/admin/ops/system/health');
+  },
+
+  async sendTestEmail(toEmail) {
+    return request('/admin/ops/system/test-email', {
+      method: 'POST',
+      body: JSON.stringify({ toEmail }),
+    });
+  },
 };

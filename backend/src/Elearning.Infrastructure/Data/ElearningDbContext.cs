@@ -64,6 +64,8 @@ public class ElearningDbContext : DbContext
     public DbSet<CareerTrackEnrollment> CareerTrackEnrollments => Set<CareerTrackEnrollment>();
     public DbSet<TrackCapstoneSubmission> TrackCapstoneSubmissions => Set<TrackCapstoneSubmission>();
     public DbSet<TrackCertificate> TrackCertificates => Set<TrackCertificate>();
+    public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
+    public DbSet<InstructorPayoutRecord> InstructorPayoutRecords => Set<InstructorPayoutRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -28,6 +28,13 @@ public class SiteSettingsDto
     public decimal MinimumPayoutThreshold { get; set; } = 50m;
     public string PayoutScheduleDays { get; set; } = "5-10";
     public int RefundBufferDays { get; set; } = 14;
+
+    // Platform Feature Flags & Operational Controls
+    public bool UnarHirePublicEnabled { get; set; } = false;
+    public bool MaintenanceModeEnabled { get; set; } = false;
+    public string MaintenanceMessage { get; set; } = "პლატფორმაზე მიმდინარეობს გეგმიური ტექნიკური განახლება. მალე დავბრუნდებით!";
+    public bool RegistrationsEnabled { get; set; } = true;
+    public int DailyAiRequestLimit { get; set; } = 100;
 }
 
 public class UpdateSiteSettingsDto
@@ -58,4 +65,11 @@ public class UpdateSiteSettingsDto
     public decimal? MinimumPayoutThreshold { get; set; }
     public string? PayoutScheduleDays { get; set; }
     public int? RefundBufferDays { get; set; }
+
+    // Platform Feature Flags & Operational Controls
+    public bool? UnarHirePublicEnabled { get; set; }
+    public bool? MaintenanceModeEnabled { get; set; }
+    public string? MaintenanceMessage { get; set; }
+    public bool? RegistrationsEnabled { get; set; }
+    public int? DailyAiRequestLimit { get; set; }
 }

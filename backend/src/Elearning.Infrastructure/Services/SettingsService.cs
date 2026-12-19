@@ -30,6 +30,11 @@ public class SettingsService : ISettingsService
     private const string KeyAchievementRewards = "SiteSetting:AchievementRewards";
     private const string KeyPartners = "SiteSetting:Partners";
     private const string KeyBlogPosts = "SiteSetting:BlogPosts";
+    private const string KeyUnarHirePublicEnabled = "FeatureFlag:UnarHirePublicEnabled";
+    private const string KeyMaintenanceModeEnabled = "FeatureFlag:MaintenanceModeEnabled";
+    private const string KeyMaintenanceMessage = "FeatureFlag:MaintenanceMessage";
+    private const string KeyRegistrationsEnabled = "FeatureFlag:RegistrationsEnabled";
+    private const string KeyDailyAiRequestLimit = "FeatureFlag:DailyAiRequestLimit";
 
     private static readonly string DefaultPartnersJson = """
     [
@@ -289,6 +294,9 @@ public class SettingsService : ISettingsService
         decimal ParseDecimalOrDefault(string key, decimal defaultVal) =>
             decimal.TryParse(dict.GetValueOrDefault(key), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var val) ? val : defaultVal;
 
+        bool ParseBoolOrDefault(string key, bool defaultVal) =>
+            bool.TryParse(dict.GetValueOrDefault(key), out var val) ? val : defaultVal;
+
         var result = new SiteSettingsDto
         {
             LogoUrl = dict.GetValueOrDefault(KeyLogoUrl, string.Empty),
@@ -320,7 +328,14 @@ public class SettingsService : ISettingsService
             PlatformSubscriptionShare = ParseIntOrDefault(KeyPlatformSubscriptionShare, 20),
             MinimumPayoutThreshold = ParseDecimalOrDefault(KeyMinimumPayoutThreshold, 50m),
             PayoutScheduleDays = dict.GetValueOrDefault(KeyPayoutScheduleDays, "5-10"),
-            RefundBufferDays = ParseIntOrDefault(KeyRefundBufferDays, 14)
+            RefundBufferDays = ParseIntOrDefault(KeyRefundBufferDays, 14),
+
+            // Platform Feature Flags & Operational Controls
+            UnarHirePublicEnabled = ParseBoolOrDefault(KeyUnarHirePublicEnabled, false),
+            MaintenanceModeEnabled = ParseBoolOrDefault(KeyMaintenanceModeEnabled, false),
+            MaintenanceMessage = dict.GetValueOrDefault(KeyMaintenanceMessage, "პლატფორმაზე მიმდინარეობს გეგმიური ტექნიკური განახლება. მალე დავბრუნდებით!"),
+            RegistrationsEnabled = ParseBoolOrDefault(KeyRegistrationsEnabled, true),
+            DailyAiRequestLimit = Math.Clamp(ParseIntOrDefault(KeyDailyAiRequestLimit, 100), 5, 10000)
         };
 
         _cache?.Set(SettingsCacheKey, result, SettingsCacheDuration);
@@ -376,6 +391,13 @@ public class SettingsService : ISettingsService
         if (dto.MinimumPayoutThreshold.HasValue) Upsert(KeyMinimumPayoutThreshold, dto.MinimumPayoutThreshold.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (!string.IsNullOrWhiteSpace(dto.PayoutScheduleDays)) Upsert(KeyPayoutScheduleDays, dto.PayoutScheduleDays);
         if (dto.RefundBufferDays.HasValue) Upsert(KeyRefundBufferDays, dto.RefundBufferDays.Value.ToString());
+
+        // Platform Feature Flags & Operational Controls
+        if (dto.UnarHirePublicEnabled.HasValue) Upsert(KeyUnarHirePublicEnabled, dto.UnarHirePublicEnabled.Value.ToString());
+        if (dto.MaintenanceModeEnabled.HasValue) Upsert(KeyMaintenanceModeEnabled, dto.MaintenanceModeEnabled.Value.ToString());
+        if (dto.MaintenanceMessage != null) Upsert(KeyMaintenanceMessage, dto.MaintenanceMessage);
+        if (dto.RegistrationsEnabled.HasValue) Upsert(KeyRegistrationsEnabled, dto.RegistrationsEnabled.Value.ToString());
+        if (dto.DailyAiRequestLimit.HasValue) Upsert(KeyDailyAiRequestLimit, Math.Clamp(dto.DailyAiRequestLimit.Value, 5, 10000).ToString());
 
         await _context.SaveChangesAsync();
         _cache?.Remove(SettingsCacheKey);

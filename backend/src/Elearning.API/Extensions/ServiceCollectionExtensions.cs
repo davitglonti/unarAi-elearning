@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IQuizService, QuizService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
         services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IAdminOperationsService, AdminOperationsService>();
         services.AddScoped<IPromoCodeService, PromoCodeService>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IVideoService, VideoService>();

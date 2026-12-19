@@ -26,6 +26,7 @@ import UnarHireCallModal from '../components/hire/UnarHireCallModal';
 import SettingsCareerCvTab from '../components/settings/SettingsCareerCvTab';
 import { hireApi } from '../services/api/hireApi';
 import { resolveBackendUrl } from '../services/api';
+import { useSettings } from '../context/SettingsContext';
 
 function ScoreBar({ label, score, accentClass }) {
   const safe = Math.max(0, Math.min(100, Number(score || 0)));
@@ -50,7 +51,9 @@ export default function UnarHirePage({
   setActivePage,
   onSelectCourseToPlay,
 }) {
+  const { settings } = useSettings();
   const isAdmin = String(currentUser?.role || '').toLowerCase() === 'admin';
+  const canUseUnarHire = isAdmin || Boolean(settings?.unarHirePublicEnabled);
   const [hub, setHub] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -252,7 +255,7 @@ export default function UnarHirePage({
         )}
 
         {/* Section 1: Eligible Courses (Admin live test mode vs Coming Soon card) */}
-        {isAdmin ? (
+        {canUseUnarHire ? (
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -370,7 +373,7 @@ export default function UnarHirePage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Voice Interview & Scorecard */}
           <div className="lg:col-span-7 space-y-5">
-            {!isAdmin ? (
+            {!canUseUnarHire ? (
               <div className="rounded-3xl bg-white border border-slate-200/80 shadow-sm p-7 space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
                   <Sparkles className="w-3.5 h-3.5" />

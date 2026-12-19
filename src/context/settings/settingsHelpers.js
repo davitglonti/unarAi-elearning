@@ -170,6 +170,13 @@ export function normalizeSettings(data) {
     minimumPayoutThreshold: data.minimumPayoutThreshold ?? 50,
     payoutScheduleDays: data.payoutScheduleDays || '5-10',
     refundBufferDays: data.refundBufferDays ?? 14,
+    unarHirePublicEnabled: Boolean(data.unarHirePublicEnabled),
+    maintenanceModeEnabled: Boolean(data.maintenanceModeEnabled),
+    maintenanceMessage:
+      data.maintenanceMessage ||
+      'პლატფორმაზე მიმდინარეობს გეგმიური ტექნიკური განახლება. მალე დავბრუნდებით!',
+    registrationsEnabled: data.registrationsEnabled !== false,
+    dailyAiRequestLimit: Number(data.dailyAiRequestLimit ?? 100),
     homeContent: parseHomeContent(data.homeContentJson),
     membershipContent: parseMembershipContent(data.membershipContentJson),
     achievementRewards: parseAchievementRewards(data.achievementRewardsJson),

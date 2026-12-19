@@ -55,6 +55,12 @@ const AdminBroadcastTab = lazy(() =>
 const AdminTracksTab = lazy(() =>
   import('../AdminTracksTab').then((m) => ({ default: m.AdminTracksTab || m.default }))
 );
+const AdminPayoutsTab = lazy(() =>
+  import('../AdminPayoutsTab').then((m) => ({ default: m.AdminPayoutsTab || m.default }))
+);
+const AdminAuditLogTab = lazy(() =>
+  import('../AdminAuditLogTab').then((m) => ({ default: m.AdminAuditLogTab || m.default }))
+);
 
 function AdminTabFallback() {
   return (
@@ -145,10 +151,12 @@ export function AdminTabContent({
             setUserRoleFilter={setUserRoleFilter}
             usersList={usersList}
             filteredUsers={filteredUsers}
+            coursesList={coursesList}
             currentUser={currentUser}
             handleRoleChange={handleRoleChange}
             handleDeleteUser={handleDeleteUser}
             onOpenCreateInstructor={onOpenCreateInstructor}
+            onRefresh={loadAdminData}
           />
         )}
 
@@ -220,9 +228,19 @@ export function AdminTabContent({
           />
         )}
 
+        {/* Tab 5.5: Instructor Payouts */}
+        {activeTab === 'payouts' && (
+          <AdminPayoutsTab />
+        )}
+
         {/* Tab 6: Bunny Stream CDN */}
         {activeTab === 'bunny' && (
           <AdminBunnyTab {...bunnyState} />
+        )}
+
+        {/* Tab 6.5: Admin Audit Log */}
+        {activeTab === 'audit_logs' && (
+          <AdminAuditLogTab />
         )}
 
         {/* Tab 7: System Architecture */}
