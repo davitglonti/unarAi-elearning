@@ -90,13 +90,7 @@ export function useQuizExamEngine({
 
       if (res && res.passed) {
         setPassedQuizIds(prev => new Set(prev).add(activeLesson.id));
-        setCompletedLessonIds(prev => new Set(prev).add(activeLesson.id));
-        window.dispatchEvent(new CustomEvent('unarai-lesson-completed', { detail: { lessonId: activeLesson.id } }));
-        try {
-          await api.learning.completeLesson(activeLesson.id, 0, true);
-        } catch (e) {
-          console.warn('Completed quiz lesson:', e.message);
-        }
+        const didCompleteLesson = typeof res.lessonCompleted === 'boolean' ? res.lessonCompleted : true;
 
         // Clear any previous cooldown
         if (activeLesson) {
@@ -105,40 +99,57 @@ export function useQuizExamEngine({
           setCooldownRemainingSeconds(0);
         }
 
-        const sections = courseContent?.sections || [];
-        const currentSecIdx = sections.findIndex(s => s.lessons?.some(l => l.id === activeLesson.id));
-        const nextSec = currentSecIdx >= 0 && currentSecIdx < sections.length - 1 ? sections[currentSecIdx + 1] : null;
+        if (didCompleteLesson) {
+          setCompletedLessonIds(prev => new Set(prev).add(activeLesson.id));
+          window.dispatchEvent(new CustomEvent('unarai-lesson-completed', { detail: { lessonId: activeLesson.id } }));
 
-        const isLastLessonOverall = allLessons.length > 0 && allLessons[allLessons.length - 1]?.id === activeLesson.id;
-        const newCompletedCount = completedLessonIds.has(activeLesson.id) ? completedLessonIds.size : completedLessonIds.size + 1;
-        const isAllLessonsCompleted = (allLessons.length > 0 && newCompletedCount >= allLessons.length) || isLastLessonOverall;
+          const sections = courseContent?.sections || [];
+          const currentSecIdx = sections.findIndex(s => s.lessons?.some(l => l.id === activeLesson.id));
+          const nextSec = currentSecIdx >= 0 && currentSecIdx < sections.length - 1 ? sections[currentSecIdx + 1] : null;
 
-        if (nextSec && !isAllLessonsCompleted) {
-          setModuleUnlockNotice({
-            currentModuleTitle: sections[currentSecIdx]?.title || `Module ${currentSecIdx + 1}`,
-            nextModuleTitle: nextSec.title,
-            nextLesson: nextSec.lessons?.[0],
-            score: res.scorePercentage
-          });
+          const isLastLessonOverall = allLessons.length > 0 && allLessons[allLessons.length - 1]?.id === activeLesson.id;
+          const newCompletedCount = completedLessonIds.has(activeLesson.id) ? completedLessonIds.size : completedLessonIds.size + 1;
+          const isAllLessonsCompleted = (allLessons.length > 0 && newCompletedCount >= allLessons.length) || isLastLessonOverall;
+
+          if (nextSec && !isAllLessonsCompleted) {
+            setModuleUnlockNotice({
+              currentModuleTitle: sections[currentSecIdx]?.title || `Module ${currentSecIdx + 1}`,
+              nextModuleTitle: nextSec.title,
+              nextLesson: nextSec.lessons?.[0],
+              score: res.scorePercentage
+            });
+          } else {
+            setModuleUnlockNotice(null);
+          }
+
+          if (isAllLessonsCompleted) {
+            loadEarnedCertificate();
+            setShowCompletionCelebration(true);
+          }
+
+          setSuccessNotice(`🎉 გამოცდა წარმატებით ჩაბარებულია (${res.scorePercentage}%)! ${isAllLessonsCompleted ? 'კურსი წარმატებით დასრულდა! 🎉' : 'შემდეგი ეტაპი განბლოკილია!'}`);
+          setTimeout(() => setSuccessNotice(''), 6000);
         } else {
           setModuleUnlockNotice(null);
+          setSuccessNotice(
+            res.feedbackMessage
+            || `🎉 გამოცდა ჩაბარებულია (${res.scorePercentage}%)! გაკვეთილის დასასრულებლად დაასრულეთ ვიდეოს ყურება (მინიმუმ 80%).`,
+          );
+          setTimeout(() => setSuccessNotice(''), 6500);
         }
-
-        if (isAllLessonsCompleted) {
-          loadEarnedCertificate();
-          setShowCompletionCelebration(true);
-        }
-
-        setSuccessNotice(`🎉 გამოცდა წარმატებით ჩაბარებულია (${res.scorePercentage}%)! ${isAllLessonsCompleted ? 'კურსი წარმატებით დასრულდა! 🎉' : 'შემდეგი ეტაპი განბლოკილია!'}`);
-        setTimeout(() => setSuccessNotice(''), 6000);
       } else {
-        // Failed: apply 1 hour cooldown lockout on local backup when server cooldown applies
+        // Only apply cooldown lockout when server explicitly enforces 3-strike cooldown
         if (activeLesson) {
           const cooldownKey = getCooldownStorageKey(activeLesson.id);
-          const oneHourSeconds = 60 * 60;
-          const unlockTimestamp = Date.now() + oneHourSeconds * 1000;
-          localStorage.setItem(cooldownKey, unlockTimestamp.toString());
-          setCooldownRemainingSeconds(oneHourSeconds);
+          const serverCooldown = Number(res?.remainingCooldownSeconds || 0);
+          if (res?.isInCooldown && serverCooldown > 0) {
+            const unlockTimestamp = Date.now() + serverCooldown * 1000;
+            localStorage.setItem(cooldownKey, unlockTimestamp.toString());
+            setCooldownRemainingSeconds(serverCooldown);
+          } else {
+            localStorage.removeItem(cooldownKey);
+            setCooldownRemainingSeconds(0);
+          }
           clearLocalExamSession(userStorageKey, activeLesson.id);
         }
         setExamExpiresAtMs(null);

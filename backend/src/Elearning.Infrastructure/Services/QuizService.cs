@@ -397,6 +397,7 @@ public class QuizService : IQuizService
         }
 
         var totalAttemptsCount = await _context.QuizAttempts.CountAsync(qa => qa.QuizId == quizId && qa.UserId == userId);
+        var remainingCooldownAfterAttempt = passed ? 0 : await GetRemainingCooldownSecondsAsync(quizId, userId);
 
         return new QuizSubmitResultDto
         {
@@ -404,9 +405,10 @@ public class QuizService : IQuizService
             CorrectAnswersCount = correctCount,
             ScorePercentage = scorePercentage,
             Passed = passed,
+            LessonCompleted = lessonCompletedNow,
             AttemptsCount = totalAttemptsCount,
-            IsInCooldown = false,
-            RemainingCooldownSeconds = 0,
+            IsInCooldown = remainingCooldownAfterAttempt > 0,
+            RemainingCooldownSeconds = remainingCooldownAfterAttempt,
             FeedbackMessage = passed
                 ? (lessonCompletedNow
                     ? $"🎉 შესანიშნავი შედეგია! თქვენ წარმატებით ჩააბარეთ ტესტი {scorePercentage}% ქულით და ლექცია დასრულებულია."

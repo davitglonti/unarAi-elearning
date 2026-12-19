@@ -74,6 +74,8 @@ public class QuizServiceTests
 
         // Assert
         result.Passed.Should().BeTrue();
+        result.LessonCompleted.Should().BeTrue();
+        result.IsInCooldown.Should().BeFalse();
         result.ScorePercentage.Should().Be(100);
         result.CorrectAnswersCount.Should().Be(1);
 
@@ -310,6 +312,8 @@ public class QuizServiceTests
         });
 
         result.Passed.Should().BeTrue();
+        result.LessonCompleted.Should().BeFalse();
+        result.IsInCooldown.Should().BeFalse();
         result.ScorePercentage.Should().Be(100);
         result.FeedbackMessage.Should().Contain("80%");
 
@@ -377,5 +381,19 @@ public class QuizServiceTests
 
         var instructorAccess = await accessService.GetAccessibleCourseIdsAsync(instructor.Id, new[] { c1.Id, c2.Id });
         instructorAccess.Should().BeEquivalentTo(new[] { c1.Id, c2.Id });
+    }
+
+    [Fact]
+    public void AuthService_UrlSanitizers_RejectJavascriptAndAllowSafeUrls()
+    {
+        AuthService.NormalizeSafeWebsiteUrl("https://unarai.ge").Should().Be("https://unarai.ge");
+        AuthService.NormalizeSafeWebsiteUrl("   ").Should().BeNull();
+        FluentActions.Invoking(() => AuthService.NormalizeSafeWebsiteUrl("javascript:alert(1)"))
+            .Should().Throw<ArgumentException>();
+
+        AuthService.NormalizeSafeAvatarUrl("/uploads/public/avatar.png").Should().Be("/uploads/public/avatar.png");
+        AuthService.NormalizeSafeAvatarUrl("https://cdn.unarai.com/a.webp").Should().Be("https://cdn.unarai.com/a.webp");
+        FluentActions.Invoking(() => AuthService.NormalizeSafeAvatarUrl("javascript:evil()"))
+            .Should().Throw<ArgumentException>();
     }
 }

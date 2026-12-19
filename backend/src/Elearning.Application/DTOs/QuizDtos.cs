@@ -66,6 +66,7 @@ public class QuizSubmitResultDto
     public int CorrectAnswersCount { get; set; }
     public int ScorePercentage { get; set; }
     public bool Passed { get; set; }
+    public bool LessonCompleted { get; set; }
     public string FeedbackMessage { get; set; } = string.Empty;
     public List<QuestionFeedbackDto> QuestionFeedbacks { get; set; } = new();
     public int AttemptsCount { get; set; }

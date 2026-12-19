@@ -439,7 +439,7 @@ public partial class UnarHireService
                 CourseTitle = completedCourseTitles?.FirstOrDefault(),
                 PublicSlug = pass.PublicSlug,
                 IsDiscoverableByEmployers = pass.IsDiscoverableByEmployers,
-                UploadedCvUrl = pass.UploadedCvUrl,
+                UploadedCvUrl = NormalizeCvDownloadUrl(pass.UploadedCvUrl),
                 UploadedCvFileName = pass.UploadedCvFileName,
                 CustomCvNotes = pass.CustomCvNotes,
                 Skills = skills,

@@ -255,7 +255,7 @@ public partial class UnarHireService
                 PublicSlug = pass?.PublicSlug,
                 IsDiscoverableByEmployers = isOptIn,
                 Headline = pass?.Headline,
-                UploadedCvUrl = pass?.UploadedCvUrl,
+                UploadedCvUrl = NormalizeCvDownloadUrl(pass?.UploadedCvUrl),
                 UploadedCvFileName = pass?.UploadedCvFileName,
                 CustomCvNotes = pass?.CustomCvNotes,
                 CompletedAt = interview.CompletedAt ?? interview.CreatedAt
@@ -339,10 +339,26 @@ public partial class UnarHireService
         AiCv = !string.IsNullOrWhiteSpace(p.AiCvJson)
             ? ParseJsonPayload<UnarHireCvDto>(p.AiCvJson)
             : null,
-        UploadedCvUrl = p.UploadedCvUrl,
+        UploadedCvUrl = NormalizeCvDownloadUrl(p.UploadedCvUrl),
         UploadedCvFileName = p.UploadedCvFileName,
         CustomCvNotes = p.CustomCvNotes,
         CvUpdatedAt = p.CvUpdatedAt,
         UpdatedAt = p.UpdatedAt ?? p.CreatedAt
     };
+
+    private static string? NormalizeCvDownloadUrl(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl))
+            return null;
+
+        var trimmed = rawUrl.Trim();
+        if (trimmed.StartsWith("/uploads/cv/", StringComparison.OrdinalIgnoreCase))
+        {
+            var fileName = Path.GetFileName(trimmed);
+            if (!string.IsNullOrWhiteSpace(fileName))
+                return $"/api/hire/pass/cv/{fileName}";
+        }
+
+        return trimmed;
+    }
 }

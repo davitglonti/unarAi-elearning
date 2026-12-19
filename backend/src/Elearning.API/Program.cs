@@ -278,6 +278,24 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // AI Mentor & Video Analysis policy: 30 requests per minute per authenticated user (prevents concurrent token-burn bursts)
+    options.AddPolicy("ai-policy", httpContext =>
+    {
+        var userKey = httpContext.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var partitionKey = !string.IsNullOrWhiteSpace(userKey)
+            ? $"ai-user:{userKey}"
+            : $"ai-ip:{ResolveClientIpKey(httpContext)}";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: partitionKey,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+    });
+
     // SEO policy: 120 requests per minute per real client IP (allows legitimate crawlers, blocks DB-flooding bots)
     options.AddPolicy("seo-policy", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(

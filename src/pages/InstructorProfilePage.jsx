@@ -200,11 +200,11 @@ export default function InstructorProfilePage({
                         <span>{p.email}</span>
                       </div>
                     )}
-                    {p.website && (
+                    {p.website && /^https?:\/\//i.test(String(p.website).trim()) && (
                       <a
-                        href={p.website}
+                        href={String(p.website).trim()}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="flex items-center gap-1.5 text-unar-teal hover:underline font-semibold"
                       >
                         <Globe className="w-3.5 h-3.5" />

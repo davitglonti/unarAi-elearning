@@ -40,7 +40,7 @@ public partial class AuthService
             user.FullName = dto.FullName.Trim();
 
         if (dto.AvatarUrl != null)
-            user.AvatarUrl = string.IsNullOrWhiteSpace(dto.AvatarUrl) ? null : dto.AvatarUrl.Trim();
+            user.AvatarUrl = NormalizeSafeAvatarUrl(dto.AvatarUrl);
 
         if (dto.Headline != null)
             user.Headline = dto.Headline.Trim();
@@ -55,7 +55,7 @@ public partial class AuthService
             user.Experience = dto.Experience.Trim();
 
         if (dto.Website != null)
-            user.Website = dto.Website.Trim();
+            user.Website = NormalizeSafeWebsiteUrl(dto.Website);
 
         if (dto.WeeklyGoalMinutes.HasValue)
         {
@@ -457,4 +457,42 @@ public partial class AuthService
         };
     }
 
+    public static string? NormalizeSafeWebsiteUrl(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl))
+            return null;
+
+        var trimmed = rawUrl.Trim();
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            && (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+        {
+            return trimmed;
+        }
+
+        throw new ArgumentException("ვებსაიტის მისამართი უნდა იწყებოდეს http:// ან https://-ით.");
+    }
+
+    public static string? NormalizeSafeAvatarUrl(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl))
+            return null;
+
+        var trimmed = rawUrl.Trim();
+        if ((trimmed.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)
+             || trimmed.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase))
+            && !trimmed.StartsWith("//", StringComparison.Ordinal))
+        {
+            return trimmed;
+        }
+
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            && (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+        {
+            return trimmed;
+        }
+
+        throw new ArgumentException("ავატარის მისამართი არასწორია. დაშვებულია მხოლოდ http://, https:// ან ატვირთული სურათი.");
+    }
 }

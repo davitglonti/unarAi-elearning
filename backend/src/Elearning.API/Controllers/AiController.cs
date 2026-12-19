@@ -2,6 +2,7 @@ using Elearning.Application.DTOs;
 using Elearning.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Elearning.API.Controllers;
 
@@ -9,6 +10,7 @@ namespace Elearning.API.Controllers;
 /// Gemini-powered AI Mentor endpoints for students and AI configuration endpoints for Admins.
 /// </summary>
 [Authorize]
+[EnableRateLimiting("ai-policy")]
 public class AiController : BaseApiController
 {
     private readonly IAiAssistantService _aiService;
@@ -24,6 +26,7 @@ public class AiController : BaseApiController
     /// Returns AI assistant availability, subscription access, and daily quota status for the authenticated user.
     /// </summary>
     [HttpGet("status")]
+    [DisableRateLimiting]
     [ProducesResponseType(typeof(AiStatusDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetStatus()
     {
