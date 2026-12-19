@@ -32,6 +32,9 @@ export default defineConfig({
           if (id.includes('node_modules/lucide-react')) {
             return 'ui';
           }
+          if (id.includes('src/context/settings/default')) {
+            return 'cms-defaults';
+          }
         }
       }
     }

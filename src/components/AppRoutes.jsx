@@ -1,9 +1,9 @@
 import React, { lazy, Suspense } from 'react';
-import LandingPage from '../pages/LandingPage';
 import { api } from '../services/api';
 import { UnarFox } from './UnarFox';
 
 // Route-level code-splitting (TSK-017)
+const LandingPage = lazy(() => import('../pages/LandingPage'));
 const CoursesPage = lazy(() => import('../pages/CoursesPage'));
 const CourseDetailPage = lazy(() => import('../pages/CourseDetailPage'));
 const TracksPage = lazy(() => import('../pages/TracksPage'));
