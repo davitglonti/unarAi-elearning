@@ -78,3 +78,8 @@ scratch/
 check_register.ps1
 playwright-report/
 test-results/
+
+# Mobile build binaries (host on GitHub Releases or external CDN, never commit to git)
+**/*.apk
+**/*.aab
+**/*.ipa

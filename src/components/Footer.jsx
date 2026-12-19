@@ -1,7 +1,11 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Download, ShieldCheck, Smartphone } from 'lucide-react';
 import BrandLogo from './common/BrandLogo';
 import { useSettings } from '../context/SettingsContext';
+
+const ANDROID_APK_URL =
+  import.meta.env.VITE_ANDROID_APP_URL ||
+  'https://github.com/davitglonti/unarAi-elearning/releases/latest/download/unarai-student.apk';
 
 export default function Footer({ setActivePage }) {
   const { settings } = useSettings();
@@ -227,6 +231,27 @@ export default function Footer({ setActivePage }) {
                 </a>
               </li>
             </ul>
+
+            <a
+              href={ANDROID_APK_URL}
+              download={ANDROID_APK_URL.startsWith('/') ? 'unarai-student.apk' : undefined}
+              target={ANDROID_APK_URL.startsWith('http') ? '_blank' : undefined}
+              rel={ANDROID_APK_URL.startsWith('http') ? 'noopener noreferrer' : undefined}
+              className="mt-4 inline-flex items-center gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#6C2BFF]/25 to-emerald-500/20 border border-white/15 hover:border-[#A855F7]/60 hover:from-[#6C2BFF]/40 hover:to-emerald-500/30 transition-all duration-200 group w-fit"
+            >
+              <span className="w-9 h-9 rounded-xl bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
+                <Smartphone className="w-4 h-4" />
+              </span>
+              <span className="flex flex-col text-left leading-tight">
+                <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
+                  Android აპლიკაცია
+                </span>
+                <span className="text-sm font-bold text-white group-hover:text-[#D8B4FE] transition-colors">
+                  გადმოწერე APK
+                </span>
+              </span>
+              <Download className="w-4 h-4 text-white/70 group-hover:text-white group-hover:translate-y-0.5 transition-all ml-1" />
+            </a>
           </div>
         </div>
 

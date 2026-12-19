@@ -1,0 +1,374 @@
+export interface UserProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  avatarUrl?: string | null;
+  headline?: string | null;
+  bio?: string | null;
+  isSubscribed: boolean;
+  subscriptionPlan?: string | null;
+  subscriptionExpiresAt?: string | null;
+  hasAiSubscription: boolean;
+  aiSubscriptionPlan?: string | null;
+  aiSubscriptionExpiresAt?: string | null;
+  referralCode?: string | null;
+  createdAt: string;
+  isOrgAdmin?: boolean;
+  hasActiveOrganizationAccess?: boolean;
+  activeOrganizationName?: string | null;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserProfile;
+  requiresEmailVerification?: boolean;
+  message?: string | null;
+}
+
+export interface MyCourse {
+  courseId: string;
+  slug?: string | null;
+  title: string;
+  thumbnailUrl?: string | null;
+  instructorName: string;
+  enrolledAt: string;
+  completedLessonsCount: number;
+  totalLessonsCount: number;
+  progressPercentage: number;
+  isCompleted: boolean;
+  isProAccess: boolean;
+}
+
+export interface CourseItem {
+  id: string;
+  slug?: string | null;
+  title: string;
+  description: string;
+  thumbnailUrl?: string | null;
+  price: number;
+  level: string;
+  categoryName: string;
+  categoryId: string;
+  instructorName: string;
+  instructorAvatar?: string | null;
+  averageRating: number;
+  reviewsCount: number;
+  totalDurationMinutes: number;
+  studentsCount: number;
+  isPopular: boolean;
+  isOpenAccess: boolean;
+  hasAccess: boolean;
+}
+
+export interface CourseDetailSection {
+  id: string;
+  title: string;
+  orderIndex?: number;
+  lessons: {
+    id: string;
+    title: string;
+    durationMinutes?: number;
+    isFreePreview?: boolean;
+    lessonType?: string;
+  }[];
+}
+
+export interface CourseReview {
+  id: string;
+  userName?: string;
+  studentName?: string;
+  userAvatar?: string | null;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface CourseDetail extends CourseItem {
+  isEnrolled: boolean;
+  sections: CourseDetailSection[];
+  recentReviews?: CourseReview[];
+}
+
+export interface LessonResource {
+  id: string;
+  title: string;
+  url: string;
+  type?: string;
+}
+
+export interface LessonLearn {
+  id: string;
+  title: string;
+  videoUrl?: string | null;
+  durationMinutes: number;
+  contentText?: string | null;
+  isFreePreview: boolean;
+  orderIndex: number;
+  lessonType: 'Video' | 'Quiz' | 'Assignment' | string;
+  hasQuiz: boolean;
+  isCompleted: boolean;
+  lastWatchedPositionSeconds: number;
+  watchedSeconds: number;
+  requiredWatchSeconds: number;
+  averageRating: number;
+  ratingsCount: number;
+  myRating?: number | null;
+  myComment?: string | null;
+  resources: LessonResource[];
+}
+
+export interface SectionLearn {
+  id: string;
+  title: string;
+  orderIndex: number;
+  lessons: LessonLearn[];
+}
+
+export interface CourseLearn {
+  courseId: string;
+  title: string;
+  description: string;
+  progressPercentage: number;
+  isOpenAccess: boolean;
+  sections: SectionLearn[];
+}
+
+export interface QuizOption {
+  id: string;
+  optionText: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  questionText: string;
+  orderIndex: number;
+  options: QuizOption[];
+}
+
+export interface QuizDto {
+  id: string;
+  lessonId?: string | null;
+  title: string;
+  description: string;
+  passingScorePercentage: number;
+  questions: QuizQuestion[];
+  remainingCooldownSeconds?: number;
+}
+
+export interface QuizSubmitResult {
+  totalQuestions: number;
+  correctAnswersCount: number;
+  scorePercentage: number;
+  passed: boolean;
+  lessonCompleted: boolean;
+  feedbackMessage: string;
+  questionFeedbacks?: {
+    questionId: string;
+    selectedOptionId?: string | null;
+    correctOptionId?: string | null;
+    isCorrect: boolean;
+    explanation?: string | null;
+  }[];
+}
+
+export interface LessonNote {
+  id: string;
+  videoTimestampSeconds: number;
+  content: string;
+  createdAt: string;
+}
+
+export interface LessonQuestion {
+  id: string;
+  userName?: string;
+  authorName?: string;
+  videoTimestampSeconds?: number | null;
+  content: string;
+  createdAt: string;
+  replies?: {
+    id: string;
+    userName?: string;
+    authorName?: string;
+    content: string;
+    createdAt: string;
+  }[];
+}
+
+export interface FlashcardItem {
+  id?: string;
+  front?: string;
+  question?: string;
+  back?: string;
+  answer?: string;
+}
+
+export interface StudyExampleItem {
+  title: string;
+  kind?: string; // "code" | "case" | "template" | "comparison"
+  summary?: string;
+  codeSnippet?: string | null;
+  codeLanguage?: string | null;
+  badExample?: string | null;
+  goodExample?: string | null;
+  steps?: string[];
+  answerOrResult?: string | null;
+  explanation?: string | null;
+}
+
+export interface StudyPitfallItem {
+  mistake: string;
+  fix: string;
+}
+
+export interface StudyTermItem {
+  term: string;
+  explanation: string;
+  searchHint?: string | null;
+}
+
+export interface LessonStudyMaterials {
+  lessonId?: string;
+  domainType?: string;
+  title?: string;
+  examples?: StudyExampleItem[];
+  commonPitfalls?: StudyPitfallItem[];
+  keyTerms?: StudyTermItem[];
+  isCached?: boolean;
+}
+
+export interface LessonCheatSheet {
+  lessonId?: string;
+  title?: string;
+  keyItems?: { label: string; description: string }[];
+  quickRules?: string[];
+  isCached?: boolean;
+}
+
+export interface VideoKeyTimestamp {
+  timestamp: string;
+  seconds: number;
+  title: string;
+  note?: string;
+}
+
+export interface LessonAiAnalysis {
+  lessonId?: string;
+  summary?: string;
+  topicsAndKeyPoints?: string;
+  practiceConcept?: string;
+  keyTimestamps?: VideoKeyTimestamp[];
+  cheatSheet?: LessonCheatSheet | null;
+  studyMaterials?: LessonStudyMaterials | null;
+}
+
+export interface AchievementBadge {
+  key: string;
+  title: string;
+  description?: string;
+  category?: string;
+  xp?: number;
+  xpReward?: number;
+  isEarned?: boolean;
+  unlocked?: boolean;
+  progressPercent?: number;
+  currentValue?: number;
+  targetValue?: number;
+}
+
+export interface AchievementLevel {
+  levelNumber: number;
+  title: string;
+  subtitle?: string;
+  isUnlocked: boolean;
+  isCompleted: boolean;
+  completedQuestsCount: number;
+  totalQuestsCount: number;
+  progressPercent: number;
+  rewardTitle?: string;
+  quests?: AchievementBadge[];
+}
+
+export interface StudentWatchStats {
+  totalWatchSeconds?: number;
+  totalWatchedSeconds?: number;
+  totalWatchHours?: number;
+  currentStreakDays?: number;
+  longestStreakDays?: number;
+  studiedToday?: boolean;
+  totalXp?: number;
+  levelNumber?: number;
+  levelTitle?: string;
+  currentLevelMinXp?: number;
+  nextLevelXp?: number;
+  levelProgressPercent?: number;
+  levels?: AchievementLevel[];
+  achievements?: AchievementBadge[];
+}
+
+export interface CertificateItem {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  studentName: string;
+  instructorName: string;
+  certificateNumber: string;
+  verificationHash: string;
+  issuedAt: string;
+  pdfUrl?: string | null;
+  verificationUrl: string;
+  isPublic: boolean;
+}
+
+export interface CareerTrackStep {
+  courseId: string;
+  slug: string;
+  title: string;
+  description?: string | null;
+  thumbnailUrl?: string | null;
+  instructorName: string;
+  level: string;
+  totalDurationMinutes: number;
+  lessonsCount: number;
+  completedLessonsCount: number;
+  progressPercentage: number;
+  stepOrder: number;
+  isRequired: boolean;
+  hasAccess: boolean;
+  isCompleted: boolean;
+  status: string;
+}
+
+export interface CareerTrackSummary {
+  id: string;
+  title: string;
+  slug: string;
+  subtitle: string;
+  description: string;
+  thumbnailUrl?: string | null;
+  level: string;
+  targetRole?: string | null;
+  estimatedHours: number;
+  coursesCount: number;
+  enrolledCount: number;
+  isEnrolled: boolean;
+  completedCoursesCount: number;
+  progressPercentage: number;
+  hasCertificate: boolean;
+  courseTitles?: string[];
+}
+
+export interface CareerTrackDetail extends CareerTrackSummary {
+  steps: CareerTrackStep[];
+}
+
+export interface AiChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AiChatResponse {
+  reply?: string;
+  answer?: string;
+  message?: string;
+}

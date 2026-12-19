@@ -1,0 +1,336 @@
+import React from 'react';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Award,
+  Building2,
+  ChevronRight,
+  Crown,
+  Globe,
+  LogOut,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+} from 'lucide-react-native';
+
+import { api } from '@/src/api';
+import { BrandLogo } from '@/src/components/BrandLogo';
+import {
+  UnarAvatarFrame,
+  getAvatarFrameMeta,
+} from '@/src/components/UnarAvatarFrame';
+import { useAuth } from '@/src/context/AuthContext';
+import { resolveBackendUrl } from '@/src/api/httpClient';
+import { colors } from '@/src/theme/colors';
+
+export default function ProfileScreen() {
+  const router = useRouter();
+  const { user, logout } = useAuth();
+  const avatarUri = resolveBackendUrl(user?.avatarUrl);
+
+  const statsQuery = useQuery({
+    queryKey: ['student-watch-stats'],
+    queryFn: () => api.learning.getStudentWatchStats(),
+  });
+
+  const certsQuery = useQuery({
+    queryKey: ['my-certificates'],
+    queryFn: () => api.certificates.getMyCertificates(),
+  });
+
+  const stats = statsQuery.data;
+  const certsCount = certsQuery.data?.length || 0;
+  const levelNumber = stats?.levelNumber ?? 1;
+  const frameMeta = getAvatarFrameMeta(levelNumber);
+
+  const hasB2BAccess = Boolean(user?.hasActiveOrganizationAccess);
+  const hasProAccess = Boolean(user?.isSubscribed || hasB2BAccess);
+
+  const handleLogout = () => {
+    Alert.alert('გასვლა', 'დარწმუნებული ხარ, რომ გინდა ანგარიშიდან გასვლა?', [
+      { text: 'გაუქმება', style: 'cancel' },
+      { text: 'გასვლა', style: 'destructive', onPress: () => logout() },
+    ]);
+  };
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {/* UnarAi Obsidian Profile Header with 5-Tier Level Emblem */}
+      <LinearGradient
+        colors={['#0B0719', '#1D1044', '#3E1599']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroCard}
+      >
+        <Pressable
+          style={{ marginBottom: 14, marginTop: 4 }}
+          onPress={() => router.push('/achievements' as never)}
+        >
+          <UnarAvatarFrame
+            level={levelNumber}
+            size={88}
+            src={avatarUri}
+            name={user?.fullName}
+            isPro={hasProAccess}
+            dark
+            showBadge
+          />
+        </Pressable>
+
+        <Text style={styles.name}>{user?.fullName || 'სტუდენტი'}</Text>
+        <Text style={styles.email}>{user?.email}</Text>
+        <Text style={styles.levelCaption}>
+          დონე {levelNumber} • {stats?.levelTitle || frameMeta.name}
+        </Text>
+
+        <View style={styles.badgesRow}>
+          {hasB2BAccess ? (
+            <View style={styles.proBadge}>
+              <Building2 size={13} color="#FCD34D" />
+              <Text style={styles.proText}>
+                {user?.activeOrganizationName
+                  ? `${user.activeOrganizationName} • PRO`
+                  : 'UnarAi Business • PRO'}
+              </Text>
+            </View>
+          ) : hasProAccess ? (
+            <View style={styles.proBadge}>
+              <Crown size={13} color="#FCD34D" />
+              <Text style={styles.proText}>
+                {user?.subscriptionPlan || 'UnarAi Pro'}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.freeBadge}>
+              <Text style={styles.freeText}>სტანდარტული გეგმა</Text>
+            </View>
+          )}
+          {(user?.hasAiSubscription || hasB2BAccess) && (
+            <View style={styles.aiBadge}>
+              <Sparkles size={13} color="#6FFBBE" />
+              <Text style={styles.aiText}>AI Studio</Text>
+            </View>
+          )}
+        </View>
+      </LinearGradient>
+
+      {/* Quick Student Hub Links: Achievements & Certificates */}
+      <View style={styles.menuCard}>
+        <Pressable
+          style={styles.menuRow}
+          onPress={() => router.push('/achievements' as never)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: colors.amberBg }]}>
+            <Trophy size={18} color={colors.amber} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.menuTitle}>მიღწევები და XP</Text>
+            <Text style={styles.menuSub}>
+              დონე {levelNumber} ({stats?.levelTitle || frameMeta.name}) •{' '}
+              {stats?.totalXp ?? 0} XP
+            </Text>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <View style={styles.divider} />
+
+        <Pressable
+          style={styles.menuRow}
+          onPress={() => router.push('/certificates' as never)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: colors.emeraldBg }]}>
+            <Award size={18} color={colors.emerald} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.menuTitle}>ჩემი სერტიფიკატები</Text>
+            <Text style={styles.menuSub}>
+              {certsCount} მოპოვებული სერტიფიკატი
+            </Text>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </Pressable>
+      </View>
+
+      {/* Account Info Card */}
+      <View style={styles.infoCard}>
+        <Text style={styles.sectionTitle}>ანგარიშის დეტალები</Text>
+
+        <View style={styles.row}>
+          <View style={styles.rowLeft}>
+            <ShieldCheck size={16} color={colors.violet} />
+            <Text style={styles.rowLabel}>როლი</Text>
+          </View>
+          <Text style={styles.rowValue}>{user?.role || 'Student'}</Text>
+        </View>
+
+        {user?.activeOrganizationName ? (
+          <>
+            <View style={styles.divider} />
+            <View style={styles.row}>
+              <View style={styles.rowLeft}>
+                <Building2 size={16} color={colors.violet} />
+                <Text style={styles.rowLabel}>ორგანიზაცია (B2B)</Text>
+              </View>
+              <Text style={styles.rowValue}>{user.activeOrganizationName}</Text>
+            </View>
+          </>
+        ) : null}
+
+        <View style={styles.divider} />
+
+        <View style={styles.row}>
+          <View style={styles.rowLeft}>
+            <Globe size={16} color={colors.violet} />
+            <Text style={styles.rowLabel}>პლატფორმა</Text>
+          </View>
+          <Text style={styles.rowValue}>unarai.com</Text>
+        </View>
+      </View>
+
+      <Pressable
+        style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.85 }]}
+        onPress={handleLogout}
+      >
+        <LogOut size={18} color={colors.danger} />
+        <Text style={styles.logoutText}>ანგარიშიდან გასვლა</Text>
+      </Pressable>
+
+      <View style={styles.footerBrand}>
+        <BrandLogo variant="light" size="sm" badgeLabel="MOBILE" />
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  content: { padding: 16, gap: 14, paddingBottom: 36 },
+  heroCard: {
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#0B0719',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    elevation: 6,
+  },
+  name: { fontSize: 21, fontWeight: '800', color: colors.white },
+  email: { fontSize: 13.5, color: 'rgba(255,255,255,0.72)', marginTop: 3 },
+  levelCaption: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#D8B4FE',
+    marginTop: 6,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 14,
+  },
+  proBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(245,158,11,0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(252,211,77,0.45)',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  proText: { fontSize: 12, fontWeight: '800', color: '#FCD34D' },
+  freeBadge: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  freeText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
+  aiBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(0,200,150,0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(111,251,190,0.35)',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  aiText: { fontSize: 12, fontWeight: '800', color: '#6FFBBE' },
+  menuCard: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 6,
+  },
+  menuIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuTitle: { fontSize: 14.5, fontWeight: '700', color: colors.textPrimary },
+  menuSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  infoCard: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    marginBottom: 12,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowLabel: { fontSize: 13.5, color: colors.textSecondary, fontWeight: '500' },
+  rowValue: { fontSize: 13.5, fontWeight: '700', color: colors.textPrimary },
+  divider: { height: 1, backgroundColor: colors.mutedBg, marginVertical: 6 },
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.dangerBg,
+    borderWidth: 1,
+    borderColor: 'rgba(220,38,38,0.18)',
+    paddingVertical: 15,
+    borderRadius: 16,
+  },
+  logoutText: { fontSize: 15, fontWeight: '800', color: colors.danger },
+  footerBrand: {
+    alignItems: 'center',
+    marginTop: 12,
+    opacity: 0.85,
+  },
+});

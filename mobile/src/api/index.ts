@@ -1,0 +1,325 @@
+import {
+  clearStoredSession,
+  request,
+  setStoredSession,
+} from './httpClient';
+import type {
+  AiChatMessage,
+  AiChatResponse,
+  AuthResponse,
+  CareerTrackDetail,
+  CareerTrackSummary,
+  CertificateItem,
+  CourseDetail,
+  CourseItem,
+  CourseLearn,
+  CourseReview,
+  FlashcardItem,
+  LessonAiAnalysis,
+  LessonCheatSheet,
+  LessonNote,
+  LessonQuestion,
+  LessonStudyMaterials,
+  MyCourse,
+  QuizDto,
+  QuizSubmitResult,
+  StudentWatchStats,
+  UserProfile,
+} from '../types/api';
+
+export const authApi = {
+  async login(email: string, password: string): Promise<AuthResponse> {
+    const result = await request<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: email.trim(), password }),
+    });
+    if (result.token && result.user) {
+      await setStoredSession(result.token, JSON.stringify(result.user));
+    }
+    return result;
+  },
+
+  async register(fullName: string, email: string, password: string): Promise<AuthResponse> {
+    const result = await request<AuthResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+        role: 0,
+      }),
+    });
+    if (result.token && result.user) {
+      await setStoredSession(result.token, JSON.stringify(result.user));
+    }
+    return result;
+  },
+
+  async getMe(): Promise<UserProfile> {
+    return request<UserProfile>('/auth/me');
+  },
+
+  async logout(): Promise<void> {
+    try {
+      await request('/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore network errors on logout
+    } finally {
+      await clearStoredSession();
+    }
+  },
+};
+
+export const coursesApi = {
+  async getAll(params: { search?: string; category?: string; pageSize?: number } = {}): Promise<CourseItem[]> {
+    const query = new URLSearchParams();
+    if (params.search) query.append('search', params.search);
+    if (params.category && params.category !== 'All') query.append('category', params.category);
+    if (params.pageSize) query.append('pageSize', String(params.pageSize));
+    const qs = query.toString();
+    const res = await request<CourseItem[] | { items?: CourseItem[] }>(`/courses${qs ? `?${qs}` : ''}`);
+    return Array.isArray(res) ? res : res?.items || [];
+  },
+
+  async getById(id: string): Promise<CourseDetail> {
+    return request<CourseDetail>(`/courses/${encodeURIComponent(id)}`);
+  },
+
+  async getReviews(courseId: string): Promise<CourseReview[]> {
+    const res = await request<CourseReview[] | { items?: CourseReview[] }>(
+      `/courses/${encodeURIComponent(courseId)}/reviews`
+    );
+    return Array.isArray(res) ? res : res?.items || [];
+  },
+};
+
+export const enrollmentsApi = {
+  async getMyCourses(): Promise<MyCourse[]> {
+    const res = await request<MyCourse[]>('/my-courses');
+    return Array.isArray(res) ? res : [];
+  },
+
+  async enroll(courseId: string): Promise<unknown> {
+    return request(`/courses/${encodeURIComponent(courseId)}/enroll`, {
+      method: 'POST',
+    });
+  },
+};
+
+export const learningApi = {
+  async getContent(courseId: string): Promise<CourseLearn> {
+    return request<CourseLearn>(`/courses/${encodeURIComponent(courseId)}/learn`);
+  },
+
+  async completeLesson(
+    lessonId: string,
+    lastWatchedPositionSeconds = 0,
+    markAsComplete = true
+  ): Promise<unknown> {
+    return request(`/lessons/${encodeURIComponent(lessonId)}/complete`, {
+      method: 'POST',
+      body: JSON.stringify({
+        lastWatchedPositionSeconds: Math.max(0, Math.floor(lastWatchedPositionSeconds)),
+        markAsComplete,
+      }),
+    });
+  },
+
+  async recordWatchTime(
+    courseId: string,
+    lessonId: string,
+    watchedSeconds: number,
+    currentPositionSeconds?: number
+  ): Promise<unknown> {
+    const payload: Record<string, unknown> = {
+      courseId,
+      lessonId,
+      watchedSeconds: Math.max(1, Math.floor(watchedSeconds)),
+    };
+    if (typeof currentPositionSeconds === 'number' && Number.isFinite(currentPositionSeconds)) {
+      payload.currentPositionSeconds = Math.max(0, Math.floor(currentPositionSeconds));
+    }
+    return request('/learning/watch-time', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getStudentWatchStats(): Promise<StudentWatchStats> {
+    return request<StudentWatchStats>('/learning/student-stats');
+  },
+
+  async getLessonNotes(lessonId: string): Promise<LessonNote[]> {
+    const res = await request<LessonNote[]>(`/lessons/${encodeURIComponent(lessonId)}/notes`);
+    return Array.isArray(res) ? res : [];
+  },
+
+  async addLessonNote(
+    lessonId: string,
+    videoTimestampSeconds: number,
+    content: string
+  ): Promise<LessonNote> {
+    return request<LessonNote>(`/lessons/${encodeURIComponent(lessonId)}/notes`, {
+      method: 'POST',
+      body: JSON.stringify({
+        videoTimestampSeconds: Math.max(0, Math.floor(videoTimestampSeconds || 0)),
+        content,
+      }),
+    });
+  },
+
+  async deleteLessonNote(lessonId: string, noteId: string): Promise<void> {
+    await request(
+      `/lessons/${encodeURIComponent(lessonId)}/notes/${encodeURIComponent(noteId)}`,
+      { method: 'DELETE' }
+    );
+  },
+
+  async getLessonQuestions(lessonId: string): Promise<LessonQuestion[]> {
+    const res = await request<LessonQuestion[]>(
+      `/lessons/${encodeURIComponent(lessonId)}/questions`
+    );
+    return Array.isArray(res) ? res : [];
+  },
+
+  async addLessonQuestion(
+    lessonId: string,
+    content: string,
+    videoTimestampSeconds: number | null = null
+  ): Promise<LessonQuestion> {
+    return request<LessonQuestion>(`/lessons/${encodeURIComponent(lessonId)}/questions`, {
+      method: 'POST',
+      body: JSON.stringify({
+        content,
+        videoTimestampSeconds:
+          videoTimestampSeconds !== null ? Math.max(0, Math.floor(videoTimestampSeconds)) : null,
+      }),
+    });
+  },
+
+  async rateLesson(lessonId: string, rating: number, comment?: string): Promise<unknown> {
+    return request(`/lessons/${encodeURIComponent(lessonId)}/rating`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        rating,
+        ...(comment !== undefined ? { comment } : {}),
+      }),
+    });
+  },
+};
+
+export const quizzesApi = {
+  async getByLesson(lessonId: string): Promise<QuizDto | null> {
+    try {
+      return await request<QuizDto>(`/quizzes/lesson/${encodeURIComponent(lessonId)}`);
+    } catch {
+      return null;
+    }
+  },
+
+  async submit(quizId: string, answers: Record<string, string>): Promise<QuizSubmitResult> {
+    return request<QuizSubmitResult>(`/quizzes/${encodeURIComponent(quizId)}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers,
+        isTimedOut: false,
+        strikeCount: 0,
+      }),
+    });
+  },
+};
+
+export const aiApi = {
+  async chat(
+    courseId: string | null,
+    lessonId: string | null,
+    message: string,
+    history: AiChatMessage[] = []
+  ): Promise<AiChatResponse> {
+    return request<AiChatResponse>('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        courseId,
+        lessonId,
+        message,
+        history: history.map((m) => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          text: m.content,
+        })),
+      }),
+    });
+  },
+
+  async getLessonAnalysis(lessonId: string): Promise<LessonAiAnalysis> {
+    return request<LessonAiAnalysis>(
+      `/ai/lessons/${encodeURIComponent(lessonId)}/analysis`
+    );
+  },
+
+  async getLessonStudyMaterials(lessonId: string): Promise<LessonStudyMaterials> {
+    return request<LessonStudyMaterials>(
+      `/ai/lessons/${encodeURIComponent(lessonId)}/study-materials`
+    );
+  },
+
+  async getLessonCheatSheet(lessonId: string): Promise<LessonCheatSheet> {
+    return request<LessonCheatSheet>(
+      `/ai/lessons/${encodeURIComponent(lessonId)}/cheat-sheet`
+    );
+  },
+
+  async getLessonFlashcards(lessonId: string): Promise<FlashcardItem[]> {
+    const res = await request<FlashcardItem[] | { flashcards?: FlashcardItem[] }>(
+      `/ai/lessons/${encodeURIComponent(lessonId)}/flashcards`
+    );
+    return Array.isArray(res) ? res : res?.flashcards || [];
+  },
+
+  async generateLessonFlashcards(lessonId: string): Promise<FlashcardItem[]> {
+    const res = await request<FlashcardItem[] | { flashcards?: FlashcardItem[] }>(
+      `/ai/lessons/${encodeURIComponent(lessonId)}/flashcards/generate`,
+      { method: 'POST' }
+    );
+    return Array.isArray(res) ? res : res?.flashcards || [];
+  },
+};
+
+export const certificatesApi = {
+  async getMyCertificates(): Promise<CertificateItem[]> {
+    const res = await request<CertificateItem[]>('/certificates/my');
+    return Array.isArray(res) ? res : [];
+  },
+
+  async claim(courseId: string): Promise<CertificateItem> {
+    return request<CertificateItem>(
+      `/certificates/courses/${encodeURIComponent(courseId)}/claim`,
+      { method: 'POST' }
+    );
+  },
+};
+
+export const tracksApi = {
+  async getAll(): Promise<CareerTrackSummary[]> {
+    const res = await request<CareerTrackSummary[]>('/tracks');
+    return Array.isArray(res) ? res : [];
+  },
+
+  async getBySlug(slug: string): Promise<CareerTrackDetail> {
+    return request<CareerTrackDetail>(`/tracks/${encodeURIComponent(slug)}`);
+  },
+
+  async start(trackId: string): Promise<unknown> {
+    return request(`/tracks/${encodeURIComponent(trackId)}/start`, { method: 'POST' });
+  },
+};
+
+export const api = {
+  auth: authApi,
+  courses: coursesApi,
+  enrollments: enrollmentsApi,
+  learning: learningApi,
+  quizzes: quizzesApi,
+  ai: aiApi,
+  certificates: certificatesApi,
+  tracks: tracksApi,
+};

@@ -18,8 +18,10 @@ COPY . .
 
 # Configure production build environment variables for Nginx & Vite
 ARG VITE_GOOGLE_CLIENT_ID=""
+ARG VITE_ANDROID_APP_URL=""
 ENV VITE_API_BASE_URL=/api \
-    VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
+    VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID} \
+    VITE_ANDROID_APP_URL=${VITE_ANDROID_APP_URL}
 
 # Build production bundle with Vite
 RUN npm run build

@@ -108,6 +108,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_ANDROID_APP_URL: ${VITE_ANDROID_APP_URL:-}
     container_name: unarai-frontend
     restart: unless-stopped
     expose:
