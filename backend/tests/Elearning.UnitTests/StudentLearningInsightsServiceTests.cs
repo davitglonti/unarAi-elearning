@@ -51,9 +51,9 @@ public class StudentLearningInsightsServiceTests
 
         var service = CreateService(context, hasAiAccess: true);
         var qId = Guid.NewGuid();
-        await service.SyncQuizMistakesToFlashcardsAsync(student.Id, course.Id, lesson.Id, new[]
+        await service.SyncQuizMistakesToFlashcardsAsync(student.Id, course.Id, lesson.Id, new (Guid, string, string, string?, string?)[]
         {
-            (qId, "What is the DOM?", "Document Object Model", "Tree representation of HTML.", (string?)"HTML Basics")
+            (qId, "What is the DOM?", "Document Object Model", "Tree representation of HTML.", "HTML Basics")
         });
 
         var due = await service.GetDueFlashcardsAsync(student.Id, 5);

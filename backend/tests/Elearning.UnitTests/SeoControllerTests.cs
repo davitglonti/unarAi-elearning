@@ -194,7 +194,7 @@ public class SeoControllerTests
         Assert.Contains("Save $100 with jQuery $&#39; &amp; $1 | UnarAi", rendered);
         Assert.Contains("Build projects worth $500 using $&amp; patterns and $&#39; helpers.", rendered);
         Assert.Contains("\"$100 Course $'\"", rendered);
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(rendered, "</head>", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(rendered, "</head>", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
     }
 
     [Fact]

@@ -1,0 +1,97 @@
+export function createWsMessageHandler({
+  setPhase,
+  setAiThinking,
+  setInterimText,
+  setTranscript,
+  setErrorMessage,
+  timerRef,
+  setElapsedSeconds,
+  activeSourcesRef,
+  aiTurnBusyRef,
+  serverTurnDoneRef,
+  clearPlaybackTailTimer,
+  releaseAiEchoGuardSoon,
+  stopQueuedAiAudio,
+  enqueuePcm24kAudio,
+  finalizeAndScoreInterview,
+  cleanupMediaAndSocket,
+}) {
+  return (event) => {
+    try {
+      const payload = JSON.parse(event.data);
+      if (payload.type === 'ready') {
+        setPhase('live');
+        if (!timerRef.current) {
+          timerRef.current = setInterval(() => {
+            setElapsedSeconds((prev) => prev + 1);
+          }, 1000);
+        }
+      } else if (payload.type === 'ai_thinking') {
+        const busy = Boolean(payload.thinking);
+        setAiThinking(busy);
+        if (busy) {
+          clearPlaybackTailTimer();
+          aiTurnBusyRef.current = true;
+          serverTurnDoneRef.current = false;
+        } else if (activeSourcesRef.current.length === 0) {
+          serverTurnDoneRef.current = true;
+          releaseAiEchoGuardSoon();
+        }
+      } else if (payload.type === 'audio' && payload.data) {
+        setAiThinking(false);
+        enqueuePcm24kAudio(payload.data);
+      } else if (payload.type === 'interrupted') {
+        setAiThinking(false);
+        serverTurnDoneRef.current = true;
+        stopQueuedAiAudio();
+      } else if (payload.type === 'turnComplete') {
+        setAiThinking(false);
+        serverTurnDoneRef.current = true;
+        if (activeSourcesRef.current.length === 0) {
+          releaseAiEchoGuardSoon();
+        }
+      } else if (payload.type === 'interim_transcript') {
+        setInterimText(payload.text || '');
+      } else if (payload.type === 'clear_interim') {
+        setInterimText('');
+      } else if (payload.type === 'transcript' && payload.text) {
+        if (payload.speaker === 'candidate') {
+          setInterimText('');
+        }
+        setTranscript((prev) => {
+          if (payload.isFinalTurn) {
+            return [...prev, { speaker: payload.speaker, text: payload.text }];
+          }
+          const last = prev[prev.length - 1];
+          if (last && last.speaker === payload.speaker) {
+            const updated = [...prev];
+            updated[updated.length - 1] = {
+              ...last,
+              text: `${last.text}${payload.text}`,
+            };
+            return updated;
+          }
+          return [...prev, { speaker: payload.speaker, text: payload.text }];
+        });
+      } else if (payload.type === 'transcript_corrected' && payload.text) {
+        setTranscript((prev) => {
+          const targetSpeaker = payload.speaker || 'candidate';
+          for (let i = prev.length - 1; i >= 0; i -= 1) {
+            if (prev[i].speaker === targetSpeaker) {
+              const updated = [...prev];
+              updated[i] = { ...updated[i], text: payload.text };
+              return updated;
+            }
+          }
+          return prev;
+        });
+      } else if (payload.type === 'interview_ready_to_score') {
+        finalizeAndScoreInterview();
+      } else if (payload.type === 'error') {
+        setErrorMessage(payload.message || 'ხმოვან სერვერთან კავშირი ვერ შედგა.');
+        setPhase('error');
+        cleanupMediaAndSocket();
+      }
+    } catch {}
+  };
+}
