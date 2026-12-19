@@ -3,6 +3,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AppRoutes from './components/AppRoutes';
 import AchievementUnlockToast from './components/common/AchievementUnlockToast';
+import DialogHost from './components/common/DialogHost';
 import { AuthModal, VideoModal, AssessmentModal } from './components/Modals';
 import { api } from './services/api';
 import { findBlogPostBySlug } from './data/blogPosts';
@@ -656,6 +657,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
+      <DialogHost />
     </div>
   );
 }

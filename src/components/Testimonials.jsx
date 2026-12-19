@@ -93,7 +93,7 @@ export default function Testimonials({ openAssessmentModal }) {
               </div>
 
               {/* Floating Quote Card */}
-              <div className="absolute -bottom-8 -left-4 sm:-bottom-10 sm:-left-12 sm:w-[480px] bg-white rounded-[24px] p-6 sm:p-8 shadow-2xl border border-gray-100 space-y-4 z-20">
+              <div className="relative -mt-12 mx-3 sm:mx-0 sm:mt-0 sm:absolute sm:-bottom-10 sm:-left-12 sm:w-[460px] sm:max-w-[calc(100%+2rem)] bg-white rounded-[24px] p-5 sm:p-8 shadow-2xl border border-gray-100 space-y-4 z-20">
                 
                 {/* Border left accent line matching Figma Line 3 */}
                 <div className="border-l-4 border-[#F67766] pl-4 space-y-3">

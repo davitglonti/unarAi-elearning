@@ -1,5 +1,5 @@
 import React from 'react';
-import { Code, FolderArchive, FileText, Download, ExternalLink } from 'lucide-react';
+import { Code, FolderArchive, FileText, Download } from 'lucide-react';
 
 function isSafeResourceUrl(url) {
   if (!url || typeof url !== 'string') return false;
@@ -120,50 +120,30 @@ export function LessonResourcesTab({ activeLesson, resolveVideoUrl }) {
                   download={res.name}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-5 py-2.5 rounded-full bg-slate-700 hover:bg-unar-teal hover:text-white text-xs font-bold text-slate-200 transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer shadow-sm"
                 >
                   <Download className="w-4 h-4" />
                   <span>ფაილის ჩამოტვირთვა</span>
                 </a>
               ) : (
-                <button
-                  onClick={() => alert(`მიმდინარეობს ჩამოტვირთვა: ${res.name}`)}
-                  className="px-5 py-2.5 rounded-full bg-slate-700 hover:bg-unar-teal hover:text-white text-xs font-bold text-slate-200 transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto"
-                >
+                <span className="px-4 py-2 rounded-full bg-[#E4E4E9] text-[#777587] text-xs font-semibold flex items-center gap-2 shrink-0 self-start sm:self-auto">
                   <Download className="w-4 h-4" />
-                  <span>ჩამოტვირთვა</span>
-                </button>
+                  <span>ბმული არ არის</span>
+                </span>
               )}
             </div>
           );
         })}
 
         {resourcesList.length === 0 && (
-          <div className="p-8 text-center bg-slate-800/40 rounded-2xl border border-slate-700/60 space-y-2">
-            <Download className="w-8 h-8 text-slate-500 mx-auto" />
-            <h4 className="font-bold text-sm text-white">მიმაგრებული ფაილები არ არის</h4>
-            <p className="text-xs text-slate-400">
+          <div className="p-8 text-center bg-[#F4F4F6] rounded-2xl border border-[#E2E8F0] space-y-2">
+            <Download className="w-8 h-8 text-[#7C3AED]/60 mx-auto" />
+            <h4 className="font-bold text-sm text-[#0B0719]">მიმაგრებული ფაილები არ არის</h4>
+            <p className="text-xs text-[#464555]">
               ამ ლექციისთვის გადმოსაწერი ფაილები ან კოდი ჯერ არ არის ატვირთული.
             </p>
           </div>
         )}
-      </div>
-
-      {/* External GitHub Repo Banner */}
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-800 to-indigo-950/60 border border-slate-700 flex items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="font-bold text-xs text-white">Course GitHub Repository</p>
-          <p className="text-[11px] text-slate-400">Clone the complete repo: git clone https://github.com/davitglonti/unar-elearning.git</p>
-        </div>
-        <a
-          href="https://github.com/davitglonti/unar-elearning"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs font-bold text-unar-teal hover:underline flex items-center gap-1 shrink-0"
-        >
-          <span>View Repository</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </a>
       </div>
     </div>
   );

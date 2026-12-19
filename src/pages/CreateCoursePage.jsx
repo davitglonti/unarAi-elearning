@@ -83,7 +83,7 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
     uploadingResourceKey,
     handleResourceUpload,
     handleRemoveResource
-  } = useCurriculumSections({ setSections, clearValidationError });
+  } = useCurriculumSections({ sections, setSections, clearValidationError });
 
   const {
     expandedQuizKey,
@@ -96,7 +96,7 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
     handleRemoveQuizOption,
     handleQuizOptionChange,
     handleSetCorrectOption
-  } = useQuizBuilder({ setSections });
+  } = useQuizBuilder({ sections, setSections });
 
   const {
     uploadingArtwork,

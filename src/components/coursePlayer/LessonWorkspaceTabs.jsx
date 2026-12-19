@@ -175,12 +175,12 @@ export function LessonWorkspaceTabs({
 
       {/* If current lesson is locked */}
       {isCurrentLessonLocked ? (
-        <div className="p-10 text-center bg-slate-800/60 rounded-2xl border border-slate-700/60 space-y-3 animate-in fade-in">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto">
+        <div className="p-10 text-center bg-[#F4F4F6] rounded-2xl border border-[#E2E8F0] space-y-3 animate-in fade-in">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
-          <h4 className="font-bold text-base text-white">მასალები და ქვიზი დაბლოკილია</h4>
-          <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+          <h4 className="font-bold text-base text-[#0B0719]">მასალები და ქვიზი დაბლოკილია</h4>
+          <p className="text-xs text-[#464555] max-w-md mx-auto leading-relaxed">
             ამ ლექციის ქვიზზე, გადმოსაწერ რესურსებსა და მასალებზე წვდომა შეზღუდულია, სანამ წინა ლექციას არ გაივლით და არ მონიშნავთ დასრულებულად.
           </p>
         </div>

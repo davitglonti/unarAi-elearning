@@ -34,7 +34,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
   const [courseContent, setCourseContent] = useState(null);
   const [activeLesson, setActiveLesson] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentVideoTime, setCurrentVideoTime] = useState(255); // 04:15 in seconds
+  const [currentVideoTime, setCurrentVideoTime] = useState(0);
   const [seekRequest, setSeekRequest] = useState(null);
   const [activeTab, setActiveTab] = useState('overview'); // 'ai', 'overview', 'quiz', 'resources', 'qa', 'notes'
   const videoSectionRef = useRef(null);
@@ -317,6 +317,32 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
   const prevSection = activeSecIdx > 0 ? courseContent?.sections?.[activeSecIdx - 1] : null;
   const prevSectionExam = prevSection?.lessons?.slice().reverse().find(isSectionExamLesson);
   const isExamLesson = isExamLessonCheck(activeLesson);
+
+  if (loading && !courseContent) {
+    return (
+      <div className="bg-[#FAFAFB] text-[#0B0719] min-h-screen font-sans antialiased">
+        <PlayerTopBar
+          settings={settings}
+          resolvedUser={resolvedUser}
+          setActivePage={setActivePage}
+          onLogout={onLogout}
+        />
+        <main className="relative pt-20 w-full px-3 sm:px-6 lg:px-8 min-h-screen">
+          <div className="flex flex-col w-full pb-14 sm:pb-16 gap-6 animate-pulse">
+            <div className="h-20 bg-white rounded-2xl border border-[#E2E8F0]" />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-8 flex flex-col gap-5">
+                <div className="aspect-video w-full rounded-2xl bg-[#E4E4E9]" />
+                <div className="h-24 bg-white rounded-2xl border border-[#E2E8F0]" />
+                <div className="h-56 bg-white rounded-2xl border border-[#E2E8F0]" />
+              </div>
+              <div className="lg:col-span-4 h-[520px] bg-white rounded-2xl border border-[#E2E8F0]" />
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[#FAFAFB] text-[#0B0719] min-h-screen font-sans antialiased">

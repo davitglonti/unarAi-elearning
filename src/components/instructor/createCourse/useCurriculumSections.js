@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { api } from '../../../services/api';
 import { detectResourceFileType, formatFileSize } from './courseBuilderUtils';
+import { notify } from '../../common/dialogService';
 
-export function useCurriculumSections({ setSections, clearValidationError }) {
+export function useCurriculumSections({ sections, setSections, clearValidationError }) {
   // Section Management
   const handleAddSection = () => {
     setSections((prev) => {
@@ -33,11 +34,12 @@ export function useCurriculumSections({ setSections, clearValidationError }) {
   };
 
   const handleRemoveSection = (secIndex) => {
+    if (sections && sections.length <= 1) {
+      notify('კურსი უნდა შეიცავდეს მინიმუმ ერთ მოდულს.', 'warning');
+      return;
+    }
     setSections((prev) => {
-      if (prev.length <= 1) {
-        alert('კურსი უნდა შეიცავდეს მინიმუმ ერთ მოდულს.');
-        return prev;
-      }
+      if (prev.length <= 1) return prev;
       return prev.filter((_, idx) => idx !== secIndex);
     });
   };
@@ -152,13 +154,15 @@ export function useCurriculumSections({ setSections, clearValidationError }) {
   };
 
   const handleRemoveLesson = (secIndex, lesIndex) => {
+    const currentLessons = sections?.[secIndex]?.lessons;
+    if (currentLessons && currentLessons.length <= 1) {
+      notify('მოდული უნდა შეიცავდეს მინიმუმ ერთ ლექციას.', 'warning');
+      return;
+    }
     setSections((prev) =>
       prev.map((sec, sI) => {
         if (sI !== secIndex) return sec;
-        if (sec.lessons.length <= 1) {
-          alert('მოდული უნდა შეიცავდეს მინიმუმ ერთ ლექციას.');
-          return sec;
-        }
+        if (sec.lessons.length <= 1) return sec;
         return {
           ...sec,
           lessons: sec.lessons.filter((_, lI) => lI !== lesIndex)
@@ -228,7 +232,7 @@ export function useCurriculumSections({ setSections, clearValidationError }) {
       );
     } catch (err) {
       console.error('Resource upload failed:', err);
-      alert('ფაილის ატვირთვა ვერ მოხერხდა: ' + (err.message || 'ქსელის შეცდომა'));
+      notify('ფაილის ატვირთვა ვერ მოხერხდა: ' + (err.message || 'ქსელის შეცდომა'), 'error');
     } finally {
       setUploadingResourceKey(null);
     }

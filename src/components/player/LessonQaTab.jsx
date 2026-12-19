@@ -52,12 +52,12 @@ export function LessonQaTab({
       <form onSubmit={handleAddQuestion} className="bg-[#F4F4F6] p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] space-y-3">
         <div className="flex items-center justify-between">
           <span className="font-bold text-xs text-[#0B0719] uppercase tracking-wider">დასვით კითხვა</span>
-          <label className="flex items-center gap-2 text-xs text-unar-cyan cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#6D28D9] cursor-pointer">
             <input
               type="checkbox"
               checked={includeTimestampInQuestion}
               onChange={(e) => setIncludeTimestampInQuestion(e.target.checked)}
-              className="rounded border-[#E2E8F0] text-unar-teal focus:ring-0"
+              className="rounded border-[#E2E8F0] text-[#7C3AED] focus:ring-0"
             />
             <span>მიმდინარე დროის მონიშვნა ({formatSeconds(currentVideoTime)})</span>
           </label>
@@ -69,13 +69,13 @@ export function LessonQaTab({
           placeholder="დაუსვით კითხვა ინსტრუქტორს ამ ლექციასთან დაკავშირებით..."
           value={newQuestionText}
           onChange={(e) => setNewQuestionText(e.target.value)}
-          className="w-full px-4 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-unar-teal"
+          className="w-full px-4 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#E2E8F0] text-xs text-[#0B0719] focus:outline-none focus:border-[#7C3AED]"
         />
 
         <div className="flex justify-end">
           <button
             type="submit"
-            className="px-5 py-2 rounded-full font-bold text-xs bg-unar-teal text-white hover:bg-unar-teal-dark shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2 rounded-full font-bold text-xs bg-[#7C3AED] text-white hover:bg-[#6D28D9] shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>კითხვის გაგზავნა</span>
