@@ -119,7 +119,7 @@ export function AdminUsersTab({
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
                       <img
-                        src={user.avatarUrl || '/assets/testimonial_avatar.png'}
+                        src={user.avatarUrl || '/assets/testimonial_avatar.webp'}
                         alt={user.fullName}
                         className="w-9 h-9 rounded-full object-cover border border-unar-teal/30 shrink-0"
                       />

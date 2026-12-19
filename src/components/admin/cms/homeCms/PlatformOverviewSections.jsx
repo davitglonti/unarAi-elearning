@@ -67,7 +67,7 @@ export function WhatIsUnarAiSection({ homeCmsForm, updateNestedCms, updateDeepCm
               type="text"
               value={homeCmsForm.whatIsUnarAi?.instructorCard?.image || ''}
               onChange={(e) => updateDeepCms('whatIsUnarAi', 'instructorCard', 'image', e.target.value)}
-              placeholder="/assets/instructor_card.png"
+              placeholder="/assets/instructor_card.webp"
               className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] text-unar-navy focus:border-unar-teal outline-none"
             />
           </div>
@@ -105,7 +105,7 @@ export function WhatIsUnarAiSection({ homeCmsForm, updateNestedCms, updateDeepCm
               type="text"
               value={homeCmsForm.whatIsUnarAi?.studentCard?.image || ''}
               onChange={(e) => updateDeepCms('whatIsUnarAi', 'studentCard', 'image', e.target.value)}
-              placeholder="/assets/student_card.png"
+              placeholder="/assets/student_card.webp"
               className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] text-unar-navy focus:border-unar-teal outline-none"
             />
           </div>
@@ -166,7 +166,7 @@ export function ClassroomSection({ homeCmsForm, updateNestedCms }) {
             type="text"
             value={homeCmsForm.classroom?.image || ''}
             onChange={(e) => updateNestedCms('classroom', 'image', e.target.value)}
-            placeholder="/assets/classroom_feature.png"
+            placeholder="/assets/classroom_feature.webp"
             className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
           />
         </div>

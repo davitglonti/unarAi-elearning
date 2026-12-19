@@ -252,7 +252,7 @@ export default function CourseDetailPage({
         videoUrl: firstVideoUrl,
         title: firstVideoLesson?.title || 'კურსის შესავალი ვიდეო',
         courseTitle: courseData.title,
-        poster: courseData.thumbnailUrl || '/assets/classroom_feature.png',
+        poster: courseData.thumbnailUrl || '/assets/classroom_feature.webp',
       });
     }
   };

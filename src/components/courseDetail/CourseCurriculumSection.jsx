@@ -94,7 +94,7 @@ export default function CourseCurriculumSection({
                               videoUrl: lesson.videoUrl,
                               title: lesson.title,
                               courseTitle: courseData.title,
-                              poster: courseData.thumbnailUrl || '/assets/classroom_feature.png',
+                              poster: courseData.thumbnailUrl || '/assets/classroom_feature.webp',
                             });
                           } else if (canPlay) {
                             onStartClassroom(lesson);

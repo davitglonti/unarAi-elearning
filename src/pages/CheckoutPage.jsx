@@ -31,7 +31,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
     courseId: 'a027e9f8-f06e-48c6-8fab-58222f839625',
     title: 'AWS Certified Solutions Architect & Cloud Operations',
     price: 450,
-    thumbnailUrl: '/assets/explore_row_1.png',
+    thumbnailUrl: '/assets/explore_row_1.webp',
     instructorName: 'Lina Wilson'
   };
 
@@ -396,7 +396,7 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
               {/* Item preview */}
               <div className="flex gap-4 items-center pb-6 border-b border-[#E2E8F0]">
                 <img
-                  src={course.thumbnailUrl || '/assets/explore_row_1.png'}
+                  src={course.thumbnailUrl || '/assets/explore_row_1.webp'}
                   alt={course.title}
                   className="w-20 h-14 rounded-lg object-cover border shrink-0"
                 />

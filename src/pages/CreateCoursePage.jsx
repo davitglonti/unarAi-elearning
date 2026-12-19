@@ -60,7 +60,7 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
     courseToEdit?.price ? String(courseToEdit.price).replace('$', '') : (initialDraft?.price || '99')
   );
   const [thumbnailUrl, setThumbnailUrl] = useState(
-    courseToEdit?.thumbnailUrl || initialDraft?.thumbnailUrl || '/assets/explore_row_1.png'
+    courseToEdit?.thumbnailUrl || initialDraft?.thumbnailUrl || '/assets/explore_row_1.webp'
   );
   const [isPublished, setIsPublished] = useState(courseToEdit?.isPublished ?? true);
   const [approvalStatus, setApprovalStatus] = useState(courseToEdit?.approvalStatus || 'Approved');
@@ -198,7 +198,7 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
     setTitle('');
     setDescription('');
     setPrice('99');
-    setThumbnailUrl('/assets/explore_row_1.png');
+    setThumbnailUrl('/assets/explore_row_1.webp');
     setSections(createInitialSections());
     setBuilderStep('details');
   };

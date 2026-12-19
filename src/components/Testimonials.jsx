@@ -12,7 +12,7 @@ export default function Testimonials({ openAssessmentModal }) {
       author: "გლორია როუზი",
       reviews: "12 შეფასება Yelp-ზე",
       rating: 5,
-      image: "/assets/testimonial_avatar.png"
+      image: "/assets/testimonial_avatar.webp"
     },
     {
       quote: "UnarAi-მ სრულიად შეცვალა ჩვენი უნივერსიტეტის ციფრული სემინარების მართვა. ლექტორებსა და სტუდენტებს შორის კომუნიკაცია ბუნებრივი და შეუფერხებელია.",

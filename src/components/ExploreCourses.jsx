@@ -7,7 +7,7 @@ export default function ExploreCourses({ setActivePage }) {
   const categories = [
     {
       name: 'პროგრამირება და IT',
-      image: '/assets/explore_row_1.png',
+      image: '/assets/explore_row_1.webp',
       featured: {
         title: 'თანამედროვე ვებ-დეველოპმენტი და არქიტექტურა',
         desc: 'შეისწავლეთ სრული სტეკი React-ისა და .NET-ის გამოყენებით პრაქტიკულ პროექტებზე.',
@@ -19,7 +19,7 @@ export default function ExploreCourses({ setActivePage }) {
     },
     {
       name: 'დიზაინი და კრეატივი',
-      image: '/assets/explore_row_2.png',
+      image: '/assets/explore_row_2.webp',
       featured: {
         title: 'UI/UX დიზაინის სრული კურსი',
         desc: 'შექმენით თანამედროვე ინტერფეისები Figma-ში და დაეუფლეთ პროდუქტის დიზაინს.',
@@ -31,7 +31,7 @@ export default function ExploreCourses({ setActivePage }) {
     },
     {
       name: 'ბიზნესი და მენეჯმენტი',
-      image: '/assets/explore_row_3.png',
+      image: '/assets/explore_row_3.webp',
       featured: {
         title: 'ციფრული მარკეტინგი და პროდუქტის მართვა',
         desc: 'დაგეგმეთ წარმატებული კამპანიები და მართეთ პროდუქტების განვითარება.',

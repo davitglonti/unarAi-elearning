@@ -392,7 +392,7 @@ export default function InstructorProfilePage({
                             className="relative h-44 overflow-hidden bg-slate-900 cursor-pointer"
                           >
                             <img
-                              src={c.thumbnailUrl || '/assets/explore_row_1.png'}
+                              src={c.thumbnailUrl || '/assets/explore_row_1.webp'}
                               alt={c.title}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             />

@@ -37,7 +37,7 @@ export default function Features({ openAuthModal }) {
           <div className="lg:col-span-7 flex justify-center lg:justify-start">
             <div className="relative w-full max-w-2xl group transition-transform duration-300 hover:scale-[1.01]">
               <img
-                src="/assets/card_classroom_ui.png"
+                src="/assets/card_classroom_ui.webp"
                 alt="საკლასო ინტერფეისი"
                 className="w-full h-auto drop-shadow-2xl select-none"
               />
@@ -97,7 +97,7 @@ export default function Features({ openAuthModal }) {
           <div className="lg:col-span-6 lg:order-2 order-1 flex justify-center lg:justify-end">
             <div className="relative w-full max-w-xl group transition-transform duration-300 hover:scale-[1.01]">
               <img
-                src="/assets/card_tools_girl.png"
+                src="/assets/card_tools_girl.webp"
                 alt="სასწავლო ინსტრუმენტები"
                 className="w-full h-auto drop-shadow-2xl select-none"
               />
@@ -111,7 +111,7 @@ export default function Features({ openAuthModal }) {
           <div className="lg:col-span-6 flex justify-center lg:justify-start">
             <div className="relative w-full max-w-xl group transition-transform duration-300 hover:scale-[1.01]">
               <img
-                src="/assets/card_quiz.png"
+                src="/assets/card_quiz.webp"
                 alt="შეფასება და ტესტები"
                 className="w-full h-auto drop-shadow-2xl select-none"
               />
@@ -145,7 +145,7 @@ export default function Features({ openAuthModal }) {
           <div className="lg:col-span-7 lg:order-2 order-1 flex justify-center lg:justify-end">
             <div className="relative w-full max-w-2xl group transition-transform duration-300 hover:scale-[1.01]">
               <img
-                src="/assets/card_gradebook.png"
+                src="/assets/card_gradebook.webp"
                 alt="შეფასების ჟურნალი"
                 className="w-full h-auto drop-shadow-2xl select-none"
               />
@@ -159,7 +159,7 @@ export default function Features({ openAuthModal }) {
           <div className="lg:col-span-6 flex justify-center lg:justify-start">
             <div className="relative w-full max-w-xl group transition-transform duration-300 hover:scale-[1.01]">
               <img
-                src="/assets/card_private_discussion.png"
+                src="/assets/card_private_discussion.webp"
                 alt="ინდივიდუალური კონსულტაციები"
                 className="w-full h-auto drop-shadow-2xl select-none"
               />

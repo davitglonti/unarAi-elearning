@@ -81,15 +81,15 @@ export function HeroSection({ homeCmsForm, updateNestedCms }) {
             type="text"
             value={homeCmsForm.hero?.imageUrl || ''}
             onChange={(e) => updateNestedCms('hero', 'imageUrl', e.target.value)}
-            placeholder="/assets/hero_student_cards.png"
+            placeholder="/assets/hero_student_cards.webp"
             className="flex-1 w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-unar-teal outline-none text-xs text-unar-navy"
           />
           <div className="w-16 h-12 rounded-lg bg-white border border-[#E2E8F0] overflow-hidden flex items-center justify-center shrink-0">
             <img
-              src={homeCmsForm.hero?.imageUrl || '/assets/hero_student_cards.png'}
+              src={homeCmsForm.hero?.imageUrl || '/assets/hero_student_cards.webp'}
               alt="Preview"
               className="w-full h-full object-cover"
-              onError={(e) => { e.target.src = '/assets/hero_student_cards.png'; }}
+              onError={(e) => { e.target.src = '/assets/hero_student_cards.webp'; }}
             />
           </div>
         </div>
@@ -97,7 +97,7 @@ export function HeroSection({ homeCmsForm, updateNestedCms }) {
           <span className="text-[10px] text-unar-gray">სწრაფი არჩევანი:</span>
           <button
             type="button"
-            onClick={() => updateNestedCms('hero', 'imageUrl', '/assets/hero_student_cards.png')}
+            onClick={() => updateNestedCms('hero', 'imageUrl', '/assets/hero_student_cards.webp')}
             className="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[10px] font-bold text-unar-navy hover:bg-gray-100"
           >
             სტანდარტული UnarAi გრაფიკა

@@ -72,7 +72,7 @@ export function AdminCoursesTab({
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-3">
                     <img
-                      src={course.thumbnailUrl || '/assets/explore_row_1.png'}
+                      src={course.thumbnailUrl || '/assets/explore_row_1.webp'}
                       alt={course.title}
                       className="w-12 h-9 rounded-lg object-cover shrink-0 border border-[#E2E8F0]"
                     />

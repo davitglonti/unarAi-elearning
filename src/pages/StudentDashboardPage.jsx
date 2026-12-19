@@ -738,7 +738,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
                   >
                     <div className="relative h-48 overflow-hidden bg-slate-100">
                       <img
-                        src={course.thumbnailUrl || '/assets/explore_row_1.png'}
+                        src={course.thumbnailUrl || '/assets/explore_row_1.webp'}
                         alt={course.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />

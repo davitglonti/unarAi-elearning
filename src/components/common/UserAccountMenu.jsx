@@ -54,7 +54,7 @@ export default function UserAccountMenu({
 
   const avatarSrc = currentUser.avatarUrl
     ? resolveBackendUrl(currentUser.avatarUrl)
-    : '/assets/testimonial_avatar.png';
+    : '/assets/testimonial_avatar.webp';
 
   const rawName = (currentUser.fullName || '').trim();
   const displayName = rawName.includes('@') ? rawName.split('@')[0] : (rawName || 'მომხმარებელი');

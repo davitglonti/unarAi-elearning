@@ -108,7 +108,7 @@ export default function Hero({ openAuthModal, openVideoModal }) {
 
               <div className="relative rounded-2xl overflow-hidden bg-[#0B0719]">
                 <img
-                  src={hero.imageUrl || '/assets/hero_student_cards.png'}
+                  src={hero.imageUrl || '/assets/hero_student_cards.webp'}
                   alt="Student learning with UnarAi interactive online platform"
                   className="w-full h-auto object-cover select-none pointer-events-none"
                   loading="eager"

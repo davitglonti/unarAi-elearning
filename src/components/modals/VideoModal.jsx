@@ -64,7 +64,7 @@ export function VideoModal({
           {videoUrl ? (
             <BunnyPlayer
               src={videoUrl}
-              poster={poster || '/assets/classroom_feature.png'}
+              poster={poster || '/assets/classroom_feature.webp'}
               title={title || 'კურსის გაცნობითი ვიდეო'}
               moduleTitle={courseTitle || 'UnarAi'}
               autoPlay={true}

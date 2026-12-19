@@ -48,7 +48,7 @@ export function AdminApprovalsTab({
             >
               <div className="flex items-start gap-4 flex-1">
                 <img
-                  src={course.thumbnailUrl || '/assets/explore_row_1.png'}
+                  src={course.thumbnailUrl || '/assets/explore_row_1.webp'}
                   alt={course.title}
                   className="w-20 h-14 sm:w-28 sm:h-20 rounded-xl object-cover shrink-0 border border-[#E2E8F0] shadow-sm"
                 />
@@ -148,7 +148,7 @@ export function AdminApprovalsTab({
             >
               <div className="flex items-start gap-4 flex-1 min-w-0">
                 <img
-                  src={course.thumbnailUrl || '/assets/explore_row_1.png'}
+                  src={course.thumbnailUrl || '/assets/explore_row_1.webp'}
                   alt={course.title}
                   className="w-20 h-14 sm:w-24 sm:h-16 rounded-xl object-cover shrink-0 border border-[#E2E8F0] shadow-sm"
                 />

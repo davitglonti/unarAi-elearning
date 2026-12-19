@@ -48,7 +48,7 @@ export default function PhysicalClassroom({ openVideoModal }) {
               onClick={openVideoModal}
             >
               <img
-                src={classroom.image || '/assets/classroom_feature.png'}
+                src={classroom.image || '/assets/classroom_feature.webp'}
                 alt="Physical classroom features in UnarAi"
                 className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500"
               />

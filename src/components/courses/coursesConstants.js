@@ -66,7 +66,7 @@ export const INITIAL_FALLBACK_COURSES = [
     numericPrice: 450,
     price: '450 ₾',
     oldPrice: '600 ₾',
-    image: '/assets/explore_row_1.png',
+    image: '/assets/explore_row_1.webp',
     isPopular: true,
     badge: 'ბესტსელერი'
   },
@@ -85,7 +85,7 @@ export const INITIAL_FALLBACK_COURSES = [
     numericPrice: 380,
     price: '380 ₾',
     oldPrice: '520 ₾',
-    image: '/assets/explore_row_2.png',
+    image: '/assets/explore_row_2.webp',
     isPopular: false,
     badge: 'პოპულარული'
   },
@@ -104,7 +104,7 @@ export const INITIAL_FALLBACK_COURSES = [
     numericPrice: 290,
     price: '290 ₾',
     oldPrice: '400 ₾',
-    image: '/assets/explore_row_3.png',
+    image: '/assets/explore_row_3.webp',
     isPopular: false,
     badge: 'ტოპ რეიტინგი'
   }

@@ -249,9 +249,9 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
                 />
               </div>
               <img
-                src={formData.avatarUrl || '/assets/testimonial_avatar.png'}
+                src={formData.avatarUrl || '/assets/testimonial_avatar.webp'}
                 alt="Avatar Preview"
-                onError={(e) => { e.target.src = '/assets/testimonial_avatar.png'; }}
+                onError={(e) => { e.target.src = '/assets/testimonial_avatar.webp'; }}
                 className="w-10 h-10 rounded-full object-cover border-2 border-unar-teal/40 shrink-0 bg-[#F4F4F6]"
               />
             </div>

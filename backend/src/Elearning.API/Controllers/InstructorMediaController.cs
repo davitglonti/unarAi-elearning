@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Elearning.Application.DTOs;
 using Elearning.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -20,8 +19,6 @@ public class InstructorMediaController : BaseApiController
     {
         _mediaService = mediaService;
     }
-
-    private bool IsAdmin => string.Equals(User.FindFirstValue(ClaimTypes.Role), "Admin", StringComparison.OrdinalIgnoreCase);
 
     [HttpPost("check-hash")]
     public async Task<IActionResult> CheckHash([FromBody] CheckMediaHashRequestDto dto)

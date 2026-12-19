@@ -286,7 +286,7 @@ export default function Navbar({
                       className="w-full p-2.5 hover:bg-[#FAFAFB] flex items-center gap-2.5 text-left transition-colors cursor-pointer"
                     >
                       <img
-                        src={course.thumbnailUrl ? resolveBackendUrl(course.thumbnailUrl) : '/assets/explore_row_1.png'}
+                        src={course.thumbnailUrl ? resolveBackendUrl(course.thumbnailUrl) : '/assets/explore_row_1.webp'}
                         alt={course.title}
                         className="w-10 h-8 rounded-lg object-cover shrink-0 bg-slate-100"
                       />

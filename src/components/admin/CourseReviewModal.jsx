@@ -44,7 +44,7 @@ export function CourseReviewModal({
             <div className="p-5 sm:p-6 pb-4 border-b border-[#E2E8F0] flex items-start justify-between gap-4 shrink-0">
               <div className="flex items-center gap-4 min-w-0">
                 <img
-                  src={reviewModalCourse.thumbnailUrl || '/assets/explore_row_1.png'}
+                  src={reviewModalCourse.thumbnailUrl || '/assets/explore_row_1.webp'}
                   alt={reviewModalCourse.title}
                   className="w-20 h-14 rounded-2xl object-cover border border-[#E2E8F0] shadow-sm shrink-0"
                 />

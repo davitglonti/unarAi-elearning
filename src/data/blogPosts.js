@@ -9,7 +9,7 @@ export const BLOG_POSTS = [
     author: 'მაიკლ ჩეისენი',
     authorRole: 'თანადამფუძნებელი და CEO',
     authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
-    image: '/assets/news_laptop.png',
+    image: '/assets/news_laptop.webp',
     desc: 'კომპანია Class Technologies Inc.-მა, რომელიც ქმნის სპეციალიზებულ საკლასო ინსტრუმენტებს Zoom-ის ბაზაზე, დახურა მსხვილი საინვესტიციო რაუნდი სასწავლო დაწესებულებებში დანერგვის დასაჩქარებლად.',
     quote: '„ჩვენ არ ვცდილობთ ვიდეოკონფერენციის ჩანაცვლებას — ჩვენ მას ვაქცევთ ინტუიციურ ციფრულ კამპუსად, სადაც სწავლა ისეთივე ცოცხალია, როგორც რეალურ აუდიტორიაში.“',
     paragraphs: [
@@ -34,7 +34,7 @@ export const BLOG_POSTS = [
     author: 'სარა ჯენკინსი',
     authorRole: 'განათლების პროდუქტების დირექტორი',
     authorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&auto=format&fit=crop&q=80',
-    image: '/assets/news_thumb_1.png',
+    image: '/assets/news_thumb_1.webp',
     desc: 'სკოლებისა და უმაღლესი სასწავლებლების მხრიდან გაზრდილი მოთხოვნა აჩქარებს ვირტუალური საკლასო ოთახების მართვის სისტემების განვითარებას.',
     quote: '„სასწავლო პროცესის ციფრული ტრანსფორმაცია იწყება იქ, სადაც ლექტორს აქვს სრული კონტროლი აუდიტორიის ჩართულობაზე.“',
     paragraphs: [
@@ -106,7 +106,7 @@ export const BLOG_POSTS = [
     author: 'გლორია როუზი',
     authorRole: 'კვლევების ხელმძღვანელი',
     authorAvatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&auto=format&fit=crop&q=80',
-    image: '/assets/classroom_feature.png',
+    image: '/assets/classroom_feature.webp',
     desc: 'პედაგოგიური მონაცემები აჩვენებს, რომ პერსონალიზებული სასწავლო ტრეკები და მენტორთან უკუკავშირი აორმაგებს მასალის ათვისებას.',
     quote: '„მონაცემებზე დაფუძნებული სწავლება საშუალებას გვაძლევს დროულად დავეხმაროთ თითოეულ სტუდენტს.“',
     paragraphs: [
@@ -130,7 +130,7 @@ export const BLOG_POSTS = [
     author: 'მარკუს ჩენი',
     authorRole: 'მთავარი ინსტრუქტორი',
     authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
-    image: '/assets/instructor_card.png',
+    image: '/assets/instructor_card.webp',
     desc: 'გაეცანით პრაქტიკულ მეთოდებს მყისიერი ტესტირებების შესადგენად და შედეგების ავტომატურ სინქრონიზაციას სასწავლო ჟურნალში.',
     quote: '„ავტომატიზაცია ლექტორს აძლევს დროს იმისთვის, რაც ყველაზე მნიშვნელოვანია — სტუდენტების მენტორინგისთვის.“',
     paragraphs: [

@@ -28,7 +28,7 @@ const EMPTY_FORM = {
   author: 'UnarAi რედაქცია',
   authorRole: 'საგანმანათლებლო გუნდი',
   authorAvatar: '',
-  image: '/assets/news_laptop.png',
+  image: '/assets/news_laptop.webp',
   desc: '',
   quote: '',
   paragraphsText: '',
@@ -90,7 +90,7 @@ export function AdminBlogTab({ setActionMessage, setActivePage }) {
       author: (editingForm.author || 'UnarAi').trim(),
       authorRole: (editingForm.authorRole || 'ავტორი').trim(),
       authorAvatar: (editingForm.authorAvatar || '').trim(),
-      image: (editingForm.image || '/assets/news_laptop.png').trim(),
+      image: (editingForm.image || '/assets/news_laptop.webp').trim(),
       desc: (editingForm.desc || '').trim(),
       quote: (editingForm.quote || '').trim(),
       paragraphs: String(editingForm.paragraphsText || '')

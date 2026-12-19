@@ -18,7 +18,7 @@ export const DEFAULT_COURSE_FALLBACK = {
   students: 0,
   price: 0,
   level: 'Beginner',
-  thumbnailUrl: '/assets/explore_row_1.png',
+  thumbnailUrl: '/assets/explore_row_1.webp',
   sections: [],
 };
 

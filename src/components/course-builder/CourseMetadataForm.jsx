@@ -4,9 +4,9 @@ import {
 } from 'lucide-react';
 
 export const PRESET_THUMBNAILS = [
-  { label: 'ქლაუდი და DevOps', url: '/assets/explore_row_1.png' },
-  { label: 'UI/UX დიზაინი', url: '/assets/explore_row_2.png' },
-  { label: 'ფოტოგრაფია და მედია', url: '/assets/explore_row_3.png' },
+  { label: 'ქლაუდი და DevOps', url: '/assets/explore_row_1.webp' },
+  { label: 'UI/UX დიზაინი', url: '/assets/explore_row_2.webp' },
+  { label: 'ფოტოგრაფია და მედია', url: '/assets/explore_row_3.webp' },
   { label: 'პროგრამირება', url: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600&auto=format&fit=crop&q=80' },
   { label: 'ბიზნესი და ტექნოლოგიები', url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&auto=format&fit=crop&q=80' },
 ];
@@ -230,7 +230,7 @@ export function CourseMetadataForm({
         {/* Current Preview */}
         <div className="relative rounded-2xl overflow-hidden aspect-video bg-gray-100 border border-[#E2E8F0] shadow-inner">
           <img
-            src={thumbnailUrl || '/assets/explore_row_1.png'}
+            src={thumbnailUrl || '/assets/explore_row_1.webp'}
             alt="გარეკანის გადახედვა"
             className="w-full h-full object-cover"
           />

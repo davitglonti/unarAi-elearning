@@ -15,7 +15,7 @@ export default function LatestNews({ setActivePage }) {
 
   const sideNews = [
     {
-      thumb: '/assets/news_thumb_1.png',
+      thumb: '/assets/news_thumb_1.webp',
       tag: 'პრეს-რელიზი',
       tagColor: 'bg-unar-teal',
       title: 'Class Technologies Inc.-მა $30 მილიონიანი ინვესტიცია მოიზიდა მზარდი მოთხოვნის დასაკმაყოფილებლად',
@@ -62,7 +62,7 @@ export default function LatestNews({ setActivePage }) {
             <div>
               <div className="rounded-[20px] overflow-hidden mb-6">
                 <img
-                  src="/assets/news_laptop.png"
+                  src="/assets/news_laptop.webp"
                   alt="საგანმანათლებლო ტექნოლოგია"
                   className="w-full h-[280px] sm:h-[340px] object-cover group-hover:scale-105 transition-transform duration-500"
                 />

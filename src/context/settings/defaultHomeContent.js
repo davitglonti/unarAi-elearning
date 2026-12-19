@@ -5,7 +5,7 @@ export const defaultHomeContent = {
     description: 'UnarAi არის თანამედროვე საგანმანათლებლო პლატფორმა, რომელიც გასწავლით ინტერაქტიული და პრაქტიკული მეთოდებით',
     button1Text: 'შეუერთდი უფასოდ',
     button2Text: 'ნახე როგორ მუშაობს',
-    imageUrl: '/assets/hero_student_cards.png',
+    imageUrl: '/assets/hero_student_cards.webp',
   },
   stats: {
     title: 'ჩვენი წარმატება',
@@ -46,19 +46,19 @@ export const defaultHomeContent = {
     instructorCard: {
       title: 'ინსტრუქტორებისთვის',
       buttonText: 'დაიწყე სწავლება დღესვე',
-      image: '/assets/instructor_card.png',
+      image: '/assets/instructor_card.webp',
     },
     studentCard: {
       title: 'სტუდენტებისთვის',
       buttonText: 'დაიწყე სწავლა ახლავე',
-      image: '/assets/student_card.png',
+      image: '/assets/student_card.webp',
     },
   },
   classroom: {
     title: 'ყველაფერი, რაც ფიზიკურ აუდიტორიაშია შესაძლებელი, ხელმისაწვდომია UnarAi-ში',
     description: 'UnarAi-ს სასწავლო მართვის სისტემა ეხმარება ტრადიციულ და ონლაინ სკოლებს მართონ განრიგი, დასწრება, გადახდები და ვირტუალური გაკვეთილები ერთ დაცულ ღრუბლოვან სისტემაში.',
     buttonText: 'გაიგეთ მეტი',
-    image: '/assets/classroom_feature.png',
+    image: '/assets/classroom_feature.webp',
   },
   features: {
     title: 'ჩვენი შესაძლებლობები',
