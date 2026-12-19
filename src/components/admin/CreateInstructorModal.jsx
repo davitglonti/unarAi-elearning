@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { 
-  X, UserPlus, Mail, Lock, User, Briefcase, Image, 
-  FileText, Eye, EyeOff, Sparkles, AlertCircle, CheckCircle 
+  UserPlus, Mail, Lock, User, Briefcase, Image, 
+  FileText, Eye, EyeOff, Sparkles, CheckCircle 
 } from 'lucide-react';
 import { adminApi } from '../../services/api/adminApi';
+import { BaseModal, StatusAlert } from '../common/ui';
 
 export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
   const [formData, setFormData] = useState({
@@ -94,45 +95,17 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white rounded-[28px] max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-[#E2E8F0] max-h-[92vh] overflow-y-auto space-y-6 relative my-auto">
-        
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] flex items-center justify-center text-unar-teal shrink-0">
-              <UserPlus className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold text-[10px] uppercase tracking-wider mb-1">
-                <Sparkles className="w-3 h-3" />
-                ინსტრუქტორის რეგისტრაცია
-              </div>
-              <h3 className="font-poppins font-black text-xl text-unar-navy">
-                ახალი ინსტრუქტორის დამატება
-              </h3>
-              <p className="text-xs text-unar-gray">
-                შექმენით ინსტრუქტორის ანგარიში პირდაპირი უფლებამოსილებით
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            type="button"
-            className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <BaseModal
+      isOpen={isOpen}
+      onClose={onClose}
+      icon={UserPlus}
+      title="ახალი ინსტრუქტორის დამატება"
+      subtitle="შექმენით ინსტრუქტორის ანგარიში პირდაპირი უფლებამოსილებით"
+      maxWidth="max-w-xl"
+      bodyClassName="p-6 space-y-5 overflow-y-auto flex-1"
+    >
         {/* Error message */}
-        {error && (
-          <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2.5 text-xs font-semibold animate-in fade-in">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-            <span>{error}</span>
-          </div>
-        )}
+        <StatusAlert variant="error" message={error} onDismiss={() => setError(null)} />
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -304,9 +277,7 @@ export function CreateInstructorModal({ isOpen, onClose, onSuccess }) {
           </div>
 
         </form>
-
-      </div>
-    </div>
+    </BaseModal>
   );
 }
 

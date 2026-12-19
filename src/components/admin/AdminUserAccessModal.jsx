@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  X,
   Crown,
   BookOpen,
   MailCheck,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { notify } from '../common/dialogService';
+import { BaseModal } from '../common/ui';
 
 export function AdminUserAccessModal({ user, coursesList = [], onClose, onUpdated }) {
   const [plan, setPlan] = useState('ProAI');
@@ -122,27 +122,15 @@ export function AdminUserAccessModal({ user, coursesList = [], onClose, onUpdate
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-[28px] border border-[#E2E8F0] shadow-2xl w-full max-w-2xl overflow-hidden my-8">
-        <div className="px-6 py-5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#FAFAFB]">
-          <div>
-            <h3 className="font-poppins font-bold text-lg text-[#0B0719]">
-              წვდომისა და ანგარიშის მართვა
-            </h3>
-            <p className="text-xs text-[#464555] mt-0.5">
-              {user.fullName} · <span className="font-mono">{user.email}</span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white border border-[#E2E8F0] flex items-center justify-center text-[#464555] hover:text-[#0B0719] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-6 max-h-[78vh] overflow-y-auto">
+    <BaseModal
+      isOpen={Boolean(user)}
+      onClose={onClose}
+      icon={Crown}
+      title="წვდომისა და ანგარიშის მართვა"
+      subtitle={`${user.fullName} · ${user.email}`}
+      maxWidth="max-w-2xl"
+      bodyClassName="p-6 space-y-6 overflow-y-auto flex-1"
+    >
           {/* Quick Account Actions */}
           <div className="flex flex-wrap items-center gap-3 p-4 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0]">
             <button
@@ -285,9 +273,7 @@ export function AdminUserAccessModal({ user, coursesList = [], onClose, onUpdate
               </div>
             )}
           </div>
-        </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 }
 export default AdminUserAccessModal;

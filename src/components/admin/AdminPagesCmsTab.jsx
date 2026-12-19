@@ -4,12 +4,12 @@ import {
   Plus,
   Trash2,
   RotateCcw,
-  CheckCircle2,
   Sparkles,
   Building2,
   Mic,
   Loader2,
 } from 'lucide-react';
+import { StatusAlert } from '../common/ui';
 import { useSettings } from '../../context/SettingsContext';
 import { defaultUnarHireLanding } from '../../context/settings/defaultUnarHireLanding';
 import { defaultBusinessContent } from '../../context/settings/defaultBusinessContent';
@@ -134,12 +134,11 @@ export default function AdminPagesCmsTab() {
         </div>
       </div>
 
-      {toast && (
-        <div className="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[#006C49] text-xs font-bold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
+      <StatusAlert
+        variant={toast.startsWith('შეცდომა') ? 'error' : 'success'}
+        message={toast}
+        onDismiss={() => setToast('')}
+      />
 
       {/* TAB 1: UNARHIRE LANDING CMS */}
       {subTab === 'unarhire' && (

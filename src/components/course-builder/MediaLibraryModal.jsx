@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  X,
   Video,
   CheckCircle2,
   Loader2,
@@ -10,6 +9,7 @@ import {
   FolderOpen,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { BaseModal, LoadingState, EmptyState } from '../common/ui';
 
 export function MediaLibraryModal({ isOpen, onClose, onSelectAsset }) {
   const [assets, setAssets] = useState([]);
@@ -36,52 +36,35 @@ export function MediaLibraryModal({ isOpen, onClose, onSelectAsset }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-[28px] border border-[#E2E8F0] shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[82vh]">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#FAFAFB] flex items-center justify-between gap-3">
-          <div>
-            <h3 className="font-poppins font-bold text-base sm:text-lg text-[#0B0719] flex items-center gap-2">
-              <FolderOpen className="w-5 h-5 text-[#7C3AED]" />
-              <span>ჩემი ატვირთული ვიდეოები</span>
-            </h3>
-            <p className="text-[11px] text-[#464555] mt-0.5">
-              მიაბით უკვე ატვირთული ვიდეო 1 კლიკით — ხელახალი ატვირთვისა და AI ტოკენების დახარჯვის გარეშე.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={loadAssets}
-              className="p-2 rounded-xl bg-white border border-[#E2E8F0] text-[#464555] hover:text-[#7C3AED] cursor-pointer"
-              title="განახლება"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-xl bg-white border border-[#E2E8F0] text-[#464555] hover:text-[#0B0719] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        <div className="p-5 overflow-y-auto flex-1 space-y-2.5">
-          {loading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#464555]">
-              <Loader2 className="w-4 h-4 animate-spin text-[#7C3AED]" />
-              <span>ვიდეოების ბიბლიოთეკა იტვირთება...</span>
-            </div>
-          ) : assets.length === 0 ? (
-            <div className="py-12 text-center space-y-2">
-              <Video className="w-8 h-8 text-gray-300 mx-auto" />
-              <p className="text-xs font-bold text-[#0B0719]">ატვირთული ვიდეოები ჯერ არ არის</p>
-              <p className="text-[11px] text-[#464555]">
-                ატვირთული ლექციები ავტომატურად შეინახება აქ, რათა გაწყვეტის შემთხვევაშიც არ დაიკარგოს.
-              </p>
-            </div>
-          ) : (
+    <BaseModal
+      isOpen={isOpen}
+      onClose={onClose}
+      icon={FolderOpen}
+      title="ჩემი ატვირთული ვიდეოები"
+      subtitle="მიაბით უკვე ატვირთული ვიდეო 1 კლიკით — ხელახალი ატვირთვისა და AI ტოკენების დახარჯვის გარეშე."
+      maxWidth="max-w-2xl"
+      bodyClassName="p-5 overflow-y-auto flex-1 space-y-2.5"
+      headerActions={
+        <button
+          type="button"
+          onClick={loadAssets}
+          className="p-2 rounded-xl bg-[#F4F4F6] hover:bg-[#E4E4E9] text-[#464555] hover:text-[#7C3AED] transition-colors cursor-pointer"
+          title="განახლება"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+        </button>
+      }
+    >
+      {loading ? (
+        <LoadingState compact label="ვიდეოების ბიბლიოთეკა იტვირთება..." />
+      ) : assets.length === 0 ? (
+        <EmptyState
+          icon={Video}
+          title="ატვირთული ვიდეოები ჯერ არ არის"
+          description="ატვირთული ლექციები ავტომატურად შეინახება აქ, რათა გაწყვეტის შემთხვევაშიც არ დაიკარგოს."
+          className="border-0 py-8"
+        />
+      ) : (
             assets.map((asset) => {
               const quizCount = asset.analysis?.generatedQuiz?.questions?.length || 0;
               return (
@@ -138,9 +121,7 @@ export function MediaLibraryModal({ isOpen, onClose, onSelectAsset }) {
               );
             })
           )}
-        </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 }
 export default MediaLibraryModal;
