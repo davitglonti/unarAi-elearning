@@ -373,4 +373,70 @@ public class BunnyStreamService : IBunnyStreamService
             }
         }
     }
+
+    /// <summary>
+    /// Creates a Bunny Stream video object and returns a signed TUS resumable upload session
+    /// so the browser can upload chunks directly to Bunny CDN without proxying through the API server.
+    /// </summary>
+    public async Task<BunnyTusUploadSessionDto> CreateTusUploadSessionAsync(string videoTitle, int ttlSeconds = 7200)
+    {
+        var config = GetConfig();
+        if (string.IsNullOrWhiteSpace(config.LibraryId) || string.IsNullOrWhiteSpace(config.ApiKey))
+        {
+            return new BunnyTusUploadSessionDto { IsBunnyConfigured = false };
+        }
+
+        try
+        {
+            var title = string.IsNullOrWhiteSpace(videoTitle) ? $"Lecture {DateTime.UtcNow:yyyyMMddHHmmss}" : videoTitle.Trim();
+            var createUrl = $"https://video.bunnycdn.com/library/{config.LibraryId}/videos";
+            using var createReq = new HttpRequestMessage(HttpMethod.Post, createUrl);
+            createReq.Headers.Add("AccessKey", config.ApiKey);
+            createReq.Content = new StringContent(
+                JsonSerializer.Serialize(new { title }),
+                Encoding.UTF8,
+                "application/json");
+
+            using var createResp = await _httpClient.SendAsync(createReq);
+            if (!createResp.IsSuccessStatusCode)
+            {
+                return new BunnyTusUploadSessionDto { IsBunnyConfigured = false };
+            }
+
+            var body = await createResp.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(body);
+            var videoId = doc.RootElement.TryGetProperty("guid", out var g) ? g.GetString() : null;
+            if (string.IsNullOrWhiteSpace(videoId))
+            {
+                return new BunnyTusUploadSessionDto { IsBunnyConfigured = false };
+            }
+
+            var expirationTime = DateTimeOffset.UtcNow.AddSeconds(Math.Clamp(ttlSeconds, 300, 21600)).ToUnixTimeSeconds();
+            var sigPayload = $"{config.LibraryId}{config.ApiKey}{expirationTime}{videoId}";
+            var hashBytes = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(sigPayload));
+            var signature = Convert.ToHexString(hashBytes).ToLowerInvariant();
+
+            var embedUrl = $"https://iframe.mediadelivery.net/embed/{config.LibraryId}/{videoId}";
+            var hlsUrl = !string.IsNullOrWhiteSpace(config.CdnHostname)
+                ? $"https://{config.CdnHostname}/{videoId}/playlist.m3u8"
+                : embedUrl;
+
+            return new BunnyTusUploadSessionDto
+            {
+                IsBunnyConfigured = true,
+                TusEndpoint = "https://video.bunnycdn.com/tusupload",
+                LibraryId = config.LibraryId,
+                VideoId = videoId,
+                ExpirationTime = expirationTime,
+                AuthorizationSignature = signature,
+                EmbedUrl = embedUrl,
+                HlsUrl = hlsUrl,
+                DirectPlayUrl = embedUrl,
+            };
+        }
+        catch
+        {
+            return new BunnyTusUploadSessionDto { IsBunnyConfigured = false };
+        }
+    }
 }

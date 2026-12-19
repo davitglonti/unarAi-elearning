@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
 import { api } from '../services/api';
 import { CourseMetadataForm, CurriculumBuilder } from '../components/course-builder';
 import UnarPortalShell from '../components/common/UnarPortalShell';
@@ -21,36 +21,58 @@ import {
   CourseBuilderToast
 } from '../components/instructor/createCourse/CreateCourseChrome';
 
+const COURSE_DRAFT_STORAGE_KEY = 'unarai_course_draft_v1';
+
+function readSavedDraft() {
+  try {
+    const raw = localStorage.getItem(COURSE_DRAFT_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function CreateCoursePage({ currentUser, courseToEdit, setActivePage, setSelectedCourse, onLogout }) {
   const isEditing = Boolean(courseToEdit);
   const targetCourseId = courseToEdit?.id || courseToEdit?.courseId;
+  const initialDraft = !isEditing ? readSavedDraft() : null;
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [builderStep, setBuilderStep] = useState('details'); // 'details' | 'curriculum'
+  const [builderStep, setBuilderStep] = useState(initialDraft?.builderStep || 'details'); // 'details' | 'curriculum'
   const [curriculumSearch, setCurriculumSearch] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
   const [validationFocusTarget, setValidationFocusTarget] = useState(null);
+  const [autoAiQuizEnabled, setAutoAiQuizEnabled] = useState(initialDraft?.autoAiQuizEnabled ?? true);
+  const [restoredFromDraft, setRestoredFromDraft] = useState(Boolean(initialDraft));
 
   const clearValidationError = (key) => {
     setValidationErrors((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
   };
 
   // Course Essentials
-  const [title, setTitle] = useState(courseToEdit?.title || '');
-  const [description, setDescription] = useState(courseToEdit?.description || '');
-  const [categoryId, setCategoryId] = useState(courseToEdit?.categoryId || '');
-  const [level, setLevel] = useState(courseToEdit?.level || 'Beginner');
-  const [price, setPrice] = useState(courseToEdit?.price ? String(courseToEdit.price).replace('$', '') : '99');
-  const [thumbnailUrl, setThumbnailUrl] = useState(courseToEdit?.thumbnailUrl || '/assets/explore_row_1.png');
+  const [title, setTitle] = useState(courseToEdit?.title || initialDraft?.title || '');
+  const [description, setDescription] = useState(courseToEdit?.description || initialDraft?.description || '');
+  const [categoryId, setCategoryId] = useState(courseToEdit?.categoryId || initialDraft?.categoryId || '');
+  const [level, setLevel] = useState(courseToEdit?.level || initialDraft?.level || 'Beginner');
+  const [price, setPrice] = useState(
+    courseToEdit?.price ? String(courseToEdit.price).replace('$', '') : (initialDraft?.price || '99')
+  );
+  const [thumbnailUrl, setThumbnailUrl] = useState(
+    courseToEdit?.thumbnailUrl || initialDraft?.thumbnailUrl || '/assets/explore_row_1.png'
+  );
   const [isPublished, setIsPublished] = useState(courseToEdit?.isPublished ?? true);
   const [approvalStatus, setApprovalStatus] = useState(courseToEdit?.approvalStatus || 'Approved');
   const [rejectionReason, setRejectionReason] = useState(courseToEdit?.rejectionReason || null);
-  const [isOpenAccess, setIsOpenAccess] = useState(courseToEdit?.isOpenAccess ?? false);
+  const [isOpenAccess, setIsOpenAccess] = useState(courseToEdit?.isOpenAccess ?? initialDraft?.isOpenAccess ?? false);
 
   // Curriculum Builder (Modules & Lectures)
-  const [sections, setSections] = useState(createInitialSections);
+  const [sections, setSections] = useState(() =>
+    Array.isArray(initialDraft?.sections) && initialDraft.sections.length > 0
+      ? initialDraft.sections
+      : createInitialSections()
+  );
 
   const { categories, loadingCourse } = useCourseEditorLoader({
     targetCourseId,
@@ -113,14 +135,73 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
     uploadNotice,
     setUploadNotice,
     handleVideoUpload,
-    handleRetryAiAnalysis
+    handleRetryAiAnalysis,
+    handleAttachMediaAsset,
+    hasActiveUploads,
   } = useCourseMediaUploads({
     sections,
     setSections,
     handleLessonChange,
     setThumbnailUrl,
-    setSuccessMessage
+    setSuccessMessage,
+    autoAiQuizEnabled,
   });
+
+  // Auto-save new course draft to localStorage so refresh/disconnect never loses syllabus or uploaded videos
+  useEffect(() => {
+    if (isEditing) return undefined;
+    const timer = setTimeout(() => {
+      try {
+        const hasContent =
+          title.trim() ||
+          description.trim() ||
+          sections.some((s) => s.title?.trim() || (s.lessons || []).some((l) => l.title?.trim() || l.videoUrl?.trim()));
+        if (hasContent) {
+          localStorage.setItem(
+            COURSE_DRAFT_STORAGE_KEY,
+            JSON.stringify({
+              title,
+              description,
+              categoryId,
+              level,
+              price,
+              thumbnailUrl,
+              isOpenAccess,
+              builderStep,
+              autoAiQuizEnabled,
+              sections,
+              savedAt: Date.now(),
+            })
+          );
+        }
+      } catch {}
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [isEditing, title, description, categoryId, level, price, thumbnailUrl, isOpenAccess, builderStep, autoAiQuizEnabled, sections]);
+
+  // Warn before closing browser tab while chunked video uploads are still in progress
+  useEffect(() => {
+    if (!hasActiveUploads) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasActiveUploads]);
+
+  const handleClearLocalDraft = () => {
+    try {
+      localStorage.removeItem(COURSE_DRAFT_STORAGE_KEY);
+    } catch {}
+    setRestoredFromDraft(false);
+    setTitle('');
+    setDescription('');
+    setPrice('99');
+    setThumbnailUrl('/assets/explore_row_1.png');
+    setSections(createInitialSections());
+    setBuilderStep('details');
+  };
 
   // Submit Course to Backend (Create or Update)
   const handleSubmitCourse = async (publishImmediately) => {
@@ -184,6 +265,10 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
       } else {
         // CREATE BRAND NEW COURSE
         await api.instructor.createFullCourse(payload);
+        try {
+          localStorage.removeItem(COURSE_DRAFT_STORAGE_KEY);
+        } catch {}
+        setRestoredFromDraft(false);
         if (currentUser?.role === 'Admin') {
           setSuccessMessage('🎉 კურსი წარმატებით გამოქვეყნდა UnarAi LMS კატალოგში!');
         } else {
@@ -250,6 +335,22 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
           approvalStatus={approvalStatus}
           rejectionReason={rejectionReason}
         />
+
+        {restoredFromDraft && !isEditing && (
+          <div className="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+            <span className="font-bold">
+              ✓ ავტომატურად აღდგა ბოლო შეუნახავი მონახაზი (ატვირთული ვიდეოები და AI ანალიზი შენახულია).
+            </span>
+            <button
+              type="button"
+              onClick={handleClearLocalDraft}
+              className="px-3 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>თავიდან დაწყება</span>
+            </button>
+          </div>
+        )}
 
         <CourseBuilderSummaryHeader
           isEditing={isEditing}
@@ -364,6 +465,9 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
             setUploadNotices={setUploadNotices}
             handleVideoUpload={handleVideoUpload}
             handleRetryAiAnalysis={handleRetryAiAnalysis}
+            handleAttachMediaAsset={handleAttachMediaAsset}
+            autoAiQuizEnabled={autoAiQuizEnabled}
+            setAutoAiQuizEnabled={setAutoAiQuizEnabled}
             uploadingResourceKey={uploadingResourceKey}
             handleResourceUpload={handleResourceUpload}
             handleRemoveResource={handleRemoveResource}

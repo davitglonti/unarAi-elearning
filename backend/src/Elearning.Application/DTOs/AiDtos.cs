@@ -171,6 +171,7 @@ public class ExtractVideoUrlRequestDto
     public string VideoUrl { get; set; } = string.Empty;
     public string? LessonTitle { get; set; }
     public int DurationMinutes { get; set; } = 10;
+    public bool GenerateQuizBank { get; set; } = true;
 }
 
 public class StudentCourseProjectDto

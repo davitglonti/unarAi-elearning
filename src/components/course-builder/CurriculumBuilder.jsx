@@ -14,8 +14,12 @@ import {
   Loader2,
   CheckCircle2,
   Eye,
+  Bot,
+  PenLine,
+  FolderOpen,
 } from 'lucide-react';
 import { StudioLessonEditor } from './StudioLessonEditor';
+import { MediaLibraryModal } from './MediaLibraryModal';
 
 export function CurriculumBuilder({
   sections,
@@ -44,6 +48,9 @@ export function CurriculumBuilder({
   setUploadNotices,
   handleVideoUpload,
   handleRetryAiAnalysis,
+  handleAttachMediaAsset,
+  autoAiQuizEnabled = true,
+  setAutoAiQuizEnabled,
   uploadingResourceKey,
   handleResourceUpload,
   handleRemoveResource,
@@ -74,6 +81,7 @@ export function CurriculumBuilder({
   const [quickTitles, setQuickTitles] = useState({});
   const [dragState, setDragState] = useState(null); // { type: 'section'|'lesson', sIdx, lIdx? }
   const [dragOverModuleIdx, setDragOverModuleIdx] = useState(null);
+  const [mediaLibraryOpen, setMediaLibraryOpen] = useState(false);
 
   // Keep selected coordinates valid if sections/lessons are deleted
   const safeSIdx = Math.max(0, Math.min(selected.sIdx, Math.max(0, sections.length - 1)));
@@ -222,18 +230,65 @@ export function CurriculumBuilder({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            const nextSecIdx = sections.length;
-            handleAddSection();
-            selectLesson(nextSecIdx, 0);
-          }}
-          className="px-4 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-[#6D28D9] border border-violet-200 font-bold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>ახალი მოდული</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {/* AI Quiz vs Manual Quiz Mode Toggle (saves AI tokens when instructor writes quizzes manually) */}
+          {setAutoAiQuizEnabled && (
+            <div
+              className="inline-flex items-center p-1 rounded-full bg-[#F4F4F6] border border-[#E2E8F0]"
+              title="თუ ხელით შეყვანას აირჩევთ, AI ქვიზების გენერაციაზე ტოკენები აღარ დაიხარჯება"
+            >
+              <button
+                type="button"
+                onClick={() => setAutoAiQuizEnabled(true)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                  autoAiQuizEnabled
+                    ? 'bg-[#7C3AED] text-white shadow-xs'
+                    : 'text-[#464555] hover:text-[#0B0719]'
+                }`}
+              >
+                <Bot className="w-3.5 h-3.5" />
+                <span>AI ქვიზები</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAutoAiQuizEnabled(false)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                  !autoAiQuizEnabled
+                    ? 'bg-[#0B0719] text-white shadow-xs'
+                    : 'text-[#464555] hover:text-[#0B0719]'
+                }`}
+              >
+                <PenLine className="w-3.5 h-3.5" />
+                <span>ჩემით შევიყვან</span>
+              </button>
+            </div>
+          )}
+
+          {handleAttachMediaAsset && (
+            <button
+              type="button"
+              onClick={() => setMediaLibraryOpen(true)}
+              className="px-3.5 py-2 rounded-full bg-white hover:bg-[#F4F4F6] text-[#0B0719] border border-[#E2E8F0] font-bold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              title="უკვე ატვირთული ვიდეოს მიბმა 0 ტოკენით"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-[#7C3AED]" />
+              <span>ჩემი ვიდეოები</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              const nextSecIdx = sections.length;
+              handleAddSection();
+              selectLesson(nextSecIdx, 0);
+            }}
+            className="px-4 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-[#6D28D9] border border-violet-200 font-bold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>ახალი მოდული</span>
+          </button>
+        </div>
       </div>
 
       {/* 2-Column Master-Detail Studio Workspace */}
@@ -651,6 +706,13 @@ export function CurriculumBuilder({
           </button>
         </div>
       </div>
+      <MediaLibraryModal
+        isOpen={mediaLibraryOpen}
+        onClose={() => setMediaLibraryOpen(false)}
+        onSelectAsset={(asset) => {
+          handleAttachMediaAsset?.(safeSIdx, safeLIdx, asset);
+        }}
+      />
     </div>
   );
 }

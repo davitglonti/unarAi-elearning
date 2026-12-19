@@ -118,4 +118,48 @@ export const instructorApi = {
   async getWatchTimeEarnings() {
     return request('/instructor/watch-time/earnings');
   },
+
+  // --- Instructor Media Library, Hash Deduplication & Bunny Stream TUS Resumable Upload ---
+  async checkMediaHash(dto) {
+    return request('/instructor/media/check-hash', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async initTusUpload(dto) {
+    return request('/instructor/media/init-tus', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async completeMediaUpload(assetId, dto = {}) {
+    return request(`/instructor/media/${encodeURIComponent(assetId)}/complete`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async registerUploadedMedia(dto) {
+    return request('/instructor/media/register-uploaded', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  },
+
+  async getMyMediaAssets(limit = 50) {
+    return request(`/instructor/media?limit=${encodeURIComponent(limit)}`);
+  },
+
+  async getMediaAssetById(assetId) {
+    return request(`/instructor/media/${encodeURIComponent(assetId)}`);
+  },
+
+  async retryMediaAnalysis(assetId, generateAiQuiz = true) {
+    return request(`/instructor/media/${encodeURIComponent(assetId)}/retry-analysis`, {
+      method: 'POST',
+      body: JSON.stringify({ generateAiQuiz }),
+    });
+  },
 };

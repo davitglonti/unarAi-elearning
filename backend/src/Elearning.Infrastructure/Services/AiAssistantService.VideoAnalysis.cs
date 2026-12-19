@@ -620,21 +620,24 @@ public partial class AiAssistantService
         var suggestedDesc = string.IsNullOrWhiteSpace(parsed.SuggestedDescription) ? null : parsed.SuggestedDescription.Trim();
 
         GeneratedLessonQuizDto? draftQuizBank = null;
-        try
+        if (dto.GenerateQuizBank)
         {
-            draftQuizBank = await GenerateAutoQuizBankDtoAsync(
-                suggestedTitle ?? tempLesson.Title,
-                mediaResult.Transcript.Trim(),
-                parsed.Summary,
-                parsed.TopicsAndKeyPoints,
-                tempLesson.DurationMinutes,
-                apiKey,
-                config.Model,
-                userId);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Draft auto quiz bank generation failed for video URL {VideoUrl}", videoUrl);
+            try
+            {
+                draftQuizBank = await GenerateAutoQuizBankDtoAsync(
+                    suggestedTitle ?? tempLesson.Title,
+                    mediaResult.Transcript.Trim(),
+                    parsed.Summary,
+                    parsed.TopicsAndKeyPoints,
+                    tempLesson.DurationMinutes,
+                    apiKey,
+                    config.Model,
+                    userId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Draft auto quiz bank generation failed for video URL {VideoUrl}", videoUrl);
+            }
         }
 
         return new LessonAiAnalysisDto

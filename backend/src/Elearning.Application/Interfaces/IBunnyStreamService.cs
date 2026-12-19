@@ -34,11 +34,25 @@ public class BunnyConfigDto
     public string TokenSecurityKey { get; set; } = string.Empty;
 }
 
+public class BunnyTusUploadSessionDto
+{
+    public bool IsBunnyConfigured { get; set; }
+    public string TusEndpoint { get; set; } = "https://video.bunnycdn.com/tusupload";
+    public string LibraryId { get; set; } = string.Empty;
+    public string VideoId { get; set; } = string.Empty;
+    public long ExpirationTime { get; set; }
+    public string AuthorizationSignature { get; set; } = string.Empty;
+    public string EmbedUrl { get; set; } = string.Empty;
+    public string HlsUrl { get; set; } = string.Empty;
+    public string DirectPlayUrl { get; set; } = string.Empty;
+}
+
 public interface IBunnyStreamService
 {
     BunnyConfigDto GetConfig();
     void UpdateConfig(BunnyConfigDto config);
     Task<(bool Success, string Message, int TotalVideos)> TestConnectionAsync();
     Task<BunnyUploadResult> UploadVideoAsync(Stream fileStream, string fileName, string? videoTitle = null);
+    Task<BunnyTusUploadSessionDto> CreateTusUploadSessionAsync(string videoTitle, int ttlSeconds = 7200);
     SignedVideoPlaybackDto GenerateSignedPlayback(string videoId, int ttlSeconds = 7200);
 }
