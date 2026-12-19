@@ -119,7 +119,7 @@ export function LessonRatingWidget({
 
     // Optimistic UI computation
     let optimisticCount = prevCount;
-    let optimisticAvg = prevAvg;
+    let optimisticAvg;
     if (prevRating && prevCount > 0) {
       optimisticAvg = Number((((prevAvg * prevCount) - prevRating + nextRating) / prevCount).toFixed(2));
     } else {

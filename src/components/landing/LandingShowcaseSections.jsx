@@ -416,8 +416,6 @@ const FAQ_ITEMS = [
 ];
 
 export function LandingFaqSection({ cmsConfig = null, onNavigateCourses, onNavigateMembership }) {
-  if (cmsConfig?.enabled === false) return null;
-
   const rawFaqItems = Array.isArray(cmsConfig?.items) && cmsConfig.items.length > 0
     ? cmsConfig.items
     : FAQ_ITEMS;
@@ -425,6 +423,8 @@ export function LandingFaqSection({ cmsConfig = null, onNavigateCourses, onNavig
 
   const [openId, setOpenId] = useState(faqItems[0]?.id || null);
   const [selectedCategory, setSelectedCategory] = useState('ყველა');
+
+  if (cmsConfig?.enabled === false) return null;
 
   const categories = ['ყველა', ...Array.from(new Set(faqItems.map((i) => i.category).filter(Boolean)))];
   const filteredFaq = faqItems.filter(

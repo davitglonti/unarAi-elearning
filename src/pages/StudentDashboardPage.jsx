@@ -484,7 +484,7 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
 
             setReopenQuiz(false);
             if (canDirectPlay) {
-              handleContinueCourse(course);
+              handleStartLearning(course);
             } else {
               setActivePage('course-detail', course);
               window.scrollTo({ top: 0, behavior: 'smooth' });

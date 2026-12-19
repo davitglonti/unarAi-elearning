@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Play,
@@ -87,6 +87,34 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
   const [flippedCard, setFlippedCard] = useState(false);
   const [selectedExampleIdx, setSelectedExampleIdx] = useState(0);
   const [handRaised, setHandRaised] = useState(false);
+  const [typedExplanation, setTypedExplanation] = useState('');
+  const [isTypingDemo, setIsTypingDemo] = useState(false);
+
+  const demoFullExplanation =
+    cmsConfig?.previews?.explain?.explanationBody ||
+    'ამ მომენტში (14:28) Middleware ჯერ ამოწმებს ქეშს (`cache.GetAsync(key)`). თუ მონაცემი უკვე ქეშშია, პასუხი მომენტალურად ბრუნდება ბაზაზე მიმართვის გარეშე — შედეგად API ~3× უფრო სწრაფად მუშაობს.';
+
+  useEffect(() => {
+    if (!handRaised) {
+      setIsTypingDemo(false);
+      setTypedExplanation('');
+      return undefined;
+    }
+    setIsTypingDemo(true);
+    setTypedExplanation('');
+    let idx = 0;
+    const timer = setInterval(() => {
+      idx += 3;
+      if (idx >= demoFullExplanation.length) {
+        setTypedExplanation(demoFullExplanation);
+        setIsTypingDemo(false);
+        clearInterval(timer);
+      } else {
+        setTypedExplanation(demoFullExplanation.slice(0, idx));
+      }
+    }, 24);
+    return () => clearInterval(timer);
+  }, [handRaised, demoFullExplanation]);
 
   if (cmsConfig?.enabled === false) {
     return null;
@@ -216,7 +244,17 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
   ];
 
   const chaptersDemo = Array.isArray(summaryCfg.chapters) && summaryCfg.chapters.length > 0
-    ? summaryCfg.chapters
+    ? summaryCfg.chapters.map((ch) =>
+        String(ch?.title || '').trim() === 'ახალი თავი'
+          ? {
+              ...ch,
+              title: 'პრაქტიკული დებაგინგი და Best Practices',
+              summary: ch.summary && ch.summary !== 'მოკლე კონსპექტი'
+                ? ch.summary
+                : 'რეალური შეცდომების დიაგნოსტიკა, ლოგების წაკითხვა და წარმადობის გაუმჯობესება.',
+            }
+          : ch
+      )
     : CHAPTER_DEMO.map((c, idx) => ({
         ...c,
         summary: [
@@ -489,14 +527,14 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
                           <button
                             type="button"
                             onClick={() => setHandRaised((prev) => !prev)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold shadow-md transition-colors cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-[11px] font-bold shadow-md transition-colors cursor-pointer ${
                               handRaised
                                 ? 'bg-[#6C2BFF] border-violet-300 text-white'
-                                : 'bg-[#16122B] hover:bg-[#231C42] border-violet-400/40 text-white'
+                                : 'bg-[#16122B] hover:bg-[#231C42] border-violet-400/50 text-white animate-pulse'
                             }`}
                           >
                             <Sparkles className="w-3.5 h-3.5 text-violet-300" />
-                            <span>{handRaised ? 'ხელის აწევა აქტიურია' : (explainCfg.aiButtonLabel || 'AI ახსნა')}</span>
+                            <span>{handRaised ? (isTypingDemo ? 'AI წერს პასუხს…' : 'ხელახლა ნახვა') : (explainCfg.aiButtonLabel || 'დააკლიკე: AI ახსნა')}</span>
                           </button>
                         </div>
                       </div>
@@ -506,7 +544,7 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
                   {/* AI Instant Explanation Card with Live UnarFox */}
                   <div className="rounded-2xl bg-white/[0.05] border border-white/12 p-4 sm:p-5 flex items-center gap-4">
                     <UnarFox
-                      variant={handRaised ? 'thinking' : 'mentor'}
+                      variant={isTypingDemo ? 'thinking' : 'mentor'}
                       size={78}
                       className="shrink-0 max-sm:!w-[60px] max-sm:!h-[60px]"
                     />
@@ -515,8 +553,8 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
                         <div className="flex items-center gap-2 text-xs font-bold text-white">
                           <Sparkles className="w-4 h-4 text-violet-300" />
                           <span>
-                            {handRaised
-                              ? 'AI მენტორი ფიქრობს… (კადრის ანალიზი)'
+                            {isTypingDemo
+                              ? 'AI მენტორი აანალიზებს კადრს…'
                               : (explainCfg.explanationTitle || 'AI ახსნა · 14:28 მომენტი')}
                           </span>
                         </div>
@@ -525,8 +563,14 @@ export function LandingAiStudioSection({ isLoggedIn, cmsConfig, onPrimaryAction,
                         </span>
                       </div>
                       <p className="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">
-                        {explainCfg.explanationText ||
-                          'ამ მომენტში ვამოწმებთ, ინახება თუ არა პასუხი ქეშში — თუ cached უკვე არსებობს, სერვერი ბაზას საერთოდ აღარ ეკითხება და შედეგს მყისიერად აბრუნებს.'}
+                        {handRaised ? (
+                          <>
+                            {typedExplanation}
+                            {isTypingDemo && <span className="inline-block w-1.5 h-3.5 bg-violet-400 ml-0.5 animate-pulse align-middle" />}
+                          </>
+                        ) : (
+                          explainCfg.explanationText || demoFullExplanation
+                        )}
                       </p>
                     </div>
                   </div>

@@ -75,8 +75,8 @@ export const slugify = (text, id) => {
         .toLowerCase()
         .trim()
         .replace(/\s+/g, '-')
-        .replace(/[^\p{L}\p{N}\-]+/gu, '')
-        .replace(/\-\-+/g, '-')
+        .replace(/[^\p{L}\p{N}-]+/gu, '')
+        .replace(/--+/g, '-')
         .replace(/^-+|-+$/g, '')
     : '';
   return clean || (id ? String(id).substring(0, 8) : 'course');

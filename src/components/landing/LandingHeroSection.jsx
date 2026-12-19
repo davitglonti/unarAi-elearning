@@ -93,14 +93,24 @@ export function LandingHeroSection({
             {/* CTA Buttons adapted by auth & subscription tier */}
             <div className="flex flex-wrap items-center gap-4 pt-2">
               {!isLoggedIn ? (
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('register')}
-                  className="px-8 py-3.5 rounded-xl bg-[#6D28D9] text-white text-[13px] font-semibold hover:bg-[#7C3AED] shadow-md shadow-[#6D28D9]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>დაიწყე სწავლა უფასოდ</span>
-                  <GraduationCap className="w-4 h-4" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('register')}
+                    className="px-8 py-3.5 rounded-xl bg-[#6D28D9] text-white text-[13px] font-semibold hover:bg-[#7C3AED] shadow-md shadow-[#6D28D9]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>დაიწყე სწავლა უფასოდ</span>
+                    <GraduationCap className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onScrollToSection('ai-studio')}
+                    className="px-6 py-3.5 rounded-xl bg-white hover:bg-[#F4F4F6] text-[#0B0719] border border-[#E2E8F0] hover:border-[#7C3AED]/40 text-[13px] font-semibold shadow-2xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#6C2BFF]" />
+                    <span>ნახე AI დემო</span>
+                  </button>
+                </>
               ) : isInstructor ? (
                 <>
                   <button

@@ -125,7 +125,7 @@ export function buildPageSeoConfig({
     description: DEFAULT_DESCRIPTION,
   };
 
-  let title = DEFAULT_TITLE;
+  let title;
   let description = DEFAULT_DESCRIPTION;
   let keywords = DEFAULT_KEYWORDS;
   let ogType = 'website';

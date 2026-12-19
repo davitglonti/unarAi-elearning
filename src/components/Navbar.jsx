@@ -108,7 +108,7 @@ export default function Navbar({
       ]
     : [];
 
-  let navLinks = [];
+  let navLinks;
   if (currentUser?.role === 'Admin') {
     navLinks = [
       { name: 'ადმინ პანელი', id: 'admin-dashboard' },

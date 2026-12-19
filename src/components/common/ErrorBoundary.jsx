@@ -8,7 +8,13 @@ export default class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+    const msg = String(error?.message || error || '');
+    const isChunkError =
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('Loading chunk') ||
+      msg.includes('ChunkLoadError');
+    return { hasError: true, error, isChunkError };
   }
 
   componentDidCatch(error, errorInfo) {
@@ -21,56 +27,47 @@ export default class ErrorBoundary extends React.Component {
   };
 
   handleGoHome = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null });
+    this.setState({ hasError: false, error: null, errorInfo: null, isChunkError: false });
     window.location.href = '/';
   };
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 font-poppins">
-          <div className="max-w-lg w-full bg-white rounded-3xl p-8 sm:p-10 shadow-2xl border border-gray-100 text-center space-y-6 animate-in fade-in zoom-in-95">
-            <div className="w-20 h-20 rounded-full bg-rose-50 text-rose-500 border border-rose-100 flex items-center justify-center mx-auto shadow-sm">
-              <AlertTriangle className="w-10 h-10" />
+        <div className="min-h-screen bg-[#FAFAFB] flex items-center justify-center p-6 font-poppins">
+          <div className="max-w-lg w-full bg-white rounded-3xl p-8 sm:p-10 shadow-xl border border-[#E2E8F0] text-center space-y-6 animate-in fade-in zoom-in-95">
+            <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto shadow-xs">
+              <AlertTriangle className="w-8 h-8" />
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-2xl font-black text-unar-navy tracking-tight">
-                Something went wrong
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B0719] tracking-tight">
+                {this.state.isChunkError ? 'გვერდის ახალი ვერსია ხელმისაწვდომია' : 'დაფიქსირდა ტექნიკური ხარვეზი'}
               </h2>
-              <p className="text-sm text-unar-gray leading-relaxed">
-                An unexpected interface error occurred. You can reload the page or return to the home screen.
+              <p className="text-xs sm:text-sm text-[#464555] leading-relaxed">
+                {this.state.isChunkError
+                  ? 'პლატფორმა განახლდა. გთხოვთ განაახლოთ გვერდი უახლესი ვერსიის ჩასატვირთად.'
+                  : 'გვერდის ჩატვირთვისას მოულოდნელი შეცდომა მოხდა. სცადეთ გვერდის განახლება ან მთავარზე დაბრუნება.'}
               </p>
             </div>
 
-            {this.state.error && (
-              <div className="p-4 bg-slate-900 rounded-2xl text-left overflow-x-auto text-xs font-mono text-emerald-400 max-h-36">
-                <span className="text-rose-400 font-bold block mb-1">
-                  {this.state.error.toString()}
-                </span>
-                {this.state.errorInfo?.componentStack && (
-                  <pre className="text-slate-400 text-[10px] whitespace-pre-wrap">
-                    {this.state.errorInfo.componentStack.slice(0, 300)}...
-                  </pre>
-                )}
-              </div>
-            )}
-
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <button
+                type="button"
                 onClick={this.handleReload}
-                className="w-full sm:w-auto px-6 py-3 rounded-full bg-unar-teal hover:bg-unar-teal-dark text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
-                <span>Reload Page</span>
+                <span>განაახლე გვერდი</span>
               </button>
 
               <button
+                type="button"
                 onClick={this.handleGoHome}
-                className="w-full sm:w-auto px-6 py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-unar-navy font-bold text-xs transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#F4F4F6] hover:bg-[#E4E4E9] text-[#0B0719] font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Home className="w-4 h-4" />
-                <span>Back to Home</span>
+                <span>მთავარ გვერდზე</span>
               </button>
             </div>
           </div>

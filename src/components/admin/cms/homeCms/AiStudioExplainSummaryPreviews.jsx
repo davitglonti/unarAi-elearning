@@ -158,7 +158,7 @@ export function AiStudioExplainSummaryPreviews({
           <span className="text-xs font-extrabold text-unar-teal">2. ლექციის თავები და კონსპექტი</span>
           <button
             type="button"
-            onClick={() => updateAiStudioPreview('summary', 'chapters', [...chapters, { time: '30:00', title: 'ახალი თავი', duration: '05:00', summary: 'მოკლე კონსპექტი' }])}
+            onClick={() => updateAiStudioPreview('summary', 'chapters', [...chapters, { time: '30:00', title: 'პრაქტიკული დებაგინგი და Best Practices', duration: '05:00', summary: 'რეალური ქეისების გარჩევა და შეჯამება' }])}
             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-unar-navy text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3 h-3" /> თავის დამატება

@@ -7,6 +7,7 @@ import {
 } from '../components/landing/LandingShowcaseSections';
 import { LandingAiStudioSection } from '../components/landing/LandingAiStudioSection';
 import LandingUnarHireSection from '../components/landing/LandingUnarHireSection';
+import LandingTracksAndCertSection from '../components/landing/LandingTracksAndCertSection';
 import { LandingHeroSection } from '../components/landing/LandingHeroSection';
 import { LandingCoursesSection } from '../components/landing/LandingCoursesSection';
 import { LandingTestimonialsSection } from '../components/landing/LandingTestimonialsSection';
@@ -227,6 +228,18 @@ export default function LandingPage({
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenAuth={() => openAuthModal('register')}
+      />
+
+      {/* SECTION 4C: CAREER TRACKS & QR CERTIFICATE SHOWCASE */}
+      <LandingTracksAndCertSection
+        onOpenTracks={() => {
+          setActivePage('tracks');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenTrack={(track) => {
+          setActivePage('track-detail', track);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
       {/* SECTION 5: FEATURED MENTORS + STUDENT TESTIMONIALS (Merged) */}
