@@ -88,7 +88,7 @@ export const evaluateQuizLocally = (quizData, answersToSubmit) => {
   let correct = 0;
   const feedbacks = questions.map(q => {
     const selected = answersToSubmit[q.id];
-    const isRight = selected === q.correctOptionId;
+    const isRight = selected != null && q.correctOptionId != null && selected === q.correctOptionId;
     if (isRight) correct++;
     return {
       questionId: q.id,

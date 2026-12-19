@@ -74,11 +74,11 @@ export function useQuizExamEngine({
           clearLocalExamSession(userStorageKey, activeLesson?.id);
           return;
         }
-        if (isGuidValue(String(quizData.id)) && e?.status === 400) {
-          triggerProctorToast(e.message || 'გთხოვთ უპასუხოთ ყველა შეკითხვას გაგზავნამდე.');
+        if (isGuidValue(String(quizData.id))) {
+          triggerProctorToast(e?.message || 'გამოცდის გაგზავნა ვერ მოხერხდა. გთხოვთ შეამოწმოთ ინტერნეტი და სცადოთ თავიდან.');
           return;
         }
-        // Local evaluation fallback (for demo/offline courses without GUID quiz)
+        // Local evaluation fallback (ONLY for demo/offline courses without GUID quiz)
         res = evaluateQuizLocally(quizData, answersToSubmit);
       }
 
@@ -329,6 +329,8 @@ export function useQuizExamEngine({
           setCooldownRemainingSeconds(rem);
           return;
         }
+        triggerProctorToast(e?.message || 'გამოცდის სესიის დაწყება ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან.');
+        return;
       }
     } else {
       resolvedQuiz = randomizeQuizOptions(quizData);

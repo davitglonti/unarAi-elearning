@@ -84,7 +84,10 @@ export async function request(endpoint, options = {}) {
       window.dispatchEvent(new Event('unarai-auth-changed'));
     }
     const errorMsg = data.message || data.detail || data.error || `HTTP ${response.status}: Request failed.`;
-    throw new Error(errorMsg);
+    const err = new Error(errorMsg);
+    err.status = response.status;
+    err.data = data;
+    throw err;
   }
 
   if (response.status === 204 || response.status === 205) {
