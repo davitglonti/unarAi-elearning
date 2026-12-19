@@ -24,7 +24,6 @@ export function AiVideoAnalysisPanel({
   handleSeekToTime,
 }) {
   const [openSections, setOpenSections] = useState({
-    summary: true,
     cheatSheet: true,
     timestamps: false,
   });
@@ -74,27 +73,16 @@ export function AiVideoAnalysisPanel({
 
   return (
     <div className="space-y-4">
-      {/* 1. Summary & Key Points Card (Collapsible) */}
-      <div className="rounded-2xl bg-white border border-[#E4E4E7] shadow-xs overflow-hidden">
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => toggleSection('summary')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleSection('summary');
-            }
-          }}
-          className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none hover:bg-[#FAFAFB] transition-colors"
-        >
+      {/* 1. Summary & Key Points Card (Always Open) */}
+      <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] space-y-3.5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-full bg-[#F4F4F6] border border-[#E4E4E7] text-[11px] font-bold text-[#0B0719] inline-flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#6C2BFF]" />
               <span>{analysis.sourceType === 'GeminiVideoFile' ? 'მულტიმოდალური ვიდეო-ანალიზი' : 'გაკვეთილის ანალიზი'}</span>
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleCreateAiNoteAtCurrentTime}
@@ -118,32 +106,17 @@ export function AiVideoAnalysisPanel({
               <BookmarkPlus className="w-3.5 h-3.5 text-[#52525B]" />
               <span>{savedTimestampMap['summary'] ? 'შენახულია ჩანაწერებში ✓' : 'შეჯამების შენახვა'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => toggleSection('summary')}
-              className="p-1.5 rounded-full bg-[#F4F4F6] hover:bg-[#E4E4E9] border border-[#E4E4E7] text-[#464555] cursor-pointer transition-colors"
-              title={openSections.summary ? 'ჩაკეცვა' : 'გაშლა'}
-              aria-expanded={openSections.summary}
-            >
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${openSections.summary ? 'rotate-180' : ''}`}
-              />
-            </button>
           </div>
         </div>
 
-        {openSections.summary && (
-          <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-[#E4E4E7] space-y-3.5">
-            <p className="text-xs sm:text-[13px] text-[#0B0719] leading-relaxed whitespace-pre-wrap">
-              {analysis.summary}
-            </p>
+        <p className="text-xs sm:text-[13px] text-[#0B0719] leading-relaxed whitespace-pre-wrap">
+          {analysis.summary}
+        </p>
 
-            {analysis.topicsAndKeyPoints && (
-              <div className="pt-3 border-t border-[#E4E4E7]">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#52525B] mb-1.5">ძირითადი საკითხები</p>
-                <p className="text-xs text-[#464555] whitespace-pre-wrap leading-relaxed">{analysis.topicsAndKeyPoints}</p>
-              </div>
-            )}
+        {analysis.topicsAndKeyPoints && (
+          <div className="pt-3 border-t border-[#E4E4E7]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#52525B] mb-1.5">ძირითადი საკითხები</p>
+            <p className="text-xs text-[#464555] whitespace-pre-wrap leading-relaxed">{analysis.topicsAndKeyPoints}</p>
           </div>
         )}
       </div>
