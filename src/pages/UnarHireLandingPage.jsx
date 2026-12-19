@@ -261,13 +261,17 @@ export default function UnarHireLandingPage({
             <p className="text-sm text-[#464555]">{content.stepsSubtitle}</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="flex items-center justify-end sm:hidden mb-2 text-[11px] font-bold text-[#7C3AED]">
+            <span>გადაასრიალე გვერდზე →</span>
+          </div>
+
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
             {steps.map((step, idx) => {
               const Icon = ICON_MAP[step.icon] || Sparkles;
               return (
                 <div
                   key={`${step.num || idx}-${step.title}`}
-                  className="p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#7C3AED]/40 transition-all flex flex-col gap-4"
+                  className="w-[82vw] max-w-[310px] shrink-0 snap-center sm:w-auto sm:max-w-none p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#7C3AED]/40 transition-all flex flex-col gap-4"
                 >
                   <div className="flex items-center justify-between">
                     <div
@@ -306,13 +310,17 @@ export default function UnarHireLandingPage({
             <p className="text-sm text-[#464555]">{content.featuresSubtitle}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="flex items-center justify-end sm:hidden mb-2 text-[11px] font-bold text-[#006C49]">
+            <span>გადაასრიალე გვერდზე →</span>
+          </div>
+
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
             {features.map((feat, idx) => {
               const Icon = ICON_MAP[feat.icon] || Sparkles;
               return (
                 <div
                   key={`${feat.title}-${idx}`}
-                  className="p-6 rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0] hover:bg-white hover:border-[#7C3AED]/40 hover:shadow-md transition-all space-y-3.5"
+                  className="w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none p-6 rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0] hover:bg-white hover:border-[#7C3AED]/40 hover:shadow-md transition-all space-y-3.5"
                 >
                   <div className="flex items-center justify-between">
                     <div className="w-10 h-10 rounded-xl bg-violet-100 text-[#6C2BFF] flex items-center justify-center">

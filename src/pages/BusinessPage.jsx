@@ -164,13 +164,17 @@ export default function BusinessPage({ setActivePage, currentUser }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="flex items-center justify-end sm:hidden mb-2 text-[11px] font-bold text-[#6D28D9]">
+          <span>გადაასრიალე გვერდზე →</span>
+        </div>
+
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-6 px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
           {benefits.map((item, idx) => {
             const Icon = BUSINESS_ICON_MAP[item.icon] || Layers;
             return (
               <div
                 key={`${item.title}-${idx}`}
-                className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-2xs hover:shadow-lg transition-all space-y-3"
+                className="w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-2xs hover:shadow-lg transition-all space-y-3"
               >
                 <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${item.accent || 'text-[#6D28D9] bg-[#F4F4F6]'}`}>
                   <Icon className="w-5 h-5" />
@@ -205,11 +209,15 @@ export default function BusinessPage({ setActivePage, currentUser }) {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="flex items-center justify-end sm:hidden -mb-4 text-[11px] font-bold text-[#006C49]">
+            <span>გადაასრიალე გვერდზე →</span>
+          </div>
+
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-6 px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
             {howItWorks.map((step, idx) => (
               <div
                 key={`${step.step || idx}-${step.title}`}
-                className="rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0] p-5 space-y-3"
+                className="w-[80vw] max-w-[290px] shrink-0 snap-center sm:w-auto sm:max-w-none rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0] p-5 space-y-3"
               >
                 <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-[#6D28D9] text-white font-mono text-xs font-extrabold">
                   {step.step}
@@ -236,11 +244,15 @@ export default function BusinessPage({ setActivePage, currentUser }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        <div className="flex items-center justify-end lg:hidden mb-2 text-[11px] font-bold text-[#6D28D9]">
+          <span>გადაასრიალე გვერდზე →</span>
+        </div>
+
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-6 px-6 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-3 lg:gap-6 lg:items-stretch lg:overflow-visible lg:mx-0 lg:px-0 lg:py-0">
           {packages.map((pkg, idx) => (
             <div
               key={`${pkg.name}-${idx}`}
-              className={`rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6 ${
+              className={`w-[84vw] max-w-[340px] shrink-0 snap-center lg:w-auto lg:max-w-none rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6 ${
                 pkg.highlight
                   ? 'bg-[#0B0719] text-white border border-white/10 shadow-2xl ring-2 ring-[#7C3AED]'
                   : 'bg-white text-[#0B0719] border border-[#E2E8F0] shadow-xs'
