@@ -410,6 +410,7 @@ export function CurriculumBuilder({
                       const isUploading =
                         (uploadingProgressMap && uploadingProgressMap[lessonKey] !== undefined) ||
                         uploadingKey === lessonKey;
+                      const isAiAnalyzing = Boolean(analyzingAiMap?.[lessonKey]);
                       const hasErr =
                         validationErrors[`lesson-${sIdx}-${lIdx}-title`] ||
                         validationErrors[`lesson-${sIdx}-${lIdx}-content`] ||
@@ -495,11 +496,12 @@ export function CurriculumBuilder({
                                 title="უფასო ნახვა"
                               />
                             )}
-                            {isUploading ? (
+                            {isUploading || isAiAnalyzing ? (
                               <Loader2
                                 className={`w-3.5 h-3.5 animate-spin ${
                                   isSelected ? 'text-white' : 'text-[#7C3AED]'
                                 }`}
+                                title={isUploading ? 'იტვირთება...' : 'AI ამუშავებს...'}
                               />
                             ) : isQuizOnly ? (
                               <span

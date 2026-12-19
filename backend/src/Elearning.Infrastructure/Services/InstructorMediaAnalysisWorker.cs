@@ -83,6 +83,33 @@ public class InstructorMediaAnalysisWorker : BackgroundService
         if (asset.AnalysisStatus == "Ready" && !string.IsNullOrWhiteSpace(asset.AiAnalysisJson))
             return;
 
+        // Deduplicate concurrent identical uploads: if another asset with same InstructorId + FileHash is already Ready, copy it (0 AI tokens!)
+        if (!string.IsNullOrWhiteSpace(asset.FileHash) && !asset.FileHash.StartsWith("nohash-"))
+        {
+            var readySibling = await db.InstructorMediaAssets
+                .AsNoTracking()
+                .Where(a => a.Id != asset.Id
+                            && a.InstructorId == asset.InstructorId
+                            && a.FileHash == asset.FileHash
+                            && a.AnalysisStatus == "Ready"
+                            && !string.IsNullOrWhiteSpace(a.AiAnalysisJson)
+                            && (!asset.GenerateAiQuiz || a.GenerateAiQuiz))
+                .OrderByDescending(a => a.AnalyzedAt)
+                .FirstOrDefaultAsync(ct);
+
+            if (readySibling != null)
+            {
+                asset.SuggestedTitle = readySibling.SuggestedTitle;
+                asset.SuggestedDescription = readySibling.SuggestedDescription;
+                asset.AiAnalysisJson = readySibling.AiAnalysisJson;
+                asset.AnalysisStatus = "Ready";
+                asset.AnalyzedAt = DateTime.UtcNow;
+                asset.ErrorMessage = null;
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+        }
+
         asset.AnalysisStatus = "Analyzing";
         asset.ErrorMessage = null;
         await db.SaveChangesAsync(ct);

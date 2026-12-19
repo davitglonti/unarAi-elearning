@@ -80,6 +80,7 @@ export function StudioLessonEditor({
   const isUploading =
     (uploadingProgressMap && uploadingProgressMap[lessonKey] !== undefined) ||
     uploadingKey === lessonKey;
+  const isAiAnalyzing = Boolean(analyzingAiMap?.[lessonKey]);
   const quizCount = lesson.quiz?.questions?.length || 0;
   const resourcesCount = lesson.resources?.length || 0;
 
@@ -136,6 +137,11 @@ export function StudioLessonEditor({
               <Loader2 className="w-3 h-3 animate-spin" />
               <span>იტვირთება...</span>
             </span>
+          ) : isAiAnalyzing ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-50 text-[#6D28D9] text-[10px] font-bold">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              <span>AI ამუშავებს...</span>
+            </span>
           ) : !isQuizOnly && hasVideo ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-[#006C49] text-[10px] font-bold">
               <CheckCircle2 className="w-3 h-3" />
@@ -184,12 +190,6 @@ export function StudioLessonEditor({
       <div className="p-5 sm:p-6 space-y-5 flex-1">
         {/* Clean Notion-style Title & Short Summary */}
         <div className="space-y-3">
-          {Boolean(analyzingAiMap?.[lessonKey]) && (
-            <div className="px-4 py-2.5 rounded-xl bg-violet-50 border border-violet-200 text-[#6D28D9] text-xs font-bold flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-              <span>AI აანალიზებს ვიდეოს — ავტომატურად შეივსება სათაური, აღწერა და ტესტის კითხვების ბანკი...</span>
-            </div>
-          )}
           <div>
             <label className="block text-[11px] font-bold text-[#464555] mb-1">
               {isQuizOnly ? 'ფინალური გამოცდის სათაური *' : 'ლექციის სათაური *'}
