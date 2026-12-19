@@ -219,18 +219,18 @@ export default function UnarHireLandingPage({
               </div>
 
               {/* Mini Trust Strip */}
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10 max-w-lg">
+              <div className="grid grid-cols-3 gap-5 pt-4 border-t border-white/10 max-w-lg">
                 <div>
-                  <p className="text-xl sm:text-2xl font-extrabold text-white">100%</p>
-                  <p className="text-[11px] text-slate-400 font-medium">ქართული AI ხმოვანი ინტერვიუ</p>
+                  <p className="text-xl sm:text-2xl font-extrabold text-white whitespace-nowrap">100%</p>
+                  <p className="text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">ქართული AI ხმოვანი ინტერვიუ</p>
                 </div>
                 <div>
-                  <p className="text-xl sm:text-2xl font-extrabold text-[#00C896]">4 კრიტერიუმი</p>
-                  <p className="text-[11px] text-slate-400 font-medium">გამჭვირვალე ქულები & რჩევები</p>
+                  <p className="text-xl sm:text-2xl font-extrabold text-[#00C896] whitespace-nowrap">0–100</p>
+                  <p className="text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">4-კრიტერიუმიანი შეფასება</p>
                 </div>
                 <div>
-                  <p className="text-xl sm:text-2xl font-extrabold text-[#C4B5FD]">Opt-in</p>
-                  <p className="text-[11px] text-slate-400 font-medium">კონტროლირებადი ხილვადობა</p>
+                  <p className="text-xl sm:text-2xl font-extrabold text-[#C4B5FD] whitespace-nowrap">Opt-in</p>
+                  <p className="text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">კონტროლირებადი ხილვადობა</p>
                 </div>
               </div>
             </div>
