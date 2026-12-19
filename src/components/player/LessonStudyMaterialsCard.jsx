@@ -5,6 +5,7 @@ import {
   Briefcase,
   Check,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Copy,
   Database,
@@ -51,6 +52,7 @@ export default function LessonStudyMaterialsCard({ lessonId, initialMaterials = 
   const [copiedIdx, setCopiedIdx] = useState(null);
   const [showAllAnswers, setShowAllAnswers] = useState(true);
   const [revealedMap, setRevealedMap] = useState({});
+  const [isOpen, setIsOpen] = useState(true);
   const autoLoadedLessonRef = useRef(null);
 
   useEffect(() => {
@@ -98,8 +100,25 @@ export default function LessonStudyMaterialsCard({ lessonId, initialMaterials = 
   const DomainIcon = domainMeta.icon;
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E2E8F0] space-y-4 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <div className="rounded-2xl bg-white border border-[#E2E8F0] shadow-xs overflow-hidden">
+      <div
+        role={materials ? 'button' : undefined}
+        tabIndex={materials ? 0 : undefined}
+        onClick={materials ? () => setIsOpen((v) => !v) : undefined}
+        onKeyDown={
+          materials
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsOpen((v) => !v);
+                }
+              }
+            : undefined
+        }
+        className={`p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2.5 ${
+          materials ? 'cursor-pointer select-none hover:bg-[#FAFAFB] transition-colors' : ''
+        }`}
+      >
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h5 className="font-bold text-sm text-[#0B0719] flex items-center gap-2">
@@ -126,7 +145,7 @@ export default function LessonStudyMaterialsCard({ lessonId, initialMaterials = 
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
           {materials && canRefresh && (
             <button
               type="button"
@@ -139,7 +158,7 @@ export default function LessonStudyMaterialsCard({ lessonId, initialMaterials = 
               <span>{loading ? 'განახლება...' : 'განახლება'}</span>
             </button>
           )}
-          {!materials && (
+          {!materials ? (
             <button
               type="button"
               onClick={() => handleLoad(false)}
@@ -153,18 +172,30 @@ export default function LessonStudyMaterialsCard({ lessonId, initialMaterials = 
               )}
               <span>{loading ? 'მზადდება 5–6 მაგალითი...' : 'მაგალითების ნახვა'}</span>
             </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsOpen((v) => !v)}
+              className="p-1.5 rounded-full bg-[#F4F4F6] hover:bg-[#E4E4E9] border border-[#E4E4E7] text-[#464555] cursor-pointer transition-colors"
+              title={isOpen ? 'ჩაკეცვა' : 'გაშლა'}
+              aria-expanded={isOpen}
+            >
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
           )}
         </div>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+        <div className="mx-4 sm:mx-5 mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
           {error}
         </div>
       )}
 
-      {materials && (
-        <div className="space-y-4 pt-3 border-t border-[#E2E8F0]">
+      {materials && isOpen && (
+        <div className="px-4 sm:px-5 pb-5 space-y-4 pt-3 border-t border-[#E2E8F0]">
           {/* 1. Adaptive Practical Examples */}
           {Array.isArray(materials.examples) && materials.examples.length > 0 && (
             <div className="space-y-3">
