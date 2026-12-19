@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { confirmDialog } from '../../common/dialogService';
 import {
   Plus, Shield, UserPlus, Trash2, CheckCircle, AlertCircle, X, Mail
 } from 'lucide-react';
@@ -56,7 +57,7 @@ export function ManageOrgAdminsModal({ organization, onClose, onRefresh, setActi
   };
 
   const handleRemoveAdmin = async (admin) => {
-    if (!window.confirm(`დარწმუნებული ხართ, რომ გსურთ HR ადმინისტრატორის „${admin.email}“ ამოშლა ორგანიზაციიდან „${organization.name}“?`)) {
+    if (!(await confirmDialog(`დარწმუნებული ხართ, რომ გსურთ HR ადმინისტრატორის „${admin.email}“ ამოშლა ორგანიზაციიდან „${organization.name}“?`, { danger: true, confirmLabel: 'ამოშლა' }))) {
       return;
     }
 

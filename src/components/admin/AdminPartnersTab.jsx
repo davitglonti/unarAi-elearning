@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { confirmDialog } from '../common/dialogService';
 import {
   ArrowDown,
   ArrowUp,
@@ -163,7 +164,7 @@ export default function AdminPartnersTab({ setActivePage }) {
   const handleDelete = async (idx) => {
     const target = partners[idx];
     if (!target) return;
-    if (!window.confirm(`წავშალოთ პარტნიორი „${target.name}“?`)) return;
+    if (!(await confirmDialog(`წავშალოთ პარტნიორი „${target.name}“?`, { danger: true }))) return;
     const nextList = partners.filter((_, i) => i !== idx);
     await persistPartners(nextList, 'პარტნიორი წაიშალა.');
   };

@@ -16,8 +16,15 @@ public partial class DeviceSecurityService : IDeviceSecurityService
     public const int MaxBoundDevices = 4;
     public const int InactiveDeviceRetentionDays = 30;
 
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> DeviceBindLocks = new();
+    private const int BindLockStripeCount = 256;
+    private static readonly SemaphoreSlim[] DeviceBindLockStripes = Enumerable
+        .Range(0, BindLockStripeCount)
+        .Select(_ => new SemaphoreSlim(1, 1))
+        .ToArray();
     private static readonly ConcurrentDictionary<string, DateTime> DebouncedEvents = new();
+
+    private static SemaphoreSlim GetBindLock(Guid userId) =>
+        DeviceBindLockStripes[(userId.GetHashCode() & int.MaxValue) % BindLockStripeCount];
 
     private readonly ElearningDbContext _context;
     private readonly Func<DateTime> _utcNow;
@@ -52,7 +59,7 @@ public partial class DeviceSecurityService : IDeviceSecurityService
 
         if (!string.IsNullOrEmpty(cleanDeviceId))
         {
-            var sem = DeviceBindLocks.GetOrAdd(user.Id.ToString("N"), _ => new SemaphoreSlim(1, 1));
+            var sem = GetBindLock(user.Id);
             await sem.WaitAsync(cancellationToken);
             try
             {
@@ -164,7 +171,7 @@ public partial class DeviceSecurityService : IDeviceSecurityService
         var cleanIp = NormalizeIp(ipAddress);
         var (deviceName, browser, osName, deviceType) = ParseUserAgent(userAgent);
 
-        var sem = DeviceBindLocks.GetOrAdd(userId.ToString("N"), _ => new SemaphoreSlim(1, 1));
+        var sem = GetBindLock(userId);
         await sem.WaitAsync(cancellationToken);
         try
         {

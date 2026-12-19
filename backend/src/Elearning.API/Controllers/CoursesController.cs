@@ -30,10 +30,14 @@ public class CoursesController : BaseApiController
         if (CurrentUserId.HasValue && _courseAccessService != null && result.Items.Count > 0)
         {
             var userId = CurrentUserId.Value;
+            var accessibleIds = await _courseAccessService.GetAccessibleCourseIdsAsync(
+                userId,
+                result.Items.Select(i => i.Id).ToList());
+
             var clonedItems = new List<CourseDto>(result.Items.Count);
             foreach (var item in result.Items)
             {
-                var hasAccess = await _courseAccessService.HasCourseAccessAsync(userId, item.Id);
+                var hasAccess = accessibleIds.Contains(item.Id);
                 clonedItems.Add(new CourseDto
                 {
                     Id = item.Id,

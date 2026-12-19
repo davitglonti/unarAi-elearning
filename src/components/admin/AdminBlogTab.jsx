@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmDialog } from '../common/dialogService';
 import {
   Newspaper, Plus, Trash2, Edit3, Save, Upload, Loader2, ExternalLink, X
 } from 'lucide-react';
@@ -114,10 +115,10 @@ export function AdminBlogTab({ setActionMessage, setActivePage }) {
 
   const handleDeletePost = async (post) => {
     if (posts.length <= 1) {
-      alert('მინიმუმ 1 სტატია უნდა დარჩეს ბლოგზე.');
+      notify('მინიმუმ 1 სტატია უნდა დარჩეს ბლოგზე.', 'warning');
       return;
     }
-    if (!window.confirm(`წავშალოთ სტატია „${post.title}“?`)) return;
+    if (!(await confirmDialog(`წავშალოთ სტატია „${post.title}“?`, { danger: true }))) return;
     const nextList = posts.filter((p) => p.id !== post.id);
     await persistPosts(nextList, `✓ სტატია წაიშალა.`);
   };

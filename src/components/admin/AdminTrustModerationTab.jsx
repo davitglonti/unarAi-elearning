@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { confirmDialog } from '../common/dialogService';
 import {
   Award, Star, Search, Trash2, ExternalLink, Loader2, RefreshCw, ShieldCheck
 } from 'lucide-react';
@@ -32,7 +33,7 @@ export function AdminTrustModerationTab({ setActionMessage, setActivePage }) {
   }, []);
 
   const handleRevokeCertificate = async (cert) => {
-    if (!window.confirm(`დარწმუნებული ხართ, რომ გსურთ სერტიფიკატის (${cert.certificateNumber}) გაუქმება?`)) return;
+    if (!(await confirmDialog(`დარწმუნებული ხართ, რომ გსურთ სერტიფიკატის (${cert.certificateNumber}) გაუქმება?`, { danger: true, confirmLabel: 'გაუქმება' }))) return;
     try {
       await adminApi.revokeCertificate(cert.id);
       setCertificates((prev) => prev.filter((c) => c.id !== cert.id));
@@ -43,7 +44,7 @@ export function AdminTrustModerationTab({ setActionMessage, setActivePage }) {
   };
 
   const handleDeleteReview = async (rev) => {
-    if (!window.confirm(`წავშალოთ მომხმარებლის (${rev.userName}) შეფასება?`)) return;
+    if (!(await confirmDialog(`წავშალოთ მომხმარებლის (${rev.userName}) შეფასება?`, { danger: true }))) return;
     try {
       await adminApi.deleteReview(rev.id);
       setReviews((prev) => prev.filter((r) => r.id !== rev.id));

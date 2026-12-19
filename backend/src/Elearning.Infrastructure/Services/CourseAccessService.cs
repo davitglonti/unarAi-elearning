@@ -144,6 +144,87 @@ public class CourseAccessService : ICourseAccessService
         return (false, selectedCourseIds, selectedCategoryIds);
     }
 
+    public async Task<HashSet<Guid>> GetAccessibleCourseIdsAsync(Guid userId, IReadOnlyCollection<Guid> courseIds)
+    {
+        var accessible = new HashSet<Guid>();
+        if (userId == Guid.Empty || courseIds == null || courseIds.Count == 0)
+        {
+            return accessible;
+        }
+
+        var distinctIds = courseIds.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (distinctIds.Count == 0)
+        {
+            return accessible;
+        }
+
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.Id, u.Role, u.Email, u.IsSubscribed, u.SubscriptionExpiresAt })
+            .FirstOrDefaultAsync();
+
+        if (user == null)
+        {
+            return accessible;
+        }
+
+        var now = DateTime.UtcNow;
+        if (user.Role == UserRole.Admin
+            || (user.IsSubscribed && (user.SubscriptionExpiresAt == null || user.SubscriptionExpiresAt > now)))
+        {
+            return distinctIds.ToHashSet();
+        }
+
+        var (hasAllOrgCourses, selectedOrgCourseIds, selectedOrgCategoryIds) = await GetOrganizationCourseAccessAsync(userId);
+        if (hasAllOrgCourses)
+        {
+            return distinctIds.ToHashSet();
+        }
+
+        var enrolledIds = await _context.Enrollments
+            .AsNoTracking()
+            .Where(e => e.UserId == userId && distinctIds.Contains(e.CourseId))
+            .Select(e => e.CourseId)
+            .ToListAsync();
+        foreach (var id in enrolledIds)
+        {
+            accessible.Add(id);
+        }
+
+        var courseMeta = await _context.Courses
+            .AsNoTracking()
+            .Where(c => distinctIds.Contains(c.Id))
+            .Select(c => new
+            {
+                c.Id,
+                c.CategoryId,
+                c.InstructorId,
+                InstructorEmail = c.Instructor != null ? c.Instructor.Email : null
+            })
+            .ToListAsync();
+
+        foreach (var c in courseMeta)
+        {
+            if (accessible.Contains(c.Id))
+                continue;
+
+            var isAuthor = c.InstructorId == user.Id
+                || (!string.IsNullOrWhiteSpace(user.Email)
+                    && !string.IsNullOrWhiteSpace(c.InstructorEmail)
+                    && string.Equals(c.InstructorEmail, user.Email, StringComparison.OrdinalIgnoreCase));
+
+            if (isAuthor
+                || selectedOrgCourseIds.Contains(c.Id)
+                || selectedOrgCategoryIds.Contains(c.CategoryId))
+            {
+                accessible.Add(c.Id);
+            }
+        }
+
+        return accessible;
+    }
+
     public static async Task<DateTime?> GetActiveOrganizationAiExpiryAsync(
         ElearningDbContext context,
         Guid userId,

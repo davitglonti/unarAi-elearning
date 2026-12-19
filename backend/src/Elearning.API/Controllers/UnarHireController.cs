@@ -221,14 +221,14 @@ public class UnarHireController : BaseApiController
             if (!validHeader)
                 return BadRequest(new { message = "ფაილის შიგთავსი არ ემთხვევა არჩეულ ფორმატს." });
 
-            var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "cv");
+            var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "protected_uploads", "cv");
             Directory.CreateDirectory(uploadsDir);
             var safeFileName = $"{Guid.NewGuid():N}{ext}";
             var fullPath = Path.Combine(uploadsDir, safeFileName);
 
             await System.IO.File.WriteAllBytesAsync(fullPath, rawBytes);
 
-            uploadedUrl = $"/uploads/cv/{safeFileName}";
+            uploadedUrl = $"/api/hire/pass/cv/{safeFileName}";
             uploadedFileName = Path.GetFileName(file.FileName);
             if (ext == ".pdf")
                 uploadedPdfBytes = rawBytes;
@@ -253,6 +253,57 @@ public class UnarHireController : BaseApiController
         });
 
         return Ok(profile);
+    }
+
+    /// <summary>
+    /// Serves a protected candidate CV file only to the owner, an Admin, or when the candidate opted in for employers.
+    /// </summary>
+    [HttpGet("pass/cv/{fileName}")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadPassCv(string fileName)
+    {
+        var cleanFileName = Path.GetFileName((fileName ?? string.Empty).Trim());
+        if (string.IsNullOrWhiteSpace(cleanFileName))
+            return NotFound();
+
+        var (found, allowed, downloadFileName) = await _hireService.ResolveAuthorizedCvFileAsync(
+            cleanFileName,
+            CurrentUserId,
+            IsAdmin);
+
+        if (!found)
+            return NotFound(new { message = "CV ფაილი ვერ მოიძებნა." });
+
+        if (!allowed)
+        {
+            if (User.Identity?.IsAuthenticated != true)
+                return Unauthorized(new { message = "ამ CV ფაილის სანახავად საჭიროა ავტორიზაცია." });
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "ეს CV ფაილი პირადია." });
+        }
+
+        var protectedPath = Path.Combine(Directory.GetCurrentDirectory(), "protected_uploads", "cv", cleanFileName);
+        var legacyPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "cv", cleanFileName);
+        var fullPath = System.IO.File.Exists(protectedPath)
+            ? protectedPath
+            : (System.IO.File.Exists(legacyPath) ? legacyPath : null);
+
+        if (string.IsNullOrWhiteSpace(fullPath))
+            return NotFound(new { message = "CV ფაილი სერვერზე ვერ მოიძებნა." });
+
+        var ext = Path.GetExtension(cleanFileName).ToLowerInvariant();
+        var contentType = ext switch
+        {
+            ".pdf" => "application/pdf",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".doc" => "application/msword",
+            _ => "application/octet-stream"
+        };
+
+        return PhysicalFile(fullPath, contentType, downloadFileName ?? cleanFileName);
     }
 
     [HttpGet("admin/vacancies")]

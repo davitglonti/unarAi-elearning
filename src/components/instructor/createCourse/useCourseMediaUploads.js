@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../../services/api';
+import { notify } from '../../common/dialogService';
 
 export function useCourseMediaUploads({
   sections,
@@ -21,7 +22,7 @@ export function useCourseMediaUploads({
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (err) {
       console.error('Artwork upload error:', err);
-      alert('სურათის ატვირთვა ვერ მოხერხდა: ' + (err.message || 'ქსელის შეცდომა'));
+      notify('სურათის ატვირთვა ვერ მოხერხდა: ' + (err.message || 'ქსელის შეცდომა'), 'error');
     } finally {
       setUploadingArtwork(false);
     }

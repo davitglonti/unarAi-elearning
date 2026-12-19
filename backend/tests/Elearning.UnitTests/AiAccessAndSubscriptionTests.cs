@@ -28,6 +28,8 @@ public class AiAccessAndSubscriptionTests
     private sealed class StubCourseAccessService : ICourseAccessService
     {
         public Task<bool> HasCourseAccessAsync(Guid userId, Guid courseId) => Task.FromResult(true);
+        public Task<HashSet<Guid>> GetAccessibleCourseIdsAsync(Guid userId, IReadOnlyCollection<Guid> courseIds)
+            => Task.FromResult(courseIds.ToHashSet());
         public Task<(bool HasAllCourses, HashSet<Guid> SelectedCourseIds, HashSet<Guid> SelectedCategoryIds)> GetOrganizationCourseAccessAsync(Guid userId)
             => Task.FromResult((false, new HashSet<Guid>(), new HashSet<Guid>()));
     }

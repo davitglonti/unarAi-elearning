@@ -65,6 +65,31 @@ public partial class UnarHireService
         return MapPassProfileDto(pass.User!, pass, verifiedInterviews);
     }
 
+    public async Task<(bool Found, bool Allowed, string? DownloadFileName)> ResolveAuthorizedCvFileAsync(
+        string fileName,
+        Guid? viewerUserId = null,
+        bool viewerIsAdmin = false)
+    {
+        var cleanName = Path.GetFileName((fileName ?? string.Empty).Trim());
+        if (string.IsNullOrWhiteSpace(cleanName))
+            return (false, false, null);
+
+        var protectedSuffix = $"/api/hire/pass/cv/{cleanName}";
+        var legacySuffix = $"/uploads/cv/{cleanName}";
+
+        var pass = await _context.UnarPassProfiles.AsNoTracking()
+            .Where(p => p.UploadedCvUrl != null && (p.UploadedCvUrl == protectedSuffix || p.UploadedCvUrl == legacySuffix))
+            .Select(p => new { p.UserId, p.IsDiscoverableByEmployers, p.UploadedCvFileName })
+            .FirstOrDefaultAsync();
+
+        if (pass == null)
+            return (false, false, null);
+
+        var isOwner = viewerUserId.HasValue && pass.UserId == viewerUserId.Value;
+        var allowed = isOwner || viewerIsAdmin || pass.IsDiscoverableByEmployers;
+        return (true, allowed, string.IsNullOrWhiteSpace(pass.UploadedCvFileName) ? cleanName : pass.UploadedCvFileName);
+    }
+
     private async Task UpsertUnarPassProfileAsync(
         User user,
         Course course,

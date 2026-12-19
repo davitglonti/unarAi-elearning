@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmDialog } from '../common/dialogService';
 import { 
   Sparkles, Save, RotateCcw, Plus, Trash2, Check, ExternalLink, 
   CreditCard, Star, ShieldCheck, HelpCircle, Eye, EyeOff, Tag, DollarSign, Bot, Mic
@@ -137,12 +138,12 @@ export function AdminMembershipCmsTab({ setActivePage }) {
   };
 
   // Remove Plan
-  const handleRemovePlan = (planIndex) => {
+  const handleRemovePlan = async (planIndex) => {
     if ((form.plans || []).length <= 1) {
-      alert('მინიმუმ ერთი სატარიფო პაკეტი უნდა დარჩეს სისტემაში.');
+      notify('მინიმუმ ერთი სატარიფო პაკეტი უნდა დარჩეს სისტემაში.', 'warning');
       return;
     }
-    if (!window.confirm(`დარწმუნებული ხართ, რომ გსურთ პაკეტის „${form.plans[planIndex].name}“ წაშლა?`)) return;
+    if (!(await confirmDialog(`დარწმუნებული ხართ, რომ გსურთ პაკეტის „${form.plans[planIndex].name}“ წაშლა?`, { danger: true }))) return;
 
     setForm(prev => ({
       ...prev,
@@ -213,8 +214,8 @@ export function AdminMembershipCmsTab({ setActivePage }) {
   };
 
   // Reset to default
-  const handleReset = () => {
-    if (window.confirm('დარწმუნებული ხართ, რომ გსურთ ყველა ტარიფისა და სათაურის ნაგულისხმევ მონაცემებზე დაბრუნება?')) {
+  const handleReset = async () => {
+    if (await confirmDialog('დარწმუნებული ხართ, რომ გსურთ ყველა ტარიფისა და სათაურის ნაგულისხმევ მონაცემებზე დაბრუნება?', { danger: true, confirmLabel: 'დაბრუნება' })) {
       setForm(defaultMembershipContent);
       showToast('success', 'მონაცემები დაბრუნდა საწყის სტანდარტზე. დასამახსოვრებლად დააჭირეთ „შენახვას“.');
     }

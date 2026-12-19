@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { confirmDialog } from '../common/dialogService';
 import {
   Send, Mail, Bell, Users, CheckCircle2, Loader2, AlertCircle
 } from 'lucide-react';
@@ -30,7 +31,7 @@ export function AdminBroadcastTab({ setActionMessage }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim() || !message.trim()) return;
-    if (!window.confirm('დარწმუნებული ხართ, რომ გსურთ მასობრივი შეტყობინების გაგზავნა არჩეულ აუდიტორიაზე?')) {
+    if (!(await confirmDialog('დარწმუნებული ხართ, რომ გსურთ მასობრივი შეტყობინების გაგზავნა არჩეულ აუდიტორიაზე?'))) {
       return;
     }
 

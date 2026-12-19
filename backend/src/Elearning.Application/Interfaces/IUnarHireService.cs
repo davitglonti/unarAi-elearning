@@ -21,6 +21,7 @@ public interface IUnarHireService
     Task<bool> CanUserManageCvAsync(Guid userId);
     Task<UnarPassProfileDto> UpdatePassOptInAsync(Guid userId, UpdateUnarPassOptInDto dto);
     Task<UnarPassProfileDto> SavePassCvAsync(Guid userId, SaveUnarPassCvDto dto);
+    Task<(bool Found, bool Allowed, string? DownloadFileName)> ResolveAuthorizedCvFileAsync(string fileName, Guid? viewerUserId = null, bool viewerIsAdmin = false);
     Task<UnarPassProfileDto> GetPublicPassAsync(string slug, Guid? viewerUserId = null, bool viewerIsAdmin = false);
     Task<List<UnarHireAdminCandidateDto>> GetAdminCandidatesAsync(Guid? courseId = null, int? minScore = null, string? level = null, bool? onlyOptIn = null, string? search = null);
     Task<List<UnarHireVacancyDto>> GetAdminVacanciesAsync();

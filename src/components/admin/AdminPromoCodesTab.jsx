@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { confirmDialog } from '../common/dialogService';
 import {
   Tag, Plus, Trash2, Power, Copy, Check, Percent, Calendar,
   Users, Search, Loader2, RefreshCw
@@ -73,7 +74,7 @@ export function AdminPromoCodesTab({ setActionMessage }) {
   };
 
   const handleDelete = async (promo) => {
-    if (!window.confirm(`დარწმუნებული ხართ, რომ გსურთ პრომო კოდის „${promo.code}“ წაშლა?`)) return;
+    if (!(await confirmDialog(`დარწმუნებული ხართ, რომ გსურთ პრომო კოდის „${promo.code}“ წაშლა?`, { danger: true }))) return;
     try {
       await adminApi.deletePromoCode(promo.id);
       setPromoCodes((prev) => prev.filter((p) => p.id !== promo.id));

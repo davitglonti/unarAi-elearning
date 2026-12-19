@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { confirmDialog } from '../common/dialogService';
 import { 
   Building2, Users, Mail, Phone, Calendar, Clock, 
   Search, Filter, CheckCircle2, AlertCircle, RefreshCw, 
@@ -125,7 +126,7 @@ export function AdminCorporateInquiriesTab({ inquiries = [], setInquiries, onRel
   };
 
   const handleDelete = async (inquiryId, companyName) => {
-    if (!window.confirm(`დარწმუნებული ხართ, რომ გსურთ კომპანიის „${companyName}“ მოთხოვნის წაშლა?`)) {
+    if (!(await confirmDialog(`დარწმუნებული ხართ, რომ გსურთ კომპანიის „${companyName}“ მოთხოვნის წაშლა?`, { danger: true }))) {
       return;
     }
 

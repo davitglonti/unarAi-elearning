@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify } from '../components/common/dialogService';
 import { api } from '../services/api';
 import { useSettings, defaultMembershipContent } from '../context/SettingsContext';
 import CorporateLicenseHub from '../components/membership/CorporateLicenseHub';
@@ -199,7 +200,7 @@ export default function MembershipPage({ setActivePage, openAuthModal, currentUs
       }
       setShowCancelModal(false);
     } catch (err) {
-      alert(err.message || 'გამოწერის გაუქმება ვერ მოხერხდა.');
+      notify(err.message || 'გამოწერის გაუქმება ვერ მოხერხდა.', 'error');
     } finally {
       setIsCancelling(false);
     }

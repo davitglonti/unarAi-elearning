@@ -270,4 +270,112 @@ public class QuizServiceTests
         var sanitized = AiAssistantService.SanitizeQuizOptionText("  მონაცემთა   ბაზის   ინდექსირება  ");
         sanitized.Should().Be("მონაცემთა ბაზის ინდექსირება");
     }
+
+    [Fact]
+    public async Task SubmitQuizAsync_VideoLessonUnder80Percent_DoesNotThrowAndPreservesPosition()
+    {
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Inst", Email = "inst_q80@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Student", Email = "stud_q80@unarai.com", Role = UserRole.Student };
+        var course = new Course { Id = Guid.NewGuid(), Title = "Video+Quiz", InstructorId = instructor.Id, Instructor = instructor, IsPublished = true, ApprovalStatus = "Approved" };
+        var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "S1", OrderIndex = 1 };
+        var lesson = new Lesson
+        {
+            Id = Guid.NewGuid(),
+            SectionId = section.Id,
+            Section = section,
+            Title = "Video Lesson With Quiz",
+            VideoUrl = "https://cdn.unarai.com/vid.mp4",
+            DurationMinutes = 10, // requires 480s watch time
+            LessonType = "Video",
+            OrderIndex = 1
+        };
+        var q1 = new QuizQuestion { Id = Guid.NewGuid(), QuestionText = "Q1", OrderIndex = 1 };
+        var opt1 = new QuizOption { Id = Guid.NewGuid(), OptionText = "Right", IsCorrect = true, QuizQuestion = q1 };
+        q1.Options.Add(opt1);
+        var quiz = new Quiz { Id = Guid.NewGuid(), LessonId = lesson.Id, Lesson = lesson, Title = "Quiz", PassingScorePercentage = 70, Questions = new List<QuizQuestion> { q1 } };
+
+        _context.Users.AddRange(instructor, student);
+        _context.Courses.Add(course);
+        _context.Sections.Add(section);
+        _context.Lessons.Add(lesson);
+        _context.Quizzes.Add(quiz);
+        _context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = course.Id });
+        _context.LessonProgresses.Add(new LessonProgress { UserId = student.Id, LessonId = lesson.Id, LastWatchedPositionSeconds = 180, IsCompleted = false });
+        await _context.SaveChangesAsync();
+
+        var realQuizService = new QuizService(_context, new EnrollmentService(_context));
+        var result = await realQuizService.SubmitQuizAsync(quiz.Id, student.Id, new QuizSubmitRequestDto
+        {
+            Answers = new Dictionary<Guid, Guid> { { q1.Id, opt1.Id } }
+        });
+
+        result.Passed.Should().BeTrue();
+        result.ScorePercentage.Should().Be(100);
+        result.FeedbackMessage.Should().Contain("80%");
+
+        var progress = await _context.LessonProgresses.SingleAsync(lp => lp.UserId == student.Id && lp.LessonId == lesson.Id);
+        progress.IsCompleted.Should().BeFalse();
+        progress.LastWatchedPositionSeconds.Should().Be(180);
+    }
+
+    [Fact]
+    public async Task StartOrResumeSessionAsync_IgnoresClientDurationTamperingAndExpiresStaleSession()
+    {
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Inst", Email = "inst_dur@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Student", Email = "stud_dur@unarai.com", Role = UserRole.Student };
+        var course = new Course { Id = Guid.NewGuid(), Title = "Proctored", InstructorId = instructor.Id, Instructor = instructor, IsPublished = true, ApprovalStatus = "Approved" };
+        var section = new Section { Id = Guid.NewGuid(), CourseId = course.Id, Course = course, Title = "S1", OrderIndex = 1 };
+        var lesson = new Lesson { Id = Guid.NewGuid(), SectionId = section.Id, Section = section, Title = "Exam", DurationMinutes = 15, IsFreePreview = true };
+        var q1 = new QuizQuestion { Id = Guid.NewGuid(), QuestionText = "Q1", OrderIndex = 1 };
+        var opt1 = new QuizOption { Id = Guid.NewGuid(), OptionText = "A", IsCorrect = true, QuizQuestion = q1 };
+        q1.Options.Add(opt1);
+        var quiz = new Quiz { Id = Guid.NewGuid(), LessonId = lesson.Id, Lesson = lesson, Title = "Quiz", PassingScorePercentage = 70, Questions = new List<QuizQuestion> { q1 } };
+
+        _context.Users.AddRange(instructor, student);
+        _context.Courses.Add(course);
+        _context.Sections.Add(section);
+        _context.Lessons.Add(lesson);
+        _context.Quizzes.Add(quiz);
+        await _context.SaveChangesAsync();
+
+        // Client attempts to tamper duration to 180 minutes on a 15-minute exam
+        var started = await _quizService.StartOrResumeSessionAsync(quiz.Id, student.Id, new StartQuizSessionRequestDto { DurationMinutes = 180 });
+        (started.ExpiresAt - started.StartedAt).TotalMinutes.Should().BeApproximately(15, 0.2);
+
+        // Force expire session and verify SaveSessionProgressAsync refuses to overwrite answers
+        var dbSession = await _context.QuizSessions.SingleAsync(s => s.Id == started.Id);
+        dbSession.ExpiresAt = DateTime.UtcNow.AddMinutes(-2);
+        await _context.SaveChangesAsync();
+
+        var afterExpirySave = await _quizService.SaveSessionProgressAsync(quiz.Id, student.Id, new SaveQuizSessionProgressDto
+        {
+            Answers = new Dictionary<Guid, Guid> { { q1.Id, opt1.Id } },
+            CurrentQuestionIndex = 0,
+            StrikeCount = 0
+        });
+        afterExpirySave.Status.Should().Be("Expired");
+        afterExpirySave.Answers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task CourseAccessService_GetAccessibleCourseIdsAsync_BatchResolvesCorrectly()
+    {
+        var instructor = new User { Id = Guid.NewGuid(), FullName = "Inst", Email = "inst_batch@unarai.com", Role = UserRole.Instructor };
+        var student = new User { Id = Guid.NewGuid(), FullName = "Stud", Email = "stud_batch@unarai.com", Role = UserRole.Student };
+        var c1 = new Course { Id = Guid.NewGuid(), Title = "Enrolled", InstructorId = instructor.Id, IsPublished = true, ApprovalStatus = "Approved" };
+        var c2 = new Course { Id = Guid.NewGuid(), Title = "NotEnrolled", InstructorId = instructor.Id, IsPublished = true, ApprovalStatus = "Approved" };
+
+        _context.Users.AddRange(instructor, student);
+        _context.Courses.AddRange(c1, c2);
+        _context.Enrollments.Add(new Enrollment { UserId = student.Id, CourseId = c1.Id });
+        await _context.SaveChangesAsync();
+
+        var accessService = new CourseAccessService(_context);
+        var studentAccess = await accessService.GetAccessibleCourseIdsAsync(student.Id, new[] { c1.Id, c2.Id });
+        studentAccess.Should().Contain(c1.Id);
+        studentAccess.Should().NotContain(c2.Id);
+
+        var instructorAccess = await accessService.GetAccessibleCourseIdsAsync(instructor.Id, new[] { c1.Id, c2.Id });
+        instructorAccess.Should().BeEquivalentTo(new[] { c1.Id, c2.Id });
+    }
 }

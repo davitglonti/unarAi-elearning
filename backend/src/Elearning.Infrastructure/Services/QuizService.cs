@@ -133,6 +133,7 @@ public class QuizService : IQuizService
                 cooldownRemaining);
         }
 
+        var now = DateTime.UtcNow;
         var existingSession = await _context.QuizSessions
             .Where(qs => qs.QuizId == quizId && qs.UserId == userId && qs.Status == "InProgress")
             .OrderByDescending(qs => qs.StartedAt)
@@ -140,14 +141,22 @@ public class QuizService : IQuizService
 
         if (existingSession != null)
         {
-            var existingQuestions = ResolveSessionQuestions(quiz, existingSession);
-            return MapSessionDto(existingSession, MapQuestionsDto(existingQuestions));
+            if (existingSession.ExpiresAt > now)
+            {
+                var existingQuestions = ResolveSessionQuestions(quiz, existingSession);
+                return MapSessionDto(existingSession, MapQuestionsDto(existingQuestions));
+            }
+
+            // Close stale expired session before opening a fresh attempt
+            existingSession.Status = "Expired";
+            existingSession.CompletedAt = now;
         }
 
         var drawnQuestions = DrawAttemptQuestions(quiz);
-        var defaultMinutes = quiz.Lesson?.DurationMinutes > 0 ? quiz.Lesson.DurationMinutes : 20;
-        var durationMinutes = Math.Clamp(dto?.DurationMinutes ?? defaultMinutes, 1, 180);
-        var now = DateTime.UtcNow;
+        // Never trust client-supplied DurationMinutes; always derive timer strictly from server curriculum metadata.
+        var durationMinutes = quiz.Lesson?.DurationMinutes > 0
+            ? Math.Clamp(quiz.Lesson.DurationMinutes, 5, 180)
+            : 20;
 
         var session = new QuizSession
         {
@@ -180,6 +189,15 @@ public class QuizService : IQuizService
         if (session == null)
         {
             throw new KeyNotFoundException("No active in-progress quiz session found.");
+        }
+
+        var now = DateTime.UtcNow;
+        if (session.ExpiresAt <= now)
+        {
+            session.Status = "Expired";
+            session.CompletedAt = now;
+            await _context.SaveChangesAsync();
+            return MapSessionDto(session, null);
         }
 
         var safeAnswers = dto.Answers ?? new Dictionary<Guid, Guid>();
@@ -353,13 +371,29 @@ public class QuizService : IQuizService
             }
         }
 
+        var lessonCompletedNow = false;
         if (passed && quiz.LessonId.HasValue)
         {
-            await _enrollmentService.CompleteLessonAsync(quiz.LessonId.Value, userId, new CompleteLessonDto
+            var existingPosition = await _context.LessonProgresses
+                .AsNoTracking()
+                .Where(lp => lp.LessonId == quiz.LessonId.Value && lp.UserId == userId)
+                .Select(lp => lp.LastWatchedPositionSeconds)
+                .FirstOrDefaultAsync();
+
+            try
             {
-                MarkAsComplete = true,
-                LastWatchedPositionSeconds = 0
-            });
+                await _enrollmentService.CompleteLessonAsync(quiz.LessonId.Value, userId, new CompleteLessonDto
+                {
+                    MarkAsComplete = true,
+                    LastWatchedPositionSeconds = existingPosition
+                });
+                lessonCompletedNow = true;
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("80%", StringComparison.Ordinal))
+            {
+                // Quiz passed and persisted, but video lesson still requires 80% real watch-time before marking complete.
+                lessonCompletedNow = false;
+            }
         }
 
         var totalAttemptsCount = await _context.QuizAttempts.CountAsync(qa => qa.QuizId == quizId && qa.UserId == userId);
@@ -374,7 +408,9 @@ public class QuizService : IQuizService
             IsInCooldown = false,
             RemainingCooldownSeconds = 0,
             FeedbackMessage = passed
-                ? $"🎉 შესანიშნავი შედეგია! თქვენ წარმატებით ჩააბარეთ ტესტი {scorePercentage}% ქულით და ლექცია დასრულებულია."
+                ? (lessonCompletedNow
+                    ? $"🎉 შესანიშნავი შედეგია! თქვენ წარმატებით ჩააბარეთ ტესტი {scorePercentage}% ქულით და ლექცია დასრულებულია."
+                    : $"🎉 შესანიშნავი შედეგია! თქვენ წარმატებით ჩააბარეთ ტესტი {scorePercentage}% ქულით. გაკვეთილის დასასრულებლად დაასრულეთ ვიდეოს ყურება (მინიმუმ 80%).")
                 : $"თქვენი შედეგია {scorePercentage}%. მინიმალური გამსვლელი ქულაა {quiz.PassingScorePercentage}%. გაიმეორეთ მასალა და სცადეთ ხელახლა!",
             QuestionFeedbacks = feedbacks
         };

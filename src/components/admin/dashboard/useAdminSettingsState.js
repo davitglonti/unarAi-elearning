@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../../services/api';
 import { defaultHomeContent } from '../../../context/SettingsContext';
+import { confirmDialog } from '../../common/dialogService';
 
 const INITIAL_SETTINGS_FORM = {
   logoUrl: '',
@@ -199,8 +200,8 @@ export function useAdminSettingsState({
     }
   };
 
-  const handleResetHomeCms = () => {
-    if (window.confirm('ნამდვილად გსურთ მთავარი გვერდის შიგთავსის საწყის (სტანდარტულ) მნიშვნელობებზე დაბრუნება?')) {
+  const handleResetHomeCms = async () => {
+    if (await confirmDialog('ნამდვილად გსურთ მთავარი გვერდის შიგთავსის საწყის (სტანდარტულ) მნიშვნელობებზე დაბრუნება?', { danger: true, confirmLabel: 'დაბრუნება' })) {
       setHomeCmsForm(defaultHomeContent);
       setActionMessage({
         type: 'success',

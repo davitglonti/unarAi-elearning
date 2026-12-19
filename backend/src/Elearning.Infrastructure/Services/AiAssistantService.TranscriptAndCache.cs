@@ -13,7 +13,14 @@ public partial class AiAssistantService
     private const int TimestampLookbackSeconds = 90; // Previous 90s of lecture transcript
     private const int TimestampLookaheadSeconds = 15; // Small +15s buffer so we don't spoil future steps
     private const int TimestampCacheBucketSeconds = 30; // 30s cache bucket per moment
-    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> TimestampCacheLocks = new();
+    private const int TimestampLockStripeCount = 128;
+    private static readonly SemaphoreSlim[] TimestampCacheLockStripes = Enumerable
+        .Range(0, TimestampLockStripeCount)
+        .Select(_ => new SemaphoreSlim(1, 1))
+        .ToArray();
+
+    private static SemaphoreSlim GetTimestampCacheLock(Guid lessonId) =>
+        TimestampCacheLockStripes[(lessonId.GetHashCode() & int.MaxValue) % TimestampLockStripeCount];
     private static readonly Regex TimestampLineRegex = new(
         @"\[(?<h>\d{1,2}:)?(?<m>\d{1,2}):(?<s>\d{2})\]",
         RegexOptions.Compiled);
@@ -191,7 +198,7 @@ public partial class AiAssistantService
         var bucket = Math.Max(0, seconds) / TimestampCacheBucketSeconds;
         var cacheKey = $"v2:{ComputeShortVideoKey(videoUrl)}:{bucket}";
 
-        var sem = TimestampCacheLocks.GetOrAdd(lessonId, _ => new SemaphoreSlim(1, 1));
+        var sem = GetTimestampCacheLock(lessonId);
         await sem.WaitAsync();
         try
         {
@@ -215,7 +222,7 @@ public partial class AiAssistantService
         var bucket = Math.Max(0, seconds) / TimestampCacheBucketSeconds;
         var cacheKey = $"v2:{ComputeShortVideoKey(videoUrl)}:{bucket}";
 
-        var sem = TimestampCacheLocks.GetOrAdd(lessonId, _ => new SemaphoreSlim(1, 1));
+        var sem = GetTimestampCacheLock(lessonId);
         await sem.WaitAsync();
         try
         {

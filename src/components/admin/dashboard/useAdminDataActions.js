@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../../services/api';
+import { notify, confirmDialog } from '../../common/dialogService';
 
 export function useAdminDataActions({ currentUser, setActionMessage }) {
   const [stats, setStats] = useState(null);
@@ -130,7 +131,7 @@ export function useAdminDataActions({ currentUser, setActionMessage }) {
         ? `დარწმუნებული ხართ, რომ გსურთ მომხმარებლის „${userLabel}“ დაწინაურება ინსტრუქტორად (Instructor)?`
         : `დარწმუნებული ხართ, რომ გსურთ მომხმარებლის „${userLabel}“ როლის შეცვლა სტუდენტზე (Student)?`;
 
-    if (!window.confirm(confirmText)) return;
+    if (!(await confirmDialog(confirmText, { danger: newRole === 'Admin' }))) return;
 
     try {
       await api.admin.updateUserRole(userId, newRole);
@@ -145,7 +146,7 @@ export function useAdminDataActions({ currentUser, setActionMessage }) {
 
   // Handle deleting a user
   const handleDeleteUser = async (userId, userEmail) => {
-    if (!window.confirm(`დარწმუნებული ხართ, რომ გსურთ მომხმარებლის „${userEmail}“ წაშლა?`)) return;
+    if (!(await confirmDialog(`დარწმუნებული ხართ, რომ გსურთ მომხმარებლის „${userEmail}“ წაშლა?`, { danger: true }))) return;
     try {
       await api.admin.deleteUser(userId);
       setActionMessage({ type: 'success', text: `მომხმარებელი ${userEmail} წაიშალა.` });
@@ -193,7 +194,7 @@ export function useAdminDataActions({ currentUser, setActionMessage }) {
 
   // Handle deleting a course
   const handleDeleteCourse = async (courseId, courseTitle) => {
-    if (!window.confirm(`დარწმუნებული ხართ, რომ გსურთ კურსის „${courseTitle}“ სამუდამოდ წაშლა?`)) return;
+    if (!(await confirmDialog(`დარწმუნებული ხართ, რომ გსურთ კურსის „${courseTitle}“ სამუდამოდ წაშლა?`, { danger: true }))) return;
     try {
       await api.admin.deleteCourse(courseId);
       setActionMessage({ type: 'success', text: `კურსი „${courseTitle}“ წარმატებით წაიშალა.` });
@@ -244,7 +245,7 @@ export function useAdminDataActions({ currentUser, setActionMessage }) {
   const handleSaveCategory = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!categoryForm.name.trim()) {
-      alert('გთხოვთ მიუთითოთ კატეგორიის სახელი.');
+      notify('გთხოვთ მიუთითოთ კატეგორიის სახელი.', 'warning');
       return;
     }
 
@@ -268,7 +269,7 @@ export function useAdminDataActions({ currentUser, setActionMessage }) {
   };
 
   const handleDeleteCategory = async (catId, catName) => {
-    if (!window.confirm(`დარწმუნებული ხართ, რომ გსურთ კატეგორიის „${catName}“ წაშლა?`)) return;
+    if (!(await confirmDialog(`დარწმუნებული ხართ, რომ გსურთ კატეგორიის „${catName}“ წაშლა?`, { danger: true }))) return;
     try {
       await api.categories.delete(catId);
       setCategoriesList(prev => prev.filter(c => c.id !== catId));
