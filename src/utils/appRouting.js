@@ -46,6 +46,7 @@ export const resolveInitialPageHint = () => {
   if (clean.startsWith('/tracks/')) return 'track-detail';
   if (clean === '/learn' || clean.startsWith('/learn/')) return 'course-player';
   if (clean === '/my-courses' || clean === '/dashboard') return 'dashboard';
+  if (clean === '/unarhire' || clean.startsWith('/unarhire/')) return 'unarhire-info';
   if (clean === '/hire' || clean.startsWith('/hire/')) return 'hire';
   if (clean === '/cv' || clean.startsWith('/cv/')) return 'cv';
   if (clean.startsWith('/pass/')) return 'pass-public';
@@ -128,6 +129,8 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
     }
     case 'dashboard':
       return '/my-courses';
+    case 'unarhire-info':
+      return '/unarhire';
     case 'hire':
       return '/hire';
     case 'cv':

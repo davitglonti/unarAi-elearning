@@ -24,6 +24,7 @@ const VerifyEmailPage = lazy(() => import('../pages/VerifyEmailPage'));
 const InstructorProfilePage = lazy(() => import('../pages/InstructorProfilePage'));
 const CertificateDetailPage = lazy(() => import('../pages/CertificateDetailPage'));
 const UnarHirePage = lazy(() => import('../pages/UnarHirePage'));
+const UnarHireLandingPage = lazy(() => import('../pages/UnarHireLandingPage'));
 const CareerCvPage = lazy(() => import('../pages/CareerCvPage'));
 const UnarPassPublicPage = lazy(() => import('../pages/UnarPassPublicPage'));
 const CorporateInquiryPage = lazy(() => import('../pages/CorporateInquiryPage'));
@@ -433,6 +434,14 @@ export function AppRoutes({
           certificateIdentifier={certificateIdentifier}
           setActivePage={handleSafePageTransition}
           currentUser={currentUser}
+        />
+      )}
+
+      {activePage === 'unarhire-info' && (
+        <UnarHireLandingPage
+          currentUser={currentUser}
+          setActivePage={handleSafePageTransition}
+          openAuthModal={openAuthModal}
         />
       )}
 

@@ -309,6 +309,20 @@ export function buildPageSeoConfig({
       };
       break;
 
+    case 'unarhire-info':
+      title = `UnarHire — ქართული AI ტექნიკური გასაუბრება და UnarPass | ${SITE_NAME}`;
+      description =
+        'გაიარე ცოცხალი ქართული AI ტექნიკური გასაუბრება, გააანალიზე CV AI-ით, მიიღე ვერიფიცირებული UnarPass პორტფოლიო და მოხვდი პარტნიორი კომპანიების ვაკანსიების რეიტინგში.';
+      jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: title,
+        description,
+        url: canonicalUrl,
+        inLanguage: 'ka',
+      };
+      break;
+
     case 'business':
       title = `UnarAi Business — კორპორატიული სწავლება გუნდებისთვის | ${SITE_NAME}`;
       description =

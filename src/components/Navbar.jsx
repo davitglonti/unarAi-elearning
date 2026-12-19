@@ -139,7 +139,7 @@ export default function Navbar({
     navLinks = [
       { name: 'კურსები', id: 'courses' },
       { name: 'ბილიკები', id: 'tracks' },
-      { name: 'UnarHire', id: 'unarhire-home', isHireCta: true },
+      { name: 'UnarHire', id: 'unarhire-info', isHireCta: true },
       { name: 'გამოწერა', id: 'membership' },
       { name: 'ბიზნესისთვის', id: 'business' },
       { name: 'პარტნიორები', id: 'partners' },
@@ -155,15 +155,6 @@ export default function Navbar({
     setMobileMenuOpen(false);
     setUserDropdownOpen(false);
     setMoreMenuOpen(false);
-    if (id === 'unarhire-home') {
-      setActivePage('home');
-      setTimeout(() => {
-        const el = document.getElementById('unarhire-showcase');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        else window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 80);
-      return;
-    }
     setActivePage(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

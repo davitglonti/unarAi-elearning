@@ -342,6 +342,8 @@ export default function App() {
         const rawSlug = decodeURIComponent(parts[parts.length - 1] || '');
         setSelectedTrackSlug(rawSlug);
         setActivePage('track-detail');
+      } else if (cleanPath === '/unarhire' || cleanPath.startsWith('/unarhire/')) {
+        setActivePage('unarhire-info');
       } else if (cleanPath === '/hire' || cleanPath.startsWith('/hire/')) {
         navigateGuardedFromUrl('hire');
       } else if (cleanPath === '/cv' || cleanPath.startsWith('/cv/')) {
