@@ -409,8 +409,51 @@ html.dark .hover\:text-zinc-900:hover {
 
 html.dark .hover\:text-\[\#6D28D9\]:hover,
 html.dark .hover\:text-\[\#7C3AED\]:hover,
-html.dark .hover\:text-unar-teal:hover {
+html.dark .hover\:text-unar-teal:hover,
+html.dark .group:hover .group-hover\:text-\[\#6D28D9\],
+html.dark .group:hover .group-hover\:text-\[\#7C3AED\],
+html.dark .group:hover .group-hover\:text-unar-teal {
   color: #DDD6FE !important;
+}
+
+/* Interactive Course & Content Cards in Dark Mode: luminous violet border, lift, and CTA reaction */
+html.dark [class*="hover:border-[#7C3AED]"]:hover,
+html.dark [class*="hover:border-[#6C2BFF]"]:hover,
+html.dark [class*="hover:border-violet-"]:hover {
+  border-color: rgba(139, 92, 246, 0.72) !important;
+}
+
+html.dark .unar-course-card,
+html.dark .group.hover\:shadow-xl {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.28s ease,
+              box-shadow 0.28s ease,
+              background-color 0.28s ease;
+}
+
+html.dark .unar-course-card:hover,
+html.dark .group.hover\:shadow-xl:hover {
+  background-color: #171625 !important;
+  border-color: rgba(139, 92, 246, 0.78) !important;
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 42px -12px rgba(0, 0, 0, 0.82),
+    0 0 28px -4px rgba(124, 58, 237, 0.36),
+    inset 0 1px 0 rgba(196, 181, 253, 0.22) !important;
+}
+
+html.dark .group:hover .group-hover\:bg-\[\#6D28D9\],
+html.dark .group:hover .group-hover\:bg-\[\#7C3AED\],
+html.dark .hover\:bg-\[\#6D28D9\]:hover,
+html.dark .hover\:bg-\[\#7C3AED\]:hover {
+  background-color: #7C3AED !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 18px -4px rgba(124, 58, 237, 0.55);
+}
+
+html.dark .group:hover .group-hover\:text-white,
+html.dark .hover\:text-white:hover {
+  color: #FFFFFF !important;
 }
 
 /* Dark CTA buttons on dark cards (e.g., UnarHire Studio button) get subtle elevated border */

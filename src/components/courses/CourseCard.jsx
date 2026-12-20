@@ -24,7 +24,7 @@ export default function CourseCard({
   return (
     <div
       onClick={() => onCourseClick(c)}
-      className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group border border-[#E2E8F0] cursor-pointer"
+      className="unar-course-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#7C3AED]/50 transition-all duration-300 flex flex-col group border border-[#E2E8F0] cursor-pointer"
     >
       <div className="relative h-48 w-full overflow-hidden bg-[#EEEEF2]">
         <img
@@ -132,7 +132,7 @@ export default function CourseCard({
               )}
             </div>
 
-            <span className="px-4 py-2 rounded-lg bg-[#F4F4F6] group-hover:bg-[#6D28D9] group-hover:text-white text-[#6D28D9] text-[13px] font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0">
+            <span className="px-4 py-2 rounded-lg bg-[#F4F4F6] group-hover:bg-[#6D28D9] group-hover:text-white text-[#6D28D9] text-[13px] font-semibold transition-all duration-300 inline-flex items-center gap-1.5 shrink-0">
               {isStarted ? (
                 <>
                   <Play className="w-3.5 h-3.5 fill-current" />

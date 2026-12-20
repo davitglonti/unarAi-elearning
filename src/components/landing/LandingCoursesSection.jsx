@@ -74,7 +74,8 @@ export function LandingCoursesSection({
             return (
               <div
                 key={course.id || idx}
-                className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group border border-[#E2E8F0]"
+                onClick={() => onOpenCourse(course)}
+                className="unar-course-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#7C3AED]/50 transition-all duration-300 flex flex-col group border border-[#E2E8F0] cursor-pointer"
               >
                 <div className="relative h-48 w-full overflow-hidden bg-[#EEEEF2]">
                   <img
@@ -138,8 +139,11 @@ export function LandingCoursesSection({
                       </div>
                       <button
                         type="button"
-                        onClick={() => onOpenCourse(course)}
-                        className="px-4 py-2 rounded-lg bg-[#F4F4F6] hover:bg-[#6D28D9] hover:text-white text-[#6D28D9] text-[13px] font-semibold transition-colors cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenCourse(course);
+                        }}
+                        className="px-4 py-2 rounded-lg bg-[#F4F4F6] group-hover:bg-[#6D28D9] group-hover:text-white hover:bg-[#6D28D9] hover:text-white text-[#6D28D9] text-[13px] font-semibold transition-all duration-300 cursor-pointer"
                       >
                         დეტალურად
                       </button>
