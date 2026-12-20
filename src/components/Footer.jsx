@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, ShieldCheck, Smartphone } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import BrandLogo from './common/BrandLogo';
 import { useSettings } from '../context/SettingsContext';
 
@@ -227,28 +227,6 @@ export default function Footer({ setActivePage }) {
                 </a>
               </li>
             </ul>
-
-            <a
-              href="/download"
-              onClick={(e) => {
-                e.preventDefault();
-                go('download');
-              }}
-              className="mt-4 inline-flex items-center gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#6C2BFF]/25 to-emerald-500/20 border border-white/15 hover:border-[#A855F7]/60 hover:from-[#6C2BFF]/40 hover:to-emerald-500/30 transition-all duration-200 group w-fit"
-            >
-              <span className="w-9 h-9 rounded-xl bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
-                <Smartphone className="w-4 h-4" />
-              </span>
-              <span className="flex flex-col text-left leading-tight">
-                <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
-                  Windows • Android
-                </span>
-                <span className="text-sm font-bold text-white group-hover:text-[#D8B4FE] transition-colors">
-                  ჩამოტვირთე აპლიკაცია
-                </span>
-              </span>
-              <Download className="w-4 h-4 text-white/70 group-hover:text-white group-hover:translate-y-0.5 transition-all ml-1" />
-            </a>
           </div>
         </div>
 
