@@ -252,6 +252,8 @@ export function normalizeSettings(data) {
     darkLogoUrl: data.darkLogoUrl || '',
     faviconUrl: data.faviconUrl || '',
     videoWatermarkUrl: data.videoWatermarkUrl || '',
+    mobileAppIconUrl: data.mobileAppIconUrl || '',
+    windowsAppIconUrl: data.windowsAppIconUrl || '',
     siteName: data.siteName || 'UnarAi',
     heroTitle: data.heroTitle || defaultSettings.heroTitle,
     heroSubtitle: data.heroSubtitle || defaultSettings.heroSubtitle,

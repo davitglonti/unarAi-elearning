@@ -11,6 +11,8 @@ import {
   Wifi,
 } from 'lucide-react';
 import { UnarFox } from '../components/UnarFox';
+import { useSettings } from '../context/SettingsContext';
+import { resolveBackendUrl } from '../services/api';
 
 const GITHUB_REPO = 'davitglonti/unarAi-elearning';
 const FALLBACK_ANDROID_URL =
@@ -38,6 +40,9 @@ function formatSizeMb(bytes) {
 }
 
 export default function DownloadsPage({ setActivePage }) {
+  const { settings } = useSettings();
+  const windowsIconSrc = settings?.windowsAppIconUrl ? resolveBackendUrl(settings.windowsAppIconUrl) : '';
+  const mobileIconSrc = settings?.mobileAppIconUrl ? resolveBackendUrl(settings.mobileAppIconUrl) : '';
   const detectedPlatform = useMemo(() => detectPlatform(), []);
   const [releaseInfo, setReleaseInfo] = useState({
     android: { url: FALLBACK_ANDROID_URL, version: 'v1.0.5', size: '35.7 MB', found: true },
@@ -153,8 +158,16 @@ export default function DownloadsPage({ setActivePage }) {
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <div className="w-13 h-13 w-12 h-12 rounded-2xl bg-[#F5F2FF] text-[#6C2BFF] flex items-center justify-center">
-                  <Monitor className="w-6 h-6" />
+                <div className="w-12 h-12 rounded-2xl bg-[#F5F2FF] text-[#6C2BFF] flex items-center justify-center overflow-hidden border border-[#E9E4FF]">
+                  {windowsIconSrc ? (
+                    <img
+                      src={windowsIconSrc}
+                      alt="Windows App Icon"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Monitor className="w-6 h-6" />
+                  )}
                 </div>
                 {isWindowsRec && (
                   <span className="px-3 py-1 rounded-full bg-[#6C2BFF] text-white text-[11px] font-bold">
@@ -233,8 +246,16 @@ export default function DownloadsPage({ setActivePage }) {
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <Smartphone className="w-6 h-6" />
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center overflow-hidden border border-emerald-100">
+                  {mobileIconSrc ? (
+                    <img
+                      src={mobileIconSrc}
+                      alt="Mobile App Icon"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Smartphone className="w-6 h-6" />
+                  )}
                 </div>
                 {isAndroidRec ? (
                   <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold">

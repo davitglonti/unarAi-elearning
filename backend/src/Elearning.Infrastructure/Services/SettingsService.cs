@@ -19,6 +19,8 @@ public class SettingsService : ISettingsService
     private const string KeyDarkLogoUrl = "SiteSetting:DarkLogoUrl";
     private const string KeyFaviconUrl = "SiteSetting:FaviconUrl";
     private const string KeyVideoWatermarkUrl = "SiteSetting:VideoWatermarkUrl";
+    private const string KeyMobileAppIconUrl = "SiteSetting:MobileAppIconUrl";
+    private const string KeyWindowsAppIconUrl = "SiteSetting:WindowsAppIconUrl";
     private const string KeySiteName = "SiteSetting:SiteName";
     private const string KeyHeroTitle = "SiteSetting:HeroTitle";
     private const string KeyHeroSubtitle = "SiteSetting:HeroSubtitle";
@@ -306,6 +308,8 @@ public class SettingsService : ISettingsService
             DarkLogoUrl = dict.GetValueOrDefault(KeyDarkLogoUrl, string.Empty),
             FaviconUrl = dict.GetValueOrDefault(KeyFaviconUrl, string.Empty),
             VideoWatermarkUrl = dict.GetValueOrDefault(KeyVideoWatermarkUrl, string.Empty),
+            MobileAppIconUrl = dict.GetValueOrDefault(KeyMobileAppIconUrl, string.Empty),
+            WindowsAppIconUrl = dict.GetValueOrDefault(KeyWindowsAppIconUrl, string.Empty),
             SiteName = dict.GetValueOrDefault(KeySiteName, "UnarAi"),
             HeroTitle = dict.GetValueOrDefault(KeyHeroTitle, "ისწავლეთ ონლაინ შეუზღუდავად"),
             HeroSubtitle = dict.GetValueOrDefault(KeyHeroSubtitle, "თანამედროვე საგანმანათლებლო პლატფორმა პროფესიონალური კურსებით, სერტიფიკატებითა და ინტერაქტიული ლექციებით."),
@@ -375,6 +379,8 @@ public class SettingsService : ISettingsService
         Upsert(KeyDarkLogoUrl, dto.DarkLogoUrl);
         Upsert(KeyFaviconUrl, dto.FaviconUrl);
         Upsert(KeyVideoWatermarkUrl, dto.VideoWatermarkUrl);
+        Upsert(KeyMobileAppIconUrl, dto.MobileAppIconUrl);
+        Upsert(KeyWindowsAppIconUrl, dto.WindowsAppIconUrl);
         Upsert(KeySiteName, dto.SiteName);
         Upsert(KeyHeroTitle, dto.HeroTitle);
         Upsert(KeyHeroSubtitle, dto.HeroSubtitle);

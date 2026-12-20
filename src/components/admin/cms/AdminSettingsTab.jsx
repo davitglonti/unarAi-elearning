@@ -72,6 +72,22 @@ export function AdminSettingsTab({
       hint: 'კომპაქტური ემბლემა ყველა ვიდეო ლექციის კუთხისთვის.',
       accept: '.png,.webp',
     },
+    {
+      field: 'windowsAppIconUrl',
+      label: 'Windows App აიქონი (დესკტოპ აპლიკაცია)',
+      fallbackSrc: '/assets/unarai-app-icon.png',
+      darkPreview: false,
+      hint: 'კვადრატული 512x512 PNG/WebP — აისახება /download გვერდზე და აპლიკაციის ბრენდინგში.',
+      accept: '.png,.webp,.ico,.jpg,.jpeg',
+    },
+    {
+      field: 'mobileAppIconUrl',
+      label: 'Mobile App აიქონი (Android / მობილური აპლიკაცია)',
+      fallbackSrc: '/assets/unarai-app-icon.png',
+      darkPreview: false,
+      hint: 'კვადრატული 512x512 PNG/WebP — აისახება /download გვერდზე და მობილური აპის ბარათზე.',
+      accept: '.png,.webp,.jpg,.jpeg',
+    },
   ];
 
   return (

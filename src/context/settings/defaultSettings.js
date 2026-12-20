@@ -9,6 +9,8 @@ export const defaultSettings = {
   darkLogoUrl: '',
   faviconUrl: '',
   videoWatermarkUrl: '',
+  mobileAppIconUrl: '',
+  windowsAppIconUrl: '',
   siteName: 'UnarAi',
   heroTitle: 'ისწავლეთ ონლაინ შეუზღუდავად',
   heroSubtitle: 'თანამედროვე საგანმანათლებლო პლატფორმა პროფესიონალური კურსებით, სერტიფიკატებითა და ინტერაქტიული ლექციებით.',

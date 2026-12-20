@@ -6,6 +6,8 @@ public class SiteSettingsDto
     public string DarkLogoUrl { get; set; } = string.Empty;
     public string FaviconUrl { get; set; } = string.Empty;
     public string VideoWatermarkUrl { get; set; } = string.Empty;
+    public string MobileAppIconUrl { get; set; } = string.Empty;
+    public string WindowsAppIconUrl { get; set; } = string.Empty;
     public string SiteName { get; set; } = "UnarAi";
     public string HeroTitle { get; set; } = "ისწავლეთ ონლაინ შეუზღუდავად";
     public string HeroSubtitle { get; set; } = "თანამედროვე საგანმანათლებლო პლატფორმა პროფესიონალური კურსებით, სერტიფიკატებითა და ინტერაქტიული ლექციებით.";
@@ -46,6 +48,8 @@ public class UpdateSiteSettingsDto
     public string? DarkLogoUrl { get; set; }
     public string? FaviconUrl { get; set; }
     public string? VideoWatermarkUrl { get; set; }
+    public string? MobileAppIconUrl { get; set; }
+    public string? WindowsAppIconUrl { get; set; }
     public string? SiteName { get; set; }
     public string? HeroTitle { get; set; }
     public string? HeroSubtitle { get; set; }
