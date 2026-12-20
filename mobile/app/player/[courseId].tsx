@@ -55,6 +55,7 @@ import { useTheme } from '@/src/context/ThemeContext';
 import {
   canDownloadLessonVideo,
   formatBytes,
+  isOfflineLeaseExpired,
 } from '@/src/services/offlineDownloads';
 import { NotesQaTab } from '@/src/components/player/NotesQaTab';
 import {
@@ -602,6 +603,7 @@ export default function CoursePlayerScreen() {
     downloadLesson,
     cancelDownload,
     removeDownload,
+    removeCourseDownloads,
   } = useDownloads();
   const queryClient = useQueryClient();
 
@@ -711,9 +713,22 @@ export default function CoursePlayerScreen() {
   );
   const isEmbed = !activeLocalUri && isEmbedVideoUrl(resolvedVideoUrl);
 
+  const contentErrStatus = (contentQuery.error as { status?: number } | null)?.status;
+  const isAccessRevoked = contentErrStatus === 401 || contentErrStatus === 403;
+
+  // If the server explicitly revoked access (401/403, e.g. expired PRO), wipe this course's offline files immediately
+  useEffect(() => {
+    if (isAccessRevoked && courseId) {
+      removeCourseDownloads(courseId).catch(() => {});
+    }
+  }, [isAccessRevoked, courseId, removeCourseDownloads]);
+
   const courseOfflineDownloads = useMemo(
-    () => downloads.filter((d) => d.courseId === courseId),
-    [downloads, courseId]
+    () =>
+      isAccessRevoked
+        ? []
+        : downloads.filter((d) => d.courseId === courseId && !isOfflineLeaseExpired(d)),
+    [downloads, courseId, isAccessRevoked]
   );
 
   const activeOfflineFallback = useMemo(() => {

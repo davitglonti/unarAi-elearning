@@ -19,6 +19,34 @@ export interface DownloadedLesson {
   sizeBytes: number;
   downloadedAt: string;
   userId: string;
+  /** ISO timestamp when PRO subscription expires (if known), enforced even offline */
+  expiresAt?: string | null;
+  /** Last time server confirmed user still has access to this course */
+  lastVerifiedAt?: string;
+}
+
+const OFFLINE_REVERIFY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+/**
+ * Returns true if the local offline lease has expired (either the saved PRO
+ * subscriptionExpiresAt has passed, or the app has been offline > 7 days without re-verifying).
+ */
+export function isOfflineLeaseExpired(item: DownloadedLesson): boolean {
+  const now = Date.now();
+  if (item.expiresAt) {
+    const expMs = Date.parse(item.expiresAt);
+    if (Number.isFinite(expMs) && now > expMs) {
+      return true;
+    }
+  }
+  const verifiedRef = item.lastVerifiedAt || item.downloadedAt;
+  if (verifiedRef) {
+    const verifiedMs = Date.parse(verifiedRef);
+    if (Number.isFinite(verifiedMs) && now - verifiedMs > OFFLINE_REVERIFY_MAX_AGE_MS) {
+      return true;
+    }
+  }
+  return false;
 }
 
 const OFFLINE_DIR = FileSystem.documentDirectory

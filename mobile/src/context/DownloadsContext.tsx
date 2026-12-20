@@ -7,14 +7,17 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { AppState } from 'react-native';
 import type * as FileSystem from 'expo-file-system/legacy';
 
+import { api } from '../api';
 import { useAuth } from './AuthContext';
 import {
   canDownloadLessonVideo,
   deleteOfflineLessonFile,
   downloadCandidateToPrivateStorage,
   isOfflineDownloadSupported,
+  isOfflineLeaseExpired,
   loadDownloadIndex,
   resolveDownloadCandidates,
   saveDownloadIndex,
@@ -42,6 +45,7 @@ interface DownloadsContextValue {
   downloadLesson: (params: StartDownloadParams) => Promise<DownloadedLesson | null>;
   cancelDownload: (lessonId: string) => Promise<void>;
   removeDownload: (lessonId: string) => Promise<void>;
+  removeCourseDownloads: (courseId: string) => Promise<void>;
   clearAllDownloads: () => Promise<void>;
 }
 
@@ -54,6 +58,77 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
   const resumablesRef = useRef<Record<string, FileSystem.DownloadResumable>>({});
   const cancelledRef = useRef<Record<string, boolean>>({});
   const prevUserIdRef = useRef<string | null>(null);
+
+  const verifyOfflineAccess = useCallback(
+    async (currentItems?: DownloadedLesson[]) => {
+      if (!user?.id) return;
+      const list = currentItems ?? downloads;
+      if (!list.length) return;
+
+      try {
+        const [freshUser, myCourses] = await Promise.all([
+          api.auth.getMe(),
+          api.enrollments.getMyCourses(),
+        ]);
+
+        const hasActivePro = Boolean(
+          freshUser.isSubscribed || freshUser.hasActiveOrganizationAccess
+        );
+        const ownedCourseIds = new Set(
+          myCourses
+            .filter((c) => !c.isProAccess)
+            .map((c) => c.courseId)
+        );
+        const nowIso = new Date().toISOString();
+
+        const kept: DownloadedLesson[] = [];
+        const revoked: DownloadedLesson[] = [];
+
+        for (const item of list) {
+          const allowed = hasActivePro || ownedCourseIds.has(item.courseId);
+          if (allowed) {
+            kept.push({
+              ...item,
+              lastVerifiedAt: nowIso,
+              expiresAt: ownedCourseIds.has(item.courseId)
+                ? null
+                : freshUser.subscriptionExpiresAt ?? item.expiresAt ?? null,
+            });
+          } else {
+            revoked.push(item);
+          }
+        }
+
+        for (const item of revoked) {
+          await deleteOfflineLessonFile(item.localUri).catch(() => {});
+        }
+
+        setDownloads(kept);
+        await saveDownloadIndex(kept);
+      } catch {
+        // Offline or network error: enforce local expiration timestamp so expired PRO cannot play offline
+        const stillValid: DownloadedLesson[] = [];
+        let changed = false;
+        for (const item of list) {
+          if (
+            item.expiresAt &&
+            Number.isFinite(Date.parse(item.expiresAt)) &&
+            Date.now() > Date.parse(item.expiresAt)
+          ) {
+            await deleteOfflineLessonFile(item.localUri).catch(() => {});
+            changed = true;
+          } else {
+            stillValid.push(item);
+          }
+        }
+        if (changed) {
+          setDownloads(stillValid);
+          await saveDownloadIndex(stillValid);
+        }
+      }
+    },
+    [user?.id, downloads]
+  );
 
   // Hydrate downloads for logged-in user; wipe everything on logout for DRM/subscription safety
   useEffect(() => {
@@ -80,9 +155,25 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
 
     prevUserIdRef.current = currentUserId;
     loadDownloadIndex(currentUserId)
-      .then((items) => setDownloads(items))
+      .then((items) => {
+        setDownloads(items);
+        if (items.length > 0) {
+          verifyOfflineAccess(items).catch(() => {});
+        }
+      })
       .catch(() => setDownloads([]));
   }, [user?.id, authLoading]);
+
+  // Re-verify subscription & course entitlements whenever app returns to foreground
+  useEffect(() => {
+    if (!user?.id) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        verifyOfflineAccess().catch(() => {});
+      }
+    });
+    return () => sub.remove();
+  }, [user?.id, verifyOfflineAccess]);
 
   const getDownload = useCallback(
     (lessonId: string) => downloads.find((d) => d.lessonId === lessonId),
@@ -90,7 +181,12 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const getLocalVideoUri = useCallback(
-    (lessonId: string) => downloads.find((d) => d.lessonId === lessonId)?.localUri ?? null,
+    (lessonId: string) => {
+      const item = downloads.find((d) => d.lessonId === lessonId);
+      if (!item) return null;
+      if (isOfflineLeaseExpired(item)) return null;
+      return item.localUri;
+    },
     [downloads]
   );
 
@@ -183,6 +279,7 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
           );
         }
 
+        const nowIso = new Date().toISOString();
         const record: DownloadedLesson = {
           lessonId: params.lessonId,
           courseId: params.courseId,
@@ -191,7 +288,9 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
           durationMinutes: params.durationMinutes,
           localUri: saved.localUri,
           sizeBytes: saved.sizeBytes,
-          downloadedAt: new Date().toISOString(),
+          downloadedAt: nowIso,
+          lastVerifiedAt: nowIso,
+          expiresAt: user.subscriptionExpiresAt ?? null,
           userId: user.id,
         };
 
@@ -227,6 +326,18 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const removeCourseDownloads = useCallback(async (courseId: string) => {
+    setDownloads((prev) => {
+      const toRemove = prev.filter((d) => d.courseId === courseId);
+      toRemove.forEach((target) => {
+        deleteOfflineLessonFile(target.localUri).catch(() => {});
+      });
+      const next = prev.filter((d) => d.courseId !== courseId);
+      saveDownloadIndex(next).catch(() => {});
+      return next;
+    });
+  }, []);
+
   const clearAllDownloads = useCallback(async () => {
     const activeIds = Object.keys(resumablesRef.current);
     for (const id of activeIds) {
@@ -256,6 +367,7 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
       downloadLesson,
       cancelDownload,
       removeDownload,
+      removeCourseDownloads,
       clearAllDownloads,
     }),
     [
@@ -268,6 +380,7 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
       downloadLesson,
       cancelDownload,
       removeDownload,
+      removeCourseDownloads,
       clearAllDownloads,
     ]
   );
