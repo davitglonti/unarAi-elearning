@@ -6,6 +6,9 @@ export interface UserProfile {
   avatarUrl?: string | null;
   headline?: string | null;
   bio?: string | null;
+  education?: string | null;
+  experience?: string | null;
+  website?: string | null;
   isSubscribed: boolean;
   subscriptionPlan?: string | null;
   subscriptionExpiresAt?: string | null;
@@ -17,6 +20,30 @@ export interface UserProfile {
   isOrgAdmin?: boolean;
   hasActiveOrganizationAccess?: boolean;
   activeOrganizationName?: string | null;
+  weeklyGoalMinutes?: number;
+  defaultPlaybackSpeed?: number;
+  autoPlayNextLesson?: boolean;
+  emailNotificationsEnabled?: boolean;
+  weeklyGoalReminderEnabled?: boolean;
+  courseUpdatesEnabled?: boolean;
+  newToken?: string | null;
+}
+
+export interface UpdateProfileRequest {
+  fullName?: string;
+  headline?: string;
+  bio?: string;
+  education?: string;
+  experience?: string;
+  website?: string;
+  weeklyGoalMinutes?: number;
+  defaultPlaybackSpeed?: number;
+  autoPlayNextLesson?: boolean;
+  emailNotificationsEnabled?: boolean;
+  weeklyGoalReminderEnabled?: boolean;
+  courseUpdatesEnabled?: boolean;
+  currentPassword?: string;
+  newPassword?: string;
 }
 
 export interface AuthResponse {
@@ -371,4 +398,20 @@ export interface AiChatResponse {
   reply?: string;
   answer?: string;
   message?: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  courseId?: string | null;
+  targetPage?: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationListResponse {
+  unreadCount: number;
+  items: NotificationItem[];
 }

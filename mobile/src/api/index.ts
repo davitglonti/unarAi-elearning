@@ -21,9 +21,11 @@ import type {
   LessonQuestion,
   LessonStudyMaterials,
   MyCourse,
+  NotificationListResponse,
   QuizDto,
   QuizSubmitResult,
   StudentWatchStats,
+  UpdateProfileRequest,
   UserProfile,
 } from '../types/api';
 
@@ -55,8 +57,29 @@ export const authApi = {
     return result;
   },
 
+  async googleLogin(idToken: string): Promise<AuthResponse> {
+    const result = await request<AuthResponse>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({
+        idToken,
+        role: 0, // Student
+      }),
+    });
+    if (result.token && result.user) {
+      await setStoredSession(result.token, JSON.stringify(result.user));
+    }
+    return result;
+  },
+
+  async getAuthConfig(): Promise<{
+    googleClientId?: string;
+    isGoogleAuthEnabled?: boolean;
+  }> {
+    return request('/auth/config');
+  },
+
   async getMe(): Promise<UserProfile> {
-    return request<UserProfile>('/auth/me');
+    return request<UserProfile>('/users/profile');
   },
 
   async logout(): Promise<void> {
@@ -313,8 +336,82 @@ export const tracksApi = {
   },
 };
 
+export const usersApi = {
+  async getProfile(): Promise<UserProfile> {
+    return request<UserProfile>('/users/profile');
+  },
+
+  async updateProfile(payload: UpdateProfileRequest): Promise<UserProfile> {
+    const data = await request<UserProfile>('/users/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    if (data?.id) {
+      const { newToken, ...cleanProfile } = data;
+      const existingToken = newToken || (await import('./httpClient').then((m) => m.getStoredToken()));
+      if (existingToken) {
+        await setStoredSession(existingToken, JSON.stringify(cleanProfile));
+      }
+    }
+    return data;
+  },
+
+  async uploadAvatar(uri: string, fileName = 'avatar.jpg', mimeType = 'image/jpeg'): Promise<UserProfile> {
+    const formData = new FormData();
+    formData.append('file', {
+      uri,
+      name: fileName,
+      type: mimeType,
+    } as unknown as Blob);
+
+    const data = await request<UserProfile>('/users/avatar', {
+      method: 'POST',
+      body: formData,
+    });
+    if (data?.id) {
+      const existingToken = await import('./httpClient').then((m) => m.getStoredToken());
+      if (existingToken) {
+        await setStoredSession(existingToken, JSON.stringify(data));
+      }
+    }
+    return data;
+  },
+};
+
+export const notificationsApi = {
+  async list(limit = 30): Promise<NotificationListResponse> {
+    const res = await request<NotificationListResponse>(
+      `/notifications?limit=${encodeURIComponent(limit)}`
+    );
+    return {
+      unreadCount: res?.unreadCount ?? 0,
+      items: Array.isArray(res?.items) ? res.items : [],
+    };
+  },
+
+  async getUnreadCount(): Promise<number> {
+    const res = await request<{ unreadCount?: number; count?: number } | number>(
+      '/notifications/unread-count'
+    );
+    if (typeof res === 'number') return res;
+    return res?.unreadCount ?? res?.count ?? 0;
+  },
+
+  async markAsRead(id: string): Promise<void> {
+    await request(`/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'POST',
+    });
+  },
+
+  async markAllAsRead(): Promise<void> {
+    await request('/notifications/read-all', { method: 'POST' });
+  },
+};
+
 export const api = {
   auth: authApi,
+  users: usersApi,
+  notifications: notificationsApi,
   courses: coursesApi,
   enrollments: enrollmentsApi,
   learning: learningApi,

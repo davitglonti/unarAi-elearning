@@ -4,6 +4,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -17,8 +18,11 @@ import {
   Crown,
   Globe,
   LogOut,
+  Moon,
+  Settings,
   ShieldCheck,
   Sparkles,
+  Sun,
   Trophy,
 } from 'lucide-react-native';
 
@@ -29,12 +33,14 @@ import {
   getAvatarFrameMeta,
 } from '@/src/components/UnarAvatarFrame';
 import { useAuth } from '@/src/context/AuthContext';
+import { useTheme } from '@/src/context/ThemeContext';
 import { resolveBackendUrl } from '@/src/api/httpClient';
 import { colors } from '@/src/theme/colors';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { isDark, palette, toggleDarkMode } = useTheme();
   const avatarUri = resolveBackendUrl(user?.avatarUrl);
 
   const statsQuery = useQuery({
@@ -63,7 +69,10 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: palette.surface }]}
+      contentContainerStyle={styles.content}
+    >
       {/* UnarAi Obsidian Profile Header with 5-Tier Level Emblem */}
       <LinearGradient
         colors={['#0B0719', '#1D1044', '#3E1599']}
@@ -123,90 +132,170 @@ export default function ProfileScreen() {
         </View>
       </LinearGradient>
 
-      {/* Quick Student Hub Links: Achievements & Certificates */}
-      <View style={styles.menuCard}>
+      {/* Quick Student Hub Links: Achievements, Certificates, Settings & Dark Mode */}
+      <View
+        style={[
+          styles.menuCard,
+          { backgroundColor: palette.card, borderColor: palette.border },
+        ]}
+      >
         <Pressable
           style={styles.menuRow}
           onPress={() => router.push('/achievements' as never)}
         >
-          <View style={[styles.menuIcon, { backgroundColor: colors.amberBg }]}>
-            <Trophy size={18} color={colors.amber} />
+          <View style={[styles.menuIcon, { backgroundColor: palette.amberBg }]}>
+            <Trophy size={18} color={palette.amber} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.menuTitle}>მიღწევები და XP</Text>
-            <Text style={styles.menuSub}>
+            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
+              მიღწევები და XP
+            </Text>
+            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
               დონე {levelNumber} ({stats?.levelTitle || frameMeta.name}) •{' '}
               {stats?.totalXp ?? 0} XP
             </Text>
           </View>
-          <ChevronRight size={18} color={colors.textMuted} />
+          <ChevronRight size={18} color={palette.textMuted} />
         </Pressable>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
 
         <Pressable
           style={styles.menuRow}
           onPress={() => router.push('/certificates' as never)}
         >
-          <View style={[styles.menuIcon, { backgroundColor: colors.emeraldBg }]}>
-            <Award size={18} color={colors.emerald} />
+          <View style={[styles.menuIcon, { backgroundColor: palette.emeraldBg }]}>
+            <Award size={18} color={palette.emerald} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.menuTitle}>ჩემი სერტიფიკატები</Text>
-            <Text style={styles.menuSub}>
+            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
+              ჩემი სერტიფიკატები
+            </Text>
+            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
               {certsCount} მოპოვებული სერტიფიკატი
             </Text>
           </View>
-          <ChevronRight size={18} color={colors.textMuted} />
+          <ChevronRight size={18} color={palette.textMuted} />
         </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+        <Pressable
+          style={styles.menuRow}
+          onPress={() => router.push('/settings' as never)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: palette.violetLight }]}>
+            <Settings size={18} color={palette.violet} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
+              პროფილის პარამეტრები
+            </Text>
+            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
+              სახელი, ბიო, კვირის მიზანი, შეტყობინებები და პაროლი
+            </Text>
+          </View>
+          <ChevronRight size={18} color={palette.textMuted} />
+        </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+        <View style={styles.menuRow}>
+          <View style={[styles.menuIcon, { backgroundColor: palette.violetLight }]}>
+            {isDark ? (
+              <Moon size={18} color={palette.violet} />
+            ) : (
+              <Sun size={18} color={palette.violet} />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
+              მუქი თემა (Dark Mode)
+            </Text>
+            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
+              {isDark ? 'Obsidian მუქი რეჟიმი ჩართულია' : 'ღია რეჟიმი ჩართულია'}
+            </Text>
+          </View>
+          <Switch
+            value={isDark}
+            onValueChange={toggleDarkMode}
+            trackColor={{ false: palette.border, true: palette.violet }}
+            thumbColor={palette.white}
+          />
+        </View>
       </View>
 
       {/* Account Info Card */}
-      <View style={styles.infoCard}>
-        <Text style={styles.sectionTitle}>ანგარიშის დეტალები</Text>
+      <View
+        style={[
+          styles.infoCard,
+          { backgroundColor: palette.card, borderColor: palette.border },
+        ]}
+      >
+        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+          ანგარიშის დეტალები
+        </Text>
 
         <View style={styles.row}>
           <View style={styles.rowLeft}>
-            <ShieldCheck size={16} color={colors.violet} />
-            <Text style={styles.rowLabel}>როლი</Text>
+            <ShieldCheck size={16} color={palette.violet} />
+            <Text style={[styles.rowLabel, { color: palette.textSecondary }]}>
+              როლი
+            </Text>
           </View>
-          <Text style={styles.rowValue}>{user?.role || 'Student'}</Text>
+          <Text style={[styles.rowValue, { color: palette.textPrimary }]}>
+            {user?.role || 'Student'}
+          </Text>
         </View>
 
         {user?.activeOrganizationName ? (
           <>
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
             <View style={styles.row}>
               <View style={styles.rowLeft}>
-                <Building2 size={16} color={colors.violet} />
-                <Text style={styles.rowLabel}>ორგანიზაცია (B2B)</Text>
+                <Building2 size={16} color={palette.violet} />
+                <Text style={[styles.rowLabel, { color: palette.textSecondary }]}>
+                  ორგანიზაცია (B2B)
+                </Text>
               </View>
-              <Text style={styles.rowValue}>{user.activeOrganizationName}</Text>
+              <Text style={[styles.rowValue, { color: palette.textPrimary }]}>
+                {user.activeOrganizationName}
+              </Text>
             </View>
           </>
         ) : null}
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
 
         <View style={styles.row}>
           <View style={styles.rowLeft}>
-            <Globe size={16} color={colors.violet} />
-            <Text style={styles.rowLabel}>პლატფორმა</Text>
+            <Globe size={16} color={palette.violet} />
+            <Text style={[styles.rowLabel, { color: palette.textSecondary }]}>
+              პლატფორმა
+            </Text>
           </View>
-          <Text style={styles.rowValue}>unarai.com</Text>
+          <Text style={[styles.rowValue, { color: palette.textPrimary }]}>
+            unarai.com
+          </Text>
         </View>
       </View>
 
       <Pressable
-        style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.85 }]}
+        style={({ pressed }) => [
+          styles.logoutBtn,
+          { backgroundColor: palette.dangerBg },
+          pressed && { opacity: 0.85 },
+        ]}
         onPress={handleLogout}
       >
-        <LogOut size={18} color={colors.danger} />
-        <Text style={styles.logoutText}>ანგარიშიდან გასვლა</Text>
+        <LogOut size={18} color={palette.danger} />
+        <Text style={[styles.logoutText, { color: palette.danger }]}>
+          ანგარიშიდან გასვლა
+        </Text>
       </Pressable>
 
       <View style={styles.footerBrand}>
-        <BrandLogo variant="light" size="sm" badgeLabel="MOBILE" />
+        <BrandLogo variant={isDark ? 'dark' : 'light'} size="sm" badgeLabel="MOBILE" />
       </View>
     </ScrollView>
   );

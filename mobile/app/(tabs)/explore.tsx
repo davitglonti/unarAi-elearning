@@ -25,11 +25,13 @@ import {
 
 import { api } from '@/src/api';
 import { resolveBackendUrl } from '@/src/api/httpClient';
+import { useTheme } from '@/src/context/ThemeContext';
 import { colors } from '@/src/theme/colors';
 import type { CareerTrackSummary, CourseItem } from '@/src/types/api';
 
 export default function ExploreScreen() {
   const router = useRouter();
+  const { palette } = useTheme();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
 
@@ -83,7 +85,11 @@ export default function ExploreScreen() {
 
     return (
       <Pressable
-        style={({ pressed }) => [styles.card, pressed && { opacity: 0.94 }]}
+        style={({ pressed }) => [
+          styles.card,
+          { backgroundColor: palette.card, borderColor: palette.border },
+          pressed && { opacity: 0.94 },
+        ]}
         onPress={() => handleOpenCourse(item)}
       >
         <View style={styles.thumbWrap}>
@@ -119,10 +125,10 @@ export default function ExploreScreen() {
             )}
           </View>
 
-          <Text style={styles.title} numberOfLines={2}>
+          <Text style={[styles.title, { color: palette.textPrimary }]} numberOfLines={2}>
             {item.title}
           </Text>
-          <Text style={styles.instructor} numberOfLines={1}>
+          <Text style={[styles.instructor, { color: palette.textSecondary }]} numberOfLines={1}>
             {item.instructorName}
           </Text>
 
@@ -165,15 +171,20 @@ export default function ExploreScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.searchWrap}>
-        <Search size={18} color={colors.violet} />
+    <View style={[styles.container, { backgroundColor: palette.surface }]}>
+      <View
+        style={[
+          styles.searchWrap,
+          { backgroundColor: palette.card, borderColor: palette.border },
+        ]}
+      >
+        <Search size={18} color={palette.violet} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: palette.textPrimary }]}
           value={search}
           onChangeText={setSearch}
           placeholder="მოძებნე კურსი ან ტექნოლოგია..."
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={palette.textMuted}
           returnKeyType="search"
         />
       </View>
@@ -199,8 +210,10 @@ export default function ExploreScreen() {
             {tracks.length > 0 && !search.trim() && (
               <View style={styles.tracksBlock}>
                 <View style={styles.tracksHeader}>
-                  <Compass size={16} color={colors.violet} />
-                  <Text style={styles.tracksTitle}>კარიერული ტრეკები</Text>
+                  <Compass size={16} color={palette.violet} />
+                  <Text style={[styles.tracksTitle, { color: palette.textPrimary }]}>
+                    კარიერული ტრეკები
+                  </Text>
                 </View>
                 <ScrollView
                   horizontal

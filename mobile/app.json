@@ -2,7 +2,15 @@
   "expo": {
     "name": "UnarAi",
     "slug": "unarai-student",
-    "version": "1.0.0",
+    "version": "1.0.2",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/dd928fab-d0ec-4dff-9070-6c2fecc81d6a",
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/unarai-app-icon.png",
     "scheme": "unarai",
@@ -14,10 +22,8 @@
     "android": {
       "package": "com.unarai.student",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#0B0719",
+        "foregroundImage": "./assets/images/unarai-app-icon.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -37,7 +43,14 @@
         }
       ],
       "expo-secure-store",
-      "expo-video"
+      "expo-video",
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "პროფილის ფოტოს ასარჩევად საჭიროა გალერეაზე წვდომა."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
-import { colors } from '@/src/theme/colors';
+import { ThemeProvider, useTheme } from '@/src/context/ThemeContext';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -24,6 +24,7 @@ const queryClient = new QueryClient({
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const { palette } = useTheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -51,10 +52,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
           flex: 1,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: colors.surface,
+          backgroundColor: palette.surface,
         }}
       >
-        <ActivityIndicator size="large" color={colors.violet} />
+        <ActivityIndicator size="large" color={palette.violet} />
       </View>
     );
   }
@@ -62,60 +63,86 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function ThemedRootStack() {
+  const { isDark, palette } = useTheme();
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <AuthGate>
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: palette.card },
+            headerTintColor: palette.textPrimary,
+            headerShadowVisible: false,
+            contentStyle: { backgroundColor: palette.surface },
+          }}
+        >
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="course/[id]"
+            options={{
+              title: 'კურსის დეტალები',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="track/[slug]"
+            options={{
+              title: 'კარიერული ტრეკი',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="certificates"
+            options={{
+              title: 'ჩემი სერტიფიკატები',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="achievements"
+            options={{
+              title: 'მიღწევები და XP',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="settings"
+            options={{
+              title: 'პროფილის პარამეტრები',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="notifications"
+            options={{
+              title: 'შეტყობინებები',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="player/[courseId]"
+            options={{
+              title: 'კურსის პლეერი',
+              headerBackTitle: 'უკან',
+            }}
+          />
+        </Stack>
+      </AuthGate>
+    </>
+  );
+}
+
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <StatusBar style="dark" />
-        <AuthGate>
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: colors.card },
-              headerTintColor: colors.textPrimary,
-              headerShadowVisible: false,
-              contentStyle: { backgroundColor: colors.surface },
-            }}
-          >
-            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="course/[id]"
-              options={{
-                title: 'კურსის დეტალები',
-                headerBackTitle: 'უკან',
-              }}
-            />
-            <Stack.Screen
-              name="track/[slug]"
-              options={{
-                title: 'კარიერული ტრეკი',
-                headerBackTitle: 'უკან',
-              }}
-            />
-            <Stack.Screen
-              name="certificates"
-              options={{
-                title: 'ჩემი სერტიფიკატები',
-                headerBackTitle: 'უკან',
-              }}
-            />
-            <Stack.Screen
-              name="achievements"
-              options={{
-                title: 'მიღწევები და XP',
-                headerBackTitle: 'უკან',
-              }}
-            />
-            <Stack.Screen
-              name="player/[courseId]"
-              options={{
-                title: 'კურსის პლეერი',
-                headerBackTitle: 'უკან',
-              }}
-            />
-          </Stack>
-        </AuthGate>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <ThemedRootStack />
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

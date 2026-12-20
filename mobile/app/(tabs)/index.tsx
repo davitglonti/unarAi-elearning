@@ -26,6 +26,7 @@ import {
 import { api } from '@/src/api';
 import { resolveBackendUrl } from '@/src/api/httpClient';
 import { useAuth } from '@/src/context/AuthContext';
+import { useTheme } from '@/src/context/ThemeContext';
 import { colors } from '@/src/theme/colors';
 import type { MyCourse } from '@/src/types/api';
 
@@ -40,6 +41,7 @@ function formatMinutes(totalSeconds?: number): string {
 export default function MyCoursesScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { palette } = useTheme();
   const [filter, setFilter] = useState<'all' | 'in-progress' | 'completed'>('all');
 
   const coursesQuery = useQuery({
@@ -90,7 +92,11 @@ export default function MyCoursesScreen() {
 
     return (
       <Pressable
-        style={({ pressed }) => [styles.card, pressed && { opacity: 0.94 }]}
+        style={({ pressed }) => [
+          styles.card,
+          { backgroundColor: palette.card, borderColor: palette.border },
+          pressed && { opacity: 0.94 },
+        ]}
         onPress={() => openPlayer(item)}
       >
         <View style={styles.thumbWrap}>
@@ -118,46 +124,48 @@ export default function MyCoursesScreen() {
         </View>
 
         <View style={styles.cardBody}>
-          <Text style={styles.courseTitle} numberOfLines={2}>
+          <Text style={[styles.courseTitle, { color: palette.textPrimary }]} numberOfLines={2}>
             {item.title}
           </Text>
-          <Text style={styles.instructor} numberOfLines={1}>
+          <Text style={[styles.instructor, { color: palette.textSecondary }]} numberOfLines={1}>
             ინსტრუქტორი: {item.instructorName || 'UnarAi მენტორი'}
           </Text>
 
-          <View style={styles.progressTrack}>
+          <View style={[styles.progressTrack, { backgroundColor: palette.mutedBg }]}>
             <View
               style={[
                 styles.progressFill,
                 {
                   width: `${Math.max(pct, 3)}%`,
-                  backgroundColor: item.isCompleted ? colors.emerald : colors.violet,
+                  backgroundColor: item.isCompleted ? palette.emerald : palette.violet,
                 },
               ]}
             />
           </View>
 
           <View style={styles.metaRow}>
-            <Text style={styles.lessonsCount}>
+            <Text style={[styles.lessonsCount, { color: palette.textMuted }]}>
               {item.completedLessonsCount}/{item.totalLessonsCount} ლექცია
             </Text>
             <View
               style={[
                 styles.continueChip,
-                item.isCompleted && { backgroundColor: colors.emeraldBg },
+                { backgroundColor: item.isCompleted ? palette.emeraldBg : palette.violetLight },
               ]}
             >
               {item.isCompleted ? (
                 <>
-                  <CheckCircle2 size={13} color={colors.emerald} />
-                  <Text style={[styles.continueChipText, { color: colors.emerald }]}>
+                  <CheckCircle2 size={13} color={palette.emerald} />
+                  <Text style={[styles.continueChipText, { color: palette.emerald }]}>
                     დასრულებული
                   </Text>
                 </>
               ) : (
                 <>
-                  <Play size={12} color={colors.violet} fill={colors.violet} />
-                  <Text style={styles.continueChipText}>გაგრძელება</Text>
+                  <Play size={12} color={palette.violet} fill={palette.violet} />
+                  <Text style={[styles.continueChipText, { color: palette.violet }]}>
+                    გაგრძელება
+                  </Text>
                 </>
               )}
             </View>
@@ -168,7 +176,7 @@ export default function MyCoursesScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette.surface }]}>
       <FlatList
         data={filteredCourses}
         keyExtractor={(item) => item.courseId}
@@ -186,15 +194,17 @@ export default function MyCoursesScreen() {
             {/* Greeting Row */}
             <View style={styles.greetingRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.greetingSub}>სტუდენტის კაბინეტი</Text>
-                <Text style={styles.greeting}>
+                <Text style={[styles.greetingSub, { color: palette.violet }]}>
+                  სტუდენტის კაბინეტი
+                </Text>
+                <Text style={[styles.greeting, { color: palette.textPrimary }]}>
                   გამარჯობა, {user?.fullName?.split(' ')[0] || 'სტუდენტო'} 👋
                 </Text>
               </View>
               {(user?.isSubscribed || user?.hasActiveOrganizationAccess) && (
-                <View style={styles.userProBadge}>
-                  <Crown size={13} color={colors.amber} />
-                  <Text style={styles.userProText}>
+                <View style={[styles.userProBadge, { backgroundColor: palette.amberBg }]}>
+                  <Crown size={13} color={palette.amber} />
+                  <Text style={[styles.userProText, { color: palette.amber }]}>
                     {user?.hasActiveOrganizationAccess ? 'B2B PRO' : 'PRO'}
                   </Text>
                 </View>
@@ -203,30 +213,51 @@ export default function MyCoursesScreen() {
 
             {/* 3 Compact Stat Cards */}
             <View style={styles.statsRow}>
-              <View style={styles.statCard}>
-                <View style={[styles.statIcon, { backgroundColor: colors.amberBg }]}>
-                  <Flame size={16} color={colors.amber} />
+              <View
+                style={[
+                  styles.statCard,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
+                <View style={[styles.statIcon, { backgroundColor: palette.amberBg }]}>
+                  <Flame size={16} color={palette.amber} />
                 </View>
-                <Text style={styles.statValue}>{stats?.currentStreakDays ?? 0} დღე</Text>
-                <Text style={styles.statLabel}>სტრიქი</Text>
+                <Text style={[styles.statValue, { color: palette.textPrimary }]}>
+                  {stats?.currentStreakDays ?? 0} დღე
+                </Text>
+                <Text style={[styles.statLabel, { color: palette.textMuted }]}>სტრიქი</Text>
               </View>
-              <View style={styles.statCard}>
-                <View style={[styles.statIcon, { backgroundColor: colors.violetLight }]}>
-                  <Clock size={16} color={colors.violet} />
+              <View
+                style={[
+                  styles.statCard,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
+                <View style={[styles.statIcon, { backgroundColor: palette.violetLight }]}>
+                  <Clock size={16} color={palette.violet} />
                 </View>
-                <Text style={styles.statValue}>
+                <Text style={[styles.statValue, { color: palette.textPrimary }]}>
                   {formatMinutes(stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds)}
                 </Text>
-                <Text style={styles.statLabel}>ნანახი დრო</Text>
+                <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                  ნანახი დრო
+                </Text>
               </View>
-              <View style={styles.statCard}>
-                <View style={[styles.statIcon, { backgroundColor: colors.emeraldBg }]}>
-                  <Award size={16} color={colors.emerald} />
+              <View
+                style={[
+                  styles.statCard,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
+                <View style={[styles.statIcon, { backgroundColor: palette.emeraldBg }]}>
+                  <Award size={16} color={palette.emerald} />
                 </View>
-                <Text style={styles.statValue}>
+                <Text style={[styles.statValue, { color: palette.textPrimary }]}>
                   {completedCoursesCount}/{courses.length}
                 </Text>
-                <Text style={styles.statLabel}>დასრულ.</Text>
+                <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                  დასრულ.
+                </Text>
               </View>
             </View>
 
