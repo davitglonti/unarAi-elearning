@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Menu, X, ChevronDown, BookOpen, Sparkles, Building2, Settings, Search, Loader2, Handshake, Crown, Smartphone
+  Menu, X, ChevronDown, BookOpen, Sparkles, Building2, Settings, Search, Loader2, Handshake, Crown, Smartphone, Sun, Moon
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
+import { useTheme } from '../context/ThemeContext';
 import { api, resolveBackendUrl } from '../services/api';
 import BrandLogo from './common/BrandLogo';
 import NotificationBell from './common/NotificationBell';
@@ -28,6 +29,7 @@ export default function Navbar({
   const moreMenuRef = useRef(null);
   const searchBoxRef = useRef(null);
   const { settings } = useSettings();
+  const { isDark, toggleDarkMode } = useTheme();
   const userLevel = useUserLevel(currentUser);
   const frameMeta = getAvatarFrameMeta(userLevel);
 
@@ -170,7 +172,7 @@ export default function Navbar({
             aria-label={settings?.siteName || 'UnarAi'}
           >
             <BrandLogo
-              variant="light"
+              variant={isDark ? 'dark' : 'light'}
               size="md"
               customLogoUrl={settings?.logoUrl}
               siteName={settings?.siteName || 'UnarAi'}
@@ -342,6 +344,16 @@ export default function Navbar({
 
           <div className="h-5 w-px bg-[#E4E4E7] mx-0.5" aria-hidden="true" />
 
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            title={isDark ? 'ნათელი რეჟიმი' : 'მუქი რეჟიმი'}
+            aria-label={isDark ? 'ნათელი რეჟიმი' : 'მუქი რეჟიმი'}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[#52525B] hover:text-[#0B0719] hover:bg-[#F4F4F6] transition-colors cursor-pointer shrink-0"
+          >
+            {isDark ? <Sun className="w-[18px] h-[18px] text-amber-400" /> : <Moon className="w-[18px] h-[18px]" />}
+          </button>
+
           {currentUser && (
             <NotificationBell currentUser={currentUser} setActivePage={setActivePage} />
           )}
@@ -379,8 +391,17 @@ export default function Navbar({
           )}
         </div>
 
-        {/* Mobile Search + Notification + Menu Toggle */}
+        {/* Mobile Search + Theme + Notification + Menu Toggle */}
         <div className="lg:hidden flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            title={isDark ? 'ნათელი რეჟიმი' : 'მუქი რეჟიმი'}
+            aria-label={isDark ? 'ნათელი რეჟიმი' : 'მუქი რეჟიმი'}
+            className="p-2 rounded-lg text-[#0B0719] hover:bg-[#F4F4F6] transition-colors cursor-pointer"
+          >
+            {isDark ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
+          </button>
           <button
             type="button"
             onClick={() => setMobileSearchOpen((v) => !v)}

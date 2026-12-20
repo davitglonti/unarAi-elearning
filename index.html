@@ -25,6 +25,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Prevent light-theme flash when user previously enabled Dark Mode -->
+    <script>try{var m=localStorage.getItem('unarai_theme_mode');if(m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.dataset.theme='dark';}}catch(e){}</script>
     <!-- Google Identity Services SDK for Real One-Click Google Authentication -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>

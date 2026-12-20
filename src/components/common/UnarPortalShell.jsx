@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import {
   LayoutDashboard, GraduationCap, Building2, Tag, Search, X,
   BadgeCheck, BookOpen, Layers, MessageSquare, DollarSign, Settings,
-  Users, BarChart3, CreditCard, ShieldCheck, Plus, Menu, LogOut, Sparkles, Home
+  Users, BarChart3, CreditCard, ShieldCheck, Plus, Menu, LogOut, Sparkles, Home, Sun, Moon
 } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import NotificationBell from './NotificationBell';
+import { useTheme } from '../../context/ThemeContext';
+import { isDesktopApp } from '../../utils/desktop';
 
 /**
  * Shared 1-to-1 UnarAi Pro / Hub / Business sidebar + top header shell
@@ -28,6 +30,8 @@ export function UnarPortalShell({
   children,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isDark, toggleDarkMode } = useTheme();
+  const isDesktop = isDesktopApp();
 
   const badgeLabel =
     variant === 'instructor'
@@ -88,6 +92,78 @@ export function UnarPortalShell({
     }
   };
 
+  if (isDesktop) {
+    return (
+      <div className="bg-[#FAFAFB] text-[#0B0719] min-h-full font-sans antialiased flex">
+        {/* Clean inline secondary portal navigation inside DesktopAppShell */}
+        <aside className="w-56 shrink-0 bg-[#F7F7F9] border-r border-[#E4E4E7] flex flex-col justify-between py-5 px-3.5">
+          <div className="flex flex-col gap-5">
+            <div className="px-2 flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#6D28D9]">
+                UnarAi {badgeLabel}
+              </span>
+            </div>
+
+            <nav className="flex flex-col gap-1">
+              {items.map((item) => {
+                const Icon = item.icon || LayoutDashboard;
+                const isActive = activeNavId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavClick(item)}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition-colors cursor-pointer text-left ${
+                      isActive
+                        ? 'bg-[#7C3AED] text-white font-semibold shadow-sm'
+                        : 'text-[#464555] hover:bg-[#E4E4E9] hover:text-[#0B0719] font-semibold'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {sidebarFooter && <div className="pt-4">{sidebarFooter}</div>}
+        </aside>
+
+        {/* Right Portal Workspace */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {(onSearchChange || headerActions) && (
+            <div className="sticky top-0 z-20 bg-[#FAFAFB]/95 backdrop-blur-md border-b border-[#E4E4E7] px-6 py-3 flex items-center justify-between gap-3">
+              {onSearchChange ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (onSearchSubmit) onSearchSubmit(searchValue);
+                  }}
+                  className="w-full max-w-sm flex items-center gap-2 px-3 py-1.5 bg-[#F4F4F6] rounded-lg border border-[#E2E8F0] focus-within:border-[#7C3AED]"
+                >
+                  <Search className="w-4 h-4 text-[#777587] shrink-0" />
+                  <input
+                    type="text"
+                    value={searchValue}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder={searchPlaceholder}
+                    className="w-full bg-transparent text-xs text-[#0B0719] placeholder:text-[#777587] outline-none"
+                  />
+                </form>
+              ) : (
+                <div />
+              )}
+              {headerActions && <div className="flex items-center gap-2 shrink-0">{headerActions}</div>}
+            </div>
+          )}
+
+          <div className="p-6 lg:p-8 flex-1">{children}</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-[#FAFAFB] text-[#0B0719] min-h-screen font-sans antialiased">
       {/* Mobile Sidebar Backdrop */}
@@ -115,7 +191,7 @@ export function UnarPortalShell({
               className="flex items-center gap-2 text-left cursor-pointer"
             >
               <BrandLogo
-                variant="light"
+                variant={isDark ? 'dark' : 'light'}
                 size="sm"
                 siteName="UnarAi"
                 badgeLabel={badgeLabel}
@@ -247,6 +323,16 @@ export function UnarPortalShell({
                 <span>B2B პორტალი</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              title={isDark ? 'ნათელი რეჟიმი' : 'მუქი რეჟიმი'}
+              aria-label={isDark ? 'ნათელი რეჟიმი' : 'მუქი რეჟიმი'}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#52525B] hover:text-[#0B0719] hover:bg-[#F4F4F6] transition-colors cursor-pointer shrink-0"
+            >
+              {isDark ? <Sun className="w-[18px] h-[18px] text-amber-400" /> : <Moon className="w-[18px] h-[18px]" />}
+            </button>
 
             <NotificationBell currentUser={currentUser} setActivePage={setActivePage} />
 

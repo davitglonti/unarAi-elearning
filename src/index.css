@@ -124,3 +124,286 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* =========================================================================
+   UnarAi Windows Desktop App Mode (Electron integrated titlebar & scrollbars)
+   ========================================================================= */
+.desktop-drag-region {
+  -webkit-app-region: drag;
+}
+
+.desktop-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.desktop-scroll-area::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.desktop-scroll-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.desktop-scroll-area::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.28);
+  border-radius: 9999px;
+}
+
+.desktop-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: rgba(108, 43, 255, 0.5);
+}
+
+/* Remove extra top offset reserved for the fixed web Navbar/PlayerTopBar in Desktop Mode */
+.desktop-scroll-area > .pt-16,
+.desktop-scroll-area > .pt-20,
+.desktop-scroll-area > .pt-24,
+.desktop-scroll-area > .pt-28 {
+  padding-top: 1rem !important;
+}
+
+/* =========================================================================
+   UnarAi Refined Obsidian Dark Mode (Calm, high-contrast Linear/Vercel feel)
+   Surface: #0C0C12 | Card: #13131C | Elevated: #1B1B27 | Border: #262636
+   Text Primary: #F4F4F5 | Secondary: #A1A1AA | Muted: #71717A
+   ========================================================================= */
+html.dark {
+  color-scheme: dark;
+  background-color: #0C0C12;
+  color: #F4F4F5;
+}
+
+html.dark body {
+  background-color: #0C0C12 !important;
+  color: #F4F4F5 !important;
+}
+
+/* Main surfaces (including all opacity variants) */
+html.dark [class*="bg-[#FAFAFB]"],
+html.dark .bg-\[\#F8F7FC\],
+html.dark .bg-eco-surface,
+html.dark .bg-unarai-surface,
+html.dark [class*="bg-slate-50"],
+html.dark [class*="bg-gray-50"],
+html.dark [class*="bg-zinc-50"] {
+  background-color: #0C0C12 !important;
+}
+
+/* Cards & elevated panels */
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70,
+html.dark .bg-eco-card {
+  background-color: #13131C !important;
+}
+
+/* Sidebar, inputs, muted chips, secondary containers (including /60, /70, /75, /80 variants) */
+html.dark [class*="bg-[#F4F4F6]"],
+html.dark [class*="bg-[#F7F7F9]"],
+html.dark [class*="bg-[#ECECEF]"],
+html.dark [class*="bg-[#EEEEF2]"],
+html.dark [class*="bg-[#E4E4E9]"],
+html.dark [class*="bg-[#E4E4E7]"],
+html.dark [class*="bg-[#F8FAFC]"],
+html.dark [class*="bg-[#F1F5F9]"],
+html.dark [class*="bg-slate-100"],
+html.dark .bg-slate-200,
+html.dark [class*="bg-gray-100"],
+html.dark [class*="bg-zinc-100"],
+html.dark .bg-eco-low,
+html.dark .bg-unar-gray-light,
+html.dark .bg-unar-teal-light {
+  background-color: #1B1B27 !important;
+}
+
+/* Light pastel gradients (achievement cards, AI Studio header, level banner, etc.) -> calm dark cards */
+html.dark [class*="to-white"],
+html.dark [class*="from-white"],
+html.dark [class*="from-[#F4F4F6]"],
+html.dark [class*="to-[#EEEEF2]"],
+html.dark [class*="from-[#F5F2FF]"],
+html.dark [class*="from-[#FAFAFB]"],
+html.dark [class*="from-sky-50"],
+html.dark [class*="from-blue-50"],
+html.dark [class*="from-cyan-50"],
+html.dark [class*="from-orange-50"],
+html.dark [class*="from-violet-50"],
+html.dark [class*="from-purple-50"],
+html.dark [class*="from-indigo-50"],
+html.dark [class*="from-amber-50"],
+html.dark [class*="from-emerald-50"],
+html.dark [class*="from-teal-50"],
+html.dark [class*="from-rose-50"],
+html.dark [class*="from-slate-50"],
+html.dark [class*="from-gray-50"] {
+  --tw-gradient-from: #191926 !important;
+  --tw-gradient-to: #13131C !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+  background-image: linear-gradient(135deg, #191926 0%, #13131C 100%) !important;
+}
+
+/* Soft tinted surfaces & icon badges */
+html.dark .bg-\[\#F5F2FF\],
+html.dark .bg-\[\#EDE9FE\],
+html.dark .bg-violet-50,
+html.dark .bg-violet-100,
+html.dark .bg-purple-50,
+html.dark .bg-purple-100,
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100 {
+  background-color: rgba(139, 92, 246, 0.14) !important;
+}
+
+html.dark .bg-sky-50,
+html.dark .bg-sky-100,
+html.dark .bg-blue-50,
+html.dark .bg-blue-100,
+html.dark .bg-cyan-50,
+html.dark .bg-cyan-100,
+html.dark .bg-teal-50,
+html.dark .bg-teal-100 {
+  background-color: rgba(56, 189, 248, 0.12) !important;
+}
+
+html.dark [class*="bg-emerald-50"],
+html.dark [class*="bg-[#ECFDF5]"],
+html.dark .bg-emerald-100,
+html.dark .bg-green-50,
+html.dark .bg-green-100 {
+  background-color: rgba(16, 185, 129, 0.11) !important;
+}
+
+html.dark [class*="bg-[#FFFBEB]"],
+html.dark [class*="bg-amber-50"],
+html.dark .bg-amber-100,
+html.dark [class*="bg-orange-50"],
+html.dark .bg-orange-100,
+html.dark .bg-yellow-50 {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+
+html.dark [class*="bg-[#FFF1F2]"],
+html.dark [class*="bg-rose-50"],
+html.dark .bg-rose-100,
+html.dark [class*="bg-red-50"],
+html.dark .bg-red-100 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+/* Hover states on light surfaces */
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-\[\#F4F4F6\]:hover,
+html.dark .hover\:bg-\[\#EEEEF2\]:hover,
+html.dark .hover\:bg-\[\#E4E4E7\]:hover,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-100:hover {
+  background-color: #232333 !important;
+}
+
+/* Calm subtle borders */
+html.dark .border-\[\#E4E4E7\],
+html.dark .border-\[\#E2E8F0\],
+html.dark .border-\[\#ECECEF\],
+html.dark .border-\[\#F4F4F6\],
+html.dark .border-slate-200,
+html.dark .border-slate-100,
+html.dark .border-gray-200,
+html.dark .border-gray-100,
+html.dark .border-gray-50,
+html.dark .border-zinc-200,
+html.dark .border-eco-border,
+html.dark .border-sky-200,
+html.dark .border-blue-200,
+html.dark .border-cyan-200,
+html.dark .border-orange-200,
+html.dark .border-violet-200,
+html.dark .border-purple-200,
+html.dark .border-indigo-200,
+html.dark .border-amber-200,
+html.dark .border-emerald-200,
+html.dark .border-teal-200,
+html.dark .border-rose-200 {
+  border-color: #262636 !important;
+}
+
+/* Primary text */
+html.dark .text-\[\#0B0719\],
+html.dark .text-unar-navy,
+html.dark .text-eco-ink,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-gray-900,
+html.dark .text-gray-800,
+html.dark .text-zinc-900,
+html.dark .text-zinc-800,
+html.dark .text-\[\#18181B\],
+html.dark .text-\[\#27272A\] {
+  color: #F4F4F5 !important;
+}
+
+/* Secondary text */
+html.dark .text-\[\#3F3F46\],
+html.dark .text-\[\#464555\],
+html.dark .text-\[\#52525B\],
+html.dark .text-unar-gray,
+html.dark .text-unar-gray-dark,
+html.dark .text-slate-700,
+html.dark .text-slate-600,
+html.dark .text-gray-700,
+html.dark .text-gray-600,
+html.dark .text-zinc-700,
+html.dark .text-zinc-600 {
+  color: #A1A1AA !important;
+}
+
+/* Muted text */
+html.dark .text-\[\#71717A\],
+html.dark .text-\[\#777587\],
+html.dark .text-slate-500,
+html.dark .text-slate-400,
+html.dark .text-gray-500,
+html.dark .text-zinc-500 {
+  color: #71717A !important;
+}
+
+/* Tinted badge text readability in dark mode */
+html.dark .text-sky-700 { color: #7DD3FC !important; }
+html.dark .text-blue-700 { color: #93C5FD !important; }
+html.dark .text-cyan-700 { color: #67E8F9 !important; }
+html.dark .text-violet-700,
+html.dark .text-purple-700,
+html.dark .text-\[\#6D28D9\] { color: #C4B5FD !important; }
+html.dark .text-amber-700,
+html.dark .text-orange-600 { color: #FCD34D !important; }
+html.dark .text-emerald-700,
+html.dark .text-\[\#006C49\] { color: #6EE7B7 !important; }
+
+/* Form inputs & textareas */
+html.dark input:not([type='checkbox']):not([type='radio']),
+html.dark textarea,
+html.dark select {
+  background-color: #1B1B27;
+  border-color: #262636;
+  color: #F4F4F5;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #71717A;
+}
+
+/* Scrollbar in Obsidian Dark Mode */
+html.dark .desktop-scroll-area::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html.dark .desktop-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.45);
+}
