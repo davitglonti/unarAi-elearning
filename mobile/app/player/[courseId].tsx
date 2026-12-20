@@ -4,9 +4,11 @@ import {
   Alert,
   KeyboardAvoidingView,
   type LayoutChangeEvent,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -28,6 +30,7 @@ import {
   HelpCircle,
   ListVideo,
   Maximize,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
@@ -212,6 +215,7 @@ function NativeLessonVideoBox({
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(0);
   const [showOverlay, setShowOverlay] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [barWidth, setBarWidth] = useState(1);
   const lastHeartbeatRef = useRef(0);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -302,8 +306,9 @@ function NativeLessonVideoBox({
     scheduleAutoHide(isPlaying);
   };
 
-  const handleFullscreen = () => {
-    videoViewRef.current?.enterFullscreen().catch(() => {});
+  const handleToggleFullscreen = () => {
+    setIsFullscreen((prev) => !prev);
+    setShowOverlay(true);
   };
 
   const handleAiHandRaise = () => {
@@ -315,6 +320,9 @@ function NativeLessonVideoBox({
       player.pause();
       setIsPlaying(false);
     }
+    if (isFullscreen) {
+      setIsFullscreen(false);
+    }
     setShowOverlay(true);
     onOpenAiExplain(pausedSec);
   };
@@ -325,125 +333,168 @@ function NativeLessonVideoBox({
 
   const pct = durSec > 0 ? Math.min(100, Math.max(0, (nowSec / durSec) * 100)) : 0;
 
-  return (
-    <View style={styles.videoWrap}>
-      <VideoView
-        ref={videoViewRef}
-        style={styles.video}
-        player={player}
-        allowsPictureInPicture
-        nativeControls={false}
-      />
+  const renderOverlay = (fullscreenMode: boolean) => (
+    <Pressable style={StyleSheet.absoluteFill} onPress={handleToggleOverlay}>
+      {showOverlay && (
+        <View
+          style={[
+            styles.overlayRoot,
+            fullscreenMode && { paddingTop: 28, paddingBottom: 16, paddingHorizontal: 10 },
+          ]}
+          pointerEvents="box-none"
+        >
+          {/* Top inside video: Live Time + AI Hand-Raise Explain button */}
+          <View style={styles.overlayTopRow}>
+            <View style={styles.floatingDurationPill}>
+              <Clock size={11} color="#6FFBBE" />
+              <Text style={styles.floatingDurationText}>
+                {formatPlayerClock(nowSec)} /{' '}
+                {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
+              </Text>
+            </View>
 
-      {/* Tap layer to show/hide in-video controls */}
-      <Pressable style={StyleSheet.absoluteFill} onPress={handleToggleOverlay}>
-        {showOverlay && (
-          <View style={styles.overlayRoot} pointerEvents="box-none">
-            {/* Top-right inside video: AI Hand-Raise Explain button */}
-            <View style={styles.overlayTopRow}>
-              <View style={styles.floatingDurationPill}>
-                <Clock size={11} color="#6FFBBE" />
-                <Text style={styles.floatingDurationText}>
-                  {formatPlayerClock(nowSec)} /{' '}
-                  {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
-                </Text>
-              </View>
+            <Pressable onPress={handleAiHandRaise} style={styles.aiExplainWrap}>
+              <LinearGradient
+                colors={['rgba(124,58,237,0.95)', 'rgba(82,24,229,0.95)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.aiExplainBtn}
+              >
+                <Hand size={13} color="#FFFFFF" />
+                <Text style={styles.aiExplainText}>AI ახსნა</Text>
+              </LinearGradient>
+            </Pressable>
+          </View>
 
-              <Pressable onPress={handleAiHandRaise} style={styles.aiExplainWrap}>
+          {/* Center inside video: -10s / Play-Pause / +10s */}
+          <View style={styles.overlayCenterRow}>
+            <Pressable
+              style={styles.centerSeekBtn}
+              onPress={() => handleSeekBy(-10)}
+              hitSlop={8}
+            >
+              <RotateCcw size={20} color="#FFFFFF" />
+              <Text style={styles.seekBadgeText}>10</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.centerPlayBtn}
+              onPress={handleTogglePlay}
+              hitSlop={8}
+            >
+              {isPlaying ? (
+                <Pause size={26} color="#0B0719" fill="#0B0719" />
+              ) : (
+                <Play
+                  size={26}
+                  color="#0B0719"
+                  fill="#0B0719"
+                  style={{ marginLeft: 3 }}
+                />
+              )}
+            </Pressable>
+
+            <Pressable
+              style={styles.centerSeekBtn}
+              onPress={() => handleSeekBy(10)}
+              hitSlop={8}
+            >
+              <RotateCw size={20} color="#FFFFFF" />
+              <Text style={styles.seekBadgeText}>10</Text>
+            </Pressable>
+          </View>
+
+          {/* Bottom inside video: Seekable Progress Bar + Time + Speed + Fullscreen */}
+          <LinearGradient
+            colors={['transparent', 'rgba(11,7,25,0.88)']}
+            style={styles.overlayBottom}
+          >
+            <Pressable
+              style={styles.seekTouchArea}
+              onLayout={onBarLayout}
+              onPress={(e) => handleSeekBarPress(e.nativeEvent.locationX)}
+            >
+              <View style={styles.seekTrack}>
                 <LinearGradient
-                  colors={['rgba(124,58,237,0.95)', 'rgba(82,24,229,0.95)']}
+                  colors={['#00C896', '#7C3AED']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
-                  style={styles.aiExplainBtn}
-                >
-                  <Hand size={13} color="#FFFFFF" />
-                  <Text style={styles.aiExplainText}>AI ახსნა</Text>
-                </LinearGradient>
-              </Pressable>
-            </View>
-
-            {/* Center inside video: -10s / Play-Pause / +10s */}
-            <View style={styles.overlayCenterRow}>
-              <Pressable
-                style={styles.centerSeekBtn}
-                onPress={() => handleSeekBy(-10)}
-                hitSlop={8}
-              >
-                <RotateCcw size={20} color="#FFFFFF" />
-                <Text style={styles.seekBadgeText}>10</Text>
-              </Pressable>
-
-              <Pressable
-                style={styles.centerPlayBtn}
-                onPress={handleTogglePlay}
-                hitSlop={8}
-              >
-                {isPlaying ? (
-                  <Pause size={26} color="#0B0719" fill="#0B0719" />
-                ) : (
-                  <Play size={26} color="#0B0719" fill="#0B0719" style={{ marginLeft: 3 }} />
-                )}
-              </Pressable>
-
-              <Pressable
-                style={styles.centerSeekBtn}
-                onPress={() => handleSeekBy(10)}
-                hitSlop={8}
-              >
-                <RotateCw size={20} color="#FFFFFF" />
-                <Text style={styles.seekBadgeText}>10</Text>
-              </Pressable>
-            </View>
-
-            {/* Bottom inside video: Seekable Progress Bar + Time + Speed + Fullscreen */}
-            <LinearGradient
-              colors={['transparent', 'rgba(11,7,25,0.88)']}
-              style={styles.overlayBottom}
-            >
-              <Pressable
-                style={styles.seekTouchArea}
-                onLayout={onBarLayout}
-                onPress={(e) => handleSeekBarPress(e.nativeEvent.locationX)}
-              >
-                <View style={styles.seekTrack}>
-                  <LinearGradient
-                    colors={['#00C896', '#7C3AED']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[styles.seekFill, { width: `${pct}%` }]}
-                  />
-                  <View style={[styles.seekThumb, { left: `${pct}%` }]} />
-                </View>
-              </Pressable>
-
-              <View style={styles.bottomControlsRow}>
-                <Text style={styles.timeText}>
-                  {formatPlayerClock(nowSec)} /{' '}
-                  {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
-                </Text>
-
-                <View style={styles.controlsRight}>
-                  <Pressable
-                    style={styles.speedPill}
-                    onPress={handleCycleSpeed}
-                    hitSlop={6}
-                  >
-                    <Text style={styles.speedText}>{SPEEDS[speedIdx]}x</Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.fsBtn}
-                    onPress={handleFullscreen}
-                    hitSlop={6}
-                  >
-                    <Maximize size={15} color="#FFFFFF" />
-                  </Pressable>
-                </View>
+                  style={[styles.seekFill, { width: `${pct}%` }]}
+                />
+                <View style={[styles.seekThumb, { left: `${pct}%` }]} />
               </View>
-            </LinearGradient>
-          </View>
+            </Pressable>
+
+            <View style={styles.bottomControlsRow}>
+              <Text style={styles.timeText}>
+                {formatPlayerClock(nowSec)} /{' '}
+                {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
+              </Text>
+
+              <View style={styles.controlsRight}>
+                <Pressable
+                  style={styles.speedPill}
+                  onPress={handleCycleSpeed}
+                  hitSlop={6}
+                >
+                  <Text style={styles.speedText}>{SPEEDS[speedIdx]}x</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.fsBtn}
+                  onPress={handleToggleFullscreen}
+                  hitSlop={6}
+                >
+                  {fullscreenMode ? (
+                    <Minimize2 size={15} color="#FFFFFF" />
+                  ) : (
+                    <Maximize size={15} color="#FFFFFF" />
+                  )}
+                </Pressable>
+              </View>
+            </View>
+          </LinearGradient>
+        </View>
+      )}
+    </Pressable>
+  );
+
+  return (
+    <>
+      <View style={styles.videoWrap}>
+        {!isFullscreen && (
+          <VideoView
+            ref={videoViewRef}
+            style={styles.video}
+            player={player}
+            allowsPictureInPicture
+            nativeControls={false}
+            contentFit="contain"
+          />
         )}
-      </Pressable>
-    </View>
+        {!isFullscreen && renderOverlay(false)}
+      </View>
+
+      {/* Custom Fullscreen Modal keeping Time, Seek Bar, Speed & AI Explain visible */}
+      <Modal
+        visible={isFullscreen}
+        animationType="fade"
+        statusBarTranslucent
+        supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
+        onRequestClose={() => setIsFullscreen(false)}
+      >
+        <StatusBar hidden={isFullscreen} />
+        <View style={styles.fullscreenRoot}>
+          <VideoView
+            style={styles.fullscreenVideo}
+            player={player}
+            allowsPictureInPicture
+            nativeControls={false}
+            contentFit="contain"
+          />
+          {renderOverlay(true)}
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -948,6 +999,17 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   video: { width: '100%', height: '100%', backgroundColor: colors.obsidian },
+  fullscreenRoot: {
+    flex: 1,
+    backgroundColor: '#000000',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  fullscreenVideo: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#000000',
+  },
   webLoading: {
     position: 'absolute',
     inset: 0,
