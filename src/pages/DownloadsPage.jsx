@@ -20,10 +20,10 @@ const FALLBACK_ANDROID_URL =
   `https://github.com/${GITHUB_REPO}/releases/latest/download/unarai-student.apk`;
 const FALLBACK_WIN_SETUP_URL =
   import.meta.env.VITE_WINDOWS_SETUP_URL ||
-  `https://github.com/${GITHUB_REPO}/releases/latest/download/UnarAi-Setup-1.0.0-x64.exe`;
+  `https://github.com/${GITHUB_REPO}/releases/download/desktop-v1.0.0/UnarAi-Setup-1.0.0-x64.exe`;
 const FALLBACK_WIN_PORTABLE_URL =
   import.meta.env.VITE_WINDOWS_PORTABLE_URL ||
-  `https://github.com/${GITHUB_REPO}/releases/latest/download/UnarAi-Portable-1.0.0-x64.exe`;
+  `https://github.com/${GITHUB_REPO}/releases/download/desktop-v1.0.0/UnarAi-Portable-1.0.0-x64.exe`;
 
 function detectPlatform() {
   if (typeof navigator === 'undefined') return 'windows';
@@ -45,16 +45,16 @@ export default function DownloadsPage({ setActivePage }) {
   const mobileIconSrc = settings?.mobileAppIconUrl ? resolveBackendUrl(settings.mobileAppIconUrl) : '';
   const detectedPlatform = useMemo(() => detectPlatform(), []);
   const [releaseInfo, setReleaseInfo] = useState({
-    android: { url: FALLBACK_ANDROID_URL, version: 'v1.0.5', size: '35.7 MB', found: true },
-    winSetup: { url: FALLBACK_WIN_SETUP_URL, version: 'v1.0.0', size: '', found: Boolean(import.meta.env.VITE_WINDOWS_SETUP_URL) },
-    winPortable: { url: FALLBACK_WIN_PORTABLE_URL, version: 'v1.0.0', size: '', found: Boolean(import.meta.env.VITE_WINDOWS_PORTABLE_URL) },
+    android: { url: FALLBACK_ANDROID_URL, version: 'v1.0.6', size: '35.7 MB', found: true },
+    winSetup: { url: FALLBACK_WIN_SETUP_URL, version: 'v1.0.0', size: '78.9 MB', found: true },
+    winPortable: { url: FALLBACK_WIN_PORTABLE_URL, version: 'v1.0.0', size: '78.5 MB', found: true },
     releasesUrl: `https://github.com/${GITHUB_REPO}/releases`,
   });
 
   // Automatically pick up the newest Android APK & Windows EXE assets from GitHub Releases
   useEffect(() => {
     let mounted = true;
-    fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10`)
+    fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=30`)
       .then((res) => (res.ok ? res.json() : []))
       .then((releases) => {
         if (!mounted || !Array.isArray(releases)) return;
@@ -77,7 +77,7 @@ export default function DownloadsPage({ setActivePage }) {
             if (!winSetupAsset && name.endsWith('.exe') && name.includes('setup')) {
               winSetupAsset = {
                 url: a.browser_download_url,
-                version: rel.tag_name || 'v1.0.0',
+                version: String(rel.tag_name || 'v1.0.0').replace(/^desktop-/i, ''),
                 size: formatSizeMb(a.size),
                 found: true,
               };
@@ -85,7 +85,7 @@ export default function DownloadsPage({ setActivePage }) {
             if (!winPortableAsset && name.endsWith('.exe') && name.includes('portable')) {
               winPortableAsset = {
                 url: a.browser_download_url,
-                version: rel.tag_name || 'v1.0.0',
+                version: String(rel.tag_name || 'v1.0.0').replace(/^desktop-/i, ''),
                 size: formatSizeMb(a.size),
                 found: true,
               };
