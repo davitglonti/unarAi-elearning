@@ -163,7 +163,7 @@ export default function Navbar({
           : 'bg-white/90 border-b border-[#E4E4E7]/80'
       }`}
     >
-      <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 flex items-center justify-between gap-5">
+      <div className="w-full max-w-[1640px] mx-auto px-6 lg:px-12 flex items-center justify-between gap-5">
         {/* Left Zone: Brand Logo + Primary Navigation */}
         <div className="flex items-center gap-6 xl:gap-8 min-w-0">
           <button
