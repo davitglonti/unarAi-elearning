@@ -2,7 +2,7 @@
   "expo": {
     "name": "UnarAi",
     "slug": "unarai-student",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -22,7 +22,7 @@
     "android": {
       "package": "com.unarai.student",
       "adaptiveIcon": {
-        "backgroundColor": "#0B0719",
+        "backgroundColor": "#060113",
         "foregroundImage": "./assets/images/unarai-adaptive-foreground.png"
       },
       "predictiveBackGestureEnabled": false
@@ -39,7 +39,7 @@
         {
           "image": "./assets/images/unarai-app-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0B0719"
+          "backgroundColor": "#060113"
         }
       ],
       "expo-secure-store",
