@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  type LayoutChangeEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -26,6 +27,7 @@ import {
   Hand,
   HelpCircle,
   ListVideo,
+  Maximize,
   Pause,
   Play,
   RotateCcw,
@@ -108,58 +110,56 @@ function EmbedVideoBox({
     return () => clearInterval(interval);
   }, [courseId, lessonId]);
 
-  const totalLabel =
-    durationMinutes > 0 ? formatPlayerClock(durationMinutes * 60) : '--:--';
-
   return (
-    <View>
-      <View style={styles.videoWrap}>
-        {Platform.OS === 'web' ? (
-          <View style={styles.video}>
-            {React.createElement('iframe', {
-              src: embedUrl,
-              style: { width: '100%', height: '100%', border: 0 },
-              allow:
-                'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture',
-              allowFullScreen: true,
-            })}
+    <View style={styles.videoWrap}>
+      {Platform.OS === 'web' ? (
+        <View style={styles.video}>
+          {React.createElement('iframe', {
+            src: embedUrl,
+            style: { width: '100%', height: '100%', border: 0 },
+            allow:
+              'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture',
+            allowFullScreen: true,
+          })}
+        </View>
+      ) : (
+        <WebView
+          source={{
+            uri: embedUrl,
+            headers: {
+              Referer: API_ORIGIN ? `${API_ORIGIN}/` : 'https://unarai.com/',
+            },
+          }}
+          style={styles.video}
+          javaScriptEnabled
+          domStorageEnabled
+          allowsFullscreenVideo
+          allowsInlineMediaPlayback
+          mediaPlaybackRequiresUserAction={false}
+          originWhitelist={['*']}
+          startInLoadingState
+          renderLoading={() => (
+            <View style={styles.webLoading}>
+              <ActivityIndicator size="large" color={colors.violet} />
+            </View>
+          )}
+        />
+      )}
+
+      {/* Floating inside top of video player (never blocks bottom iframe controls) */}
+      <View style={styles.embedTopOverlay} pointerEvents="box-none">
+        {durationMinutes > 0 ? (
+          <View style={styles.floatingDurationPill}>
+            <Clock size={11} color="#6FFBBE" />
+            <Text style={styles.floatingDurationText}>{durationMinutes} წთ</Text>
           </View>
         ) : (
-          <WebView
-            source={{
-              uri: embedUrl,
-              headers: {
-                Referer: API_ORIGIN ? `${API_ORIGIN}/` : 'https://unarai.com/',
-              },
-            }}
-            style={styles.video}
-            javaScriptEnabled
-            domStorageEnabled
-            allowsFullscreenVideo
-            allowsInlineMediaPlayback
-            mediaPlaybackRequiresUserAction={false}
-            originWhitelist={['*']}
-            startInLoadingState
-            renderLoading={() => (
-              <View style={styles.webLoading}>
-                <ActivityIndicator size="large" color={colors.violet} />
-              </View>
-            )}
-          />
+          <View />
         )}
-      </View>
 
-      {/* UnarAi Player Strip with Duration + AI Hand-Raise Explain */}
-      <View style={styles.controlStrip}>
-        <View style={styles.timeCluster}>
-          <Clock size={13} color="#6FFBBE" />
-          <Text style={styles.timeText}>
-            ხანგრძლივობა: {durationMinutes > 0 ? `${durationMinutes} წთ (${totalLabel})` : totalLabel}
-          </Text>
-        </View>
         <Pressable onPress={onOpenAiExplain} style={styles.aiExplainWrap}>
           <LinearGradient
-            colors={['#7C3AED', '#5218E5']}
+            colors={['rgba(124,58,237,0.94)', 'rgba(82,24,229,0.94)']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.aiExplainBtn}
@@ -192,6 +192,7 @@ function NativeLessonVideoBox({
   onTimeTick: (seconds: number) => void;
   onOpenAiExplain: (pausedAtSeconds: number) => void;
 }) {
+  const videoViewRef = useRef<VideoView>(null);
   const source = useMemo(() => {
     if (authHeaders && Object.keys(authHeaders).length > 0) {
       return { uri: videoUrl, headers: authHeaders };
@@ -210,7 +211,24 @@ function NativeLessonVideoBox({
   const [durSec, setDurSec] = useState(Math.max(0, (fallbackDurationMinutes || 0) * 60));
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(0);
+  const [showOverlay, setShowOverlay] = useState(true);
+  const [barWidth, setBarWidth] = useState(1);
   const lastHeartbeatRef = useRef(0);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleAutoHide = useCallback((playing: boolean) => {
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    if (!playing) return;
+    hideTimerRef.current = setTimeout(() => {
+      setShowOverlay(false);
+    }, 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -240,13 +258,24 @@ function NativeLessonVideoBox({
     return () => clearInterval(interval);
   }, [player, courseId, lessonId, fallbackDurationMinutes, onTimeTick]);
 
+  const handleToggleOverlay = () => {
+    const next = !showOverlay;
+    setShowOverlay(next);
+    if (next && isPlaying) {
+      scheduleAutoHide(true);
+    }
+  };
+
   const handleTogglePlay = () => {
     if (player.playing) {
       player.pause();
       setIsPlaying(false);
+      setShowOverlay(true);
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     } else {
       player.play();
       setIsPlaying(true);
+      scheduleAutoHide(true);
     }
   };
 
@@ -254,12 +283,27 @@ function NativeLessonVideoBox({
     const next = Math.max(0, Math.min(durSec || 99999, (player.currentTime || 0) + delta));
     player.currentTime = next;
     setNowSec(Math.floor(next));
+    scheduleAutoHide(isPlaying);
+  };
+
+  const handleSeekBarPress = (locationX: number) => {
+    if (durSec <= 0 || barWidth <= 0) return;
+    const ratio = Math.max(0, Math.min(1, locationX / barWidth));
+    const target = Math.floor(ratio * durSec);
+    player.currentTime = target;
+    setNowSec(target);
+    scheduleAutoHide(isPlaying);
   };
 
   const handleCycleSpeed = () => {
     const nextIdx = (speedIdx + 1) % SPEEDS.length;
     setSpeedIdx(nextIdx);
     player.playbackRate = SPEEDS[nextIdx];
+    scheduleAutoHide(isPlaying);
+  };
+
+  const handleFullscreen = () => {
+    videoViewRef.current?.enterFullscreen().catch(() => {});
   };
 
   const handleAiHandRaise = () => {
@@ -271,72 +315,134 @@ function NativeLessonVideoBox({
       player.pause();
       setIsPlaying(false);
     }
+    setShowOverlay(true);
     onOpenAiExplain(pausedSec);
+  };
+
+  const onBarLayout = (e: LayoutChangeEvent) => {
+    setBarWidth(e.nativeEvent.layout.width || 1);
   };
 
   const pct = durSec > 0 ? Math.min(100, Math.max(0, (nowSec / durSec) * 100)) : 0;
 
   return (
-    <View>
-      <View style={styles.videoWrap}>
-        <VideoView
-          style={styles.video}
-          player={player}
-          allowsPictureInPicture
-          nativeControls
-        />
-      </View>
+    <View style={styles.videoWrap}>
+      <VideoView
+        ref={videoViewRef}
+        style={styles.video}
+        player={player}
+        allowsPictureInPicture
+        nativeControls={false}
+      />
 
-      {/* Thin live progress bar */}
-      <View style={styles.thinTrack}>
-        <LinearGradient
-          colors={['#00C896', '#7C3AED']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[styles.thinFill, { width: `${pct}%` }]}
-        />
-      </View>
+      {/* Tap layer to show/hide in-video controls */}
+      <Pressable style={StyleSheet.absoluteFill} onPress={handleToggleOverlay}>
+        {showOverlay && (
+          <View style={styles.overlayRoot} pointerEvents="box-none">
+            {/* Top-right inside video: AI Hand-Raise Explain button */}
+            <View style={styles.overlayTopRow}>
+              <View style={styles.floatingDurationPill}>
+                <Clock size={11} color="#6FFBBE" />
+                <Text style={styles.floatingDurationText}>
+                  {formatPlayerClock(nowSec)} /{' '}
+                  {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
+                </Text>
+              </View>
 
-      {/* UnarAi Player Control Strip: Play/Pause, -10/+10, Exact Time/Duration, Speed, AI Explain */}
-      <View style={styles.controlStrip}>
-        <View style={styles.controlsLeft}>
-          <Pressable style={styles.ctrlBtn} onPress={() => handleSeekBy(-10)} hitSlop={6}>
-            <RotateCcw size={15} color="#FFFFFF" />
-          </Pressable>
-          <Pressable style={styles.playCtrlBtn} onPress={handleTogglePlay} hitSlop={6}>
-            {isPlaying ? (
-              <Pause size={15} color="#0B0719" fill="#0B0719" />
-            ) : (
-              <Play size={15} color="#0B0719" fill="#0B0719" />
-            )}
-          </Pressable>
-          <Pressable style={styles.ctrlBtn} onPress={() => handleSeekBy(10)} hitSlop={6}>
-            <RotateCw size={15} color="#FFFFFF" />
-          </Pressable>
+              <Pressable onPress={handleAiHandRaise} style={styles.aiExplainWrap}>
+                <LinearGradient
+                  colors={['rgba(124,58,237,0.95)', 'rgba(82,24,229,0.95)']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.aiExplainBtn}
+                >
+                  <Hand size={13} color="#FFFFFF" />
+                  <Text style={styles.aiExplainText}>AI ახსნა</Text>
+                </LinearGradient>
+              </Pressable>
+            </View>
 
-          <Text style={styles.timeText}>
-            {formatPlayerClock(nowSec)} / {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
-          </Text>
-        </View>
+            {/* Center inside video: -10s / Play-Pause / +10s */}
+            <View style={styles.overlayCenterRow}>
+              <Pressable
+                style={styles.centerSeekBtn}
+                onPress={() => handleSeekBy(-10)}
+                hitSlop={8}
+              >
+                <RotateCcw size={20} color="#FFFFFF" />
+                <Text style={styles.seekBadgeText}>10</Text>
+              </Pressable>
 
-        <View style={styles.controlsRight}>
-          <Pressable style={styles.speedPill} onPress={handleCycleSpeed} hitSlop={6}>
-            <Text style={styles.speedText}>{SPEEDS[speedIdx]}x</Text>
-          </Pressable>
+              <Pressable
+                style={styles.centerPlayBtn}
+                onPress={handleTogglePlay}
+                hitSlop={8}
+              >
+                {isPlaying ? (
+                  <Pause size={26} color="#0B0719" fill="#0B0719" />
+                ) : (
+                  <Play size={26} color="#0B0719" fill="#0B0719" style={{ marginLeft: 3 }} />
+                )}
+              </Pressable>
 
-          <Pressable onPress={handleAiHandRaise} style={styles.aiExplainWrap}>
+              <Pressable
+                style={styles.centerSeekBtn}
+                onPress={() => handleSeekBy(10)}
+                hitSlop={8}
+              >
+                <RotateCw size={20} color="#FFFFFF" />
+                <Text style={styles.seekBadgeText}>10</Text>
+              </Pressable>
+            </View>
+
+            {/* Bottom inside video: Seekable Progress Bar + Time + Speed + Fullscreen */}
             <LinearGradient
-              colors={['#7C3AED', '#5218E5']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.aiExplainBtn}
+              colors={['transparent', 'rgba(11,7,25,0.88)']}
+              style={styles.overlayBottom}
             >
-              <Hand size={13} color="#FFFFFF" />
-              <Text style={styles.aiExplainText}>AI ახსნა</Text>
+              <Pressable
+                style={styles.seekTouchArea}
+                onLayout={onBarLayout}
+                onPress={(e) => handleSeekBarPress(e.nativeEvent.locationX)}
+              >
+                <View style={styles.seekTrack}>
+                  <LinearGradient
+                    colors={['#00C896', '#7C3AED']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[styles.seekFill, { width: `${pct}%` }]}
+                  />
+                  <View style={[styles.seekThumb, { left: `${pct}%` }]} />
+                </View>
+              </Pressable>
+
+              <View style={styles.bottomControlsRow}>
+                <Text style={styles.timeText}>
+                  {formatPlayerClock(nowSec)} /{' '}
+                  {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
+                </Text>
+
+                <View style={styles.controlsRight}>
+                  <Pressable
+                    style={styles.speedPill}
+                    onPress={handleCycleSpeed}
+                    hitSlop={6}
+                  >
+                    <Text style={styles.speedText}>{SPEEDS[speedIdx]}x</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.fsBtn}
+                    onPress={handleFullscreen}
+                    hitSlop={6}
+                  >
+                    <Maximize size={15} color="#FFFFFF" />
+                  </Pressable>
+                </View>
+              </View>
             </LinearGradient>
-          </Pressable>
-        </View>
-      </View>
+          </View>
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -815,7 +921,6 @@ export default function CoursePlayerScreen() {
             </View>
           )}
 
-          {/* AI Hand-Raise Explain Modal triggered directly from the Video Player */}
           {activeLesson && (
             <PlayerAiHandRaiseModal
               visible={aiModalVisible}
@@ -836,7 +941,12 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   errorText: { fontSize: 14, textAlign: 'center' },
-  videoWrap: { width: '100%', aspectRatio: 16 / 9, backgroundColor: colors.obsidian },
+  videoWrap: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: colors.obsidian,
+    position: 'relative',
+  },
   video: { width: '100%', height: '100%', backgroundColor: colors.obsidian },
   webLoading: {
     position: 'absolute',
@@ -858,76 +968,150 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     opacity: 0.85,
   },
-  thinTrack: {
-    width: '100%',
-    height: 3.5,
-    backgroundColor: '#1E163A',
-  },
-  thinFill: { height: '100%' },
-  controlStrip: {
+  embedTopOverlay: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0B0719',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 8,
+    zIndex: 20,
   },
-  controlsLeft: {
+  overlayRoot: {
+    flex: 1,
+    backgroundColor: 'rgba(11, 7, 25, 0.34)',
+    justifyContent: 'space-between',
+  },
+  overlayTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingTop: 10,
+  },
+  floatingDurationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(11, 7, 25, 0.78)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  floatingDurationText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  overlayCenterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 28,
+  },
+  centerSeekBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(11, 7, 25, 0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  seekBadgeText: {
+    position: 'absolute',
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '900',
+    bottom: 6,
+  },
+  centerPlayBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#6FFBBE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  overlayBottom: {
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+    paddingTop: 16,
+    gap: 6,
+  },
+  seekTouchArea: {
+    paddingVertical: 6,
+  },
+  seekTrack: {
+    height: 4,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  seekFill: {
+    height: '100%',
+    borderRadius: 99,
+  },
+  seekThumb: {
+    position: 'absolute',
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#6FFBBE',
+    marginLeft: -6,
+  },
+  bottomControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   controlsRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  timeCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 1,
-  },
-  ctrlBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  playCtrlBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#6FFBBE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   timeText: {
-    color: '#E2E8F0',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   speedPill: {
     paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingVertical: 4,
+    borderRadius: 7,
+    backgroundColor: 'rgba(255,255,255,0.18)',
   },
   speedText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
-  aiExplainWrap: { borderRadius: 10, overflow: 'hidden' },
+  fsBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 7,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aiExplainWrap: { borderRadius: 999, overflow: 'hidden' },
   aiExplainBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 11,
-    paddingVertical: 7,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+    borderRadius: 999,
   },
-  aiExplainText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  aiExplainText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
   lessonHeader: {
     flexDirection: 'row',
     alignItems: 'center',
