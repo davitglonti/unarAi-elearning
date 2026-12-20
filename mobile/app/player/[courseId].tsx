@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { usePreventScreenCapture } from 'expo-screen-capture';
@@ -21,9 +22,14 @@ import {
   Bot,
   CheckCircle2,
   Circle,
+  Clock,
+  Hand,
   HelpCircle,
   ListVideo,
+  Pause,
   Play,
+  RotateCcw,
+  RotateCw,
   Send,
   StickyNote,
 } from 'lucide-react-native';
@@ -35,7 +41,12 @@ import {
   resolveBackendUrl,
 } from '@/src/api/httpClient';
 import { useAuth } from '@/src/context/AuthContext';
+import { useTheme } from '@/src/context/ThemeContext';
 import { NotesQaTab } from '@/src/components/player/NotesQaTab';
+import {
+  PlayerAiHandRaiseModal,
+  formatPlayerClock,
+} from '@/src/components/player/PlayerAiHandRaiseModal';
 import { QuizTab } from '@/src/components/player/QuizTab';
 import { StudyMaterialsTab } from '@/src/components/player/StudyMaterialsTab';
 import { UnarFox } from '@/src/components/UnarFox';
@@ -43,6 +54,8 @@ import { colors } from '@/src/theme/colors';
 import type { AiChatMessage, LessonLearn } from '@/src/types/api';
 
 type PlayerTab = 'lessons' | 'quiz' | 'study' | 'notes' | 'ai';
+
+const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 
 function isEmbedVideoUrl(url: string): boolean {
   if (!url) return false;
@@ -58,17 +71,14 @@ function isEmbedVideoUrl(url: string): boolean {
 }
 
 function normalizeEmbedUrl(url: string): string {
-  // Convert standard YouTube links into embed URLs
   const ytWatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
   if (ytWatch?.[1]) {
     return `https://www.youtube.com/embed/${ytWatch[1]}?playsinline=1&rel=0`;
   }
-  // Convert standard Vimeo links into embed URLs
   const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
   if (vimeoMatch?.[1] && !url.includes('player.vimeo.com')) {
     return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
   }
-  // Bunny Stream iframe params matching web BunnyPlayer
   if (url.includes('iframe.mediadelivery.net') && !url.includes('autoplay=')) {
     const sep = url.includes('?') ? '&' : '?';
     return `${url}${sep}autoplay=false&loop=false&muted=false&preload=true&responsive=true`;
@@ -80,14 +90,17 @@ function EmbedVideoBox({
   url,
   courseId,
   lessonId,
+  durationMinutes,
+  onOpenAiExplain,
 }: {
   url: string;
   courseId: string;
   lessonId: string;
+  durationMinutes: number;
+  onOpenAiExplain: () => void;
 }) {
   const embedUrl = useMemo(() => normalizeEmbedUrl(url), [url]);
 
-  // Periodic watch-time heartbeat while viewing embedded lesson
   useEffect(() => {
     const interval = setInterval(() => {
       api.learning.recordWatchTime(courseId, lessonId, 15).catch(() => {});
@@ -95,41 +108,68 @@ function EmbedVideoBox({
     return () => clearInterval(interval);
   }, [courseId, lessonId]);
 
-  if (Platform.OS === 'web') {
-    return (
-      <View style={styles.video}>
-        {React.createElement('iframe', {
-          src: embedUrl,
-          style: { width: '100%', height: '100%', border: 0 },
-          allow: 'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture',
-          allowFullScreen: true,
-        })}
-      </View>
-    );
-  }
+  const totalLabel =
+    durationMinutes > 0 ? formatPlayerClock(durationMinutes * 60) : '--:--';
 
   return (
-    <WebView
-      source={{
-        uri: embedUrl,
-        headers: {
-          Referer: API_ORIGIN ? `${API_ORIGIN}/` : 'https://unarai.com/',
-        },
-      }}
-      style={styles.video}
-      javaScriptEnabled
-      domStorageEnabled
-      allowsFullscreenVideo
-      allowsInlineMediaPlayback
-      mediaPlaybackRequiresUserAction={false}
-      originWhitelist={['*']}
-      startInLoadingState
-      renderLoading={() => (
-        <View style={styles.webLoading}>
-          <ActivityIndicator size="large" color={colors.violet} />
+    <View>
+      <View style={styles.videoWrap}>
+        {Platform.OS === 'web' ? (
+          <View style={styles.video}>
+            {React.createElement('iframe', {
+              src: embedUrl,
+              style: { width: '100%', height: '100%', border: 0 },
+              allow:
+                'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture',
+              allowFullScreen: true,
+            })}
+          </View>
+        ) : (
+          <WebView
+            source={{
+              uri: embedUrl,
+              headers: {
+                Referer: API_ORIGIN ? `${API_ORIGIN}/` : 'https://unarai.com/',
+              },
+            }}
+            style={styles.video}
+            javaScriptEnabled
+            domStorageEnabled
+            allowsFullscreenVideo
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            originWhitelist={['*']}
+            startInLoadingState
+            renderLoading={() => (
+              <View style={styles.webLoading}>
+                <ActivityIndicator size="large" color={colors.violet} />
+              </View>
+            )}
+          />
+        )}
+      </View>
+
+      {/* UnarAi Player Strip with Duration + AI Hand-Raise Explain */}
+      <View style={styles.controlStrip}>
+        <View style={styles.timeCluster}>
+          <Clock size={13} color="#6FFBBE" />
+          <Text style={styles.timeText}>
+            ხანგრძლივობა: {durationMinutes > 0 ? `${durationMinutes} წთ (${totalLabel})` : totalLabel}
+          </Text>
         </View>
-      )}
-    />
+        <Pressable onPress={onOpenAiExplain} style={styles.aiExplainWrap}>
+          <LinearGradient
+            colors={['#7C3AED', '#5218E5']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.aiExplainBtn}
+          >
+            <Hand size={13} color="#FFFFFF" />
+            <Text style={styles.aiExplainText}>AI ახსნა</Text>
+          </LinearGradient>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -138,15 +178,19 @@ function NativeLessonVideoBox({
   courseId,
   lessonId,
   initialPositionSeconds,
+  fallbackDurationMinutes,
   authHeaders,
   onTimeTick,
+  onOpenAiExplain,
 }: {
   videoUrl: string;
   courseId: string;
   lessonId: string;
   initialPositionSeconds: number;
+  fallbackDurationMinutes: number;
   authHeaders?: Record<string, string>;
   onTimeTick: (seconds: number) => void;
+  onOpenAiExplain: (pausedAtSeconds: number) => void;
 }) {
   const source = useMemo(() => {
     if (authHeaders && Object.keys(authHeaders).length > 0) {
@@ -162,32 +206,138 @@ function NativeLessonVideoBox({
     }
   });
 
+  const [nowSec, setNowSec] = useState(initialPositionSeconds || 0);
+  const [durSec, setDurSec] = useState(Math.max(0, (fallbackDurationMinutes || 0) * 60));
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speedIdx, setSpeedIdx] = useState(0);
   const lastHeartbeatRef = useRef(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      if (typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)) {
-        onTimeTick(Math.floor(player.currentTime));
+      const cur =
+        typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
+          ? Math.floor(player.currentTime)
+          : 0;
+      const dur =
+        typeof player.duration === 'number' && Number.isFinite(player.duration) && player.duration > 0
+          ? Math.floor(player.duration)
+          : Math.max(0, (fallbackDurationMinutes || 0) * 60);
+
+      setNowSec(cur);
+      if (dur > 0) setDurSec(dur);
+      setIsPlaying(Boolean(player.playing));
+      onTimeTick(cur);
+
+      if (player.playing) {
+        const now = Date.now();
+        if (now - lastHeartbeatRef.current >= 14_000) {
+          lastHeartbeatRef.current = now;
+          api.learning.recordWatchTime(courseId, lessonId, 15, cur).catch(() => {});
+        }
       }
-      if (!player.playing) return;
-      const now = Date.now();
-      if (now - lastHeartbeatRef.current < 14_000) return;
-      lastHeartbeatRef.current = now;
-      api.learning
-        .recordWatchTime(courseId, lessonId, 15, player.currentTime)
-        .catch(() => {});
-    }, 4_000);
+    }, 500);
 
     return () => clearInterval(interval);
-  }, [player, courseId, lessonId, onTimeTick]);
+  }, [player, courseId, lessonId, fallbackDurationMinutes, onTimeTick]);
+
+  const handleTogglePlay = () => {
+    if (player.playing) {
+      player.pause();
+      setIsPlaying(false);
+    } else {
+      player.play();
+      setIsPlaying(true);
+    }
+  };
+
+  const handleSeekBy = (delta: number) => {
+    const next = Math.max(0, Math.min(durSec || 99999, (player.currentTime || 0) + delta));
+    player.currentTime = next;
+    setNowSec(Math.floor(next));
+  };
+
+  const handleCycleSpeed = () => {
+    const nextIdx = (speedIdx + 1) % SPEEDS.length;
+    setSpeedIdx(nextIdx);
+    player.playbackRate = SPEEDS[nextIdx];
+  };
+
+  const handleAiHandRaise = () => {
+    const pausedSec =
+      typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
+        ? Math.floor(player.currentTime)
+        : nowSec;
+    if (player.playing) {
+      player.pause();
+      setIsPlaying(false);
+    }
+    onOpenAiExplain(pausedSec);
+  };
+
+  const pct = durSec > 0 ? Math.min(100, Math.max(0, (nowSec / durSec) * 100)) : 0;
 
   return (
-    <VideoView
-      style={styles.video}
-      player={player}
-      allowsPictureInPicture
-      nativeControls
-    />
+    <View>
+      <View style={styles.videoWrap}>
+        <VideoView
+          style={styles.video}
+          player={player}
+          allowsPictureInPicture
+          nativeControls
+        />
+      </View>
+
+      {/* Thin live progress bar */}
+      <View style={styles.thinTrack}>
+        <LinearGradient
+          colors={['#00C896', '#7C3AED']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={[styles.thinFill, { width: `${pct}%` }]}
+        />
+      </View>
+
+      {/* UnarAi Player Control Strip: Play/Pause, -10/+10, Exact Time/Duration, Speed, AI Explain */}
+      <View style={styles.controlStrip}>
+        <View style={styles.controlsLeft}>
+          <Pressable style={styles.ctrlBtn} onPress={() => handleSeekBy(-10)} hitSlop={6}>
+            <RotateCcw size={15} color="#FFFFFF" />
+          </Pressable>
+          <Pressable style={styles.playCtrlBtn} onPress={handleTogglePlay} hitSlop={6}>
+            {isPlaying ? (
+              <Pause size={15} color="#0B0719" fill="#0B0719" />
+            ) : (
+              <Play size={15} color="#0B0719" fill="#0B0719" />
+            )}
+          </Pressable>
+          <Pressable style={styles.ctrlBtn} onPress={() => handleSeekBy(10)} hitSlop={6}>
+            <RotateCw size={15} color="#FFFFFF" />
+          </Pressable>
+
+          <Text style={styles.timeText}>
+            {formatPlayerClock(nowSec)} / {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
+          </Text>
+        </View>
+
+        <View style={styles.controlsRight}>
+          <Pressable style={styles.speedPill} onPress={handleCycleSpeed} hitSlop={6}>
+            <Text style={styles.speedText}>{SPEEDS[speedIdx]}x</Text>
+          </Pressable>
+
+          <Pressable onPress={handleAiHandRaise} style={styles.aiExplainWrap}>
+            <LinearGradient
+              colors={['#7C3AED', '#5218E5']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.aiExplainBtn}
+            >
+              <Hand size={13} color="#FFFFFF" />
+              <Text style={styles.aiExplainText}>AI ახსნა</Text>
+            </LinearGradient>
+          </Pressable>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -199,12 +349,15 @@ export default function CoursePlayerScreen() {
     title?: string;
   }>();
   const { token } = useAuth();
+  const { palette } = useTheme();
   const queryClient = useQueryClient();
 
   const [deviceId, setDeviceId] = useState<string>('');
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<PlayerTab>('lessons');
   const [currentSeconds, setCurrentSeconds] = useState(0);
+  const [aiModalVisible, setAiModalVisible] = useState(false);
+  const [aiModalTimestamp, setAiModalTimestamp] = useState(0);
   const [aiInput, setAiInput] = useState('');
   const [aiHistory, setAiHistory] = useState<AiChatMessage[]>([]);
 
@@ -281,12 +434,19 @@ export default function CoursePlayerScreen() {
     aiMutation.mutate(trimmed);
   };
 
+  const handleOpenAiExplain = useCallback(
+    (pausedSec?: number) => {
+      setAiModalTimestamp(typeof pausedSec === 'number' ? pausedSec : currentSeconds);
+      setAiModalVisible(true);
+    },
+    [currentSeconds]
+  );
+
   const resolvedVideoUrl = activeLesson?.videoUrl
     ? resolveBackendUrl(activeLesson.videoUrl)
     : '';
   const isEmbed = isEmbedVideoUrl(resolvedVideoUrl);
 
-  // Attach JWT + DeviceId only for our own backend origin streams (/api/media/secure/...)
   const nativeAuthHeaders = useMemo<Record<string, string> | undefined>(() => {
     if (!resolvedVideoUrl || !API_ORIGIN) return undefined;
     if (!resolvedVideoUrl.startsWith(API_ORIGIN)) return undefined;
@@ -303,7 +463,7 @@ export default function CoursePlayerScreen() {
       icon: (
         <ListVideo
           size={15}
-          color={activeTab === 'lessons' ? colors.violet : colors.textSecondary}
+          color={activeTab === 'lessons' ? palette.violet : palette.textSecondary}
         />
       ),
     },
@@ -313,7 +473,7 @@ export default function CoursePlayerScreen() {
       icon: (
         <HelpCircle
           size={15}
-          color={activeTab === 'quiz' ? colors.violet : colors.textSecondary}
+          color={activeTab === 'quiz' ? palette.violet : palette.textSecondary}
         />
       ),
     },
@@ -323,7 +483,7 @@ export default function CoursePlayerScreen() {
       icon: (
         <BookOpenCheck
           size={15}
-          color={activeTab === 'study' ? colors.violet : colors.textSecondary}
+          color={activeTab === 'study' ? palette.violet : palette.textSecondary}
         />
       ),
     },
@@ -333,7 +493,7 @@ export default function CoursePlayerScreen() {
       icon: (
         <StickyNote
           size={15}
-          color={activeTab === 'notes' ? colors.violet : colors.textSecondary}
+          color={activeTab === 'notes' ? palette.violet : palette.textSecondary}
         />
       ),
     },
@@ -343,7 +503,7 @@ export default function CoursePlayerScreen() {
       icon: (
         <Bot
           size={15}
-          color={activeTab === 'ai' ? colors.violet : colors.textSecondary}
+          color={activeTab === 'ai' ? palette.violet : palette.textSecondary}
         />
       ),
     },
@@ -351,7 +511,7 @@ export default function CoursePlayerScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: palette.surface }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={90}
     >
@@ -361,53 +521,65 @@ export default function CoursePlayerScreen() {
 
       {contentQuery.isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.violet} />
+          <ActivityIndicator size="large" color={palette.violet} />
         </View>
       ) : contentQuery.isError ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>
+          <Text style={[styles.errorText, { color: palette.danger }]}>
             {(contentQuery.error as Error)?.message || 'კურსი ვერ ჩაიტვირთა.'}
           </Text>
         </View>
       ) : (
         <>
-          <View style={styles.videoWrap}>
-            {resolvedVideoUrl && activeLesson ? (
-              isEmbed ? (
-                <EmbedVideoBox
-                  key={activeLesson.id}
-                  url={resolvedVideoUrl}
-                  courseId={courseId}
-                  lessonId={activeLesson.id}
-                />
-              ) : (
-                <NativeLessonVideoBox
-                  key={activeLesson.id}
-                  videoUrl={resolvedVideoUrl}
-                  courseId={courseId}
-                  lessonId={activeLesson.id}
-                  initialPositionSeconds={activeLesson.lastWatchedPositionSeconds || 0}
-                  authHeaders={nativeAuthHeaders}
-                  onTimeTick={setCurrentSeconds}
-                />
-              )
+          {resolvedVideoUrl && activeLesson ? (
+            isEmbed ? (
+              <EmbedVideoBox
+                key={activeLesson.id}
+                url={resolvedVideoUrl}
+                courseId={courseId}
+                lessonId={activeLesson.id}
+                durationMinutes={activeLesson.durationMinutes}
+                onOpenAiExplain={() => handleOpenAiExplain(currentSeconds)}
+              />
             ) : (
+              <NativeLessonVideoBox
+                key={activeLesson.id}
+                videoUrl={resolvedVideoUrl}
+                courseId={courseId}
+                lessonId={activeLesson.id}
+                initialPositionSeconds={activeLesson.lastWatchedPositionSeconds || 0}
+                fallbackDurationMinutes={activeLesson.durationMinutes}
+                authHeaders={nativeAuthHeaders}
+                onTimeTick={setCurrentSeconds}
+                onOpenAiExplain={handleOpenAiExplain}
+              />
+            )
+          ) : (
+            <View style={styles.videoWrap}>
               <View style={styles.videoPlaceholder}>
                 <Play size={34} color={colors.white} />
                 <Text style={styles.placeholderText}>
                   ამ გაკვეთილს ვიდეო არ აქვს
                 </Text>
               </View>
-            )}
-          </View>
+            </View>
+          )}
 
           {activeLesson && (
-            <View style={styles.lessonHeader}>
+            <View
+              style={[
+                styles.lessonHeader,
+                { backgroundColor: palette.card, borderBottomColor: palette.border },
+              ]}
+            >
               <View style={{ flex: 1 }}>
-                <Text style={styles.lessonTitle} numberOfLines={2}>
+                <Text
+                  style={[styles.lessonTitle, { color: palette.textPrimary }]}
+                  numberOfLines={2}
+                >
                   {activeLesson.title}
                 </Text>
-                <Text style={styles.lessonMeta}>
+                <Text style={[styles.lessonMeta, { color: palette.textSecondary }]}>
                   {activeLesson.durationMinutes} წთ • პროგრესი:{' '}
                   {contentQuery.data?.progressPercentage ?? 0}%
                 </Text>
@@ -415,19 +587,25 @@ export default function CoursePlayerScreen() {
               <Pressable
                 style={[
                   styles.completeBtn,
-                  activeLesson.isCompleted && styles.completeBtnDone,
+                  {
+                    backgroundColor: activeLesson.isCompleted
+                      ? palette.emeraldBg
+                      : palette.violetLight,
+                  },
                 ]}
                 onPress={() => completeMutation.mutate(activeLesson)}
                 disabled={completeMutation.isPending}
               >
                 <CheckCircle2
                   size={15}
-                  color={activeLesson.isCompleted ? colors.emerald : colors.violet}
+                  color={activeLesson.isCompleted ? palette.emerald : palette.violet}
                 />
                 <Text
                   style={[
                     styles.completeBtnText,
-                    activeLesson.isCompleted && { color: colors.emerald },
+                    {
+                      color: activeLesson.isCompleted ? palette.emerald : palette.violet,
+                    },
                   ]}
                 >
                   {activeLesson.isCompleted ? 'დასრულ.' : 'დასრულება'}
@@ -437,7 +615,12 @@ export default function CoursePlayerScreen() {
           )}
 
           {/* Scrollable 5-Tab Study Studio Bar */}
-          <View style={styles.tabBarWrap}>
+          <View
+            style={[
+              styles.tabBarWrap,
+              { backgroundColor: palette.card, borderBottomColor: palette.border },
+            ]}
+          >
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -448,11 +631,20 @@ export default function CoursePlayerScreen() {
                 return (
                   <Pressable
                     key={t.key}
-                    style={[styles.tabItem, active && styles.tabItemActive]}
+                    style={[
+                      styles.tabItem,
+                      active && { borderBottomColor: palette.violet },
+                    ]}
                     onPress={() => setActiveTab(t.key)}
                   >
                     {t.icon}
-                    <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                    <Text
+                      style={[
+                        styles.tabText,
+                        { color: active ? palette.violet : palette.textSecondary },
+                        active && { fontWeight: '800' },
+                      ]}
+                    >
                       {t.label}
                     </Text>
                   </Pressable>
@@ -465,7 +657,9 @@ export default function CoursePlayerScreen() {
             <ScrollView style={styles.bodyScroll} contentContainerStyle={{ padding: 14 }}>
               {(contentQuery.data?.sections || []).map((section) => (
                 <View key={section.id} style={styles.sectionBlock}>
-                  <Text style={styles.sectionTitle}>{section.title}</Text>
+                  <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>
+                    {section.title}
+                  </Text>
                   {section.lessons.map((lesson) => {
                     const isSelected = lesson.id === activeLesson?.id;
                     return (
@@ -473,7 +667,12 @@ export default function CoursePlayerScreen() {
                         key={lesson.id}
                         style={[
                           styles.lessonRow,
-                          isSelected && styles.lessonRowActive,
+                          {
+                            backgroundColor: isSelected
+                              ? palette.violetLight
+                              : palette.card,
+                            borderColor: isSelected ? palette.violet : palette.border,
+                          },
                         ]}
                         onPress={() => {
                           setSelectedLessonId(lesson.id);
@@ -481,23 +680,24 @@ export default function CoursePlayerScreen() {
                         }}
                       >
                         {lesson.isCompleted ? (
-                          <CheckCircle2 size={18} color={colors.emerald} />
+                          <CheckCircle2 size={18} color={palette.emerald} />
                         ) : (
                           <Circle
                             size={18}
-                            color={isSelected ? colors.violet : colors.textMuted}
+                            color={isSelected ? palette.violet : palette.textMuted}
                           />
                         )}
                         <View style={{ flex: 1 }}>
                           <Text
                             style={[
                               styles.lessonRowTitle,
-                              isSelected && { color: colors.violet, fontWeight: '700' },
+                              { color: isSelected ? palette.violet : palette.textPrimary },
+                              isSelected && { fontWeight: '700' },
                             ]}
                           >
                             {lesson.title}
                           </Text>
-                          <Text style={styles.lessonRowSub}>
+                          <Text style={[styles.lessonRowSub, { color: palette.textMuted }]}>
                             {lesson.durationMinutes} წთ
                             {lesson.hasQuiz ? ' • ტესტი' : ''}
                           </Text>
@@ -546,7 +746,7 @@ export default function CoursePlayerScreen() {
                   <View style={{ paddingVertical: 20 }}>
                     <UnarFox
                       mood="mentor"
-                      size={64}
+                      size={96}
                       message="დაუსვი ნებისმიერი შეკითხვა მიმდინარე გაკვეთილზე UnarAi-ს AI მენტორს."
                     />
                   </View>
@@ -556,13 +756,20 @@ export default function CoursePlayerScreen() {
                     key={idx}
                     style={[
                       styles.chatBubble,
-                      m.role === 'user' ? styles.chatUser : styles.chatAi,
+                      m.role === 'user'
+                        ? { alignSelf: 'flex-end', backgroundColor: palette.violet }
+                        : {
+                            alignSelf: 'flex-start',
+                            backgroundColor: palette.card,
+                            borderWidth: 1,
+                            borderColor: palette.border,
+                          },
                     ]}
                   >
                     <Text
                       style={[
                         styles.chatText,
-                        m.role === 'user' && { color: colors.white },
+                        { color: m.role === 'user' ? palette.white : palette.textPrimary },
                       ]}
                     >
                       {m.content}
@@ -572,25 +779,52 @@ export default function CoursePlayerScreen() {
                 {aiMutation.isPending && (
                   <ActivityIndicator
                     size="small"
-                    color={colors.violet}
+                    color={palette.violet}
                     style={{ alignSelf: 'flex-start', marginLeft: 8 }}
                   />
                 )}
               </ScrollView>
-              <View style={styles.chatInputBar}>
+              <View
+                style={[
+                  styles.chatInputBar,
+                  { backgroundColor: palette.card, borderTopColor: palette.border },
+                ]}
+              >
                 <TextInput
-                  style={styles.chatInput}
+                  style={[
+                    styles.chatInput,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
                   value={aiInput}
                   onChangeText={setAiInput}
                   placeholder="დასვი შეკითხვა გაკვეთილზე..."
-                  placeholderTextColor={colors.textMuted}
+                  placeholderTextColor={palette.textMuted}
                   onSubmitEditing={handleSendAi}
                 />
-                <Pressable style={styles.sendBtn} onPress={handleSendAi}>
-                  <Send size={18} color={colors.white} />
+                <Pressable
+                  style={[styles.sendBtn, { backgroundColor: palette.violet }]}
+                  onPress={handleSendAi}
+                >
+                  <Send size={18} color={palette.white} />
                 </Pressable>
               </View>
             </View>
+          )}
+
+          {/* AI Hand-Raise Explain Modal triggered directly from the Video Player */}
+          {activeLesson && (
+            <PlayerAiHandRaiseModal
+              visible={aiModalVisible}
+              onClose={() => setAiModalVisible(false)}
+              courseId={courseId}
+              lessonId={activeLesson.id}
+              lessonTitle={activeLesson.title}
+              timestampSeconds={aiModalTimestamp}
+            />
           )}
         </>
       )}
@@ -599,9 +833,9 @@ export default function CoursePlayerScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  errorText: { color: colors.danger, fontSize: 14, textAlign: 'center' },
+  errorText: { fontSize: 14, textAlign: 'center' },
   videoWrap: { width: '100%', aspectRatio: 16 / 9, backgroundColor: colors.obsidian },
   video: { width: '100%', height: '100%', backgroundColor: colors.obsidian },
   webLoading: {
@@ -624,33 +858,95 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     opacity: 0.85,
   },
+  thinTrack: {
+    width: '100%',
+    height: 3.5,
+    backgroundColor: '#1E163A',
+  },
+  thinFill: { height: '100%' },
+  controlStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#0B0719',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  controlsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
+  },
+  controlsRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  timeCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  ctrlBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playCtrlBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#6FFBBE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timeText: {
+    color: '#E2E8F0',
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  speedPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  speedText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
+  aiExplainWrap: { borderRadius: 10, overflow: 'hidden' },
+  aiExplainBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  aiExplainText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   lessonHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     padding: 13,
-    backgroundColor: colors.card,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
-  lessonTitle: { fontSize: 14.5, fontWeight: '800', color: colors.textPrimary },
-  lessonMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  lessonTitle: { fontSize: 14.5, fontWeight: '800' },
+  lessonMeta: { fontSize: 12, marginTop: 2 },
   completeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: colors.violetLight,
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 10,
   },
-  completeBtnDone: { backgroundColor: colors.emeraldBg },
-  completeBtnText: { fontSize: 12, fontWeight: '700', color: colors.violet },
-  tabBarWrap: {
-    backgroundColor: colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
+  completeBtnText: { fontSize: 12, fontWeight: '700' },
+  tabBarWrap: { borderBottomWidth: 1 },
   tabBar: { paddingHorizontal: 10, gap: 4 },
   tabItem: {
     flexDirection: 'row',
@@ -661,15 +957,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
   },
-  tabItemActive: { borderBottomColor: colors.violet },
-  tabText: { fontSize: 12.5, fontWeight: '600', color: colors.textSecondary },
-  tabTextActive: { color: colors.violet, fontWeight: '800' },
+  tabText: { fontSize: 12.5, fontWeight: '600' },
   bodyScroll: { flex: 1 },
   sectionBlock: { marginBottom: 16 },
   sectionTitle: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: colors.textSecondary,
     marginBottom: 8,
     textTransform: 'uppercase',
   },
@@ -677,53 +970,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.card,
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
     marginBottom: 8,
   },
-  lessonRowActive: {
-    borderColor: colors.violet,
-    backgroundColor: colors.violetLight,
-  },
-  lessonRowTitle: { fontSize: 13.5, fontWeight: '600', color: colors.textPrimary },
-  lessonRowSub: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
+  lessonRowTitle: { fontSize: 13.5, fontWeight: '600' },
+  lessonRowSub: { fontSize: 11, marginTop: 2 },
   chatBubble: { maxWidth: '85%', padding: 12, borderRadius: 14 },
-  chatUser: { alignSelf: 'flex-end', backgroundColor: colors.violet },
-  chatAi: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chatText: { fontSize: 14, color: colors.textPrimary, lineHeight: 20 },
+  chatText: { fontSize: 14, lineHeight: 20 },
   chatInputBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 10,
-    backgroundColor: colors.card,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   chatInput: {
     flex: 1,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    color: colors.textPrimary,
   },
   sendBtn: {
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: colors.violet,
     alignItems: 'center',
     justifyContent: 'center',
   },

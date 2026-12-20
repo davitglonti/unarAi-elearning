@@ -305,6 +305,16 @@ export const aiApi = {
     );
     return Array.isArray(res) ? res : res?.flashcards || [];
   },
+
+  async generateTimestampNote(
+    lessonId: string,
+    seconds: number
+  ): Promise<{ note?: string; content?: string; explanation?: string; reply?: string }> {
+    return request(`/ai/lessons/${encodeURIComponent(lessonId)}/timestamp-note`, {
+      method: 'POST',
+      body: JSON.stringify({ seconds: Math.max(0, Math.floor(seconds || 0)) }),
+    });
+  },
 };
 
 export const certificatesApi = {
