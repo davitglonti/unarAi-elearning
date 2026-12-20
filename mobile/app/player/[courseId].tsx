@@ -105,6 +105,7 @@ function EmbedVideoBox({
   onOpenAiExplain: () => void;
 }) {
   const embedUrl = useMemo(() => normalizeEmbedUrl(url), [url]);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -113,54 +114,66 @@ function EmbedVideoBox({
     return () => clearInterval(interval);
   }, [courseId, lessonId]);
 
-  return (
-    <View style={styles.videoWrap}>
-      {Platform.OS === 'web' ? (
-        <View style={styles.video}>
-          {React.createElement('iframe', {
-            src: embedUrl,
-            style: { width: '100%', height: '100%', border: 0 },
-            allow:
-              'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture',
-            allowFullScreen: true,
-          })}
+  const renderWebContent = () =>
+    Platform.OS === 'web' ? (
+      <View style={styles.video}>
+        {React.createElement('iframe', {
+          src: embedUrl,
+          style: { width: '100%', height: '100%', border: 0 },
+          allow:
+            'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture',
+          allowFullScreen: true,
+        })}
+      </View>
+    ) : (
+      <WebView
+        source={{
+          uri: embedUrl,
+          headers: {
+            Referer: API_ORIGIN ? `${API_ORIGIN}/` : 'https://unarai.com/',
+          },
+        }}
+        style={styles.video}
+        javaScriptEnabled
+        domStorageEnabled
+        allowsFullscreenVideo
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        originWhitelist={['*']}
+        startInLoadingState
+        renderLoading={() => (
+          <View style={styles.webLoading}>
+            <ActivityIndicator size="large" color={colors.violet} />
+          </View>
+        )}
+      />
+    );
+
+  const renderTopOverlay = (fullscreenMode: boolean) => (
+    <View
+      style={[
+        styles.embedTopOverlay,
+        fullscreenMode && { top: 28, left: 16, right: 16 },
+      ]}
+      pointerEvents="box-none"
+    >
+      {durationMinutes > 0 ? (
+        <View style={styles.floatingDurationPill}>
+          <Clock size={11} color="#6FFBBE" />
+          <Text style={styles.floatingDurationText}>{durationMinutes} წთ</Text>
         </View>
       ) : (
-        <WebView
-          source={{
-            uri: embedUrl,
-            headers: {
-              Referer: API_ORIGIN ? `${API_ORIGIN}/` : 'https://unarai.com/',
-            },
-          }}
-          style={styles.video}
-          javaScriptEnabled
-          domStorageEnabled
-          allowsFullscreenVideo
-          allowsInlineMediaPlayback
-          mediaPlaybackRequiresUserAction={false}
-          originWhitelist={['*']}
-          startInLoadingState
-          renderLoading={() => (
-            <View style={styles.webLoading}>
-              <ActivityIndicator size="large" color={colors.violet} />
-            </View>
-          )}
-        />
+        <View />
       )}
 
-      {/* Floating inside top of video player (never blocks bottom iframe controls) */}
-      <View style={styles.embedTopOverlay} pointerEvents="box-none">
-        {durationMinutes > 0 ? (
-          <View style={styles.floatingDurationPill}>
-            <Clock size={11} color="#6FFBBE" />
-            <Text style={styles.floatingDurationText}>{durationMinutes} წთ</Text>
-          </View>
-        ) : (
-          <View />
-        )}
-
-        <Pressable onPress={onOpenAiExplain} style={styles.aiExplainWrap}>
+      <View style={styles.controlsRight}>
+        <Pressable
+          onPress={() => {
+            if (isFullscreen) setIsFullscreen(false);
+            onOpenAiExplain();
+          }}
+          style={styles.aiExplainWrap}
+        >
           <LinearGradient
             colors={['rgba(124,58,237,0.94)', 'rgba(82,24,229,0.94)']}
             start={{ x: 0, y: 0 }}
@@ -171,8 +184,43 @@ function EmbedVideoBox({
             <Text style={styles.aiExplainText}>AI ახსნა</Text>
           </LinearGradient>
         </Pressable>
+
+        <Pressable
+          style={styles.fsBtn}
+          onPress={() => setIsFullscreen((prev) => !prev)}
+          hitSlop={6}
+        >
+          {fullscreenMode ? (
+            <Minimize2 size={15} color="#FFFFFF" />
+          ) : (
+            <Maximize size={15} color="#FFFFFF" />
+          )}
+        </Pressable>
       </View>
     </View>
+  );
+
+  return (
+    <>
+      <View style={styles.videoWrap}>
+        {!isFullscreen && renderWebContent()}
+        {!isFullscreen && renderTopOverlay(false)}
+      </View>
+
+      <Modal
+        visible={isFullscreen}
+        animationType="fade"
+        statusBarTranslucent
+        supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
+        onRequestClose={() => setIsFullscreen(false)}
+      >
+        <StatusBar hidden={isFullscreen} />
+        <View style={styles.fullscreenRoot}>
+          {renderWebContent()}
+          {renderTopOverlay(true)}
+        </View>
+      </Modal>
+    </>
   );
 }
 

@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Updates from 'expo-updates';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
@@ -136,6 +137,25 @@ function ThemedRootStack() {
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    if (__DEV__) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await Updates.checkForUpdateAsync();
+        if (active && res.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch {
+        // ignore offline or unsupported runtime
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
