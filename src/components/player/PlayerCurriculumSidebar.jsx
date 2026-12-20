@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Lock, Award, CheckCircle, HelpCircle, Code, Play, Search,
   ChevronDown, ChevronUp, BookOpen, Check, Upload, Star,
-  BookmarkPlus
+  BookmarkPlus, Clock
 } from 'lucide-react';
 import { getLiveLessonRating } from '../../hooks/useLessonRatingsLive';
 
@@ -21,10 +21,15 @@ export function PlayerCurriculumSidebar({
   isExamFocusActive = false,
   currentVideoTime = 0,
   onQuickBookmark,
+  onSaveChapterNote,
+  lessonChapters = [],
+  onSeekToTime,
 }) {
   const [syllabusQuery, setSyllabusQuery] = useState('');
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'incomplete'
   const [collapsedSections, setCollapsedSections] = useState({});
+  const [chaptersOpen, setChaptersOpen] = useState(true);
+  const [savedChapterMap, setSavedChapterMap] = useState({});
   const [quickNoteText, setQuickNoteText] = useState('');
   const [savingQuickNote, setSavingQuickNote] = useState(false);
   const [quickNoteSaved, setQuickNoteSaved] = useState(false);
@@ -56,6 +61,31 @@ export function PlayerCurriculumSidebar({
 
   const toggleSection = (key) => {
     setCollapsedSections(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  // Determine which video chapter is currently active based on currentVideoTime
+  const activeChapterIdx = (() => {
+    if (!Array.isArray(lessonChapters) || lessonChapters.length === 0) return -1;
+    let found = -1;
+    for (let i = 0; i < lessonChapters.length; i += 1) {
+      const sec = Number(lessonChapters[i]?.seconds ?? 0);
+      if (currentVideoTime >= sec) found = i;
+    }
+    return found;
+  })();
+
+  const handleSaveChapterBookmark = async (e, chapter, idx) => {
+    e.stopPropagation();
+    const saveFn = onSaveChapterNote || onQuickBookmark;
+    const key = `${activeLesson?.id || 'lesson'}-${idx}`;
+    if (!saveFn || savedChapterMap[key]) return;
+    const text = `⏱️ ${chapter.title}${chapter.note ? `: ${chapter.note}` : ''}`;
+    try {
+      await saveFn(text, chapter.seconds);
+      setSavedChapterMap((prev) => ({ ...prev, [key]: true }));
+    } catch {
+      // ignore bookmark error
+    }
   };
 
   return (
@@ -206,65 +236,162 @@ export function PlayerCurriculumSidebar({
                       const { averageRating, ratingsCount } = getLiveLessonRating(lesson, liveRatingsByLesson);
 
                       const isLockedByExam = isExamFocusActive && !isCurrent;
-                      return (
-                        <button
-                          key={lesson.id || lIdx}
-                          type="button"
-                          onClick={() => handleLessonSwitch(lesson)}
-                          className={`w-full flex items-center justify-between p-2.5 rounded-lg text-left transition-colors ${
-                            !isUnlocked || isLockedByExam
-                              ? 'text-[#777587] opacity-65 cursor-not-allowed'
-                              : isCurrent
-                              ? 'bg-[#7C3AED] text-white shadow-sm cursor-pointer'
-                              : 'bg-white/70 hover:bg-white text-[#0B0719] cursor-pointer'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                            {isCurrent ? (
-                              <Play className="w-4 h-4 text-white fill-white shrink-0 animate-pulse" />
-                            ) : isLockedByExam ? (
-                              <Lock className="w-4 h-4 text-amber-500 shrink-0" />
-                            ) : isDone ? (
-                              <CheckCircle className="w-4 h-4 text-[#006C49] shrink-0" />
-                            ) : !isUnlocked ? (
-                              <Lock className="w-4 h-4 text-[#777587] shrink-0" />
-                            ) : type === 'Quiz' ? (
-                              <HelpCircle className="w-4 h-4 text-[#6D28D9] shrink-0" />
-                            ) : type === 'Assignment' ? (
-                              <Upload className="w-4 h-4 text-amber-600 shrink-0" />
-                            ) : (
-                              <Play className="w-4 h-4 text-[#464555] shrink-0" />
-                            )}
-                            <span className={`text-xs truncate ${isCurrent ? 'font-semibold' : ''}`}>
-                              {lesson.title}
-                            </span>
-                          </div>
+                      const showNestedChapters =
+                        isCurrent &&
+                        !isExamFocusActive &&
+                        Array.isArray(lessonChapters) &&
+                        lessonChapters.length > 0;
 
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {ratingsCount > 0 && (
-                              <span
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                  isCurrent
-                                    ? 'bg-white/15 text-[#FDE68A]'
-                                    : 'bg-[#FFFBEB] text-[#B45309] border border-[#F59E0B]/25'
-                                }`}
-                                title={`ლექციის შეფასება: ${averageRating.toFixed(1)} (${ratingsCount})`}
-                              >
-                                <Star className={`w-2.5 h-2.5 ${isCurrent ? 'text-[#FBBF24] fill-[#FBBF24]' : 'text-[#F59E0B] fill-[#F59E0B]'}`} />
-                                <span>{averageRating.toFixed(1)}</span>
-                                <span className={isCurrent ? 'text-[#E0E7FF]' : 'text-[#92400E]'}>({ratingsCount})</span>
+                      return (
+                        <div key={lesson.id || lIdx} className="flex flex-col gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleLessonSwitch(lesson)}
+                            className={`w-full flex items-center justify-between p-2.5 rounded-lg text-left transition-colors ${
+                              !isUnlocked || isLockedByExam
+                                ? 'text-[#777587] opacity-65 cursor-not-allowed'
+                                : isCurrent
+                                ? 'bg-[#7C3AED] text-white shadow-sm cursor-pointer'
+                                : 'bg-white/70 hover:bg-white text-[#0B0719] cursor-pointer'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                              {isCurrent ? (
+                                <Play className="w-4 h-4 text-white fill-white shrink-0 animate-pulse" />
+                              ) : isLockedByExam ? (
+                                <Lock className="w-4 h-4 text-amber-500 shrink-0" />
+                              ) : isDone ? (
+                                <CheckCircle className="w-4 h-4 text-[#006C49] shrink-0" />
+                              ) : !isUnlocked ? (
+                                <Lock className="w-4 h-4 text-[#777587] shrink-0" />
+                              ) : type === 'Quiz' ? (
+                                <HelpCircle className="w-4 h-4 text-[#6D28D9] shrink-0" />
+                              ) : type === 'Assignment' ? (
+                                <Upload className="w-4 h-4 text-amber-600 shrink-0" />
+                              ) : (
+                                <Play className="w-4 h-4 text-[#464555] shrink-0" />
+                              )}
+                              <span className={`text-xs truncate ${isCurrent ? 'font-semibold' : ''}`}>
+                                {lesson.title}
                               </span>
-                            )}
-                            {isCurrent && (
-                              <span className="w-2 h-2 rounded-full bg-[#6FFBBF] animate-ping" />
-                            )}
-                            <span className={`font-mono text-xs ${
-                              isCurrent ? 'font-bold text-[#DAD7FF]' : 'text-[#464555]'
-                            }`}>
-                              {lesson.durationMinutes ? `${lesson.durationMinutes}:00` : '15:00'}
-                            </span>
-                          </div>
-                        </button>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {ratingsCount > 0 && (
+                                <span
+                                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                    isCurrent
+                                      ? 'bg-white/15 text-[#FDE68A]'
+                                      : 'bg-[#FFFBEB] text-[#B45309] border border-[#F59E0B]/25'
+                                  }`}
+                                  title={`ლექციის შეფასება: ${averageRating.toFixed(1)} (${ratingsCount})`}
+                                >
+                                  <Star className={`w-2.5 h-2.5 ${isCurrent ? 'text-[#FBBF24] fill-[#FBBF24]' : 'text-[#F59E0B] fill-[#F59E0B]'}`} />
+                                  <span>{averageRating.toFixed(1)}</span>
+                                  <span className={isCurrent ? 'text-[#E0E7FF]' : 'text-[#92400E]'}>({ratingsCount})</span>
+                                </span>
+                              )}
+                              {isCurrent && (
+                                <span className="w-2 h-2 rounded-full bg-[#6FFBBF] animate-ping" />
+                              )}
+                              <span className={`font-mono text-xs ${
+                                isCurrent ? 'font-bold text-[#DAD7FF]' : 'text-[#464555]'
+                              }`}>
+                                {lesson.durationMinutes ? `${lesson.durationMinutes}:00` : '15:00'}
+                              </span>
+                            </div>
+                          </button>
+
+                          {/* Nested Collapsible Video Key Moments directly under the active lesson */}
+                          {showNestedChapters && (
+                            <div className="ml-3 pl-3 border-l-2 border-[#7C3AED]/40 mt-0.5 mb-1 space-y-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setChaptersOpen((v) => !v)}
+                                className="w-full flex items-center justify-between px-2 py-1 rounded-lg text-[11px] font-bold text-[#6D28D9] hover:bg-[#F4F4F6] transition-colors cursor-pointer"
+                              >
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Clock className="w-3.5 h-3.5" />
+                                  <span>მთავარი მომენტები ({lessonChapters.length})</span>
+                                </span>
+                                <ChevronDown
+                                  className={`w-3.5 h-3.5 transition-transform duration-200 ${chaptersOpen ? 'rotate-180' : ''}`}
+                                />
+                              </button>
+
+                              {chaptersOpen && (
+                                <div className="space-y-1 max-h-[260px] overflow-y-auto pr-0.5">
+                                  {lessonChapters.map((ch, chIdx) => {
+                                    const isChapterActive = chIdx === activeChapterIdx;
+                                    const chapterSaveKey = `${activeLesson?.id || 'lesson'}-${chIdx}`;
+                                    const isSaved = Boolean(savedChapterMap[chapterSaveKey]);
+                                    return (
+                                      <div
+                                        key={`${ch.seconds}-${chIdx}`}
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => onSeekToTime?.(ch.seconds)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            onSeekToTime?.(ch.seconds);
+                                          }
+                                        }}
+                                        className={`group/ch w-full flex items-start justify-between gap-2 p-2 rounded-lg border text-left transition-all cursor-pointer ${
+                                          isChapterActive
+                                            ? 'bg-[#F5F2FF] border-[#7C3AED]/50 shadow-xs'
+                                            : 'bg-white/70 hover:bg-white border-[#E2E8F0]'
+                                        }`}
+                                      >
+                                        <div className="min-w-0 flex-1 space-y-0.5">
+                                          <div className="flex items-center gap-1.5">
+                                            <span
+                                              className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${
+                                                isChapterActive
+                                                  ? 'bg-[#7C3AED] text-white'
+                                                  : 'bg-[#F4F4F6] text-[#6D28D9]'
+                                              }`}
+                                            >
+                                              {ch.timestamp || formatTimestampClock(ch.seconds)}
+                                            </span>
+                                            <span className="text-[11px] font-bold text-[#0B0719] truncate">
+                                              {ch.title}
+                                            </span>
+                                          </div>
+                                          {ch.note && (
+                                            <p className="text-[10px] text-[#777587] line-clamp-2 leading-snug">
+                                              {ch.note}
+                                            </p>
+                                          )}
+                                        </div>
+
+                                        {(onSaveChapterNote || onQuickBookmark) && (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => handleSaveChapterBookmark(e, ch, chIdx)}
+                                            disabled={isSaved}
+                                            title={isSaved ? 'შენახულია ჩანაწერებში' : 'ჩანაწერად შენახვა'}
+                                            className={`p-1 rounded-md shrink-0 transition-opacity cursor-pointer ${
+                                              isSaved
+                                                ? 'text-emerald-500 opacity-100'
+                                                : 'text-[#777587] hover:text-[#7C3AED] opacity-60 group-hover/ch:opacity-100'
+                                            }`}
+                                          >
+                                            {isSaved ? (
+                                              <Check className="w-3.5 h-3.5" />
+                                            ) : (
+                                              <BookmarkPlus className="w-3.5 h-3.5" />
+                                            )}
+                                          </button>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>

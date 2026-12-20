@@ -454,6 +454,9 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
                 isExamFocusActive={quizEngine.isExamFocusActive}
                 currentVideoTime={currentVideoTime}
                 onQuickBookmark={qaAndNotes.handleQuickBookmark}
+                onSaveChapterNote={qaAndNotes.handleSaveSummaryToNotes}
+                lessonChapters={lessonChapters}
+                onSeekToTime={handleSeekToTime}
               />
             </div>
           </div>

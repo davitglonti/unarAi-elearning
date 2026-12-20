@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Sparkles, FileText, BookmarkPlus, Video, Play, Clock, ChevronDown
+  Sparkles, FileText, BookmarkPlus, Video, ChevronDown
 } from 'lucide-react';
 import LessonStudyMaterialsCard from '../LessonStudyMaterialsCard';
 
@@ -21,11 +21,9 @@ export function AiVideoAnalysisPanel({
   loadingCheatSheet,
   handleLoadCheatSheet,
   canRefreshMaterials,
-  handleSeekToTime,
 }) {
   const [openSections, setOpenSections] = useState({
     cheatSheet: true,
-    timestamps: false,
   });
 
   const toggleSection = (key) => {
@@ -217,68 +215,6 @@ export function AiVideoAnalysisPanel({
         initialMaterials={analysis?.studyMaterials || null}
         canRefresh={canRefreshMaterials}
       />
-
-      {/* 4. Collapsible Vertical Chapter Timeline for Key Timestamps */}
-      {Array.isArray(analysis.keyTimestamps) && analysis.keyTimestamps.length > 0 && (
-        <div className="rounded-2xl bg-[#FAFAFB] border border-[#E2E8F0] overflow-hidden">
-          <button
-            type="button"
-            onClick={() => toggleSection('timestamps')}
-            aria-expanded={openSections.timestamps}
-            className="w-full p-4 text-xs font-bold text-[#0B0719] cursor-pointer select-none flex items-center justify-between gap-2 hover:bg-[#F4F4F6]/70 transition-colors"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#7C3AED]" />
-              <span>ვიდეოს მთავარი მომენტები ({analysis.keyTimestamps.length})</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-[#7C3AED] px-2.5 py-0.5 rounded-full bg-white border border-[#7C3AED]/20">
-                {openSections.timestamps ? 'ჩაკეცვა' : 'გაშლა'}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-[#464555] transition-transform duration-200 ${openSections.timestamps ? 'rotate-180' : ''}`}
-              />
-            </span>
-          </button>
-
-          {openSections.timestamps && (
-            <div className="px-4 pb-4 pt-2 border-t border-[#E2E8F0]">
-              <div className="space-y-2.5 relative before:absolute before:left-[17px] before:top-4 before:bottom-4 before:w-[1px] before:bg-[#E2E8F0]">
-                {analysis.keyTimestamps.map((ts, idx) => (
-                  <div key={idx} className="relative pl-10 group/ts">
-                    <span className="absolute left-3 top-4 w-2.5 h-2.5 rounded-full bg-[#7C3AED] ring-4 ring-[#F4F4F6] group-hover/ts:scale-125 transition-transform" />
-                    <div className="p-3.5 rounded-2xl bg-[#F4F4F6] hover:bg-white border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleSeekToTime && handleSeekToTime(ts.seconds)}
-                            className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 hover:bg-cyan-400 hover:text-[#0B0719] text-unar-cyan font-mono text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                          >
-                            <Play className="w-2.5 h-2.5 fill-current" />
-                            <span>{ts.timestamp}</span>
-                          </button>
-                          <span className="text-xs font-bold text-[#0B0719]">{ts.title}</span>
-                        </div>
-                        {ts.note && <p className="text-xs text-[#464555] leading-relaxed">{ts.note}</p>}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleSaveNoteAtTimestamp(`ts_${idx}`, `⏱️ ${ts.title}: ${ts.note || ''}`, ts.seconds)}
-                        disabled={savedTimestampMap[`ts_${idx}`]}
-                        className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#F4F4F6] border border-[#E2E8F0] text-[11px] font-bold text-[#0B0719] inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60 transition-colors"
-                      >
-                        <BookmarkPlus className="w-3.5 h-3.5 text-unar-cyan" />
-                        <span>{savedTimestampMap[`ts_${idx}`] ? 'ჩანაწერებშია ✓' : '+ ჩანაწერად შენახვა'}</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
