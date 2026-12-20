@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -49,48 +49,64 @@ export function PlayerAiHandRaiseModal({
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const autoExplainedKeyRef = useRef<string>('');
 
   const timeLabel = formatPlayerClock(timestampSeconds);
 
-  const askQuestion = async (promptText: string, useTimestampNote = false) => {
-    if (!promptText.trim() || loading) return;
-    const userMsg: AiChatMessage = { role: 'user', content: promptText.trim() };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
-    setInput('');
-    setLoading(true);
+  const askQuestion = useCallback(
+    async (promptText: string, useTimestampNote = false) => {
+      if (!promptText.trim()) return;
+      const userMsg: AiChatMessage = { role: 'user', content: promptText.trim() };
+      setMessages((prev) => [...prev, userMsg]);
+      setInput('');
+      setLoading(true);
 
-    try {
-      let reply = '';
-      if (useTimestampNote) {
-        try {
-          const noteRes = await api.ai.generateTimestampNote(lessonId, timestampSeconds);
-          reply = noteRes.note || noteRes.explanation || noteRes.content || noteRes.reply || '';
-        } catch {
-          // fallback to timestamp-aware chat if timestamp-note endpoint isn't cached
+      try {
+        let reply = '';
+        if (useTimestampNote) {
+          try {
+            const noteRes = await api.ai.generateTimestampNote(
+              lessonId,
+              timestampSeconds
+            );
+            reply =
+              noteRes.note ||
+              noteRes.explanation ||
+              noteRes.content ||
+              noteRes.reply ||
+              '';
+          } catch {
+            // fallback to timestamp-aware chat if timestamp-note endpoint isn't cached
+          }
         }
-      }
 
-      if (!reply) {
-        const groundedPrompt = `[ვიდეოს მომენტი ${timeLabel} — ლექცია: "${lessonTitle}"] ${promptText.trim()}`;
-        const res = await api.ai.chat(
-          courseId,
-          lessonId,
-          groundedPrompt,
-          nextHistory.slice(-6)
-        );
-        reply = res.reply || res.answer || res.message || 'პასუხი ვერ მოიძებნა.';
-      }
+        if (!reply) {
+          const groundedPrompt = `[ვიდეოს მომენტი ${timeLabel} — ლექცია: "${lessonTitle}"] ${promptText.trim()}`;
+          const res = await api.ai.chat(courseId, lessonId, groundedPrompt, []);
+          reply = res.reply || res.answer || res.message || 'პასუხი ვერ მოიძებნა.';
+        }
 
-      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'AI მენტორთან კავშირი ვერ მოხერხდა.';
-      setMessages((prev) => [...prev, { role: 'assistant', content: msg }]);
-    } finally {
-      setLoading(false);
-    }
-  };
+        setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : 'AI მენტორთან კავშირი ვერ მოხერხდა.';
+        setMessages((prev) => [...prev, { role: 'assistant', content: msg }]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [courseId, lessonId, lessonTitle, timeLabel, timestampSeconds]
+  );
+
+  // Automatically explain the exact paused moment as soon as AI Explain opens (matching web)
+  useEffect(() => {
+    if (!visible) return;
+    const key = `${lessonId}:${timestampSeconds}`;
+    if (autoExplainedKeyRef.current === key) return;
+    autoExplainedKeyRef.current = key;
+    setMessages([]);
+    askQuestion(`ამიხსენი ${timeLabel} მომენტი დეტალურად`, true);
+  }, [visible, lessonId, timestampSeconds, timeLabel, askQuestion]);
 
   return (
     <Modal

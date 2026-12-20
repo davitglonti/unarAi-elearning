@@ -19,6 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { usePreventScreenCapture } from 'expo-screen-capture';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { WebView } from 'react-native-webview';
 import {
   BookOpenCheck,
@@ -61,6 +62,19 @@ import type { AiChatMessage, LessonLearn } from '@/src/types/api';
 type PlayerTab = 'lessons' | 'quiz' | 'study' | 'notes' | 'ai';
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+
+async function setLandscapeOrientation(landscape: boolean) {
+  if (Platform.OS === 'web') return;
+  try {
+    if (landscape) {
+      await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
+    } else {
+      await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+    }
+  } catch {
+    // ignore if unsupported in current runtime
+  }
+}
 
 function isEmbedVideoUrl(url: string): boolean {
   if (!url) return false;
@@ -108,6 +122,13 @@ function EmbedVideoBox({
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
+    setLandscapeOrientation(isFullscreen);
+    return () => {
+      if (isFullscreen) setLandscapeOrientation(false);
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
     const interval = setInterval(() => {
       api.learning.recordWatchTime(courseId, lessonId, 15).catch(() => {});
     }, 15_000);
@@ -149,11 +170,11 @@ function EmbedVideoBox({
       />
     );
 
-  const renderTopOverlay = (fullscreenMode: boolean) => (
+  const renderEmbedOverlay = (fullscreenMode: boolean) => (
     <View
       style={[
-        styles.embedTopOverlay,
-        fullscreenMode && { top: 28, left: 16, right: 16 },
+        styles.embedBottomOverlay,
+        fullscreenMode && { bottom: 18, left: 18, right: 18 },
       ]}
       pointerEvents="box-none"
     >
@@ -175,12 +196,12 @@ function EmbedVideoBox({
           style={styles.aiExplainWrap}
         >
           <LinearGradient
-            colors={['rgba(124,58,237,0.94)', 'rgba(82,24,229,0.94)']}
+            colors={['rgba(124,58,237,0.95)', 'rgba(82,24,229,0.95)']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.aiExplainBtn}
           >
-            <Hand size={13} color="#FFFFFF" />
+            <Hand size={12} color="#FFFFFF" />
             <Text style={styles.aiExplainText}>AI ახსნა</Text>
           </LinearGradient>
         </Pressable>
@@ -204,7 +225,7 @@ function EmbedVideoBox({
     <>
       <View style={styles.videoWrap}>
         {!isFullscreen && renderWebContent()}
-        {!isFullscreen && renderTopOverlay(false)}
+        {!isFullscreen && renderEmbedOverlay(false)}
       </View>
 
       <Modal
@@ -217,7 +238,7 @@ function EmbedVideoBox({
         <StatusBar hidden={isFullscreen} />
         <View style={styles.fullscreenRoot}>
           {renderWebContent()}
-          {renderTopOverlay(true)}
+          {renderEmbedOverlay(true)}
         </View>
       </Modal>
     </>
@@ -354,6 +375,13 @@ function NativeLessonVideoBox({
     scheduleAutoHide(isPlaying);
   };
 
+  useEffect(() => {
+    setLandscapeOrientation(isFullscreen);
+    return () => {
+      if (isFullscreen) setLandscapeOrientation(false);
+    };
+  }, [isFullscreen]);
+
   const handleToggleFullscreen = () => {
     setIsFullscreen((prev) => !prev);
     setShowOverlay(true);
@@ -391,28 +419,8 @@ function NativeLessonVideoBox({
           ]}
           pointerEvents="box-none"
         >
-          {/* Top inside video: Live Time + AI Hand-Raise Explain button */}
-          <View style={styles.overlayTopRow}>
-            <View style={styles.floatingDurationPill}>
-              <Clock size={11} color="#6FFBBE" />
-              <Text style={styles.floatingDurationText}>
-                {formatPlayerClock(nowSec)} /{' '}
-                {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
-              </Text>
-            </View>
-
-            <Pressable onPress={handleAiHandRaise} style={styles.aiExplainWrap}>
-              <LinearGradient
-                colors={['rgba(124,58,237,0.95)', 'rgba(82,24,229,0.95)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.aiExplainBtn}
-              >
-                <Hand size={13} color="#FFFFFF" />
-                <Text style={styles.aiExplainText}>AI ახსნა</Text>
-              </LinearGradient>
-            </Pressable>
-          </View>
+          {/* Top spacer (keeps center controls cleanly centered) */}
+          <View style={styles.overlayTopRow} />
 
           {/* Center inside video: -10s / Play-Pause / +10s */}
           <View style={styles.overlayCenterRow}>
@@ -452,9 +460,9 @@ function NativeLessonVideoBox({
             </Pressable>
           </View>
 
-          {/* Bottom inside video: Seekable Progress Bar + Time + Speed + Fullscreen */}
+          {/* Bottom inside video: Seekable Progress Bar + Time + AI Explain + Speed + Fullscreen */}
           <LinearGradient
-            colors={['transparent', 'rgba(11,7,25,0.88)']}
+            colors={['transparent', 'rgba(11,7,25,0.9)']}
             style={styles.overlayBottom}
           >
             <Pressable
@@ -487,6 +495,19 @@ function NativeLessonVideoBox({
                 >
                   <Text style={styles.speedText}>{SPEEDS[speedIdx]}x</Text>
                 </Pressable>
+
+                <Pressable onPress={handleAiHandRaise} style={styles.aiExplainWrap}>
+                  <LinearGradient
+                    colors={['rgba(124,58,237,0.95)', 'rgba(82,24,229,0.95)']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.aiExplainBtn}
+                  >
+                    <Hand size={12} color="#FFFFFF" />
+                    <Text style={styles.aiExplainText}>AI ახსნა</Text>
+                  </LinearGradient>
+                </Pressable>
+
                 <Pressable
                   style={styles.fsBtn}
                   onPress={handleToggleFullscreen}
@@ -1078,9 +1099,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     opacity: 0.85,
   },
-  embedTopOverlay: {
+  embedBottomOverlay: {
     position: 'absolute',
-    top: 10,
+    bottom: 10,
     left: 10,
     right: 10,
     flexDirection: 'row',

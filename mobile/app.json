@@ -2,7 +2,7 @@
   "expo": {
     "name": "UnarAi",
     "slug": "unarai-student",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -11,7 +11,7 @@
       "enabled": true,
       "checkAutomatically": "ON_LOAD"
     },
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/unarai-app-icon.png",
     "scheme": "unarai",
     "userInterfaceStyle": "automatic",
