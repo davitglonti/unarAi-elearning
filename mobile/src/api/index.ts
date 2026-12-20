@@ -418,6 +418,28 @@ export const notificationsApi = {
   },
 };
 
+export interface SignedVideoPlayback {
+  videoId: string;
+  embedUrl: string;
+  hlsUrl: string;
+  directPlayUrl: string;
+  expiresAt: number;
+  token: string;
+  ttlSeconds: number;
+}
+
+export const videosApi = {
+  async getSignedPlayback(
+    videoGuidOrLessonId: string,
+    courseId?: string
+  ): Promise<SignedVideoPlayback> {
+    const qs = courseId ? `?courseId=${encodeURIComponent(courseId)}` : '';
+    return request<SignedVideoPlayback>(
+      `/videos/${encodeURIComponent(videoGuidOrLessonId)}/signed-playback${qs}`
+    );
+  },
+};
+
 export const api = {
   auth: authApi,
   users: usersApi,
@@ -425,6 +447,7 @@ export const api = {
   courses: coursesApi,
   enrollments: enrollmentsApi,
   learning: learningApi,
+  videos: videosApi,
   quizzes: quizzesApi,
   ai: aiApi,
   certificates: certificatesApi,

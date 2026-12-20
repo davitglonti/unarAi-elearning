@@ -16,6 +16,7 @@ import {
   Building2,
   ChevronRight,
   Crown,
+  Download,
   Globe,
   LogOut,
   Moon,
@@ -33,13 +34,16 @@ import {
   getAvatarFrameMeta,
 } from '@/src/components/UnarAvatarFrame';
 import { useAuth } from '@/src/context/AuthContext';
+import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import { resolveBackendUrl } from '@/src/api/httpClient';
+import { formatBytes } from '@/src/services/offlineDownloads';
 import { colors } from '@/src/theme/colors';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { downloads, totalBytes } = useDownloads();
   const { isDark, palette, toggleDarkMode } = useTheme();
   const avatarUri = resolveBackendUrl(user?.avatarUrl);
 
@@ -173,6 +177,28 @@ export default function ProfileScreen() {
             </Text>
             <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
               {certsCount} მოპოვებული სერტიფიკატი
+            </Text>
+          </View>
+          <ChevronRight size={18} color={palette.textMuted} />
+        </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+        <Pressable
+          style={styles.menuRow}
+          onPress={() => router.push('/downloads' as never)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: palette.violetLight }]}>
+            <Download size={18} color={palette.violet} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
+              ჩამოტვირთვები (ოფლაინ)
+            </Text>
+            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
+              {downloads.length > 0
+                ? `${downloads.length} ვიდეო • ${formatBytes(totalBytes)}`
+                : 'ჩამოტვირთე ლექციები უინტერნეტოდ საყურებლად'}
             </Text>
           </View>
           <ChevronRight size={18} color={palette.textMuted} />

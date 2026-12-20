@@ -27,6 +27,7 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  Download,
   Hand,
   HelpCircle,
   ListVideo,
@@ -38,6 +39,8 @@ import {
   RotateCw,
   Send,
   StickyNote,
+  WifiOff,
+  X,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
@@ -47,7 +50,12 @@ import {
   resolveBackendUrl,
 } from '@/src/api/httpClient';
 import { useAuth } from '@/src/context/AuthContext';
+import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
+import {
+  canDownloadLessonVideo,
+  formatBytes,
+} from '@/src/services/offlineDownloads';
 import { NotesQaTab } from '@/src/components/player/NotesQaTab';
 import {
   PlayerAiHandRaiseModal,
@@ -252,6 +260,7 @@ function NativeLessonVideoBox({
   initialPositionSeconds,
   fallbackDurationMinutes,
   authHeaders,
+  isOffline,
   onTimeTick,
   onOpenAiExplain,
 }: {
@@ -261,6 +270,7 @@ function NativeLessonVideoBox({
   initialPositionSeconds: number;
   fallbackDurationMinutes: number;
   authHeaders?: Record<string, string>;
+  isOffline?: boolean;
   onTimeTick: (seconds: number) => void;
   onOpenAiExplain: (pausedAtSeconds: number) => void;
 }) {
@@ -419,8 +429,15 @@ function NativeLessonVideoBox({
           ]}
           pointerEvents="box-none"
         >
-          {/* Top spacer (keeps center controls cleanly centered) */}
-          <View style={styles.overlayTopRow} />
+          {/* Top row (offline badge when playing from local encrypted storage) */}
+          <View style={styles.overlayTopRow}>
+            {isOffline && (
+              <View style={styles.offlineBadge}>
+                <WifiOff size={11} color="#6FFBBE" />
+                <Text style={styles.offlineBadgeText}>ოფლაინ</Text>
+              </View>
+            )}
+          </View>
 
           {/* Center inside video: -10s / Play-Pause / +10s */}
           <View style={styles.overlayCenterRow}>
@@ -570,16 +587,28 @@ function NativeLessonVideoBox({
 export default function CoursePlayerScreen() {
   usePreventScreenCapture();
 
-  const { courseId, title } = useLocalSearchParams<{
+  const { courseId, title, lessonId: initialLessonId } = useLocalSearchParams<{
     courseId: string;
     title?: string;
+    lessonId?: string;
   }>();
   const { token } = useAuth();
   const { palette } = useTheme();
+  const {
+    downloads,
+    activeProgress,
+    getDownload,
+    getLocalVideoUri,
+    downloadLesson,
+    cancelDownload,
+    removeDownload,
+  } = useDownloads();
   const queryClient = useQueryClient();
 
   const [deviceId, setDeviceId] = useState<string>('');
-  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(
+    initialLessonId || null
+  );
   const [activeTab, setActiveTab] = useState<PlayerTab>('lessons');
   const [currentSeconds, setCurrentSeconds] = useState(0);
   const [aiModalVisible, setAiModalVisible] = useState(false);
@@ -671,16 +700,93 @@ export default function CoursePlayerScreen() {
   const resolvedVideoUrl = activeLesson?.videoUrl
     ? resolveBackendUrl(activeLesson.videoUrl)
     : '';
-  const isEmbed = isEmbedVideoUrl(resolvedVideoUrl);
+  const activeLocalUri = activeLesson ? getLocalVideoUri(activeLesson.id) : null;
+  const activeDownloadedRecord = activeLesson ? getDownload(activeLesson.id) : undefined;
+  const activeDownloadPct =
+    activeLesson && typeof activeProgress[activeLesson.id] === 'number'
+      ? Math.round(activeProgress[activeLesson.id] * 100)
+      : null;
+  const canDownloadActive = Boolean(
+    activeLesson && canDownloadLessonVideo(activeLesson.videoUrl)
+  );
+  const isEmbed = !activeLocalUri && isEmbedVideoUrl(resolvedVideoUrl);
+
+  const courseOfflineDownloads = useMemo(
+    () => downloads.filter((d) => d.courseId === courseId),
+    [downloads, courseId]
+  );
+
+  const activeOfflineFallback = useMemo(() => {
+    if (!courseOfflineDownloads.length) return null;
+    if (selectedLessonId) {
+      const match = courseOfflineDownloads.find((d) => d.lessonId === selectedLessonId);
+      if (match) return match;
+    }
+    return courseOfflineDownloads[0];
+  }, [courseOfflineDownloads, selectedLessonId]);
+
+  const handleDownloadAction = useCallback(
+    (lesson: LessonLearn) => {
+      const existing = getDownload(lesson.id);
+      if (existing) {
+        Alert.alert(
+          'ოფლაინ ვიდეოს წაშლა',
+          `წავშალოთ „${lesson.title}“ (${formatBytes(existing.sizeBytes)}) ტელეფონის მეხსიერებიდან?`,
+          [
+            { text: 'გაუქმება', style: 'cancel' },
+            {
+              text: 'წაშლა',
+              style: 'destructive',
+              onPress: () => {
+                removeDownload(lesson.id).catch(() => {});
+              },
+            },
+          ]
+        );
+        return;
+      }
+
+      if (typeof activeProgress[lesson.id] === 'number') {
+        cancelDownload(lesson.id).catch(() => {});
+        return;
+      }
+
+      if (!lesson.videoUrl) return;
+      downloadLesson({
+        lessonId: lesson.id,
+        courseId,
+        courseTitle: contentQuery.data?.title || title || 'კურსი',
+        lessonTitle: lesson.title,
+        durationMinutes: lesson.durationMinutes || 0,
+        videoUrl: lesson.videoUrl,
+      }).catch((err) => {
+        Alert.alert(
+          'ჩამოტვირთვა ვერ მოხერხდა',
+          err instanceof Error ? err.message : 'სცადე თავიდან.'
+        );
+      });
+    },
+    [
+      getDownload,
+      removeDownload,
+      activeProgress,
+      cancelDownload,
+      downloadLesson,
+      courseId,
+      contentQuery.data?.title,
+      title,
+    ]
+  );
 
   const nativeAuthHeaders = useMemo<Record<string, string> | undefined>(() => {
+    if (activeLocalUri) return undefined;
     if (!resolvedVideoUrl || !API_ORIGIN) return undefined;
     if (!resolvedVideoUrl.startsWith(API_ORIGIN)) return undefined;
     const headers: Record<string, string> = {};
     if (token) headers.Authorization = `Bearer ${token}`;
     if (deviceId) headers['X-Device-Id'] = deviceId;
     return headers;
-  }, [resolvedVideoUrl, token, deviceId]);
+  }, [activeLocalUri, resolvedVideoUrl, token, deviceId]);
 
   const tabs: { key: PlayerTab; label: string; icon: React.ReactNode }[] = [
     {
@@ -749,6 +855,80 @@ export default function CoursePlayerScreen() {
         <View style={styles.center}>
           <ActivityIndicator size="large" color={palette.violet} />
         </View>
+      ) : contentQuery.isError && activeOfflineFallback ? (
+        <>
+          <NativeLessonVideoBox
+            key={`offline-${activeOfflineFallback.lessonId}`}
+            videoUrl={activeOfflineFallback.localUri}
+            courseId={courseId}
+            lessonId={activeOfflineFallback.lessonId}
+            initialPositionSeconds={0}
+            fallbackDurationMinutes={activeOfflineFallback.durationMinutes}
+            isOffline
+            onTimeTick={setCurrentSeconds}
+            onOpenAiExplain={() =>
+              Alert.alert(
+                'ოფლაინ რეჟიმი',
+                'AI ახსნისთვის საჭიროა ინტერნეტთან კავშირი.'
+              )
+            }
+          />
+          <View
+            style={[
+              styles.lessonHeader,
+              { backgroundColor: palette.card, borderBottomColor: palette.border },
+            ]}
+          >
+            <View style={{ flex: 1 }}>
+              <Text
+                style={[styles.lessonTitle, { color: palette.textPrimary }]}
+                numberOfLines={2}
+              >
+                {activeOfflineFallback.lessonTitle}
+              </Text>
+              <Text style={[styles.lessonMeta, { color: palette.emerald }]}>
+                ოფლაინ რეჟიმი • {formatBytes(activeOfflineFallback.sizeBytes)}
+              </Text>
+            </View>
+          </View>
+          <ScrollView style={styles.bodyScroll} contentContainerStyle={{ padding: 14 }}>
+            <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>
+              ჩამოტვირთული გაკვეთილები ({courseOfflineDownloads.length})
+            </Text>
+            {courseOfflineDownloads.map((item) => {
+              const isSelected = item.lessonId === activeOfflineFallback.lessonId;
+              return (
+                <Pressable
+                  key={item.lessonId}
+                  style={[
+                    styles.lessonRow,
+                    {
+                      backgroundColor: isSelected ? palette.violetLight : palette.card,
+                      borderColor: isSelected ? palette.violet : palette.border,
+                    },
+                  ]}
+                  onPress={() => setSelectedLessonId(item.lessonId)}
+                >
+                  <CheckCircle2 size={18} color={palette.emerald} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[
+                        styles.lessonRowTitle,
+                        { color: isSelected ? palette.violet : palette.textPrimary },
+                        isSelected && { fontWeight: '700' },
+                      ]}
+                    >
+                      {item.lessonTitle}
+                    </Text>
+                    <Text style={[styles.lessonRowSub, { color: palette.textMuted }]}>
+                      {item.durationMinutes} წთ • {formatBytes(item.sizeBytes)}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </>
       ) : contentQuery.isError ? (
         <View style={styles.center}>
           <Text style={[styles.errorText, { color: palette.danger }]}>
@@ -757,7 +937,7 @@ export default function CoursePlayerScreen() {
         </View>
       ) : (
         <>
-          {resolvedVideoUrl && activeLesson ? (
+          {(activeLocalUri || resolvedVideoUrl) && activeLesson ? (
             isEmbed ? (
               <EmbedVideoBox
                 key={activeLesson.id}
@@ -769,13 +949,14 @@ export default function CoursePlayerScreen() {
               />
             ) : (
               <NativeLessonVideoBox
-                key={activeLesson.id}
-                videoUrl={resolvedVideoUrl}
+                key={`${activeLesson.id}-${activeLocalUri ? 'local' : 'net'}`}
+                videoUrl={activeLocalUri || resolvedVideoUrl}
                 courseId={courseId}
                 lessonId={activeLesson.id}
                 initialPositionSeconds={activeLesson.lastWatchedPositionSeconds || 0}
                 fallbackDurationMinutes={activeLesson.durationMinutes}
                 authHeaders={nativeAuthHeaders}
+                isOffline={Boolean(activeLocalUri)}
                 onTimeTick={setCurrentSeconds}
                 onOpenAiExplain={handleOpenAiExplain}
               />
@@ -810,33 +991,82 @@ export default function CoursePlayerScreen() {
                   {contentQuery.data?.progressPercentage ?? 0}%
                 </Text>
               </View>
-              <Pressable
-                style={[
-                  styles.completeBtn,
-                  {
-                    backgroundColor: activeLesson.isCompleted
-                      ? palette.emeraldBg
-                      : palette.violetLight,
-                  },
-                ]}
-                onPress={() => completeMutation.mutate(activeLesson)}
-                disabled={completeMutation.isPending}
-              >
-                <CheckCircle2
-                  size={15}
-                  color={activeLesson.isCompleted ? palette.emerald : palette.violet}
-                />
-                <Text
+              <View style={styles.lessonHeaderActions}>
+                {canDownloadActive && (
+                  <Pressable
+                    style={[
+                      styles.downloadHeaderBtn,
+                      {
+                        backgroundColor: activeDownloadedRecord
+                          ? palette.emeraldBg
+                          : activeDownloadPct !== null
+                            ? palette.violetLight
+                            : palette.surface,
+                        borderColor: activeDownloadedRecord
+                          ? palette.emerald
+                          : palette.border,
+                      },
+                    ]}
+                    onPress={() => handleDownloadAction(activeLesson)}
+                  >
+                    {activeDownloadPct !== null ? (
+                      <>
+                        <X size={13} color={palette.violet} />
+                        <Text
+                          style={[
+                            styles.downloadHeaderText,
+                            { color: palette.violet },
+                          ]}
+                        >
+                          {activeDownloadPct}%
+                        </Text>
+                      </>
+                    ) : activeDownloadedRecord ? (
+                      <>
+                        <CheckCircle2 size={13} color={palette.emerald} />
+                        <Text
+                          style={[
+                            styles.downloadHeaderText,
+                            { color: palette.emerald },
+                          ]}
+                        >
+                          ოფლაინ
+                        </Text>
+                      </>
+                    ) : (
+                      <Download size={15} color={palette.textPrimary} />
+                    )}
+                  </Pressable>
+                )}
+
+                <Pressable
                   style={[
-                    styles.completeBtnText,
+                    styles.completeBtn,
                     {
-                      color: activeLesson.isCompleted ? palette.emerald : palette.violet,
+                      backgroundColor: activeLesson.isCompleted
+                        ? palette.emeraldBg
+                        : palette.violetLight,
                     },
                   ]}
+                  onPress={() => completeMutation.mutate(activeLesson)}
+                  disabled={completeMutation.isPending}
                 >
-                  {activeLesson.isCompleted ? 'დასრულ.' : 'დასრულება'}
-                </Text>
-              </Pressable>
+                  <CheckCircle2
+                    size={15}
+                    color={activeLesson.isCompleted ? palette.emerald : palette.violet}
+                  />
+                  <Text
+                    style={[
+                      styles.completeBtnText,
+                      {
+                        color: activeLesson.isCompleted ? palette.emerald : palette.violet,
+                      },
+                    ]}
+                  >
+                    {activeLesson.isCompleted ? 'დასრულ.' : 'დასრულება'}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           )}
 
@@ -888,6 +1118,12 @@ export default function CoursePlayerScreen() {
                   </Text>
                   {section.lessons.map((lesson) => {
                     const isSelected = lesson.id === activeLesson?.id;
+                    const downloaded = getDownload(lesson.id);
+                    const pct =
+                      typeof activeProgress[lesson.id] === 'number'
+                        ? Math.round(activeProgress[lesson.id] * 100)
+                        : null;
+                    const downloadable = canDownloadLessonVideo(lesson.videoUrl);
                     return (
                       <Pressable
                         key={lesson.id}
@@ -926,8 +1162,44 @@ export default function CoursePlayerScreen() {
                           <Text style={[styles.lessonRowSub, { color: palette.textMuted }]}>
                             {lesson.durationMinutes} წთ
                             {lesson.hasQuiz ? ' • ტესტი' : ''}
+                            {downloaded ? ` • ოფლაინ (${formatBytes(downloaded.sizeBytes)})` : ''}
                           </Text>
                         </View>
+                        {downloadable && (
+                          <Pressable
+                            style={[
+                              styles.rowDownloadBtn,
+                              {
+                                backgroundColor: downloaded
+                                  ? palette.emeraldBg
+                                  : pct !== null
+                                    ? palette.violetLight
+                                    : palette.surface,
+                                borderColor: downloaded ? palette.emerald : palette.border,
+                              },
+                            ]}
+                            onPress={(e) => {
+                              e.stopPropagation();
+                              handleDownloadAction(lesson);
+                            }}
+                            hitSlop={6}
+                          >
+                            {pct !== null ? (
+                              <Text
+                                style={[
+                                  styles.rowDownloadPct,
+                                  { color: palette.violet },
+                                ]}
+                              >
+                                {pct}%
+                              </Text>
+                            ) : downloaded ? (
+                              <CheckCircle2 size={15} color={palette.emerald} />
+                            ) : (
+                              <Download size={15} color={palette.textSecondary} />
+                            )}
+                          </Pressable>
+                        )}
                       </Pressable>
                     );
                   })}
@@ -1252,6 +1524,60 @@ const styles = StyleSheet.create({
   },
   lessonTitle: { fontSize: 14.5, fontWeight: '800' },
   lessonMeta: { fontSize: 12, marginTop: 2 },
+  lessonHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  downloadHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minWidth: 34,
+    height: 34,
+    paddingHorizontal: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  downloadHeaderText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  rowDownloadBtn: {
+    minWidth: 32,
+    height: 32,
+    paddingHorizontal: 7,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowDownloadPct: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  offlineBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    marginLeft: 10,
+    backgroundColor: 'rgba(11, 7, 25, 0.78)',
+    borderWidth: 1,
+    borderColor: 'rgba(111, 251, 190, 0.4)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  offlineBadgeText: {
+    color: '#6FFBBE',
+    fontSize: 11,
+    fontWeight: '800',
+  },
   completeBtn: {
     flexDirection: 'row',
     alignItems: 'center',

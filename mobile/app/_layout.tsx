@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
+import { DownloadsProvider } from '@/src/context/DownloadsContext';
 import { ThemeProvider, useTheme } from '@/src/context/ThemeContext';
 
 export { ErrorBoundary } from 'expo-router';
@@ -124,6 +125,13 @@ function ThemedRootStack() {
             }}
           />
           <Stack.Screen
+            name="downloads"
+            options={{
+              title: 'ჩამოტვირთვები (ოფლაინ)',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
             name="player/[courseId]"
             options={{
               title: 'კურსის პლეერი',
@@ -160,7 +168,9 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <ThemedRootStack />
+          <DownloadsProvider>
+            <ThemedRootStack />
+          </DownloadsProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
