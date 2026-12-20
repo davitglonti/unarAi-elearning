@@ -24,6 +24,7 @@ import { api } from '../services/api';
 import { isDisposableEmail, DISPOSABLE_EMAIL_ERROR } from '../utils/emailValidation';
 import BrandLogo from '../components/common/BrandLogo';
 import { useSettings } from '../context/SettingsContext';
+import { useTheme } from '../context/ThemeContext';
 import { GoogleAccountChooserModal } from '../components/modals/GoogleAccountChooserModal';
 import { mountGoogleButton } from '../utils/googleGis';
 
@@ -65,6 +66,7 @@ export default function AuthPage({
   embedded = false
 }) {
   const { settings } = useSettings();
+  const { isDark } = useTheme();
   const [mode, setMode] = useState(initialMode);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -193,13 +195,14 @@ export default function AuthPage({
       container: googleBtnContainerRef.current,
       clientId: googleClientId,
       text: mode === 'login' ? 'signin_with' : 'signup_with',
+      theme: isDark ? 'filled_black' : 'outline',
       size: 'large',
       shape: 'pill',
       minWidth: 240,
       maxWidth: 360,
       onCredential: (res) => googleCallbackRef.current?.(res),
     });
-  }, [googleClientId, mode, inviteToken, verificationSentEmail]);
+  }, [googleClientId, mode, inviteToken, verificationSentEmail, isDark]);
 
   const handleStandardSubmit = async (e) => {
     e.preventDefault();
@@ -441,7 +444,7 @@ export default function AuthPage({
               }}
               className={`flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-white text-[#2F327D] shadow-sm'
+                  ? 'bg-[#7C3AED] text-white shadow-sm'
                   : 'text-slate-500 hover:text-[#2F327D]'
               }`}
             >
@@ -607,7 +610,10 @@ export default function AuthPage({
             <div className="space-y-3">
               {isGoogleConfigured ? (
                 <div className="flex justify-center w-full">
-                  <div ref={googleBtnContainerRef} className="min-h-[44px] flex justify-center w-full" />
+                  <div
+                    ref={googleBtnContainerRef}
+                    className="min-h-[44px] flex justify-center items-center w-full rounded-full overflow-hidden [color-scheme:normal]"
+                  />
                 </div>
               ) : (
                 <button

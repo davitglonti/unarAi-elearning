@@ -197,6 +197,7 @@ html.dark .bg-white\/85,
 html.dark .bg-white\/80,
 html.dark .bg-white\/75,
 html.dark .bg-white\/70,
+html.dark .bg-white\/60,
 html.dark .bg-eco-card {
   background-color: #13131C !important;
 }
@@ -307,34 +308,37 @@ html.dark .hover\:bg-gray-100:hover {
   background-color: #232333 !important;
 }
 
-/* Calm subtle borders */
-html.dark .border-\[\#E4E4E7\],
-html.dark .border-\[\#E2E8F0\],
-html.dark .border-\[\#ECECEF\],
-html.dark .border-\[\#F4F4F6\],
-html.dark .border-slate-200,
-html.dark .border-slate-100,
-html.dark .border-gray-200,
-html.dark .border-gray-100,
-html.dark .border-gray-50,
-html.dark .border-zinc-200,
+/* Calm subtle borders (including opacity variants like /60, /80, /90) */
+html.dark [class*="border-[#E4E4E7]"],
+html.dark [class*="border-[#E2E8F0]"],
+html.dark [class*="border-[#ECECEF]"],
+html.dark [class*="border-[#F4F4F6]"],
+html.dark [class*="border-[#C7C4D8]"],
+html.dark [class*="border-slate-200"],
+html.dark [class*="border-slate-100"],
+html.dark [class*="border-gray-200"],
+html.dark [class*="border-gray-100"],
+html.dark [class*="border-gray-50"],
+html.dark [class*="border-zinc-200"],
 html.dark .border-eco-border,
-html.dark .border-sky-200,
-html.dark .border-blue-200,
-html.dark .border-cyan-200,
-html.dark .border-orange-200,
-html.dark .border-violet-200,
-html.dark .border-purple-200,
-html.dark .border-indigo-200,
-html.dark .border-amber-200,
-html.dark .border-emerald-200,
-html.dark .border-teal-200,
-html.dark .border-rose-200 {
-  border-color: #262636 !important;
+html.dark [class*="border-sky-200"],
+html.dark [class*="border-blue-200"],
+html.dark [class*="border-cyan-200"],
+html.dark [class*="border-orange-200"],
+html.dark [class*="border-violet-100"],
+html.dark [class*="border-violet-200"],
+html.dark [class*="border-purple-200"],
+html.dark [class*="border-indigo-200"],
+html.dark [class*="border-amber-200"],
+html.dark [class*="border-emerald-200"],
+html.dark [class*="border-teal-200"],
+html.dark [class*="border-rose-200"] {
+  border-color: #27273A !important;
 }
 
 /* Primary text */
 html.dark .text-\[\#0B0719\],
+html.dark .text-\[\#2F327D\],
 html.dark .text-unar-navy,
 html.dark .text-eco-ink,
 html.dark .text-slate-900,
@@ -345,10 +349,10 @@ html.dark .text-zinc-900,
 html.dark .text-zinc-800,
 html.dark .text-\[\#18181B\],
 html.dark .text-\[\#27272A\] {
-  color: #F4F4F5 !important;
+  color: #F4F4F6 !important;
 }
 
-/* Secondary text */
+/* Secondary text — crisp high-readability silver */
 html.dark .text-\[\#3F3F46\],
 html.dark .text-\[\#464555\],
 html.dark .text-\[\#52525B\],
@@ -360,43 +364,58 @@ html.dark .text-gray-700,
 html.dark .text-gray-600,
 html.dark .text-zinc-700,
 html.dark .text-zinc-600 {
-  color: #A1A1AA !important;
+  color: #C4C4D4 !important;
 }
 
-/* Muted text */
+/* Muted text — comfortable contrast on #13131C / #1B1B27 cards */
 html.dark .text-\[\#71717A\],
 html.dark .text-\[\#777587\],
 html.dark .text-slate-500,
 html.dark .text-slate-400,
 html.dark .text-gray-500,
 html.dark .text-zinc-500 {
-  color: #71717A !important;
+  color: #9898AD !important;
 }
 
-/* Tinted badge text readability in dark mode */
+/* Tinted badge & accent text readability in dark mode */
 html.dark .text-sky-700 { color: #7DD3FC !important; }
 html.dark .text-blue-700 { color: #93C5FD !important; }
-html.dark .text-cyan-700 { color: #67E8F9 !important; }
+html.dark .text-cyan-700,
+html.dark .text-cyan-600 { color: #67E8F9 !important; }
 html.dark .text-violet-700,
 html.dark .text-purple-700,
-html.dark .text-\[\#6D28D9\] { color: #C4B5FD !important; }
+html.dark .text-\[\#6D28D9\],
+html.dark .text-\[\#7C3AED\] { color: #C4B5FD !important; }
+html.dark .text-amber-800,
 html.dark .text-amber-700,
 html.dark .text-orange-600 { color: #FCD34D !important; }
+html.dark .text-emerald-800,
 html.dark .text-emerald-700,
 html.dark .text-\[\#006C49\] { color: #6EE7B7 !important; }
+html.dark .text-red-700,
+html.dark .text-rose-700 { color: #FCA5A5 !important; }
+
+/* Dark CTA buttons on dark cards (e.g., UnarHire Studio button) get subtle elevated border */
+html.dark button.bg-\[\#16102B\],
+html.dark button.bg-\[\#0B0719\],
+html.dark a.bg-\[\#16102B\],
+html.dark a.bg-\[\#0B0719\] {
+  background-color: #1F1B33 !important;
+  border: 1px solid #352F52 !important;
+}
 
 /* Form inputs & textareas */
 html.dark input:not([type='checkbox']):not([type='radio']),
 html.dark textarea,
 html.dark select {
-  background-color: #1B1B27;
-  border-color: #262636;
-  color: #F4F4F5;
+  background-color: #1A1A26;
+  border-color: #2B2B3F;
+  color: #F4F4F6;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #71717A;
+  color: #88889E;
 }
 
 /* Scrollbar in Obsidian Dark Mode */
