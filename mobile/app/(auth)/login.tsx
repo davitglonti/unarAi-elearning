@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -58,17 +60,42 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { login, register, googleLogin } = useAuth();
 
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => {
+      setKeyboardVisible(true);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardVisible(false);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const scrollFormIntoView = () => {
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({ y: 120, animated: true });
+    }, 120);
+  };
+
   const handleSubmit = async () => {
+    Keyboard.dismiss();
     setError(null);
     setNotice(null);
 
@@ -104,12 +131,13 @@ export default function LoginScreen() {
   };
 
   const handleGoogleAuth = async () => {
+    Keyboard.dismiss();
     setError(null);
     setNotice(null);
     setGoogleSubmitting(true);
     try {
       const idToken = await signInWithGoogleNative();
-      if (!idToken) return; // user cancelled
+      if (!idToken) return;
       await googleLogin(idToken);
     } catch (err) {
       const message =
@@ -122,50 +150,72 @@ export default function LoginScreen() {
     }
   };
 
+  const safeTop = Math.max(
+    insets.top + 14,
+    (StatusBar.currentHeight || 28) + 14
+  );
+
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}
     >
+      <StatusBar barStyle="light-content" />
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        ref={scrollRef}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: keyboardVisible ? 120 : 36 },
+        ]}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        {/* Obsidian-Violet Hero matching UnarAi Web */}
+        {/* Obsidian-Violet Hero (compacts smoothly when keyboard opens so Password field stays fully visible) */}
         <LinearGradient
           colors={['#0B0719', '#1A0E3D', '#3E1599']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.hero, { paddingTop: Math.max(insets.top + 22, 46) }]}
+          style={[
+            styles.hero,
+            {
+              paddingTop: safeTop,
+              paddingBottom: keyboardVisible ? 38 : 54,
+            },
+          ]}
         >
           <View style={styles.heroGlow} />
-          <BrandLogo variant="dark" size="lg" badgeLabel="STUDENT" />
+          <BrandLogo variant="dark" size={keyboardVisible ? 'md' : 'lg'} badgeLabel="STUDENT" />
 
-          <Text style={styles.heroTitle}>
-            {mode === 'login'
-              ? 'კეთილი იყოს შენი დაბრუნება'
-              : 'შემოუერთდი UnarAi-ს'}
-          </Text>
-          <Text style={styles.heroSubtitle}>
-            ისწავლე პრაქტიკული კურსები, გამოიყენე AI მენტორი და ააშენე კარიერა
-            ერთ სივრცეში.
-          </Text>
+          {!keyboardVisible && (
+            <>
+              <Text style={styles.heroTitle}>
+                {mode === 'login'
+                  ? 'კეთილი იყოს შენი დაბრუნება'
+                  : 'შემოუერთდი UnarAi-ს'}
+              </Text>
+              <Text style={styles.heroSubtitle}>
+                ისწავლე პრაქტიკული კურსები, გამოიყენე AI მენტორი და ააშენე კარიერა
+                ერთ სივრცეში.
+              </Text>
 
-          <View style={styles.featurePills}>
-            <View style={styles.featurePill}>
-              <Video size={13} color="#A78BFA" />
-              <Text style={styles.featurePillText}>HD კურსები</Text>
-            </View>
-            <View style={styles.featurePill}>
-              <Sparkles size={13} color="#6FFBBE" />
-              <Text style={styles.featurePillText}>AI მენტორი</Text>
-            </View>
-            <View style={styles.featurePill}>
-              <Award size={13} color="#FCD34D" />
-              <Text style={styles.featurePillText}>სერტიფიკატი</Text>
-            </View>
-          </View>
+              <View style={styles.featurePills}>
+                <View style={styles.featurePill}>
+                  <Video size={13} color="#A78BFA" />
+                  <Text style={styles.featurePillText}>HD კურსები</Text>
+                </View>
+                <View style={styles.featurePill}>
+                  <Sparkles size={13} color="#6FFBBE" />
+                  <Text style={styles.featurePillText}>AI მენტორი</Text>
+                </View>
+                <View style={styles.featurePill}>
+                  <Award size={13} color="#FCD34D" />
+                  <Text style={styles.featurePillText}>სერტიფიკატი</Text>
+                </View>
+              </View>
+            </>
+          )}
         </LinearGradient>
 
         {/* Elevated Auth Card */}
@@ -223,6 +273,8 @@ export default function LoginScreen() {
                     placeholder="გიორგი ბერიძე"
                     placeholderTextColor={colors.textMuted}
                     autoCapitalize="words"
+                    returnKeyType="next"
+                    onSubmitEditing={() => emailRef.current?.focus()}
                   />
                 </View>
               </View>
@@ -233,6 +285,7 @@ export default function LoginScreen() {
               <View style={styles.inputRow}>
                 <Mail size={18} color={colors.textMuted} />
                 <TextInput
+                  ref={emailRef}
                   style={styles.input}
                   value={email}
                   onChangeText={setEmail}
@@ -241,6 +294,8 @@ export default function LoginScreen() {
                   autoCapitalize="none"
                   keyboardType="email-address"
                   autoComplete="email"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
                 />
               </View>
             </View>
@@ -250,6 +305,7 @@ export default function LoginScreen() {
               <View style={styles.inputRow}>
                 <Lock size={18} color={colors.textMuted} />
                 <TextInput
+                  ref={passwordRef}
                   style={styles.input}
                   value={password}
                   onChangeText={setPassword}
@@ -257,6 +313,9 @@ export default function LoginScreen() {
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showPassword}
                   autoComplete="password"
+                  returnKeyType="done"
+                  onFocus={scrollFormIntoView}
+                  onSubmitEditing={handleSubmit}
                 />
                 <Pressable
                   onPress={() => setShowPassword((prev) => !prev)}
@@ -355,10 +414,9 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
-  scroll: { flexGrow: 1, paddingBottom: 32 },
+  scroll: { flexGrow: 1 },
   hero: {
     paddingHorizontal: 22,
-    paddingBottom: 54,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     overflow: 'hidden',
@@ -373,23 +431,23 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(168, 85, 247, 0.25)',
   },
   heroTitle: {
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '800',
     color: colors.white,
-    marginTop: 22,
-    lineHeight: 32,
+    marginTop: 18,
+    lineHeight: 30,
   },
   heroSubtitle: {
     fontSize: 13.5,
     color: 'rgba(255,255,255,0.78)',
-    marginTop: 8,
+    marginTop: 6,
     lineHeight: 20,
   },
   featurePills: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 18,
+    marginTop: 14,
   },
   featurePill: {
     flexDirection: 'row',
@@ -409,7 +467,7 @@ const styles = StyleSheet.create({
   },
   cardContainer: {
     paddingHorizontal: 18,
-    marginTop: -30,
+    marginTop: -26,
   },
   card: {
     backgroundColor: colors.card,
@@ -428,7 +486,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.mutedBg,
     borderRadius: 14,
     padding: 4,
-    marginBottom: 18,
+    marginBottom: 16,
   },
   tabBtn: {
     flex: 1,
@@ -453,7 +511,7 @@ const styles = StyleSheet.create({
     color: colors.violet,
     fontWeight: '700',
   },
-  field: { marginBottom: 14 },
+  field: { marginBottom: 13 },
   label: {
     fontSize: 13,
     fontWeight: '700',
