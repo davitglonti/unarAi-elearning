@@ -384,6 +384,7 @@ html.dark .text-cyan-700,
 html.dark .text-cyan-600 { color: #67E8F9 !important; }
 html.dark .text-violet-700,
 html.dark .text-purple-700,
+html.dark .text-unar-teal,
 html.dark .text-\[\#6D28D9\],
 html.dark .text-\[\#7C3AED\] { color: #C4B5FD !important; }
 html.dark .text-amber-800,
@@ -394,6 +395,23 @@ html.dark .text-emerald-700,
 html.dark .text-\[\#006C49\] { color: #6EE7B7 !important; }
 html.dark .text-red-700,
 html.dark .text-rose-700 { color: #FCA5A5 !important; }
+
+/* Hover text colors — prevent links/buttons from turning black on hover in dark mode */
+html.dark .hover\:text-\[\#0B0719\]:hover,
+html.dark .hover\:text-\[\#2F327D\]:hover,
+html.dark .hover\:text-unar-navy:hover,
+html.dark .hover\:text-slate-900:hover,
+html.dark .hover\:text-slate-800:hover,
+html.dark .hover\:text-gray-900:hover,
+html.dark .hover\:text-zinc-900:hover {
+  color: #FFFFFF !important;
+}
+
+html.dark .hover\:text-\[\#6D28D9\]:hover,
+html.dark .hover\:text-\[\#7C3AED\]:hover,
+html.dark .hover\:text-unar-teal:hover {
+  color: #DDD6FE !important;
+}
 
 /* Dark CTA buttons on dark cards (e.g., UnarHire Studio button) get subtle elevated border */
 html.dark button.bg-\[\#16102B\],

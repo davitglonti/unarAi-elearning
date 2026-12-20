@@ -172,19 +172,19 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
             setActivePage('blog');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="inline-flex items-center gap-2 text-unar-teal hover:text-unar-navy transition-colors font-medium text-sm mb-8 cursor-pointer"
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F4F4F6] hover:bg-[#E4E4E9] border border-[#E2E8F0] text-unar-teal hover:text-unar-navy transition-all font-semibold text-xs mb-8 cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-3.5 h-3.5" />
           <span>ყველა სტატიაზე დაბრუნება</span>
         </button>
 
         {/* Article Header */}
         <div className="space-y-4 mb-8">
-          <span className="px-3.5 py-1 rounded-full bg-unar-teal-light text-unar-teal font-semibold text-xs uppercase tracking-wider">
+          <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-unar-teal-light border border-[#7C3AED]/20 text-unar-teal font-bold text-xs uppercase tracking-wider">
             {article.category}
           </span>
 
-          <h1 className="font-poppins font-bold text-3xl sm:text-4xl md:text-5xl text-unar-navy leading-tight">
+          <h1 className="font-poppins font-extrabold text-3xl sm:text-4xl md:text-[44px] text-unar-navy leading-[1.2] tracking-tight">
             {article.title}
           </h1>
 
@@ -210,17 +210,17 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
         </div>
 
         {/* Hero Photo */}
-        <div className="rounded-[28px] overflow-hidden shadow-2xl mb-12 bg-slate-100">
+        <div className="rounded-[24px] overflow-hidden shadow-xl border border-[#E2E8F0] mb-10 bg-slate-100">
           <img
             src={resolveBackendUrl(article.image)}
             alt={article.title}
-            className="w-full h-[360px] sm:h-[480px] object-cover"
+            className="w-full h-[320px] sm:h-[460px] object-cover"
           />
         </div>
 
         {/* Article Body */}
-        <div className="prose prose-lg max-w-none text-unar-gray space-y-6 leading-relaxed font-nunito text-base sm:text-lg">
-          <p className="font-semibold text-unar-navy text-xl leading-relaxed">
+        <article className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-10 shadow-xs space-y-6 text-unar-gray leading-[1.85] font-nunito text-base sm:text-[17px]">
+          <p className="font-semibold text-unar-navy text-lg sm:text-xl leading-relaxed pb-4 border-b border-[#E2E8F0]">
             {article.desc}
           </p>
 
@@ -229,24 +229,24 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
           ))}
 
           {article.quote && (
-            <div className="my-8 p-8 rounded-2xl bg-unar-teal-light border-l-4 border-unar-teal text-unar-navy font-poppins font-medium text-lg sm:text-xl italic">
+            <div className="my-6 p-6 sm:p-8 rounded-2xl bg-unar-teal-light border-l-4 border-[#7C3AED] text-unar-navy font-poppins font-medium text-base sm:text-lg italic leading-relaxed">
               {article.quote}
             </div>
           )}
 
           {article.highlights && article.highlights.length > 0 && (
-            <>
-              <h2 className="font-poppins font-bold text-2xl sm:text-3xl text-unar-navy pt-4">
+            <div className="pt-4 space-y-3">
+              <h2 className="font-poppins font-bold text-xl sm:text-2xl text-unar-navy">
                 მთავარი აქცენტები
               </h2>
-              <ul className="list-disc pl-6 space-y-2">
+              <ul className="list-disc pl-6 space-y-2.5">
                 {article.highlights.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
               </ul>
-            </>
+            </div>
           )}
-        </div>
+        </article>
 
         {/* Share & Real Likes Footer */}
         <div className="mt-12 pt-8 border-t border-[#E2E8F0] space-y-3">
