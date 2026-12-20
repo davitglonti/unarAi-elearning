@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Menu, X, ChevronDown, BookOpen, User, CreditCard, 
-  LogOut, LayoutDashboard, Shield, Sparkles, Building2, Settings, Search, Loader2, Handshake, Crown 
+import {
+  Menu, X, ChevronDown, BookOpen, Sparkles, Building2, Settings, Search, Loader2, Handshake, Crown, Smartphone
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { api, resolveBackendUrl } from '../services/api';
@@ -11,23 +10,21 @@ import UserAccountMenu from './common/UserAccountMenu';
 import { UnarAvatarFrame, getAvatarFrameMeta } from './UnarAvatarFrame';
 import { useUserLevel } from '../hooks/useUserLevel';
 
-export default function Navbar({ 
-  activePage, 
-  setActivePage, 
-  openAuthModal, 
-  isScrolled, 
-  currentUser, 
-  onLogout 
+export default function Navbar({
+  activePage,
+  setActivePage,
+  openAuthModal,
+  isScrolled,
+  currentUser,
+  onLogout
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const dropdownRef = useRef(null);
   const moreMenuRef = useRef(null);
   const searchBoxRef = useRef(null);
   const { settings } = useSettings();
@@ -37,9 +34,6 @@ export default function Navbar({
   // Close dropdowns when clicking outside
   useEffect(() => {
     function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setUserDropdownOpen(false);
-      }
       if (moreMenuRef.current && !moreMenuRef.current.contains(event.target)) {
         setMoreMenuOpen(false);
       }
@@ -98,16 +92,22 @@ export default function Navbar({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Role-tailored navigation links
+  // Role-tailored navigation links (clean 4 primary + structured "More" dropdown)
   const hasFullPlan = Boolean(currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess);
   const secondaryLinks = currentUser
     ? [
-        { name: 'აპლიკაცია', id: 'download' },
-        { name: 'ბლოგი', id: 'blog' },
-        { name: 'პარტნიორები', id: 'partners' },
-        ...(!hasFullPlan ? [{ name: 'ბიზნესისთვის', id: 'business' }] : []),
+        { name: 'აპლიკაცია', desc: 'Windows და Android აპი', id: 'download', icon: Smartphone },
+        { name: 'ბლოგი', desc: 'სტატიები და სიახლეები', id: 'blog', icon: BookOpen },
+        { name: 'პარტნიორები', desc: 'პარტნიორი კომპანიები', id: 'partners', icon: Handshake },
+        ...(!hasFullPlan
+          ? [{ name: 'ბიზნესისთვის', desc: 'გუნდური ლიცენზიები (B2B)', id: 'business', icon: Building2 }]
+          : []),
       ]
-    : [{ name: 'აპლიკაცია', id: 'download' }];
+    : [
+        { name: 'პარტნიორები', desc: 'პარტნიორი კომპანიები', id: 'partners', icon: Handshake },
+        { name: 'ბლოგი', desc: 'სტატიები და სიახლეები', id: 'blog', icon: BookOpen },
+        { name: 'აპლიკაცია', desc: 'Windows და Android აპი', id: 'download', icon: Smartphone },
+      ];
 
   let navLinks;
   if (currentUser?.role === 'Admin') {
@@ -133,14 +133,12 @@ export default function Navbar({
       ...(!currentUser?.isOrgAdmin && !hasFullPlan ? [{ name: 'Pro გამოწერა', id: 'membership', isProCta: true }] : []),
     ];
   } else {
-    // Guest
+    // Guest — focused 4 high-conversion links
     navLinks = [
       { name: 'კურსები', id: 'courses' },
       { name: 'UnarHire', id: 'unarhire-info', isHireCta: true },
       { name: 'გამოწერა', id: 'membership' },
       { name: 'ბიზნესისთვის', id: 'business' },
-      { name: 'პარტნიორები', id: 'partners' },
-      { name: 'ბლოგი', id: 'blog' },
     ];
   }
 
@@ -150,170 +148,200 @@ export default function Navbar({
 
   const handleNavClick = (id) => {
     setMobileMenuOpen(false);
-    setUserDropdownOpen(false);
     setMoreMenuOpen(false);
     setActivePage(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const isLightNav = true;
-
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(11,7,25,0.04)] border-b border-[#E4E4E7] h-20 flex items-center">
-      <div className="w-full max-w-[1640px] mx-auto px-6 lg:px-12 flex items-center justify-between gap-4">
-        {/* Brand Logo */}
-        <button
-          onClick={() => handleNavClick('home')}
-          className="flex items-center gap-2.5 group focus:outline-none cursor-pointer"
-          aria-label={settings?.siteName || 'UnarAi'}
-        >
-          <BrandLogo
-            variant="light"
-            size="md"
-            customLogoUrl={settings?.logoUrl}
-            siteName={settings?.siteName || 'UnarAi'}
-          />
-        </button>
-
-        {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-1">
-          {navLinks.map((link) => {
-            const isActive = activePage === link.id;
-            return (
-              <button
-                key={link.id}
-                onClick={() => handleNavClick(link.id)}
-                className={`px-3.5 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'bg-[#7C3AED] text-white font-semibold shadow-sm shadow-[#7C3AED]/25'
-                    : link.isProCta
-                      ? 'bg-[#F4F4F6] text-[#6D28D9] hover:bg-[#EDE9FE] font-bold'
-                      : 'text-[#52525B] hover:text-[#0B0719] hover:bg-[#F4F4F6] font-semibold'
-                }`}
-              >
-                {link.isProCta && <Crown className="w-3.5 h-3.5 text-[#6D28D9]" />}
-                <span>{link.name}</span>
-              </button>
-            );
-          })}
-
-          {secondaryLinks.length > 0 && (
-            <div className="relative" ref={moreMenuRef}>
-              <button
-                type="button"
-                onClick={() => setMoreMenuOpen((v) => !v)}
-                className={`px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer ${
-                  secondaryLinks.some((s) => s.id === activePage)
-                    ? 'bg-[#F4F4F6] text-[#6D28D9]'
-                    : 'text-[#52525B] hover:text-[#0B0719] hover:bg-[#F4F4F6]'
-                }`}
-              >
-                <span>მეტი</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${moreMenuOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-              {moreMenuOpen && (
-                <div className="absolute left-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50">
-                  {secondaryLinks.map((sub) => (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => handleNavClick(sub.id)}
-                      className={`w-full text-left px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                        activePage === sub.id
-                          ? 'bg-[#F4F4F6] text-[#6D28D9] font-bold'
-                          : 'text-[#464555] hover:bg-[#F4F4F6] hover:text-[#0B0719]'
-                      }`}
-                    >
-                      {sub.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </nav>
-
-        {/* Desktop Global Course Search */}
-        <div ref={searchBoxRef} className="hidden lg:block relative flex-1 max-w-[300px] xl:max-w-[360px]">
-          <form onSubmit={submitGlobalSearch} className="relative">
-            <Search className="w-4 h-4 text-[#777587] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onFocus={() => {
-                if (searchResults.length > 0) setSearchOpen(true);
-              }}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="მოძებნე კურსი..."
-              className="w-full pl-9 pr-8 py-2 rounded-full bg-[#F4F4F6] border border-[#E2E8F0] focus:bg-white focus:border-[#7C3AED] text-xs text-[#0B0719] placeholder:text-[#777587] outline-none transition-all"
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 h-20 flex items-center backdrop-blur-xl transition-all duration-200 ${
+        isScrolled
+          ? 'bg-white/95 shadow-[0_4px_20px_rgba(11,7,25,0.06)] border-b border-[#E4E4E7]'
+          : 'bg-white/90 border-b border-[#E4E4E7]/80'
+      }`}
+    >
+      <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 flex items-center justify-between gap-5">
+        {/* Left Zone: Brand Logo + Primary Navigation */}
+        <div className="flex items-center gap-6 xl:gap-8 min-w-0">
+          <button
+            onClick={() => handleNavClick('home')}
+            className="flex items-center gap-2.5 group focus:outline-none cursor-pointer shrink-0"
+            aria-label={settings?.siteName || 'UnarAi'}
+          >
+            <BrandLogo
+              variant="light"
+              size="md"
+              customLogoUrl={settings?.logoUrl}
+              siteName={settings?.siteName || 'UnarAi'}
             />
-            {searching ? (
-              <Loader2 className="w-3.5 h-3.5 text-[#7C3AED] animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
-            ) : searchQuery ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSearchResults([]);
-                  setSearchOpen(false);
-                }}
-                className="text-[#777587] hover:text-[#0B0719] absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                aria-label="გასუფთავება"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            ) : null}
-          </form>
+          </button>
 
-          {searchOpen && searchQuery.trim().length >= 2 && (
-            <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl overflow-hidden z-50">
-              {searchResults.length === 0 && !searching ? (
-                <div className="p-4 text-center text-xs text-[#777587]">
-                  კურსი ვერ მოიძებნა — დააჭირეთ Enter სრული ძიებისთვის
-                </div>
-              ) : (
-                <div className="divide-y divide-[#F4F4F6]">
-                  {searchResults.map((course) => (
-                    <button
-                      key={course.id}
-                      type="button"
-                      onClick={() => {
-                        setSearchOpen(false);
-                        setSearchQuery('');
-                        setActivePage('course-detail', course);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="w-full p-2.5 hover:bg-[#FAFAFB] flex items-center gap-2.5 text-left transition-colors cursor-pointer"
-                    >
-                      <img
-                        src={course.thumbnailUrl ? resolveBackendUrl(course.thumbnailUrl) : '/assets/explore_row_1.webp'}
-                        alt={course.title}
-                        className="w-10 h-8 rounded-lg object-cover shrink-0 bg-slate-100"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-[#0B0719] truncate">{course.title}</p>
-                        <p className="text-[10px] text-[#777587] truncate">
-                          {course.instructorName || 'UnarAi'} • {Number(course.price) > 0 ? `₾${course.price}` : 'უფასო'}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={submitGlobalSearch}
-                    className="w-full py-2 px-3 bg-[#F4F4F6] hover:bg-[#E4E4E9] text-[#6D28D9] text-[11px] font-bold text-center transition-colors cursor-pointer"
-                  >
-                    ყველა შედეგის ნახვა კატალოგში →
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-1">
+            {navLinks.map((link) => {
+              const isActive = activePage === link.id;
+              return (
+                <button
+                  key={link.id}
+                  onClick={() => handleNavClick(link.id)}
+                  className={`px-3.5 py-2 rounded-full text-[13px] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'bg-[#7C3AED] text-white font-semibold shadow-sm shadow-[#7C3AED]/25'
+                      : link.isProCta
+                        ? 'bg-[#F5F2FF] text-[#6D28D9] hover:bg-[#EDE9FE] font-bold'
+                        : 'text-[#3F3F46] hover:text-[#0B0719] hover:bg-[#F4F4F6] font-semibold'
+                  }`}
+                >
+                  {link.isProCta && <Crown className="w-3.5 h-3.5 text-[#6D28D9]" />}
+                  {link.isHireCta && !isActive && <Sparkles className="w-3.5 h-3.5 text-[#7C3AED]" />}
+                  <span>{link.name}</span>
+                </button>
+              );
+            })}
+
+            {secondaryLinks.length > 0 && (
+              <div className="relative" ref={moreMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setMoreMenuOpen((v) => !v)}
+                  className={`px-3.5 py-2 rounded-full text-[13px] font-semibold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                    secondaryLinks.some((s) => s.id === activePage) || moreMenuOpen
+                      ? 'bg-[#F4F4F6] text-[#6D28D9]'
+                      : 'text-[#3F3F46] hover:text-[#0B0719] hover:bg-[#F4F4F6]'
+                  }`}
+                >
+                  <span>მეტი</span>
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${moreMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {moreMenuOpen && (
+                  <div className="absolute left-0 mt-2.5 w-64 bg-white rounded-2xl shadow-[0_12px_40px_rgba(11,7,25,0.12)] border border-[#E4E4E7] p-1.5 z-50">
+                    {secondaryLinks.map((sub) => {
+                      const SubIcon = sub.icon;
+                      const isSubActive = activePage === sub.id;
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => handleNavClick(sub.id)}
+                          className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors flex items-center gap-3 cursor-pointer ${
+                            isSubActive
+                              ? 'bg-[#F5F2FF] text-[#6D28D9]'
+                              : 'text-[#0B0719] hover:bg-[#F4F4F6]'
+                          }`}
+                        >
+                          <span
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                              isSubActive
+                                ? 'bg-[#7C3AED] text-white'
+                                : 'bg-[#F4F4F6] text-[#52525B]'
+                            }`}
+                          >
+                            {SubIcon && <SubIcon className="w-4 h-4" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={`block text-xs leading-tight ${isSubActive ? 'font-bold text-[#6D28D9]' : 'font-semibold text-[#0B0719]'}`}>
+                              {sub.name}
+                            </span>
+                            {sub.desc && (
+                              <span className="block text-[11px] text-[#71717A] truncate mt-0.5">
+                                {sub.desc}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </nav>
         </div>
 
-        {/* Desktop Action Buttons / User Menu */}
-        <div className="hidden lg:flex items-center gap-3">
+        {/* Right Zone: Search + Action Buttons / User Menu */}
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
+          {/* Desktop Global Course Search */}
+          <div ref={searchBoxRef} className="relative w-[220px] xl:w-[270px]">
+            <form onSubmit={submitGlobalSearch} className="relative">
+              <Search className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onFocus={() => {
+                  if (searchResults.length > 0) setSearchOpen(true);
+                }}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="მოძებნე კურსი..."
+                className="w-full pl-9 pr-8 py-2 rounded-full bg-[#F4F4F6] border border-transparent hover:border-[#E4E4E7] focus:bg-white focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 text-[13px] text-[#0B0719] placeholder:text-[#71717A] outline-none transition-all"
+              />
+              {searching ? (
+                <Loader2 className="w-3.5 h-3.5 text-[#7C3AED] animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+              ) : searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSearchResults([]);
+                    setSearchOpen(false);
+                  }}
+                  className="text-[#71717A] hover:text-[#0B0719] absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                  aria-label="გასუფთავება"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              ) : null}
+            </form>
+
+            {searchOpen && searchQuery.trim().length >= 2 && (
+              <div className="absolute right-0 w-[320px] mt-2.5 bg-white rounded-2xl border border-[#E4E4E7] shadow-[0_12px_40px_rgba(11,7,25,0.12)] overflow-hidden z-50">
+                {searchResults.length === 0 && !searching ? (
+                  <div className="p-4 text-center text-xs text-[#71717A]">
+                    კურსი ვერ მოიძებნა — დააჭირეთ Enter სრული ძიებისთვის
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#F4F4F6]">
+                    {searchResults.map((course) => (
+                      <button
+                        key={course.id}
+                        type="button"
+                        onClick={() => {
+                          setSearchOpen(false);
+                          setSearchQuery('');
+                          setActivePage('course-detail', course);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="w-full p-2.5 hover:bg-[#FAFAFB] flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                      >
+                        <img
+                          src={course.thumbnailUrl ? resolveBackendUrl(course.thumbnailUrl) : '/assets/explore_row_1.webp'}
+                          alt={course.title}
+                          className="w-10 h-8 rounded-lg object-cover shrink-0 bg-slate-100"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-[#0B0719] truncate">{course.title}</p>
+                          <p className="text-[10px] text-[#71717A] truncate">
+                            {course.instructorName || 'UnarAi'} • {Number(course.price) > 0 ? `₾${course.price}` : 'უფასო'}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={submitGlobalSearch}
+                      className="w-full py-2 px-3 bg-[#F4F4F6] hover:bg-[#E4E4E9] text-[#6D28D9] text-[11px] font-bold text-center transition-colors cursor-pointer"
+                    >
+                      ყველა შედეგის ნახვა კატალოგში →
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="h-5 w-px bg-[#E4E4E7] mx-0.5" aria-hidden="true" />
+
           {currentUser && (
             <NotificationBell currentUser={currentUser} setActivePage={setActivePage} />
           )}
@@ -326,34 +354,28 @@ export default function Navbar({
               onLogout={onLogout}
             />
           ) : (
-            <>
+            <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => {
                   if (setActivePage) setActivePage('login');
                   else if (openAuthModal) openAuthModal('login');
                 }}
-                className={`px-7 py-2.5 rounded-full font-medium text-base transition-all duration-200 shadow-sm hover:shadow ${
-                  isLightNav
-                    ? 'bg-unar-gray-light text-unar-navy hover:bg-gray-100'
-                    : 'bg-white text-unar-gray-dark hover:bg-white/90'
-                }`}
+                className="px-4 py-2 rounded-full text-[13px] font-semibold text-[#0B0719] hover:bg-[#F4F4F6] transition-colors whitespace-nowrap cursor-pointer"
               >
                 შესვლა
               </button>
               <button
+                type="button"
                 onClick={() => {
                   if (setActivePage) setActivePage('register');
                   else if (openAuthModal) openAuthModal('register');
                 }}
-                className={`px-7 py-2.5 rounded-full font-medium text-base transition-all duration-200 shadow-sm hover:shadow ${
-                  isLightNav
-                    ? 'bg-unar-teal text-white hover:bg-unar-teal-dark'
-                    : 'bg-white/30 text-white hover:bg-white/40 backdrop-blur-sm'
-                }`}
+                className="px-5 py-2 rounded-full text-[13px] font-bold bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-sm shadow-[#7C3AED]/25 transition-all whitespace-nowrap cursor-pointer"
               >
                 რეგისტრაცია
               </button>
-            </>
+            </div>
           )}
         </div>
 
@@ -380,10 +402,9 @@ export default function Navbar({
             </>
           ) : (
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className={`p-2 rounded-lg transition-colors ${
-                isLightNav ? 'text-unar-navy hover:bg-gray-100' : 'text-white hover:bg-white/20'
-              }`}
+              className="p-2 rounded-lg text-[#0B0719] hover:bg-[#F4F4F6] transition-colors cursor-pointer"
               aria-label="მენიუ"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
