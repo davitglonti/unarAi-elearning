@@ -2,7 +2,7 @@
   "expo": {
     "name": "UnarAi",
     "slug": "unarai-student",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -49,6 +49,16 @@
         "expo-image-picker",
         {
           "photosPermission": "პროფილის ფოტოს ასარჩევად საჭიროა გალერეაზე წვდომა."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-keep class com.reactnativegooglesignin.** { *; }\n-keep class expo.modules.video.** { *; }"
+          }
         }
       ]
     ],
