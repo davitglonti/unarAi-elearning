@@ -61,6 +61,7 @@ export const resolveInitialPageHint = () => {
   if (clean.startsWith('/blog/')) return 'blog-detail';
   if (clean === '/checkout') return 'checkout';
   if (clean === '/faq') return 'faq';
+  if (clean === '/download' || clean === '/downloads') return 'download';
   if (clean === '/refund-policy') return 'refund-policy';
   if (clean === '/privacy-policy') return 'privacy-policy';
   if (clean === '/terms') return 'terms';
@@ -170,6 +171,8 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
       return '/checkout';
     case 'faq':
       return '/faq';
+    case 'download':
+      return '/download';
     case 'refund-policy':
       return '/refund-policy';
     case 'privacy-policy':

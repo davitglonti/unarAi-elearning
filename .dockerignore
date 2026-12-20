@@ -19,6 +19,8 @@
 test_system.ps1
 check_register.ps1
 mobile
+desktop
 **/*.apk
 **/*.aab
 **/*.ipa
+**/*.exe

@@ -102,11 +102,12 @@ export default function Navbar({
   const hasFullPlan = Boolean(currentUser?.isSubscribed || currentUser?.hasActiveOrganizationAccess);
   const secondaryLinks = currentUser
     ? [
+        { name: 'აპლიკაცია', id: 'download' },
         { name: 'ბლოგი', id: 'blog' },
         { name: 'პარტნიორები', id: 'partners' },
         ...(!hasFullPlan ? [{ name: 'ბიზნესისთვის', id: 'business' }] : []),
       ]
-    : [];
+    : [{ name: 'აპლიკაცია', id: 'download' }];
 
   let navLinks;
   if (currentUser?.role === 'Admin') {

@@ -79,7 +79,17 @@ check_register.ps1
 playwright-report/
 test-results/
 
-# Mobile build binaries (host on GitHub Releases or external CDN, never commit to git)
+# Mobile & Desktop build binaries (host on GitHub Releases or external CDN, never commit to git)
 **/*.apk
 **/*.aab
 **/*.ipa
+**/*.exe
+**/*.blockmap
+desktop/release/
+desktop/web-dist/
+
+# Desktop (Electron) build artifacts
+desktop/web-dist/
+desktop/release/
+**/*.exe
+**/*.blockmap

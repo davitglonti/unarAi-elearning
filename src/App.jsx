@@ -2,11 +2,17 @@ import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AppRoutes from './components/AppRoutes';
+import DesktopAppShell from './components/desktop/DesktopAppShell';
 import AchievementUnlockToast from './components/common/AchievementUnlockToast';
 import DialogHost from './components/common/DialogHost';
 import { AuthModal, VideoModal, AssessmentModal } from './components/Modals';
 import { api } from './services/api';
 import { findBlogPostBySlug } from './data/blogPosts';
+import {
+  isDesktopApp,
+  DESKTOP_WEB_ONLY_PAGES,
+  getDesktopDefaultPage,
+} from './utils/desktop';
 import {
   SESSION_KEYS,
   readSessionJson,
@@ -21,7 +27,14 @@ import { useSettings } from './context/SettingsContext';
 
 export default function App() {
   const { settings } = useSettings();
-  const [activePage, setActivePage] = useState(() => resolveInitialPageHint());
+  const isDesktop = isDesktopApp();
+  const [activePage, setActivePage] = useState(() => {
+    const initial = resolveInitialPageHint();
+    if (isDesktop && DESKTOP_WEB_ONLY_PAGES.has(initial)) {
+      return getDesktopDefaultPage(api.auth.getCurrentUser());
+    }
+    return initial;
+  });
   const [isScrolled, setIsScrolled] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState(() => readSessionJson(SESSION_KEYS.SELECTED_COURSE));
   const [activeCourseToPlay, setActiveCourseToPlay] = useState(() => readSessionJson(SESSION_KEYS.ACTIVE_COURSE));
@@ -315,6 +328,8 @@ export default function App() {
         setActivePage('membership');
       } else if (cleanPath === '/partners') {
         setActivePage('partners');
+      } else if (cleanPath === '/download' || cleanPath === '/downloads') {
+        setActivePage('download');
       } else if (cleanPath === '/corporate-inquiry' || cleanPath === '/corporateinquiry' || cleanPath === '/enterprise') {
         setActivePage('corporate-inquiry');
       } else if (cleanPath.startsWith('/blog/')) {
@@ -397,6 +412,17 @@ export default function App() {
   // Reactive authorization guard on activePage / currentUser changes
   useEffect(() => {
     const activeUser = currentUser || api.auth.getCurrentUser();
+    if (isDesktop && DESKTOP_WEB_ONLY_PAGES.has(activePage)) {
+      const desktopTarget = getDesktopDefaultPage(activeUser);
+      const desktopPath = getPathForPage(desktopTarget);
+      if (window.location.pathname !== desktopPath) {
+        window.history.replaceState({ page: desktopTarget, path: desktopPath }, '', desktopPath);
+      }
+      setSecurityNotice('');
+      setActivePage(desktopTarget);
+      return;
+    }
+
     const decision = resolveAuthorizedRoute(activePage, activeUser);
     if (!decision.allowed) {
       setSecurityNotice(decision.notice);
@@ -404,7 +430,7 @@ export default function App() {
       window.history.replaceState({ page: decision.page, path: fallbackPath }, '', fallbackPath);
       setActivePage(decision.page);
     }
-  }, [activePage, currentUser]);
+  }, [activePage, currentUser, isDesktop]);
 
   // Dynamic per-page SEO meta tags, canonical URL, OpenGraph, Twitter Card, and JSON-LD structured data
   useEffect(() => {
@@ -443,6 +469,11 @@ export default function App() {
    */
   const handleSafePageTransition = (targetPage, extraData = null, overrideUser = null) => {
     const effectiveUser = overrideUser || currentUser || api.auth.getCurrentUser();
+
+    // In Desktop App Mode, marketing/public-web pages redirect cleanly to workspace or login
+    if (isDesktop && DESKTOP_WEB_ONLY_PAGES.has(targetPage)) {
+      targetPage = getDesktopDefaultPage(effectiveUser);
+    }
 
     // Guard: If user is already authenticated, login and registration pages NO LONGER EXIST for them!
     if ((targetPage === 'login' || targetPage === 'register') && effectiveUser) {
@@ -573,12 +604,111 @@ export default function App() {
     setCourseToEdit(null);
     setCurrentUser(null);
     setSecurityNotice('');
-    handleSafePageTransition('home');
+    handleSafePageTransition(isDesktop ? 'login' : 'home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const effectiveRenderUser = currentUser || api.auth.getCurrentUser();
   const renderAuthDecision = resolveAuthorizedRoute(activePage, effectiveRenderUser);
+
+  const routesNode = (
+    <AppRoutes
+      activePage={activePage}
+      currentUser={currentUser}
+      setCurrentUser={setCurrentUser}
+      effectiveRenderUser={effectiveRenderUser}
+      renderAuthDecision={renderAuthDecision}
+      handleSafePageTransition={handleSafePageTransition}
+      openAuthModal={openAuthModal}
+      handleOpenVideoModal={handleOpenVideoModal}
+      setAssessmentModalOpen={setAssessmentModalOpen}
+      handleAuthSuccess={handleAuthSuccess}
+      handleLogout={handleLogout}
+      setSecurityNotice={setSecurityNotice}
+      selectedCourse={selectedCourse}
+      setSelectedCourse={setSelectedCourse}
+      activeCourseToPlay={activeCourseToPlay}
+      setActiveCourseToPlay={setActiveCourseToPlay}
+      courseToEdit={courseToEdit}
+      setCourseToEdit={setCourseToEdit}
+      selectedInstructor={selectedInstructor}
+      selectedBlogPost={selectedBlogPost}
+      selectedCertificateData={selectedCertificateData}
+      certificateIdentifier={certificateIdentifier}
+      passSlug={passSlug}
+      selectedTrackSlug={selectedTrackSlug}
+      resetPasswordToken={resetPasswordToken}
+      verifyEmailToken={verifyEmailToken}
+      inviteToken={inviteToken}
+      enrolledCourseIds={enrolledCourseIds}
+      setEnrolledCourseIds={setEnrolledCourseIds}
+    />
+  );
+
+  const globalModalsAndToasts = (
+    <>
+      <AuthModal
+        isOpen={authModal.isOpen}
+        onClose={closeAuthModal}
+        initialMode={authModal.mode}
+        onAuthSuccess={handleAuthSuccess}
+      />
+
+      <VideoModal
+        isOpen={videoModalOpen}
+        onClose={handleCloseVideoModal}
+        videoUrl={videoModalData?.videoUrl}
+        title={videoModalData?.title}
+        courseTitle={videoModalData?.courseTitle}
+        poster={videoModalData?.poster}
+        currentUser={currentUser}
+      />
+
+      <AssessmentModal
+        isOpen={assessmentModalOpen}
+        onClose={() => setAssessmentModalOpen(false)}
+      />
+
+      <AchievementUnlockToast
+        currentUser={currentUser}
+        activePage={activePage}
+        onOpenAchievements={() => {
+          handleSafePageTransition('achievements');
+          window.dispatchEvent(new CustomEvent('unarai-achievements-focus-changed'));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+      <DialogHost />
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <>
+        <DesktopAppShell
+          activePage={activePage}
+          setActivePage={handleSafePageTransition}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+        >
+          {settings?.maintenanceModeEnabled && (
+            <div className="w-full bg-amber-500 text-white px-4 py-2 text-center text-xs font-bold shadow-xs z-40">
+              <span>
+                🛠️ {settings.maintenanceMessage || 'პლატფორმაზე მიმდინარეობს გეგმიური ტექნიკური განახლება.'}
+              </span>
+            </div>
+          )}
+          {securityNotice && (
+            <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-white px-6 py-2 rounded-full text-xs font-bold shadow-lg flex items-center gap-2">
+              <span>⚠️ {securityNotice}</span>
+            </div>
+          )}
+          {routesNode}
+        </DesktopAppShell>
+        {globalModalsAndToasts}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col font-poppins text-unar-navy bg-white selection:bg-unar-teal selection:text-white">
@@ -616,78 +746,15 @@ export default function App() {
       )}
 
       {/* Main Page Content */}
-      <main className="flex-1">
-        <AppRoutes
-          activePage={activePage}
-          currentUser={currentUser}
-          setCurrentUser={setCurrentUser}
-          effectiveRenderUser={effectiveRenderUser}
-          renderAuthDecision={renderAuthDecision}
-          handleSafePageTransition={handleSafePageTransition}
-          openAuthModal={openAuthModal}
-          handleOpenVideoModal={handleOpenVideoModal}
-          setAssessmentModalOpen={setAssessmentModalOpen}
-          handleAuthSuccess={handleAuthSuccess}
-          handleLogout={handleLogout}
-          setSecurityNotice={setSecurityNotice}
-          selectedCourse={selectedCourse}
-          setSelectedCourse={setSelectedCourse}
-          activeCourseToPlay={activeCourseToPlay}
-          setActiveCourseToPlay={setActiveCourseToPlay}
-          courseToEdit={courseToEdit}
-          setCourseToEdit={setCourseToEdit}
-          selectedInstructor={selectedInstructor}
-          selectedBlogPost={selectedBlogPost}
-          selectedCertificateData={selectedCertificateData}
-          certificateIdentifier={certificateIdentifier}
-          passSlug={passSlug}
-          selectedTrackSlug={selectedTrackSlug}
-          resetPasswordToken={resetPasswordToken}
-          verifyEmailToken={verifyEmailToken}
-          inviteToken={inviteToken}
-          enrolledCourseIds={enrolledCourseIds}
-          setEnrolledCourseIds={setEnrolledCourseIds}
-        />
-      </main>
+      <main className="flex-1">{routesNode}</main>
 
       {/* Global Footer (hidden on portal workspaces, login & register for distraction-free view) */}
       {!['course-player', 'dashboard', 'achievements', 'settings', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard', 'login', 'register'].includes(activePage) && (
         <Footer setActivePage={handleSafePageTransition} />
       )}
 
-      {/* Modals */}
-      <AuthModal
-        isOpen={authModal.isOpen}
-        onClose={closeAuthModal}
-        initialMode={authModal.mode}
-        onAuthSuccess={handleAuthSuccess}
-      />
-
-      <VideoModal
-        isOpen={videoModalOpen}
-        onClose={handleCloseVideoModal}
-        videoUrl={videoModalData?.videoUrl}
-        title={videoModalData?.title}
-        courseTitle={videoModalData?.courseTitle}
-        poster={videoModalData?.poster}
-        currentUser={currentUser}
-      />
-
-      <AssessmentModal
-        isOpen={assessmentModalOpen}
-        onClose={() => setAssessmentModalOpen(false)}
-      />
-
-      <AchievementUnlockToast
-        currentUser={currentUser}
-        activePage={activePage}
-        onOpenAchievements={() => {
-          handleSafePageTransition('achievements');
-          window.dispatchEvent(new CustomEvent('unarai-achievements-focus-changed'));
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-      <DialogHost />
+      {/* Modals & Toasts */}
+      {globalModalsAndToasts}
     </div>
   );
 }

@@ -34,6 +34,7 @@ const CompanyDashboardPage = lazy(() => import('../pages/CompanyDashboardPage'))
 const InvitePage = lazy(() => import('../pages/InvitePage'));
 const UserSettingsPage = lazy(() => import('../pages/UserSettingsPage'));
 const SupportLegalPage = lazy(() => import('../pages/SupportLegalPage'));
+const DownloadsPage = lazy(() => import('../pages/DownloadsPage'));
 
 function PageLoadingFallback() {
   return (
@@ -461,6 +462,10 @@ export function AppRoutes({
           slug={passSlug}
           setActivePage={handleSafePageTransition}
         />
+      )}
+
+      {activePage === 'download' && (
+        <DownloadsPage setActivePage={handleSafePageTransition} />
       )}
 
       {['faq', 'refund-policy', 'privacy-policy', 'terms'].includes(activePage) && (
