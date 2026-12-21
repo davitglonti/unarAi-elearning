@@ -443,7 +443,7 @@ export default function MyCoursesScreen() {
                   {downloads.length > 5 && (
                     <Pressable
                       style={[styles.viewAllDlBtn, { backgroundColor: palette.violetLight }]}
-                      onPress={() => router.push('/(tabs)/downloads' as never)}
+                      onPress={() => router.push('/downloads' as never)}
                     >
                       <Text style={[styles.viewAllDlText, { color: palette.violet }]}>
                         ყველა ჩამოტვირთვის ნახვა ({downloads.length})

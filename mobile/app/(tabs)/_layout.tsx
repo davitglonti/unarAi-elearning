@@ -2,14 +2,13 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, BookOpen, Compass, Download, User } from 'lucide-react-native';
+import { Bell, BookOpen, Compass, User } from 'lucide-react-native';
 
 import { api } from '@/src/api';
 import { resolveBackendUrl } from '@/src/api/httpClient';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { UnarAvatarFrame } from '@/src/components/UnarAvatarFrame';
 import { useAuth } from '@/src/context/AuthContext';
-import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
 
 function HeaderRightActions() {
@@ -74,7 +73,6 @@ function HeaderRightActions() {
 
 export default function TabLayout() {
   const { isDark, palette } = useTheme();
-  const { downloads } = useDownloads();
   const insets = useSafeAreaInsets();
 
   const dockBottom = Math.max(insets.bottom, 12) + 8;
@@ -87,10 +85,10 @@ export default function TabLayout() {
         tabBarShowLabel: true,
         tabBarStyle: {
           position: 'absolute',
-          left: 16,
-          right: 16,
+          left: 44,
+          right: 44,
           bottom: dockBottom,
-          height: 64,
+          height: 58,
           borderRadius: 999,
           backgroundColor: isDark
             ? 'rgba(20, 15, 38, 0.96)'
@@ -100,9 +98,9 @@ export default function TabLayout() {
           borderColor: isDark
             ? 'rgba(168, 85, 247, 0.28)'
             : 'rgba(108, 43, 255, 0.14)',
-          paddingHorizontal: 8,
-          paddingTop: 6,
-          paddingBottom: 6,
+          paddingHorizontal: 10,
+          paddingTop: 5,
+          paddingBottom: 5,
           elevation: 14,
           shadowColor: '#000000',
           shadowOffset: { width: 0, height: 8 },
@@ -112,12 +110,12 @@ export default function TabLayout() {
         tabBarItemStyle: {
           borderRadius: 999,
           marginHorizontal: 2,
-          paddingVertical: Platform.OS === 'android' ? 2 : 0,
+          paddingVertical: Platform.OS === 'android' ? 1 : 0,
         },
         tabBarLabelStyle: {
-          fontSize: 10.5,
+          fontSize: 10,
           fontWeight: '700',
-          marginTop: 1,
+          marginTop: 0,
         },
         headerStyle: {
           backgroundColor: palette.card,
@@ -176,28 +174,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="downloads"
         options={{
-          title: 'ოფლაინ',
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={[
-                styles.iconPill,
-                focused && {
-                  backgroundColor: isDark
-                    ? 'rgba(124, 58, 237, 0.28)'
-                    : 'rgba(108, 43, 255, 0.12)',
-                },
-              ]}
-            >
-              <Download color={color} size={20} strokeWidth={focused ? 2.4 : 2} />
-              {downloads.length > 0 && (
-                <View style={styles.dlDot}>
-                  <Text style={styles.dlDotText}>
-                    {downloads.length > 9 ? '9+' : downloads.length}
-                  </Text>
-                </View>
-              )}
-            </View>
-          ),
+          href: null,
         }}
       />
       <Tabs.Screen

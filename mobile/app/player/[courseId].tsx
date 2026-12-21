@@ -301,6 +301,7 @@ function NativeLessonVideoBox({
   defaultPlaybackSpeed = 1,
   authHeaders,
   isOffline,
+  forcePause = false,
   onTimeTick,
   onOpenAiExplain,
 }: {
@@ -313,6 +314,7 @@ function NativeLessonVideoBox({
   defaultPlaybackSpeed?: number;
   authHeaders?: Record<string, string>;
   isOffline?: boolean;
+  forcePause?: boolean;
   onTimeTick: (seconds: number) => void;
   onOpenAiExplain: (pausedAtSeconds: number) => void;
 }) {
@@ -365,6 +367,17 @@ function NativeLessonVideoBox({
       setShowOverlay(false);
     }, 3500);
   }, []);
+
+  useEffect(() => {
+    if (forcePause) {
+      try {
+        player.pause();
+      } catch {
+        // ignore
+      }
+      setIsPlaying(false);
+    }
+  }, [forcePause, player]);
 
   useEffect(() => {
     return () => {
@@ -735,6 +748,7 @@ export default function CoursePlayerScreen() {
   const [currentSeconds, setCurrentSeconds] = useState(0);
   const [aiModalVisible, setAiModalVisible] = useState(false);
   const [aiModalTimestamp, setAiModalTimestamp] = useState(0);
+  const [isExamActive, setIsExamActive] = useState(false);
   const [aiInput, setAiInput] = useState('');
   const [aiHistory, setAiHistory] = useState<AiChatMessage[]>([]);
 
@@ -1086,15 +1100,19 @@ export default function CoursePlayerScreen() {
         <>
           {(activeLocalUri || resolvedVideoUrl) && activeLesson ? (
             isEmbed ? (
-              <EmbedVideoBox
-                key={activeLesson.id}
-                url={resolvedVideoUrl}
-                courseId={courseId}
-                lessonId={activeLesson.id}
-                lessonTitle={activeLesson.title}
-                durationMinutes={activeLesson.durationMinutes}
-                onOpenAiExplain={() => handleOpenAiExplain(currentSeconds)}
-              />
+              isExamActive ? (
+                <View style={styles.videoWrap} />
+              ) : (
+                <EmbedVideoBox
+                  key={activeLesson.id}
+                  url={resolvedVideoUrl}
+                  courseId={courseId}
+                  lessonId={activeLesson.id}
+                  lessonTitle={activeLesson.title}
+                  durationMinutes={activeLesson.durationMinutes}
+                  onOpenAiExplain={() => handleOpenAiExplain(currentSeconds)}
+                />
+              )
             ) : (
               <NativeLessonVideoBox
                 key={`${activeLesson.id}-${activeLocalUri ? 'local' : 'net'}`}
@@ -1107,6 +1125,7 @@ export default function CoursePlayerScreen() {
                 defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}
                 authHeaders={nativeAuthHeaders}
                 isOffline={Boolean(activeLocalUri)}
+                forcePause={isExamActive}
                 onTimeTick={setCurrentSeconds}
                 onOpenAiExplain={handleOpenAiExplain}
               />
@@ -1314,6 +1333,7 @@ export default function CoursePlayerScreen() {
               key={activeLesson.id}
               courseId={courseId}
               lessonId={activeLesson.id}
+              onExamStateChange={setIsExamActive}
             />
           )}
 

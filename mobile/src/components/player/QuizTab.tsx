@@ -4,13 +4,15 @@ import {
   Alert,
   AppState,
   Modal,
+  Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -48,16 +50,25 @@ function formatTimer(totalSec: number): string {
 interface QuizTabProps {
   courseId: string;
   lessonId: string;
+  onExamStateChange?: (active: boolean) => void;
 }
 
-export function QuizTab({ courseId, lessonId }: QuizTabProps) {
+export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps) {
   usePreventScreenCapture();
 
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const { palette: colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [examOpen, setExamOpen] = useState(false);
+
+  useEffect(() => {
+    onExamStateChange?.(examOpen);
+    return () => {
+      onExamStateChange?.(false);
+    };
+  }, [examOpen, onExamStateChange]);
   const [session, setSession] = useState<QuizSessionDto | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -399,18 +410,30 @@ export function QuizTab({ courseId, lessonId }: QuizTabProps) {
       <Modal
         visible={examOpen}
         animationType="slide"
+        statusBarTranslucent={false}
         onRequestClose={handleCloseExam}
       >
-        <SafeAreaView style={styles.modalRoot}>
-          {/* Top Proctored Bar */}
-          <View style={styles.examHeader}>
-            <View style={{ flex: 1 }}>
+        <View style={styles.modalRoot}>
+          {/* Top Proctored Bar with Android + iOS safe-area inset */}
+          <View
+            style={[
+              styles.examHeader,
+              {
+                paddingTop:
+                  Math.max(
+                    insets.top,
+                    Platform.OS === 'android' ? StatusBar.currentHeight || 28 : 12
+                  ) + 8,
+              },
+            ]}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.examHeaderTitle} numberOfLines={1} selectable={false}>
                 {quiz.title || 'ტესტი'}
               </Text>
               {!result && (
-                <Text style={styles.examHeaderSub} selectable={false}>
-                  კითხვა {safeIndex + 1} / {totalCount} • გაფრთხილება: {strikeCount}/{MAX_STRIKES}
+                <Text style={styles.examHeaderSub} numberOfLines={1} selectable={false}>
+                  კითხვა {safeIndex + 1}/{totalCount} • გაფრთხილება {strikeCount}/{MAX_STRIKES}
                 </Text>
               )}
             </View>
@@ -423,7 +446,7 @@ export function QuizTab({ courseId, lessonId }: QuizTabProps) {
                 ]}
               >
                 <Clock
-                  size={13}
+                  size={14}
                   color={remainingSeconds <= 60 ? '#FCA5A5' : '#6FFBBE'}
                 />
                 <Text
@@ -680,7 +703,7 @@ export function QuizTab({ courseId, lessonId }: QuizTabProps) {
               </View>
             </ScrollView>
           )}
-        </SafeAreaView>
+        </View>
       </Modal>
     </>
   );
@@ -760,21 +783,24 @@ const createStyles = (colors: ThemePalette) =>
       alignItems: 'center',
       gap: 10,
       paddingHorizontal: 16,
-      paddingVertical: 12,
+      paddingBottom: 14,
       backgroundColor: colors.card,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
     examHeaderTitle: { fontSize: 15, fontWeight: '800', color: colors.textPrimary },
-    examHeaderSub: { fontSize: 11.5, color: colors.textSecondary, marginTop: 2 },
+    examHeaderSub: { fontSize: 11.5, color: colors.textSecondary, marginTop: 3 },
     timerPill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 5,
       backgroundColor: '#0B0719',
-      paddingHorizontal: 10,
-      paddingVertical: 6,
+      borderWidth: 1,
+      borderColor: 'rgba(111, 251, 190, 0.35)',
+      paddingHorizontal: 11,
+      paddingVertical: 7,
       borderRadius: 999,
+      flexShrink: 0,
     },
     timerPillDanger: {
       backgroundColor: '#450A0A',
