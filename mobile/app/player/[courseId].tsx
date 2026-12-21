@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   KeyboardAvoidingView,
   type LayoutChangeEvent,
   Modal,
@@ -129,6 +130,7 @@ function EmbedVideoBox({
 }) {
   const embedUrl = useMemo(() => normalizeEmbedUrl(url), [url]);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   useEffect(() => {
     setLandscapeOrientation(isFullscreen);
@@ -138,11 +140,14 @@ function EmbedVideoBox({
   }, [isFullscreen]);
 
   useEffect(() => {
+    if (!hasInteracted) return;
     const interval = setInterval(() => {
-      api.learning.recordWatchTime(courseId, lessonId, 15).catch(() => {});
+      if (AppState.currentState === 'active') {
+        api.learning.recordWatchTime(courseId, lessonId, 15).catch(() => {});
+      }
     }, 15_000);
     return () => clearInterval(interval);
-  }, [courseId, lessonId]);
+  }, [courseId, lessonId, hasInteracted]);
 
   const renderWebContent = () =>
     Platform.OS === 'web' ? (
@@ -232,7 +237,12 @@ function EmbedVideoBox({
 
   return (
     <>
-      <View style={styles.videoWrap}>
+      <View
+        style={styles.videoWrap}
+        onTouchStart={() => {
+          if (!hasInteracted) setHasInteracted(true);
+        }}
+      >
         {!isFullscreen && renderWebContent()}
         {!isFullscreen && renderEmbedOverlay(false)}
       </View>
@@ -260,6 +270,7 @@ function NativeLessonVideoBox({
   lessonId,
   initialPositionSeconds,
   fallbackDurationMinutes,
+  defaultPlaybackSpeed = 1,
   authHeaders,
   isOffline,
   onTimeTick,
@@ -270,11 +281,17 @@ function NativeLessonVideoBox({
   lessonId: string;
   initialPositionSeconds: number;
   fallbackDurationMinutes: number;
+  defaultPlaybackSpeed?: number;
   authHeaders?: Record<string, string>;
   isOffline?: boolean;
   onTimeTick: (seconds: number) => void;
   onOpenAiExplain: (pausedAtSeconds: number) => void;
 }) {
+  const initialSpeedIdx = useMemo(() => {
+    const idx = SPEEDS.findIndex((s) => Math.abs(s - defaultPlaybackSpeed) < 0.01);
+    return idx >= 0 ? idx : 0;
+  }, [defaultPlaybackSpeed]);
+
   const videoViewRef = useRef<VideoView>(null);
   const source = useMemo(() => {
     if (authHeaders && Object.keys(authHeaders).length > 0) {
@@ -285,6 +302,7 @@ function NativeLessonVideoBox({
 
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
+    p.playbackRate = SPEEDS[initialSpeedIdx];
     if (initialPositionSeconds > 0) {
       p.currentTime = initialPositionSeconds;
     }
@@ -293,7 +311,7 @@ function NativeLessonVideoBox({
   const [nowSec, setNowSec] = useState(initialPositionSeconds || 0);
   const [durSec, setDurSec] = useState(Math.max(0, (fallbackDurationMinutes || 0) * 60));
   const [isPlaying, setIsPlaying] = useState(false);
-  const [speedIdx, setSpeedIdx] = useState(0);
+  const [speedIdx, setSpeedIdx] = useState(initialSpeedIdx);
   const [showOverlay, setShowOverlay] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [barWidth, setBarWidth] = useState(1);
@@ -593,7 +611,7 @@ export default function CoursePlayerScreen() {
     title?: string;
     lessonId?: string;
   }>();
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { palette } = useTheme();
   const {
     downloads,
@@ -879,6 +897,7 @@ export default function CoursePlayerScreen() {
             lessonId={activeOfflineFallback.lessonId}
             initialPositionSeconds={0}
             fallbackDurationMinutes={activeOfflineFallback.durationMinutes}
+            defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}
             isOffline
             onTimeTick={setCurrentSeconds}
             onOpenAiExplain={() =>
@@ -970,6 +989,7 @@ export default function CoursePlayerScreen() {
                 lessonId={activeLesson.id}
                 initialPositionSeconds={activeLesson.lastWatchedPositionSeconds || 0}
                 fallbackDurationMinutes={activeLesson.durationMinutes}
+                defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}
                 authHeaders={nativeAuthHeaders}
                 isOffline={Boolean(activeLocalUri)}
                 onTimeTick={setCurrentSeconds}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -24,7 +24,8 @@ import {
 
 import { api } from '@/src/api';
 import { UnarFox } from '@/src/components/UnarFox';
-import { colors } from '@/src/theme/colors';
+import { useTheme } from '@/src/context/ThemeContext';
+import type { ThemePalette } from '@/src/theme/colors';
 import type {
   FlashcardItem,
   LessonAiAnalysis,
@@ -42,6 +43,8 @@ export function StudyMaterialsTab({
   contentText,
 }: StudyMaterialsTabProps) {
   const queryClient = useQueryClient();
+  const { palette: colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [flipped, setFlipped] = useState<Record<number, boolean>>({});
 
   const bundleQuery = useQuery({
@@ -386,7 +389,8 @@ export function StudyMaterialsTab({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemePalette) =>
+  StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
   loadingText: { fontSize: 13, color: colors.textSecondary },
   scroll: { padding: 14, gap: 14, paddingBottom: 36 },

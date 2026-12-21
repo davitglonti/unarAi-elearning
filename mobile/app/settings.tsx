@@ -184,8 +184,8 @@ export default function SettingsScreen() {
 
   if (loadingProfile) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.violet} />
+      <View style={[styles.center, { backgroundColor: palette.surface }]}>
+        <ActivityIndicator size="large" color={palette.violet} />
       </View>
     );
   }
@@ -193,8 +193,8 @@ export default function SettingsScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.root, { backgroundColor: palette.surface }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={88}
+      behavior="padding"
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 64}
     >
       <ScrollView
         contentContainerStyle={styles.scroll}

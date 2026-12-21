@@ -27,3 +27,5 @@ export const colors = {
   dangerBg: '#FEF2F2',
   white: '#FFFFFF',
 } as const;
+
+export type ThemePalette = Record<keyof typeof colors, string>;

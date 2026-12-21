@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -19,7 +19,8 @@ import {
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
-import { colors } from '@/src/theme/colors';
+import { useTheme } from '@/src/context/ThemeContext';
+import type { ThemePalette } from '@/src/theme/colors';
 
 function formatTimestamp(sec?: number | null): string {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -42,6 +43,8 @@ export function NotesQaTab({
   initialRating,
 }: NotesQaTabProps) {
   const queryClient = useQueryClient();
+  const { palette: colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [subTab, setSubTab] = useState<'notes' | 'qa'>('notes');
   const [noteInput, setNoteInput] = useState('');
   const [qaInput, setQaInput] = useState('');
@@ -255,7 +258,8 @@ export function NotesQaTab({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemePalette) =>
+  StyleSheet.create({
   scroll: { padding: 14, gap: 12, paddingBottom: 32 },
   ratingCard: {
     flexDirection: 'row',

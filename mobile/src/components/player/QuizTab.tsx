@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,7 +20,8 @@ import {
 
 import { api } from '@/src/api';
 import { UnarFox } from '@/src/components/UnarFox';
-import { colors } from '@/src/theme/colors';
+import { useTheme } from '@/src/context/ThemeContext';
+import type { ThemePalette } from '@/src/theme/colors';
 import type { QuizSubmitResult } from '@/src/types/api';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -32,6 +33,8 @@ interface QuizTabProps {
 
 export function QuizTab({ courseId, lessonId }: QuizTabProps) {
   const queryClient = useQueryClient();
+  const { palette: colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [result, setResult] = useState<QuizSubmitResult | null>(null);
@@ -331,7 +334,8 @@ export function QuizTab({ courseId, lessonId }: QuizTabProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemePalette) =>
+  StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   scroll: { padding: 14, gap: 12, paddingBottom: 32 },
   stepperCard: {

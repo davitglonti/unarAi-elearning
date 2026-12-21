@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -13,9 +13,12 @@ import { CheckCircle2, Flame, Lock, Sparkles, Trophy } from 'lucide-react-native
 
 import { api } from '@/src/api';
 import { UnarFox } from '@/src/components/UnarFox';
-import { colors } from '@/src/theme/colors';
+import { useTheme } from '@/src/context/ThemeContext';
+import type { ThemePalette } from '@/src/theme/colors';
 
 export default function AchievementsScreen() {
+  const { palette: colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const statsQuery = useQuery({
     queryKey: ['student-watch-stats'],
     queryFn: () => api.learning.getStudentWatchStats(),
@@ -179,7 +182,8 @@ export default function AchievementsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemePalette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   content: { padding: 16, gap: 18, paddingBottom: 36 },
   hero: {

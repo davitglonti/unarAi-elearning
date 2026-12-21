@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -26,12 +26,15 @@ import {
 
 import { api } from '@/src/api';
 import { resolveBackendUrl } from '@/src/api/httpClient';
-import { colors } from '@/src/theme/colors';
+import { useTheme } from '@/src/context/ThemeContext';
+import type { ThemePalette } from '@/src/theme/colors';
 
 export default function CourseDetailScreen() {
   const { id, title } = useLocalSearchParams<{ id: string; title?: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { palette: colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
 
   const detailQuery = useQuery({
@@ -316,7 +319,8 @@ export default function CourseDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemePalette) =>
+  StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   errorText: { color: colors.danger, fontSize: 14, textAlign: 'center' },

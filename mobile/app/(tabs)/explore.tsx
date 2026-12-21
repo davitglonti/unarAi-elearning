@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -33,13 +33,21 @@ export default function ExploreScreen() {
   const router = useRouter();
   const { palette } = useTheme();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const coursesQuery = useQuery({
-    queryKey: ['courses', search],
+    queryKey: ['courses', debouncedSearch],
     queryFn: () =>
       api.courses.getAll({
-        search: search.trim() || undefined,
+        search: debouncedSearch || undefined,
         pageSize: 40,
       }),
   });

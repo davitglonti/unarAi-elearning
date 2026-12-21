@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,12 +14,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Clock, Compass, Play } from 'lucide-react-native';
 
 import { api } from '@/src/api';
-import { colors } from '@/src/theme/colors';
+import { useTheme } from '@/src/context/ThemeContext';
+import type { ThemePalette } from '@/src/theme/colors';
 
 export default function TrackDetailScreen() {
   const { slug, title } = useLocalSearchParams<{ slug: string; title?: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { palette: colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const trackQuery = useQuery({
     queryKey: ['career-track', slug],
@@ -133,7 +136,8 @@ export default function TrackDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemePalette) =>
+  StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   errorText: { color: colors.danger, fontSize: 14 },

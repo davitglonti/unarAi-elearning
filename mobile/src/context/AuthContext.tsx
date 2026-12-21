@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import {
   clearStoredSession,
@@ -24,17 +25,19 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      queryClient.clear();
       setToken(null);
       setUser(null);
     });
     return () => setUnauthorizedHandler(null);
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     let mounted = true;
@@ -76,42 +79,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
+    queryClient.clear();
     const res = await api.auth.login(email, password);
     if (res.token && res.user) {
       setToken(res.token);
       setUser(res.user);
     }
     return res;
-  }, []);
+  }, [queryClient]);
 
   const register = useCallback(async (fullName: string, email: string, password: string) => {
+    queryClient.clear();
     const res = await api.auth.register(fullName, email, password);
     if (res.token && res.user) {
       setToken(res.token);
       setUser(res.user);
     }
     return res;
-  }, []);
+  }, [queryClient]);
 
   const googleLogin = useCallback(async (idToken: string) => {
+    queryClient.clear();
     const res = await api.auth.googleLogin(idToken);
     if (res.token && res.user) {
       setToken(res.token);
       setUser(res.user);
     }
     return res;
-  }, []);
+  }, [queryClient]);
 
   const logout = useCallback(async () => {
     await api.auth.logout();
     await clearStoredSession();
+    queryClient.clear();
     setToken(null);
     setUser(null);
-  }, []);
+  }, [queryClient]);
 
   const refreshProfile = useCallback(async () => {
     const currentToken = await getStoredToken();
     if (!currentToken) return;
+    setToken(currentToken);
     const freshUser = await api.auth.getMe();
     setUser(freshUser);
     await setStoredSession(currentToken, JSON.stringify(freshUser));

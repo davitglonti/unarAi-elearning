@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
+  Platform,
   Pressable,
   RefreshControl,
+  SafeAreaView,
   Share,
   StyleSheet,
   Text,
@@ -12,15 +15,25 @@ import {
 import * as WebBrowser from 'expo-web-browser';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
-import { Award, ExternalLink, Share2 } from 'lucide-react-native';
+import { WebView } from 'react-native-webview';
+import { Award, ExternalLink, Share2, X } from 'lucide-react-native';
 
 import { api } from '@/src/api';
 import { API_BASE, resolveBackendUrl } from '@/src/api/httpClient';
 import { UnarFox } from '@/src/components/UnarFox';
+import { useAuth } from '@/src/context/AuthContext';
+import { useTheme } from '@/src/context/ThemeContext';
 import { colors } from '@/src/theme/colors';
 import type { CertificateItem } from '@/src/types/api';
 
 export default function CertificatesScreen() {
+  const { token } = useAuth();
+  const { palette } = useTheme();
+  const [viewerCert, setViewerCert] = useState<{
+    title: string;
+    url: string;
+  } | null>(null);
+
   const certsQuery = useQuery({
     queryKey: ['my-certificates'],
     queryFn: () => api.certificates.getMyCertificates(),
@@ -40,7 +53,11 @@ export default function CertificatesScreen() {
     const url = cert.pdfUrl
       ? resolveBackendUrl(cert.pdfUrl)
       : `${API_BASE}/certificates/${encodeURIComponent(cert.certificateNumber)}/download`;
-    await WebBrowser.openBrowserAsync(url);
+    if (Platform.OS === 'web') {
+      await WebBrowser.openBrowserAsync(url);
+      return;
+    }
+    setViewerCert({ title: cert.courseTitle, url });
   };
 
   const renderItem = ({ item }: { item: CertificateItem }) => {
@@ -82,7 +99,7 @@ export default function CertificatesScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette.surface }]}>
       <FlatList
         data={certsQuery.data || []}
         keyExtractor={(item) => item.id}
@@ -94,14 +111,14 @@ export default function CertificatesScreen() {
             onRefresh={() => {
               certsQuery.refetch();
             }}
-            tintColor={colors.violet}
+            tintColor={palette.violet}
           />
         }
         ListEmptyComponent={
           certsQuery.isLoading ? (
             <ActivityIndicator
               size="large"
-              color={colors.violet}
+              color={palette.violet}
               style={{ marginTop: 48 }}
             />
           ) : (
@@ -115,6 +132,47 @@ export default function CertificatesScreen() {
           )
         }
       />
+
+      {/* Authenticated in-app certificate viewer (works for both public and private certificates) */}
+      <Modal
+        visible={Boolean(viewerCert)}
+        animationType="slide"
+        onRequestClose={() => setViewerCert(null)}
+      >
+        <SafeAreaView style={[styles.modalRoot, { backgroundColor: palette.card }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: palette.border }]}>
+            <Text
+              style={[styles.modalTitle, { color: palette.textPrimary }]}
+              numberOfLines={1}
+            >
+              {viewerCert?.title || 'სერტიფიკატი'}
+            </Text>
+            <Pressable
+              style={[styles.modalCloseBtn, { backgroundColor: palette.mutedBg }]}
+              onPress={() => setViewerCert(null)}
+              hitSlop={8}
+            >
+              <X size={18} color={palette.textPrimary} />
+            </Pressable>
+          </View>
+
+          {viewerCert && (
+            <WebView
+              source={{
+                uri: viewerCert.url,
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+              }}
+              style={{ flex: 1, backgroundColor: '#FFFFFF' }}
+              startInLoadingState
+              renderLoading={() => (
+                <View style={styles.webLoading}>
+                  <ActivityIndicator size="large" color={palette.violet} />
+                </View>
+              )}
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
@@ -173,4 +231,32 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { fontSize: 13, fontWeight: '700', color: colors.white },
   emptyBox: { paddingVertical: 56, alignItems: 'center' },
+  modalRoot: { flex: 1 },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  modalTitle: { flex: 1, fontSize: 15, fontWeight: '800' },
+  modalCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  webLoading: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
 });
