@@ -91,6 +91,7 @@ interface CustomTabBarProps {
 }
 
 function FloatingPillTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
+  const router = useRouter();
   const { isDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
   const dockBottom = Math.max(insets.bottom, 12) + 8;
@@ -130,24 +131,37 @@ function FloatingPillTabBar({ state, descriptors, navigation }: CustomTabBarProp
               : palette.textMuted;
 
           const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!isFocused && !event.defaultPrevented) {
+            if (isFocused) return;
+            try {
+              const event = navigation?.emit?.({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (event?.defaultPrevented) return;
+            } catch {
+              // ignore if navigation.emit signature differs
+            }
+
+            if (route.name === 'index') {
+              router.navigate('/(tabs)' as never);
+            } else if (route.name === 'explore') {
+              router.navigate('/(tabs)/explore' as never);
+            } else if (route.name === 'profile') {
+              router.navigate('/(tabs)/profile' as never);
+            } else if (navigation?.navigate) {
               navigation.navigate(route.name, route.params);
             }
           };
 
           const renderIcon = () => {
             if (route.name === 'index') {
-              return <BookOpen size={20} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
+              return <BookOpen size={22} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
             }
             if (route.name === 'explore') {
-              return <Compass size={20} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
+              return <Compass size={22} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
             }
-            return <User size={20} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
+            return <User size={22} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
           };
 
           return (
@@ -254,18 +268,20 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
+    zIndex: 100,
+    elevation: 20,
   },
   dockPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    width: 296,
-    height: 62,
+    width: 326,
+    height: 66,
     borderRadius: 999,
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 6,
-    elevation: 16,
+    elevation: 20,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35,
@@ -281,7 +297,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   dockLabel: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '700',
   },
 });
