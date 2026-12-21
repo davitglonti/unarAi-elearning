@@ -101,9 +101,14 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
 
     try {
       // Public registration / login is strictly for students
+      let storedReferralCode;
+      try {
+        storedReferralCode = (localStorage.getItem('unarai_referral_code') || '').trim() || undefined;
+      } catch {}
       const res = await api.auth.googleLogin({
         idToken: response.credential,
-        role: 'Student'
+        role: 'Student',
+        ...(storedReferralCode ? { referralCode: storedReferralCode } : {}),
       });
 
       setSubmitted(true);
@@ -185,12 +190,16 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
           return;
         }
         // Public registration is strictly for students
+        let storedReferralCode;
+        try {
+          storedReferralCode = (localStorage.getItem('unarai_referral_code') || '').trim() || undefined;
+        } catch {}
         const res = await api.auth.register(
           form.name.trim(),
           form.email.trim(),
           form.password,
           'Student',
-          {}
+          storedReferralCode ? { referralCode: storedReferralCode } : {}
         );
         if (res?.requiresEmailVerification || !res?.token) {
           setVerificationSentEmail(form.email.trim());

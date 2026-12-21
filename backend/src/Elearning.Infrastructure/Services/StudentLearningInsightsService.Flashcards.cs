@@ -450,7 +450,7 @@ public partial class StudentLearningInsightsService
             }
         }
 
-        // 2. If still < 5 cards, seed from quizzes on student's enrolled / completed courses so daily review works immediately
+        // 2. If still < 5 cards, seed ONLY from published+approved quizzes on student's enrolled courses
         if (createdCount < 5)
         {
             var enrolledCourseIds = await _context.Enrollments
@@ -459,16 +459,23 @@ public partial class StudentLearningInsightsService
                 .Select(e => e.CourseId)
                 .ToListAsync();
 
-            var lessonQuizzes = await _context.Quizzes
-                .AsNoTracking()
-                .Include(q => q.Lesson)
-                    .ThenInclude(l => l!.Section)
-                .Include(q => q.Questions)
-                    .ThenInclude(qu => qu.Options)
-                .Where(q => q.Lesson != null && q.Lesson.Section != null &&
-                            (enrolledCourseIds.Count == 0 || enrolledCourseIds.Contains(q.Lesson.Section.CourseId)))
-                .Take(5)
-                .ToListAsync();
+            var lessonQuizzes = enrolledCourseIds.Count == 0
+                ? new List<Quiz>()
+                : await _context.Quizzes
+                    .AsNoTracking()
+                    .Include(q => q.Lesson)
+                        .ThenInclude(l => l!.Section)
+                            .ThenInclude(s => s!.Course)
+                    .Include(q => q.Questions)
+                        .ThenInclude(qu => qu.Options)
+                    .Where(q => q.Lesson != null
+                                && q.Lesson.Section != null
+                                && q.Lesson.Section.Course != null
+                                && q.Lesson.Section.Course.IsPublished
+                                && q.Lesson.Section.Course.ApprovalStatus == "Approved"
+                                && enrolledCourseIds.Contains(q.Lesson.Section.CourseId))
+                    .Take(5)
+                    .ToListAsync();
 
             foreach (var quiz in lessonQuizzes)
             {

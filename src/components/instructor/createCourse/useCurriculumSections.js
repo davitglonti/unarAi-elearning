@@ -111,12 +111,32 @@ export function useCurriculumSections({ sections, setSections, clearValidationEr
         if (sI !== secIndex) return sec;
         const source = sec.lessons?.[lesIndex];
         if (!source) return sec;
+        const clonedQuiz = source.quiz
+          ? (() => {
+              const qCopy = JSON.parse(JSON.stringify(source.quiz));
+              const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+              qCopy.id = `quiz-${stamp}`;
+              if (Array.isArray(qCopy.questions)) {
+                qCopy.questions = qCopy.questions.map((q, qIdx) => ({
+                  ...q,
+                  id: `q-${stamp}-${qIdx}`,
+                  options: Array.isArray(q.options)
+                    ? q.options.map((opt, oIdx) => ({
+                        ...opt,
+                        id: `opt-${stamp}-${qIdx}-${oIdx}`,
+                      }))
+                    : [],
+                }));
+              }
+              return qCopy;
+            })()
+          : null;
         const clone = {
           ...source,
           id: `les-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           title: source.title ? `${source.title} (ასლი)` : '',
           resources: (source.resources || []).map((r) => ({ ...r, id: `res-${Date.now()}-${Math.random().toString(36).slice(2, 5)}` })),
-          quiz: source.quiz ? JSON.parse(JSON.stringify(source.quiz)) : null,
+          quiz: clonedQuiz,
         };
         const nextLessons = [...sec.lessons];
         nextLessons.splice(lesIndex + 1, 0, clone);

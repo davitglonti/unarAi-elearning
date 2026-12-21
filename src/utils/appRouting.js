@@ -51,6 +51,7 @@ export const resolveInitialPageHint = () => {
   if (clean === '/cv' || clean.startsWith('/cv/')) return 'cv';
   if (clean.startsWith('/pass/')) return 'pass-public';
   if (clean === '/achievements') return 'achievements';
+  if (clean === '/offline-downloads') return 'offline-downloads';
   if (clean === '/settings') return 'settings';
   if (clean === '/admin' || clean.startsWith('/admin/')) return 'admin-dashboard';
   if (clean === '/membership') return 'membership';
@@ -144,6 +145,8 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
     }
     case 'achievements':
       return '/achievements';
+    case 'offline-downloads':
+      return '/offline-downloads';
     case 'settings':
       return '/settings';
     case 'instructor-dashboard':

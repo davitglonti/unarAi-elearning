@@ -9,6 +9,8 @@ import { DRM_CONTEXT_MENU_NOTICE } from './bunnyPlayerHelpers';
 export function useBunnyPlayerGuards({
   videoRef,
   setIsPlaying,
+  setCurrentTime,
+  currentPositionRef,
   setIsFullscreen,
   togglePlay,
   seekRelative,
@@ -179,8 +181,11 @@ export function useBunnyPlayerGuards({
       } else if (eventType === 'bunny:seeking' || eventType === 'seeking' || eventType === 'bunny:seeked' || eventType === 'seeked') {
         flushPendingWatchTime();
       } else if (eventType === 'bunny:timeupdate' || eventType === 'timeupdate') {
-        if (typeof eventTime === 'number' && onTimeUpdate) {
-          onTimeUpdate(Math.floor(eventTime));
+        if (typeof eventTime === 'number') {
+          const floored = Math.max(0, Math.floor(eventTime));
+          if (currentPositionRef) currentPositionRef.current = floored;
+          if (setCurrentTime) setCurrentTime(floored);
+          if (onTimeUpdate) onTimeUpdate(floored);
         }
       } else if (eventType === 'bunny:ended' || eventType === 'ended') {
         setIsPlaying(false);
@@ -193,7 +198,7 @@ export function useBunnyPlayerGuards({
 
     window.addEventListener('message', handleBunnyMessage);
     return () => window.removeEventListener('message', handleBunnyMessage);
-  }, [setIsPlaying, onTimeUpdate, onEnded, flushPendingWatchTime]);
+  }, [setIsPlaying, setCurrentTime, currentPositionRef, onTimeUpdate, onEnded, flushPendingWatchTime]);
 
   return {
     drmNotice,

@@ -44,7 +44,8 @@ public partial class AiAssistantService
 
         var existing = await _context.LessonAiAnalyses.FirstOrDefaultAsync(a => a.LessonId == lessonId);
         var caller = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
-        var canForceRefresh = caller != null && (caller.Role == UserRole.Admin || caller.Role == UserRole.Instructor);
+        var isCourseAuthor = lesson.Section.Course?.InstructorId == userId;
+        var canForceRefresh = caller != null && (caller.Role == UserRole.Admin || isCourseAuthor);
         var effectiveVideoUrl = canForceRefresh && !string.IsNullOrWhiteSpace(dto.VideoUrl)
             ? dto.VideoUrl.Trim()
             : lesson.VideoUrl;
@@ -361,7 +362,8 @@ public partial class AiAssistantService
 
         var effectiveVideoUrl = !string.IsNullOrWhiteSpace(videoUrlOverride) ? videoUrlOverride.Trim() : lesson.VideoUrl;
         var caller = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
-        var allowRefresh = forceRefresh && caller != null && (caller.Role == UserRole.Admin || caller.Role == UserRole.Instructor);
+        var isCourseAuthor = lesson.Section?.Course?.InstructorId == userId;
+        var allowRefresh = forceRefresh && caller != null && (caller.Role == UserRole.Admin || isCourseAuthor);
 
         var analysis = await _context.LessonAiAnalyses
             .FirstOrDefaultAsync(a => a.LessonId == lessonId);

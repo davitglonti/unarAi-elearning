@@ -60,6 +60,12 @@ public class CourseAccessService : ICourseAccessService
             }
         }
 
+        // Non-admin / non-author users cannot access unpublished or unapproved draft courses
+        if (!course.IsPublished || !string.Equals(course.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         // 3. Personal active Pro subscription
         var now = DateTime.UtcNow;
         if (user.IsSubscribed && (user.SubscriptionExpiresAt == null || user.SubscriptionExpiresAt > now))

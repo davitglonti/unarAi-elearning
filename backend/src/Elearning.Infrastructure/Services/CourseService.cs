@@ -469,7 +469,12 @@ public class CourseService : ICourseService
         if (!string.IsNullOrWhiteSpace(dto.Title)) course.Title = dto.Title.Trim();
         if (!string.IsNullOrWhiteSpace(dto.Description)) course.Description = dto.Description.Trim();
         if (!string.IsNullOrWhiteSpace(dto.ThumbnailUrl)) course.ThumbnailUrl = dto.ThumbnailUrl.Trim();
-        if (dto.Price.HasValue) course.Price = dto.Price.Value;
+        if (dto.Price.HasValue)
+        {
+            if (dto.Price.Value < 0)
+                throw new ArgumentException("Course price cannot be negative.");
+            course.Price = dto.Price.Value;
+        }
         if (dto.Level.HasValue) course.Level = dto.Level.Value;
         if (dto.CategoryId.HasValue) course.CategoryId = dto.CategoryId.Value;
         if (dto.IsPublished.HasValue)
@@ -479,6 +484,11 @@ public class CourseService : ICourseService
                 throw new InvalidOperationException("Course cannot be published until it has been approved by an administrator.");
             }
             course.IsPublished = dto.IsPublished.Value;
+        }
+        if (!isAdmin)
+        {
+            course.ApprovalStatus = "PendingApproval";
+            course.IsPublished = false;
         }
         if (dto.IsOpenAccess.HasValue) course.IsOpenAccess = dto.IsOpenAccess.Value;
 

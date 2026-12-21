@@ -147,13 +147,17 @@ export function CurriculumBuilder({
       currentLessons[0].lessonType !== 'Quiz';
 
     const startIdx = canReuseFirstEmpty ? 0 : currentLessons.length;
-    const uploadQueue = [];
+    const uploadQueue = videoFiles.map((file, offset) => ({
+      lIdx: startIdx + offset,
+      file,
+      title: '',
+    }));
 
     setSections((prev) =>
       prev.map((sec, idx) => {
         if (idx !== sIdx) return sec;
         const base = canReuseFirstEmpty ? [] : [...(sec.lessons || [])];
-        videoFiles.forEach((file, offset) => {
+        videoFiles.forEach((_, offset) => {
           const isFirstCourseLesson = sIdx === 0 && base.length === 0;
           base.push({
             id: `les-${Date.now()}-${offset}-${Math.random().toString(36).slice(2, 5)}`,
@@ -167,7 +171,6 @@ export function CurriculumBuilder({
             resources: [],
             quiz: null,
           });
-          uploadQueue.push({ lIdx: startIdx + offset, file, title: '' });
         });
         return { ...sec, lessons: base };
       })

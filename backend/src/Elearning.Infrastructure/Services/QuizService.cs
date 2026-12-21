@@ -346,8 +346,8 @@ public class QuizService : IQuizService
         _context.QuizAttempts.Add(attempt);
         await _context.SaveChangesAsync();
 
-        // Automatically convert any missed quiz questions into SM-2 spaced-repetition flashcards
-        if (_insightsService != null && quiz.LessonId.HasValue && quiz.Lesson?.Section != null)
+        // Automatically convert missed quiz questions into SM-2 flashcards ONLY after passing (prevents answer harvesting on failed attempts)
+        if (passed && _insightsService != null && quiz.LessonId.HasValue && quiz.Lesson?.Section != null)
         {
             var missedFlashcards = evaluatedQuestions
                 .Where(item => !item.IsCorrect && item.CorrectOptionId.HasValue)

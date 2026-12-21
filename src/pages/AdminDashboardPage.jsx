@@ -130,27 +130,30 @@ export default function AdminDashboardPage({ currentUser, setActivePage, setSele
   const pendingCourses = coursesList.filter(c => c.approvalStatus === 'PendingApproval');
   const deletionRequests = coursesList.filter(c => c.deletionRequested);
 
-  // Filtered users
+  // Filtered users (null-safe against incomplete records)
   const filteredUsers = usersList.filter(user => {
+    const q = (userSearch || '').toLowerCase();
     const matchesSearch =
-      user.fullName.toLowerCase().includes(userSearch.toLowerCase()) ||
-      user.email.toLowerCase().includes(userSearch.toLowerCase());
+      String(user.fullName || '').toLowerCase().includes(q) ||
+      String(user.email || '').toLowerCase().includes(q);
+    const roleUpper = String(user.role || '').toUpperCase();
     const matchesRole = userRoleFilter === 'ALL'
       ? true
       : userRoleFilter === 'ORG_ADMIN'
       ? Boolean(user.isOrgAdmin)
       : userRoleFilter === 'STUDENT'
-      ? (user.role.toUpperCase() === 'STUDENT' && !user.isOrgAdmin)
-      : user.role.toUpperCase() === userRoleFilter.toUpperCase();
+      ? (roleUpper === 'STUDENT' && !user.isOrgAdmin)
+      : roleUpper === userRoleFilter.toUpperCase();
     return matchesSearch && matchesRole;
   });
 
-  // Filtered courses
+  // Filtered courses (null-safe against deleted category/instructor)
   const filteredCourses = coursesList.filter(course => {
+    const q = (courseSearch || '').toLowerCase();
     const matchesSearch =
-      course.title.toLowerCase().includes(courseSearch.toLowerCase()) ||
-      course.instructorName.toLowerCase().includes(courseSearch.toLowerCase()) ||
-      course.categoryName.toLowerCase().includes(courseSearch.toLowerCase());
+      String(course.title || '').toLowerCase().includes(q) ||
+      String(course.instructorName || '').toLowerCase().includes(q) ||
+      String(course.categoryName || '').toLowerCase().includes(q);
     const matchesStatus =
       courseStatusFilter === 'ALL' ||
       (courseStatusFilter === 'PENDING' && course.approvalStatus === 'PendingApproval') ||

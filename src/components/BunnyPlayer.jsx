@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { api, resolveAuthorizedMediaUrl, resolveBackendUrl } from '../services/api';
+import { getDesktopBridge } from '../utils/desktop';
 import { useSettings } from '../context/SettingsContext';
 import { PlayerAiHandRaiseChat } from './player/PlayerAiHandRaiseChat';
 import BunnyPlayerControlsBar from './player/BunnyPlayerControlsBar';
@@ -97,7 +98,36 @@ export default function BunnyPlayer({
   } = usePlaybackSessionLock({ src, videoRef, courseIdRef, lessonIdRef, onBlocked: handleLockBlocked });
 
   const isBunnyIframe = isBunnyIframeUrl(src);
-  const finalSrc = resolveAuthorizedMediaUrl(src);
+  const [offlineStreamUrl, setOfflineStreamUrl] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const offlineApi = getDesktopBridge()?.offline;
+    if (!offlineApi?.getStreamUrl || !lessonId || isBunnyIframe) {
+      setOfflineStreamUrl('');
+      return undefined;
+    }
+
+    const resolveOffline = () => {
+      offlineApi
+        .getStreamUrl(lessonId)
+        .then((url) => {
+          if (active) setOfflineStreamUrl(url || '');
+        })
+        .catch(() => {
+          if (active) setOfflineStreamUrl('');
+        });
+    };
+
+    resolveOffline();
+    window.addEventListener('unarai-offline-videos-changed', resolveOffline);
+    return () => {
+      active = false;
+      window.removeEventListener('unarai-offline-videos-changed', resolveOffline);
+    };
+  }, [lessonId, isBunnyIframe]);
+
+  const finalSrc = offlineStreamUrl || resolveAuthorizedMediaUrl(src);
 
   // Playback controls & video handlers
   const {
@@ -149,6 +179,8 @@ export default function BunnyPlayer({
   const { drmNotice, wmIndex, handleContextMenu } = useBunnyPlayerGuards({
     videoRef,
     setIsPlaying,
+    setCurrentTime,
+    currentPositionRef,
     setIsFullscreen,
     togglePlay,
     seekRelative,

@@ -320,6 +320,8 @@ export default function App() {
         navigateGuardedFromUrl('dashboard');
       } else if (cleanPath === '/achievements') {
         navigateGuardedFromUrl('achievements');
+      } else if (cleanPath === '/offline-downloads') {
+        navigateGuardedFromUrl('offline-downloads');
       } else if (cleanPath === '/settings') {
         navigateGuardedFromUrl('settings');
       } else if (cleanPath === '/admin' || cleanPath.startsWith('/admin/')) {
@@ -328,6 +330,8 @@ export default function App() {
         setActivePage('membership');
       } else if (cleanPath === '/partners') {
         setActivePage('partners');
+      } else if (cleanPath === '/business') {
+        setActivePage('business');
       } else if (cleanPath === '/download' || cleanPath === '/downloads') {
         setActivePage('download');
       } else if (cleanPath === '/corporate-inquiry' || cleanPath === '/corporateinquiry' || cleanPath === '/enterprise') {

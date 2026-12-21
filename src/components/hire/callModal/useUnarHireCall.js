@@ -32,6 +32,8 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
   const elapsedSecondsRef = useRef(0);
   elapsedSecondsRef.current = elapsedSeconds;
   const finishingRef = useRef(false);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
   const stopMicTestRef = useRef(stopMicTest);
   stopMicTestRef.current = stopMicTest;
 
@@ -180,16 +182,19 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
 
     // Give backend relay ~400ms to flush final transcript row before scoring
     await new Promise((r) => setTimeout(r, 450));
+    const id = interviewIdRef.current;
     cleanupMediaAndSocket();
+    if (!isOpenRef.current) return;
 
     try {
-      const id = interviewIdRef.current;
       if (!id) {
         throw new Error('ინტერვიუს იდენტიფიკატორი ვერ მოიძებნა.');
       }
       const detail = await hireApi.completeInterview(id);
+      if (!isOpenRef.current) return;
       onCompleted?.(detail);
     } catch (err) {
+      if (!isOpenRef.current) return;
       setErrorMessage(err?.message || 'შეფასების შენახვისას დაფიქსირდა შეცდომა.');
       setPhase('error');
     }
@@ -228,7 +233,16 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
         workletNodeRef,
       });
 
+      if (!isOpenRef.current) {
+        cleanupMediaAndSocket();
+        return;
+      }
+
       const started = await hireApi.startInterview(course.courseId, language);
+      if (!isOpenRef.current) {
+        cleanupMediaAndSocket();
+        return;
+      }
       interviewIdRef.current = started.interviewId;
 
       const wsUrl = hireApi.buildWsUrl(started.interviewId, started.wsTicket);

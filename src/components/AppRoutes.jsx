@@ -35,6 +35,7 @@ const InvitePage = lazy(() => import('../pages/InvitePage'));
 const UserSettingsPage = lazy(() => import('../pages/UserSettingsPage'));
 const SupportLegalPage = lazy(() => import('../pages/SupportLegalPage'));
 const DownloadsPage = lazy(() => import('../pages/DownloadsPage'));
+const OfflineDownloadsPage = lazy(() => import('./desktop/OfflineDownloadsPage'));
 
 function PageLoadingFallback() {
   return (
@@ -180,6 +181,7 @@ export function AppRoutes({
 
       {(activePage === 'create-course' || activePage === 'edit-course') && renderAuthDecision.allowed && (
         <CreateCoursePage
+          key={`${activePage}-${courseToEdit?.id || 'new'}`}
           currentUser={currentUser}
           courseToEdit={courseToEdit}
           setActivePage={handleSafePageTransition}
@@ -466,6 +468,13 @@ export function AppRoutes({
 
       {activePage === 'download' && (
         <DownloadsPage setActivePage={handleSafePageTransition} />
+      )}
+
+      {activePage === 'offline-downloads' && (
+        <OfflineDownloadsPage
+          currentUser={currentUser}
+          setActivePage={handleSafePageTransition}
+        />
       )}
 
       {['faq', 'refund-policy', 'privacy-policy', 'terms'].includes(activePage) && (

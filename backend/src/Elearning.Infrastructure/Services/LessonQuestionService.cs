@@ -240,11 +240,17 @@ public class LessonQuestionService : ILessonQuestionService
         if (lesson?.Section?.Course == null)
             throw new KeyNotFoundException("გაკვეთილი ვერ მოიძებნა.");
 
-        if (lesson.IsFreePreview) return;
-
         var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user?.Role == UserRole.Admin || lesson.Section.Course.InstructorId == userId)
             return;
+
+        if (!lesson.Section.Course.IsPublished ||
+            !string.Equals(lesson.Section.Course.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new UnauthorizedAccessException("ეს კურსი ამჟამად გამოუქვეყნებელია.");
+        }
+
+        if (lesson.IsFreePreview) return;
 
         var hasAccess = await _courseAccessService.HasCourseAccessAsync(userId, lesson.Section.CourseId);
         if (!hasAccess)

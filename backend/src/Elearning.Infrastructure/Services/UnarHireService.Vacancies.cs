@@ -24,9 +24,13 @@ public partial class UnarHireService
 
         var hasActiveOrg = await _context.OrganizationMembers.AsNoTracking()
             .AnyAsync(m => m.UserId == userId &&
+                           m.Status == Domain.Enums.OrganizationMemberStatus.Active &&
+                           !m.IsDeleted &&
                            (m.ConsumesSeat || m.OrgRole == Domain.Enums.OrganizationRole.OrgAdmin) &&
                            m.Organization != null &&
+                           !m.Organization.IsDeleted &&
                            m.Organization.IsActive &&
+                           m.Organization.SubscriptionStartAt <= now &&
                            m.Organization.SubscriptionEndAt > now);
 
         return hasActiveOrg;

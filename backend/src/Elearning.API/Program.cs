@@ -502,7 +502,7 @@ app.UseRateLimiter();
 // 8. Strict /uploads/ allowlist: allow only safe public raster images directly; block SVG/HTML/JS/PDF/ZIP/video (RFC 7807 403)
 var allowedPublicUploadExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
-    ".jpg", ".jpeg", ".png", ".webp", ".gif"
+    ".jpg", ".jpeg", ".png", ".webp", ".gif", ".ico"
 };
 
 app.Use(async (context, next) =>

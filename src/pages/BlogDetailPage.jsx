@@ -354,7 +354,7 @@ export default function BlogDetailPage({ setActivePage, post, currentUser }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setActivePage('auth');
+                    setActivePage('login');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="px-3 py-1 rounded-full bg-[#6D28D9] text-white text-[11px] font-bold hover:bg-[#7C3AED] transition-colors cursor-pointer"

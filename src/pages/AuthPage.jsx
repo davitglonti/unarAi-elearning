@@ -163,10 +163,15 @@ export default function AuthPage({
     try {
       // Public registration / login is strictly for students
       const activeInviteToken = (inviteTokenRef.current || inviteToken || '').trim() || undefined;
+      let storedReferralCode;
+      try {
+        storedReferralCode = (localStorage.getItem('unarai_referral_code') || '').trim() || undefined;
+      } catch {}
       const res = await api.auth.googleLogin({
         idToken: response.credential,
         role: 'Student',
-        ...(activeInviteToken ? { inviteToken: activeInviteToken } : {})
+        ...(activeInviteToken ? { inviteToken: activeInviteToken } : {}),
+        ...(storedReferralCode ? { referralCode: storedReferralCode } : {}),
       });
 
       setSuccessMsg(`🎉 Google-ით ავტორიზაცია წარმატებით დასრულდა (${res.user?.fullName || ''})! გადამისამართება...`);
@@ -234,6 +239,10 @@ export default function AuthPage({
           return;
         }
         // Public registration is strictly for students
+        let storedReferralCode;
+        try {
+          storedReferralCode = (localStorage.getItem('unarai_referral_code') || '').trim() || undefined;
+        } catch {}
         const res = await api.auth.register(
           fullName.trim(),
           email.trim(),
@@ -241,6 +250,7 @@ export default function AuthPage({
           'Student',
           {
             ...(activeInviteToken ? { inviteToken: activeInviteToken } : {}),
+            ...(storedReferralCode ? { referralCode: storedReferralCode } : {}),
           }
         );
         if (res?.requiresEmailVerification || !res?.token) {
