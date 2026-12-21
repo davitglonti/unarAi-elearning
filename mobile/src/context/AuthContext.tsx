@@ -18,6 +18,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<AuthResponse>;
   register: (fullName: string, email: string, password: string) => Promise<AuthResponse>;
   googleLogin: (idToken: string) => Promise<AuthResponse>;
+  verifyTwoFactorLogin: (twoFactorToken: string, code: string) => Promise<AuthResponse>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -108,6 +109,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res;
   }, [queryClient]);
 
+  const verifyTwoFactorLogin = useCallback(
+    async (twoFactorToken: string, code: string) => {
+      queryClient.clear();
+      const res = await api.auth.verifyTwoFactorLogin(twoFactorToken, code);
+      if (res.token && res.user) {
+        setToken(res.token);
+        setUser(res.user);
+      }
+      return res;
+    },
+    [queryClient]
+  );
+
   const logout = useCallback(async () => {
     await api.auth.logout();
     await clearStoredSession();
@@ -134,10 +148,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       register,
       googleLogin,
+      verifyTwoFactorLogin,
       logout,
       refreshProfile,
     }),
-    [user, token, isLoading, login, register, googleLogin, logout, refreshProfile]
+    [user, token, isLoading, login, register, googleLogin, verifyTwoFactorLogin, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -26,6 +26,9 @@ export interface UserProfile {
   emailNotificationsEnabled?: boolean;
   weeklyGoalReminderEnabled?: boolean;
   courseUpdatesEnabled?: boolean;
+  isTwoFactorEnabled?: boolean;
+  twoFactorRecoveryCodesRemaining?: number;
+  twoFactorEnabledAt?: string | null;
   newToken?: string | null;
 }
 
@@ -50,7 +53,19 @@ export interface AuthResponse {
   token: string;
   user: UserProfile;
   requiresEmailVerification?: boolean;
+  requiresTwoFactor?: boolean;
+  twoFactorToken?: string | null;
   message?: string | null;
+}
+
+export interface TwoFactorSetupResponse {
+  secret: string;
+  otpAuthUri: string;
+}
+
+export interface TwoFactorConfirmResponse {
+  enabled: boolean;
+  recoveryCodes: string[];
 }
 
 export interface MyCourse {

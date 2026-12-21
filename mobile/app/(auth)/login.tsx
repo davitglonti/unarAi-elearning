@@ -58,7 +58,7 @@ function GoogleLogoIcon() {
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { login, register, googleLogin } = useAuth();
+  const { login, register, googleLogin, verifyTwoFactorLogin } = useAuth();
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -68,6 +68,8 @@ export default function LoginScreen() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -115,7 +117,14 @@ export default function LoginScreen() {
           ? await login(email, password)
           : await register(fullName, email, password);
 
-      if (res.requiresEmailVerification) {
+      if (res.requiresTwoFactor && res.twoFactorToken) {
+        setTwoFactorToken(res.twoFactorToken);
+        setTwoFactorCode('');
+        setNotice(
+          res.message ||
+            'შეიყვანე 6-ნიშნა კოდი Authenticator აპლიკაციიდან ან ერთჯერადი Recovery კოდი.'
+        );
+      } else if (res.requiresEmailVerification) {
         setNotice(
           res.message ||
             'გთხოვ დაადასტურო ელფოსტა გაგზავნილი ბმულით და შემდეგ შეხვიდე.'
@@ -130,6 +139,26 @@ export default function LoginScreen() {
     }
   };
 
+  const handleVerifyTwoFactor = async () => {
+    if (!twoFactorToken) return;
+    Keyboard.dismiss();
+    setError(null);
+    if (!twoFactorCode.trim()) {
+      setError('შეიყვანე 6-ნიშნა კოდი ან Recovery კოდი.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await verifyTwoFactorLogin(twoFactorToken, twoFactorCode.trim());
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'კოდი არასწორია ან ვადაგასულია.';
+      setError(message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleGoogleAuth = async () => {
     Keyboard.dismiss();
     setError(null);
@@ -138,7 +167,15 @@ export default function LoginScreen() {
     try {
       const idToken = await signInWithGoogleNative();
       if (!idToken) return;
-      await googleLogin(idToken);
+      const res = await googleLogin(idToken);
+      if (res.requiresTwoFactor && res.twoFactorToken) {
+        setTwoFactorToken(res.twoFactorToken);
+        setTwoFactorCode('');
+        setNotice(
+          res.message ||
+            'შეიყვანე 6-ნიშნა კოდი Authenticator აპლიკაციიდან ან ერთჯერადი Recovery კოდი.'
+        );
+      }
     } catch (err) {
       const message =
         err instanceof Error
@@ -221,6 +258,87 @@ export default function LoginScreen() {
         {/* Elevated Auth Card */}
         <View style={styles.cardContainer}>
           <View style={styles.card}>
+            {twoFactorToken ? (
+              <View style={{ gap: 14 }}>
+                <View style={styles.twoFaHeader}>
+                  <View style={styles.twoFaIconBox}>
+                    <ShieldCheck size={24} color={colors.violet} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.twoFaTitle}>2FA დადასტურება</Text>
+                    <Text style={styles.twoFaSub}>
+                      შეიყვანე 6-ნიშნა კოდი Authenticator აპიდან ან Recovery კოდი
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.field}>
+                  <Text style={styles.label}>დადასტურების კოდი</Text>
+                  <View style={styles.inputRow}>
+                    <Lock size={18} color={colors.textMuted} />
+                    <TextInput
+                      style={[
+                        styles.input,
+                        { letterSpacing: 2, fontWeight: '700', fontSize: 16 },
+                      ]}
+                      value={twoFactorCode}
+                      onChangeText={setTwoFactorCode}
+                      placeholder="123456 ან XXXX-XXXX"
+                      placeholderTextColor={colors.textMuted}
+                      autoCapitalize="characters"
+                      autoCorrect={false}
+                      returnKeyType="done"
+                      onFocus={scrollFormIntoView}
+                      onSubmitEditing={handleVerifyTwoFactor}
+                    />
+                  </View>
+                </View>
+
+                {error && (
+                  <View style={styles.errorBox}>
+                    <Text style={styles.errorText}>{error}</Text>
+                  </View>
+                )}
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.submitWrap,
+                    (pressed || submitting) && { opacity: 0.9 },
+                  ]}
+                  onPress={handleVerifyTwoFactor}
+                  disabled={submitting}
+                >
+                  <LinearGradient
+                    colors={[colors.violet, colors.violetDeep]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.submitBtn}
+                  >
+                    {submitting ? (
+                      <ActivityIndicator color={colors.white} />
+                    ) : (
+                      <>
+                        <Text style={styles.submitText}>დადასტურება და შესვლა</Text>
+                        <ArrowRight size={18} color={colors.white} />
+                      </>
+                    )}
+                  </LinearGradient>
+                </Pressable>
+
+                <Pressable
+                  style={styles.backToLoginBtn}
+                  onPress={() => {
+                    setTwoFactorToken(null);
+                    setTwoFactorCode('');
+                    setError(null);
+                    setNotice(null);
+                  }}
+                >
+                  <Text style={styles.backToLoginText}>უკან დაბრუნება</Text>
+                </Pressable>
+              </View>
+            ) : (
+            <>
             <View style={styles.tabsRow}>
               <Pressable
                 style={[styles.tabBtn, mode === 'login' && styles.tabBtnActive]}
@@ -405,6 +523,8 @@ export default function LoginScreen() {
                 უსაფრთხო JWT ავტორიზაცია • unarai.com
               </Text>
             </View>
+            </>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -616,4 +736,25 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontWeight: '500',
   },
+  twoFaHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 2,
+  },
+  twoFaIconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: colors.violetLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  twoFaTitle: { fontSize: 17, fontWeight: '800', color: colors.textPrimary },
+  twoFaSub: { fontSize: 12.5, color: colors.textSecondary, marginTop: 2, lineHeight: 17 },
+  backToLoginBtn: {
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  backToLoginText: { fontSize: 13.5, fontWeight: '700', color: colors.textSecondary },
 });

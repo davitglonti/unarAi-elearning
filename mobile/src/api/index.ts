@@ -26,6 +26,8 @@ import type {
   QuizSessionDto,
   QuizSubmitResult,
   StudentWatchStats,
+  TwoFactorConfirmResponse,
+  TwoFactorSetupResponse,
   UpdateProfileRequest,
   UserProfile,
 } from '../types/api';
@@ -70,6 +72,48 @@ export const authApi = {
       await setStoredSession(result.token, JSON.stringify(result.user));
     }
     return result;
+  },
+
+  async verifyTwoFactorLogin(twoFactorToken: string, code: string): Promise<AuthResponse> {
+    const result = await request<AuthResponse>('/auth/2fa/verify-login', {
+      method: 'POST',
+      body: JSON.stringify({
+        twoFactorToken,
+        code: code.trim(),
+      }),
+    });
+    if (result.token && result.user) {
+      await setStoredSession(result.token, JSON.stringify(result.user));
+    }
+    return result;
+  },
+
+  async setupTwoFactor(): Promise<TwoFactorSetupResponse> {
+    return request<TwoFactorSetupResponse>('/auth/2fa/setup', { method: 'POST' });
+  },
+
+  async confirmTwoFactor(code: string): Promise<TwoFactorConfirmResponse> {
+    return request<TwoFactorConfirmResponse>('/auth/2fa/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ code: code.trim() }),
+    });
+  },
+
+  async disableTwoFactor(code: string, password?: string): Promise<{ message?: string }> {
+    return request<{ message?: string }>('/auth/2fa/disable', {
+      method: 'POST',
+      body: JSON.stringify({
+        code: code.trim(),
+        ...(password ? { password } : {}),
+      }),
+    });
+  },
+
+  async regenerateRecoveryCodes(code: string): Promise<{ recoveryCodes: string[] }> {
+    return request<{ recoveryCodes: string[] }>('/auth/2fa/recovery-codes', {
+      method: 'POST',
+      body: JSON.stringify({ code: code.trim() }),
+    });
   },
 
   async getAuthConfig(): Promise<{
