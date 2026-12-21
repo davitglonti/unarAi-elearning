@@ -1,4 +1,5 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
@@ -10,6 +11,8 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { UnarAvatarFrame } from '@/src/components/UnarAvatarFrame';
 import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
+
+const VISIBLE_TABS = new Set(['index', 'explore', 'profile']);
 
 function HeaderRightActions() {
   const router = useRouter();
@@ -71,52 +74,125 @@ function HeaderRightActions() {
   );
 }
 
-export default function TabLayout() {
+interface CustomTabBarProps {
+  state: {
+    index: number;
+    routes: { key: string; name: string; params?: object }[];
+  };
+  descriptors: Record<string, { options: { title?: string } }>;
+  navigation: {
+    emit: (event: {
+      type: string;
+      target?: string;
+      canPreventDefault?: boolean;
+    }) => { defaultPrevented?: boolean };
+    navigate: (name: string, params?: object) => void;
+  };
+}
+
+function FloatingPillTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
   const { isDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
-
   const dockBottom = Math.max(insets.bottom, 12) + 8;
+
+  const routes = state.routes.filter((r) => VISIBLE_TABS.has(r.name));
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.dockWrapper, { bottom: dockBottom }]}
+    >
+      <View
+        style={[
+          styles.dockPill,
+          {
+            backgroundColor: isDark
+              ? 'rgba(20, 15, 38, 0.96)'
+              : 'rgba(255, 255, 255, 0.96)',
+            borderColor: isDark
+              ? 'rgba(168, 85, 247, 0.28)'
+              : 'rgba(108, 43, 255, 0.14)',
+          },
+        ]}
+      >
+        {routes.map((route) => {
+          const routeIdx = state.routes.findIndex((r) => r.key === route.key);
+          const isFocused = state.index === routeIdx;
+          const { options } = descriptors[route.key];
+          const label =
+            typeof options.title === 'string' ? options.title : route.name;
+          const tint = isFocused
+            ? isDark
+              ? '#FFFFFF'
+              : palette.violet
+            : isDark
+              ? '#94A3B8'
+              : palette.textMuted;
+
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(route.name, route.params);
+            }
+          };
+
+          const renderIcon = () => {
+            if (route.name === 'index') {
+              return <BookOpen size={20} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
+            }
+            if (route.name === 'explore') {
+              return <Compass size={20} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
+            }
+            return <User size={20} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
+          };
+
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={isFocused ? { selected: true } : {}}
+              onPress={onPress}
+              style={[
+                styles.dockItem,
+                isFocused && {
+                  backgroundColor: isDark
+                    ? 'rgba(124, 58, 237, 0.34)'
+                    : 'rgba(108, 43, 255, 0.12)',
+                },
+              ]}
+            >
+              {renderIcon()}
+              <Text
+                style={[
+                  styles.dockLabel,
+                  { color: tint },
+                  isFocused && { fontWeight: '800' },
+                ]}
+                numberOfLines={1}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export default function TabLayout() {
+  const { isDark, palette } = useTheme();
 
   return (
     <Tabs
+      tabBar={(props) => (
+        <FloatingPillTabBar {...(props as unknown as CustomTabBarProps)} />
+      )}
       screenOptions={{
-        tabBarActiveTintColor: isDark ? '#FFFFFF' : palette.violet,
-        tabBarInactiveTintColor: isDark ? '#94A3B8' : palette.textMuted,
-        tabBarShowLabel: true,
-        tabBarStyle: {
-          position: 'absolute',
-          left: 44,
-          right: 44,
-          bottom: dockBottom,
-          height: 58,
-          borderRadius: 999,
-          backgroundColor: isDark
-            ? 'rgba(20, 15, 38, 0.96)'
-            : 'rgba(255, 255, 255, 0.96)',
-          borderTopWidth: 0,
-          borderWidth: 1,
-          borderColor: isDark
-            ? 'rgba(168, 85, 247, 0.28)'
-            : 'rgba(108, 43, 255, 0.14)',
-          paddingHorizontal: 10,
-          paddingTop: 5,
-          paddingBottom: 5,
-          elevation: 14,
-          shadowColor: '#000000',
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: isDark ? 0.45 : 0.14,
-          shadowRadius: 16,
-        },
-        tabBarItemStyle: {
-          borderRadius: 999,
-          marginHorizontal: 2,
-          paddingVertical: Platform.OS === 'android' ? 1 : 0,
-        },
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: '700',
-          marginTop: 0,
-        },
         headerStyle: {
           backgroundColor: palette.card,
         },
@@ -131,72 +207,10 @@ export default function TabLayout() {
         headerRight: () => <HeaderRightActions />,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'სწავლა',
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={[
-                styles.iconPill,
-                focused && {
-                  backgroundColor: isDark
-                    ? 'rgba(124, 58, 237, 0.28)'
-                    : 'rgba(108, 43, 255, 0.12)',
-                },
-              ]}
-            >
-              <BookOpen color={color} size={20} strokeWidth={focused ? 2.4 : 2} />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'კატალოგი',
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={[
-                styles.iconPill,
-                focused && {
-                  backgroundColor: isDark
-                    ? 'rgba(124, 58, 237, 0.28)'
-                    : 'rgba(108, 43, 255, 0.12)',
-                },
-              ]}
-            >
-              <Compass color={color} size={20} strokeWidth={focused ? 2.4 : 2} />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="downloads"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'პროფილი',
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={[
-                styles.iconPill,
-                focused && {
-                  backgroundColor: isDark
-                    ? 'rgba(124, 58, 237, 0.28)'
-                    : 'rgba(108, 43, 255, 0.12)',
-                },
-              ]}
-            >
-              <User color={color} size={20} strokeWidth={focused ? 2.4 : 2} />
-            </View>
-          ),
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'სწავლა' }} />
+      <Tabs.Screen name="explore" options={{ title: 'კატალოგი' }} />
+      <Tabs.Screen name="profile" options={{ title: 'პროფილი' }} />
+      <Tabs.Screen name="downloads" options={{ href: null }} />
       <Tabs.Screen name="two" options={{ href: null }} />
     </Tabs>
   );
@@ -235,29 +249,39 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '900',
   },
-  iconPill: {
-    width: 44,
-    height: 30,
+  dockWrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  dockPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: 244,
+    height: 58,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    elevation: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+  },
+  dockItem: {
+    flex: 1,
+    height: '100%',
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'relative',
+    gap: 2,
+    paddingHorizontal: 4,
   },
-  dlDot: {
-    position: 'absolute',
-    top: -2,
-    right: 2,
-    minWidth: 15,
-    height: 15,
-    borderRadius: 8,
-    backgroundColor: '#10B981',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-  },
-  dlDotText: {
-    color: '#0B0719',
-    fontSize: 9,
-    fontWeight: '900',
+  dockLabel: {
+    fontSize: 9.5,
+    fontWeight: '700',
   },
 });

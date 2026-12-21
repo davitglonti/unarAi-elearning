@@ -32,6 +32,7 @@ import {
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
+import { ApiError } from '@/src/api/httpClient';
 import { UnarFox } from '@/src/components/UnarFox';
 import { useTheme } from '@/src/context/ThemeContext';
 import type { ThemePalette } from '@/src/theme/colors';
@@ -147,8 +148,17 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
     },
     onError: (err) => {
       submittingRef.current = false;
+      if (err instanceof ApiError && err.status === 429) {
+        const rem = (err.data as { remainingSeconds?: number; retryAfter?: number })
+          ?.remainingSeconds;
+        if (typeof rem === 'number' && rem > 0) {
+          setCooldownSec(rem);
+        }
+        setExamOpen(false);
+        queryClient.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] });
+      }
       Alert.alert(
-        'შეცდომა',
+        'შეზღუდვა',
         err instanceof Error ? err.message : 'ტესტის გაგზავნა ვერ მოხერხდა.'
       );
     },
@@ -182,8 +192,16 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
       setExamOpen(true);
     },
     onError: (err) => {
+      if (err instanceof ApiError && err.status === 429) {
+        const rem = (err.data as { remainingSeconds?: number; retryAfter?: number })
+          ?.remainingSeconds;
+        if (typeof rem === 'number' && rem > 0) {
+          setCooldownSec(rem);
+        }
+        queryClient.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] });
+      }
       Alert.alert(
-        'ტესტის დაწყება ვერ მოხერხდა',
+        'ტესტის დაწყება შეზღუდულია',
         err instanceof Error ? err.message : 'სცადე მოგვიანებით.'
       );
     },
@@ -467,40 +485,82 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
 
           {result ? (
             <ScrollView contentContainerStyle={styles.scroll}>
-              <View
-                style={[
-                  styles.resultCard,
-                  {
-                    backgroundColor: result.passed ? colors.emeraldBg : colors.dangerBg,
-                    borderColor: result.passed
-                      ? 'rgba(16,185,129,0.35)'
-                      : 'rgba(220,38,38,0.3)',
-                  },
-                ]}
+              <LinearGradient
+                colors={
+                  result.passed
+                    ? ['#052E16', '#064E3B', '#0F172A']
+                    : ['#450A0A', '#7F1D1D', '#1E1B4B']
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.resultHero}
               >
-                <UnarFox mood={result.passed ? 'celebrate' : 'mentor'} size={68} />
-                <Text
+                <UnarFox mood={result.passed ? 'celebrate' : 'mentor'} size={74} />
+
+                <View
                   style={[
-                    styles.resultScore,
-                    { color: result.passed ? colors.emerald : colors.danger },
+                    styles.scoreCircle,
+                    {
+                      borderColor: result.passed ? '#34D399' : '#F87171',
+                    },
                   ]}
                 >
-                  {result.scorePercentage}% ({result.correctAnswersCount}/{result.totalQuestions})
-                </Text>
-                <Text style={styles.resultMsg}>
-                  {result.feedbackMessage ||
-                    (result.passed
-                      ? 'გილოცავ! ტესტი წარმატებით ჩააბარე.'
-                      : 'სცადე კიდევ ერთხელ!')}
+                  <Text
+                    style={[
+                      styles.resultScore,
+                      { color: result.passed ? '#6FFBBE' : '#FCA5A5' },
+                    ]}
+                  >
+                    {result.scorePercentage}%
+                  </Text>
+                </View>
+
+                <Text style={styles.resultHeading}>
+                  {result.passed ? 'ტესტი ჩაბარებულია!' : 'ტესტი ვერ ჩაბარდა'}
                 </Text>
 
+                <View style={styles.resultStatsRow}>
+                  <View style={styles.resultStatPill}>
+                    <Text style={styles.resultStatText}>
+                      სწორი: {result.correctAnswersCount}/{result.totalQuestions}
+                    </Text>
+                  </View>
+                  <View style={styles.resultStatPill}>
+                    <Text style={styles.resultStatText}>
+                      ბარიერი: {quiz.passingScorePercentage}%
+                    </Text>
+                  </View>
+                  {result.attemptsCount ? (
+                    <View style={styles.resultStatPill}>
+                      <Text style={styles.resultStatText}>
+                        ცდა #{result.attemptsCount}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {result.feedbackMessage ? (
+                  <Text style={styles.resultMsg}>{result.feedbackMessage}</Text>
+                ) : null}
+
+                {(result.isInCooldown || cooldownSec > 0) && (
+                  <View style={styles.resultCooldownPill}>
+                    <Clock size={14} color="#FCD34D" />
+                    <Text style={styles.resultCooldownText}>
+                      3 წარუმატებელი ცდის შემდეგ მოქმედებს მოლოდინი:{' '}
+                      {formatTimer(cooldownSec || result.remainingCooldownSeconds || 0)}
+                    </Text>
+                  </View>
+                )}
+
                 <View style={styles.resultActions}>
-                  {cooldownSec <= 0 && (
+                  {!result.isInCooldown && cooldownSec <= 0 && (
                     <Pressable
                       style={styles.retryBtn}
                       onPress={() => startSessionMutation.mutate()}
+                      disabled={startSessionMutation.isPending}
                     >
-                      <RotateCcw size={14} color={colors.violet} />
+                      <RotateCcw size={15} color="#0B0719" />
                       <Text style={styles.retryText}>თავიდან გავლა</Text>
                     </Pressable>
                   )}
@@ -511,7 +571,15 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
                     <Text style={styles.doneBtnText}>გაკვეთილზე დაბრუნება</Text>
                   </Pressable>
                 </View>
-              </View>
+              </LinearGradient>
+
+              {!result.passed && (
+                <View style={styles.rulesCard}>
+                  <Text style={styles.ruleLine}>
+                    სწორი პასუხები და განმარტებები გამოჩნდება ტესტის წარმატებით ჩაბარების შემდეგ.
+                  </Text>
+                </View>
+              )}
 
               {activeQuestions.map((q, qIdx) => {
                 const feedback = result.questionFeedbacks?.find((f) => f.questionId === q.id);
@@ -524,14 +592,17 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
                     <View style={styles.optionsList}>
                       {q.options.map((opt, optIdx) => {
                         const isSelected = selectedOptionId === opt.id;
-                        const isCorrectOpt = feedback?.correctOptionId === opt.id;
+                        const isCorrectOpt = Boolean(
+                          feedback?.correctOptionId && feedback.correctOptionId === opt.id
+                        );
+                        const isCorrectSelected = isSelected && Boolean(feedback?.isCorrect);
                         const isWrongSelected = isSelected && !feedback?.isCorrect;
                         return (
                           <View
                             key={opt.id}
                             style={[
                               styles.optBtn,
-                              isCorrectOpt && styles.optBtnCorrect,
+                              (isCorrectOpt || isCorrectSelected) && styles.optBtnCorrect,
                               isWrongSelected && styles.optBtnWrong,
                             ]}
                           >
@@ -541,7 +612,7 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
                             <Text style={styles.optText} selectable={false}>
                               {opt.optionText}
                             </Text>
-                            {isCorrectOpt && (
+                            {(isCorrectOpt || isCorrectSelected) && (
                               <CheckCircle2 size={16} color={colors.emerald} />
                             )}
                             {isWrongSelected && (
@@ -917,38 +988,91 @@ const createStyles = (colors: ThemePalette) =>
     submitBtn: { backgroundColor: colors.emerald, borderColor: colors.emerald },
     navBtnDisabled: { opacity: 0.45 },
     navText: { fontSize: 14, fontWeight: '800', color: colors.textPrimary },
-    resultCard: {
-      borderRadius: 20,
-      borderWidth: 1,
+    resultHero: {
+      borderRadius: 22,
       padding: 20,
       alignItems: 'center',
-      gap: 10,
+      gap: 12,
     },
-    resultScore: { fontSize: 26, fontWeight: '900' },
+    scoreCircle: {
+      width: 92,
+      height: 92,
+      borderRadius: 46,
+      borderWidth: 3,
+      backgroundColor: 'rgba(11, 7, 25, 0.55)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    resultScore: { fontSize: 28, fontWeight: '900' },
+    resultHeading: {
+      fontSize: 19,
+      fontWeight: '900',
+      color: '#FFFFFF',
+      textAlign: 'center',
+    },
+    resultStatsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    resultStatPill: {
+      backgroundColor: 'rgba(255,255,255,0.12)',
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      borderRadius: 999,
+    },
+    resultStatText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
     resultMsg: {
       fontSize: 13.5,
-      color: colors.textPrimary,
+      color: '#E2E8F0',
       textAlign: 'center',
       lineHeight: 20,
     },
-    resultActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
+    resultCooldownPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: 'rgba(245, 158, 11, 0.18)',
+      borderWidth: 1,
+      borderColor: 'rgba(252, 211, 77, 0.4)',
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      width: '100%',
+    },
+    resultCooldownText: {
+      flex: 1,
+      color: '#FDE68A',
+      fontSize: 12,
+      fontWeight: '700',
+      lineHeight: 17,
+    },
+    resultActions: {
+      width: '100%',
+      gap: 10,
+      marginTop: 6,
+    },
     retryBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.violet,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      borderRadius: 12,
+      justifyContent: 'center',
+      gap: 7,
+      backgroundColor: '#6FFBBE',
+      paddingVertical: 13,
+      borderRadius: 14,
+      width: '100%',
     },
-    retryText: { color: colors.violet, fontSize: 13, fontWeight: '800' },
+    retryText: { color: '#0B0719', fontSize: 14, fontWeight: '800' },
     doneBtn: {
-      backgroundColor: colors.violet,
-      paddingHorizontal: 16,
-      paddingVertical: 10,
-      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.14)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.22)',
+      paddingVertical: 13,
+      borderRadius: 14,
+      width: '100%',
     },
-    doneBtnText: { color: colors.white, fontSize: 13, fontWeight: '800' },
+    doneBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   });
