@@ -49,6 +49,13 @@ public class User : BaseEntity
     public string? SuspensionReason { get; set; }
     public DateTime? SuspendedAt { get; set; }
 
+    // Two-Factor Authentication (TOTP / RFC 6238)
+    public bool IsTwoFactorEnabled { get; set; } = false;
+    public string? TwoFactorSecretEncrypted { get; set; }
+    public string? TwoFactorPendingSecretEncrypted { get; set; }
+    public string? TwoFactorRecoveryCodesJson { get; set; }
+    public DateTime? TwoFactorEnabledAt { get; set; }
+
     // Learning Goals & Personal Preferences
     public int WeeklyGoalMinutes { get; set; } = 300; // Default 5.0 hours / week
     public int TimezoneOffsetMinutes { get; set; } = 240; // Default UTC+4 (Asia/Tbilisi)

@@ -19,6 +19,11 @@ public interface IAuthService
     Task<AuthResponseDto> VerifyEmailAsync(VerifyEmailDto dto);
     Task ResendVerificationEmailAsync(ResendVerificationEmailDto dto);
     Task<ReferralValidationDto> ValidateReferralCodeAsync(string code);
+    Task<TwoFactorSetupResponseDto> SetupTwoFactorAsync(Guid userId);
+    Task<TwoFactorConfirmResponseDto> ConfirmTwoFactorAsync(Guid userId, TwoFactorConfirmRequestDto dto);
+    Task DisableTwoFactorAsync(Guid userId, TwoFactorDisableRequestDto dto);
+    Task<List<string>> RegenerateRecoveryCodesAsync(Guid userId, TwoFactorConfirmRequestDto dto);
+    Task<AuthResponseDto> VerifyTwoFactorLoginAsync(TwoFactorVerifyLoginRequestDto dto, string? deviceId = null, string? userAgent = null, string? ipAddress = null);
     Task<SessionRevokeResponseDto> LogoutAllDevicesAsync(Guid userId, string? keepDeviceId = null, string? ipAddress = null, string? userAgent = null);
     Task<object> ExportUserDataAsync(Guid userId);
     Task DeleteAccountAsync(Guid userId, DeleteAccountDto dto);

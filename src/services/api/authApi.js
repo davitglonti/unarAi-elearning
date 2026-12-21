@@ -78,6 +78,52 @@ export const authApi = {
     return result;
   },
 
+  async verifyTwoFactorLogin({ twoFactorToken, code, inviteToken } = {}) {
+    const cleanInvite = inviteToken?.trim() || undefined;
+    const result = await request('/auth/2fa/verify-login', {
+      method: 'POST',
+      body: JSON.stringify({
+        twoFactorToken,
+        code,
+        ...(cleanInvite ? { inviteToken: cleanInvite } : {}),
+      }),
+    });
+    if (result.token) {
+      localStorage.setItem('unarai_token', result.token);
+      localStorage.setItem('unarai_user', JSON.stringify(result.user));
+      notifyAuthChanged();
+    }
+    return result;
+  },
+
+  async setupTwoFactor() {
+    return await request('/auth/2fa/setup', { method: 'POST' });
+  },
+
+  async confirmTwoFactor(code) {
+    return await request('/auth/2fa/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  },
+
+  async disableTwoFactor({ password, code }) {
+    return await request('/auth/2fa/disable', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...(password ? { password } : {}),
+        code,
+      }),
+    });
+  },
+
+  async regenerateRecoveryCodes(code) {
+    return await request('/auth/2fa/recovery-codes', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  },
+
   async getAuthConfig() {
     try {
       const config = await request('/auth/config');

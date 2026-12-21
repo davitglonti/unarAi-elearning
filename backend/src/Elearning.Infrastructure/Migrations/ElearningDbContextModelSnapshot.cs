@@ -2845,6 +2845,9 @@ namespace Elearning.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsTwoFactorEnabled")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LearningProfileJson")
                         .HasColumnType("text");
 
@@ -2902,6 +2905,18 @@ namespace Elearning.Infrastructure.Migrations
 
                     b.Property<int>("TokenVersion")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("TwoFactorEnabledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TwoFactorPendingSecretEncrypted")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TwoFactorRecoveryCodesJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TwoFactorSecretEncrypted")
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

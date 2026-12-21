@@ -217,6 +217,16 @@ public partial class AuthService : IAuthService
             throw new UnauthorizedAccessException("გთხოვთ ჯერ დაადასტუროთ თქვენი ელ-ფოსტა. შეამოწმეთ შემოსული წერილები ან მოითხოვეთ ახალი ბმული.");
         }
 
+        if (user.IsTwoFactorEnabled && !string.IsNullOrWhiteSpace(user.TwoFactorSecretEncrypted))
+        {
+            return new AuthResponseDto
+            {
+                RequiresTwoFactor = true,
+                TwoFactorToken = GenerateTwoFactorChallengeToken(user),
+                Message = "შეიყვანეთ 6-ნიშნა კოდი Authenticator აპლიკაციიდან."
+            };
+        }
+
         await _deviceSecurityService.EnsureDeviceAllowedAndBindAsync(user, deviceId, userAgent, ipAddress, "LOGIN");
 
         await EnsureUserReferralCodeAsync(user);
@@ -392,6 +402,16 @@ public partial class AuthService : IAuthService
                 user.UpdatedAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
             }
+        }
+
+        if (user.IsTwoFactorEnabled && !string.IsNullOrWhiteSpace(user.TwoFactorSecretEncrypted))
+        {
+            return new AuthResponseDto
+            {
+                RequiresTwoFactor = true,
+                TwoFactorToken = GenerateTwoFactorChallengeToken(user),
+                Message = "შეიყვანეთ 6-ნიშნა კოდი Authenticator აპლიკაციიდან."
+            };
         }
 
         await _deviceSecurityService.EnsureDeviceAllowedAndBindAsync(user, deviceId, userAgent, ipAddress, "GOOGLE_LOGIN");

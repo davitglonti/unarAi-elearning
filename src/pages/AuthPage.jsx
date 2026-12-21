@@ -77,6 +77,9 @@ export default function AuthPage({
   const [needsVerificationLogin, setNeedsVerificationLogin] = useState(false);
   const [resendingVerification, setResendingVerification] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [twoFactorToken, setTwoFactorToken] = useState('');
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
 
   // Form inputs (strictly student public registration)
   const [fullName, setFullName] = useState('');
@@ -174,6 +177,13 @@ export default function AuthPage({
         ...(storedReferralCode ? { referralCode: storedReferralCode } : {}),
       });
 
+      if (res?.requiresTwoFactor && res?.twoFactorToken) {
+        setTwoFactorToken(res.twoFactorToken);
+        setTwoFactorCode('');
+        setSuccessMsg('');
+        return;
+      }
+
       setSuccessMsg(`🎉 Google-ით ავტორიზაცია წარმატებით დასრულდა (${res.user?.fullName || ''})! გადამისამართება...`);
       if (onAuthSuccess) {
         setTimeout(() => onAuthSuccess(res.user), 600);
@@ -195,7 +205,7 @@ export default function AuthPage({
 
   // Initialize and Render Official Google Identity Services Button via shared singleton
   useEffect(() => {
-    if (!googleClientId || mode === 'forgot-password' || verificationSentEmail) return;
+    if (!googleClientId || mode === 'forgot-password' || verificationSentEmail || twoFactorToken) return;
     return mountGoogleButton({
       container: googleBtnContainerRef.current,
       clientId: googleClientId,
@@ -207,7 +217,29 @@ export default function AuthPage({
       maxWidth: 360,
       onCredential: (res) => googleCallbackRef.current?.(res),
     });
-  }, [googleClientId, mode, inviteToken, verificationSentEmail, isDark]);
+  }, [googleClientId, mode, inviteToken, verificationSentEmail, twoFactorToken, isDark]);
+
+  const handleTwoFactorSubmit = async (e) => {
+    e.preventDefault();
+    if (!twoFactorCode.trim() || !twoFactorToken) return;
+    setError('');
+    setTwoFactorLoading(true);
+    try {
+      const activeInviteToken = (inviteToken || '').trim() || undefined;
+      const res = await api.auth.verifyTwoFactorLogin({
+        twoFactorToken,
+        code: twoFactorCode.trim(),
+        ...(activeInviteToken ? { inviteToken: activeInviteToken } : {}),
+      });
+      setTwoFactorToken('');
+      setTwoFactorCode('');
+      if (onAuthSuccess) onAuthSuccess(res.user);
+    } catch (err) {
+      setError(err?.message || 'არასწორი 2FA კოდი.');
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
 
   const handleStandardSubmit = async (e) => {
     e.preventDefault();
@@ -232,6 +264,11 @@ export default function AuthPage({
           password,
           activeInviteToken ? { inviteToken: activeInviteToken } : {}
         );
+        if (res?.requiresTwoFactor && res?.twoFactorToken) {
+          setTwoFactorToken(res.twoFactorToken);
+          setTwoFactorCode('');
+          return;
+        }
         if (onAuthSuccess) onAuthSuccess(res.user);
       } else {
         if (isDisposableEmail(email.trim())) {
@@ -507,8 +544,59 @@ export default function AuthPage({
           </div>
         )}
 
-        {/* Email Verification Sent Screen after Registration */}
-        {verificationSentEmail ? (
+        {/* Two-Factor Authentication Verification Step */}
+        {twoFactorToken ? (
+          <form onSubmit={handleTwoFactorSubmit} className="space-y-4 pt-2 animate-in fade-in">
+            <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] text-center space-y-1.5">
+              <div className="w-11 h-11 rounded-2xl bg-[#7C3AED]/15 text-[#7C3AED] mx-auto flex items-center justify-center mb-2">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h4 className="font-bold text-sm text-[#0B0719]">ორფაქტორიანი დადასტურება (2FA)</h4>
+              <p className="text-xs text-[#52525B] leading-relaxed">
+                შეიყვანეთ 6-ნიშნა კოდი თქვენი Authenticator აპლიკაციიდან ან ერთჯერადი Recovery კოდი.
+              </p>
+            </div>
+
+            <div className="space-y-1.5 text-left">
+              <label className="block text-xs font-bold text-[#2F327D] uppercase tracking-wider">
+                6-ნიშნა ან Recovery კოდი *
+              </label>
+              <input
+                type="text"
+                autoFocus
+                required
+                autoComplete="one-time-code"
+                value={twoFactorCode}
+                onChange={(e) => setTwoFactorCode(e.target.value)}
+                placeholder="123456 ან ABCD-1234"
+                className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-[#F4F4F6]/50 focus:bg-white text-center font-mono font-bold text-base tracking-[0.2em] text-slate-800 focus:outline-none focus:border-[#7C3AED]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={twoFactorLoading}
+              className="w-full h-11 rounded-xl bg-[#6C2BFF] hover:bg-[#5218E5] text-white font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {twoFactorLoading ? 'მოწმდება...' : 'დადასტურება და შესვლა'}
+            </button>
+
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setTwoFactorToken('');
+                  setTwoFactorCode('');
+                  setError('');
+                }}
+                className="text-xs font-semibold text-[#7C3AED] hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>უკან დაბრუნება</span>
+              </button>
+            </div>
+          </form>
+        ) : verificationSentEmail ? (
           <div className="p-6 rounded-2xl bg-[#F4F4F6]/70 border border-[#C7C4D8]/60 text-slate-800 space-y-4 text-center animate-in fade-in">
             <div className="w-12 h-12 rounded-2xl bg-teal-100 text-[#7C3AED] mx-auto flex items-center justify-center">
               <Mail className="w-6 h-6" />

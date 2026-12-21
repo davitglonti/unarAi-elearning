@@ -59,7 +59,46 @@ public class AuthResponseDto
     public string Token { get; set; } = string.Empty;
     public UserProfileDto User { get; set; } = null!;
     public bool RequiresEmailVerification { get; set; } = false;
+    public bool RequiresTwoFactor { get; set; } = false;
+    public string? TwoFactorToken { get; set; }
     public string? Message { get; set; }
+}
+
+public class TwoFactorSetupResponseDto
+{
+    public string Secret { get; set; } = string.Empty;
+    public string OtpAuthUri { get; set; } = string.Empty;
+}
+
+public class TwoFactorConfirmRequestDto
+{
+    [Required(ErrorMessage = "შეიყვანეთ 6-ნიშნა კოდი.")]
+    public string Code { get; set; } = string.Empty;
+}
+
+public class TwoFactorConfirmResponseDto
+{
+    public bool Enabled { get; set; }
+    public List<string> RecoveryCodes { get; set; } = new();
+}
+
+public class TwoFactorDisableRequestDto
+{
+    public string? Password { get; set; }
+
+    [Required(ErrorMessage = "შეიყვანეთ 6-ნიშნა ან Recovery კოდი.")]
+    public string Code { get; set; } = string.Empty;
+}
+
+public class TwoFactorVerifyLoginRequestDto
+{
+    [Required]
+    public string TwoFactorToken { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "შეიყვანეთ 6-ნიშნა ან Recovery კოდი.")]
+    public string Code { get; set; } = string.Empty;
+
+    public string? InviteToken { get; set; }
 }
 
 public class VerifyEmailDto
@@ -111,6 +150,9 @@ public class UserProfileDto
     public bool EmailNotificationsEnabled { get; set; } = true;
     public bool WeeklyGoalReminderEnabled { get; set; } = true;
     public bool CourseUpdatesEnabled { get; set; } = true;
+    public bool IsTwoFactorEnabled { get; set; } = false;
+    public int TwoFactorRecoveryCodesRemaining { get; set; } = 0;
+    public DateTime? TwoFactorEnabledAt { get; set; }
     public string? NewToken { get; set; }
 }
 

@@ -44,6 +44,9 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [twoFactorToken, setTwoFactorToken] = useState('');
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
 
   // Form inputs (strictly student registration)
   const [form, setForm] = useState({
@@ -111,6 +114,12 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
         ...(storedReferralCode ? { referralCode: storedReferralCode } : {}),
       });
 
+      if (res?.requiresTwoFactor && res?.twoFactorToken) {
+        setTwoFactorToken(res.twoFactorToken);
+        setTwoFactorCode('');
+        return;
+      }
+
       setSubmitted(true);
       if (onAuthSuccess) {
         setTimeout(() => {
@@ -135,7 +144,7 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
 
   // Render Google GIS Button inside modal using shared singleton initializer
   useEffect(() => {
-    if (!googleClientId || !isOpen || mode === 'forgot-password' || verificationSentEmail) return;
+    if (!googleClientId || !isOpen || mode === 'forgot-password' || verificationSentEmail || twoFactorToken) return;
     return mountGoogleButton({
       container: googleBtnContainerRef.current,
       clientId: googleClientId,
@@ -146,7 +155,33 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
       maxWidth: 340,
       onCredential: (res) => googleCallbackRef.current?.(res),
     });
-  }, [googleClientId, isOpen, mode, verificationSentEmail]);
+  }, [googleClientId, isOpen, mode, verificationSentEmail, twoFactorToken]);
+
+  const handleTwoFactorSubmit = async (e) => {
+    e.preventDefault();
+    if (!twoFactorCode.trim() || !twoFactorToken) return;
+    setError('');
+    setTwoFactorLoading(true);
+    try {
+      const res = await api.auth.verifyTwoFactorLogin({
+        twoFactorToken,
+        code: twoFactorCode.trim(),
+      });
+      setTwoFactorToken('');
+      setTwoFactorCode('');
+      setSubmitted(true);
+      if (onAuthSuccess) {
+        setTimeout(() => {
+          onAuthSuccess(res.user);
+          onClose();
+        }, 500);
+      }
+    } catch (err) {
+      setError(err?.message || 'არასწორი 2FA კოდი.');
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -183,6 +218,11 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
       if (mode === 'login') {
         setNeedsVerificationLogin(false);
         const res = await api.auth.login(form.email.trim(), form.password);
+        if (res?.requiresTwoFactor && res?.twoFactorToken) {
+          setTwoFactorToken(res.twoFactorToken);
+          setTwoFactorCode('');
+          return;
+        }
         if (onAuthSuccess) onAuthSuccess(res.user);
       } else {
         if (isDisposableEmail(form.email.trim())) {
@@ -279,7 +319,56 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
 
         {/* Right Side Form */}
         <div className="w-full md:w-7/12 px-6 pb-6 pt-12 sm:p-8 sm:pt-12 flex flex-col justify-center max-h-[85vh] overflow-y-auto">
-          {mode === 'forgot-password' ? (
+          {twoFactorToken ? (
+            <form onSubmit={handleTwoFactorSubmit} className="space-y-4">
+              <div className="text-center space-y-1.5">
+                <div className="w-12 h-12 rounded-2xl bg-[#F5F2FF] text-[#6C2BFF] mx-auto flex items-center justify-center mb-2 shadow-sm">
+                  <KeyRound className="w-6 h-6" />
+                </div>
+                <h4 className="font-poppins font-bold text-lg text-[#0B0719]">ორფაქტორიანი დადასტურება (2FA)</h4>
+                <p className="text-xs text-slate-500">
+                  შეიყვანეთ 6-ნიშნა კოდი Authenticator აპლიკაციიდან ან ერთჯერადი Recovery კოდი.
+                </p>
+              </div>
+              {error && (
+                <div className="p-3 rounded-2xl bg-red-50/90 border border-red-200/90 text-red-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+                  <span>{error}</span>
+                </div>
+              )}
+              <input
+                type="text"
+                autoFocus
+                required
+                autoComplete="one-time-code"
+                value={twoFactorCode}
+                onChange={(e) => setTwoFactorCode(e.target.value)}
+                placeholder="123456 ან ABCD-1234"
+                className="w-full h-12 px-4 rounded-2xl border border-slate-200 bg-white text-center font-mono font-bold text-base tracking-[0.2em] text-slate-800 focus:outline-none focus:border-[#6C2BFF]"
+              />
+              <button
+                type="submit"
+                disabled={twoFactorLoading}
+                className="w-full py-3 rounded-2xl text-white font-bold text-sm bg-[#6C2BFF] hover:bg-[#5218E5] transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {twoFactorLoading ? 'მოწმდება...' : 'დადასტურება და შესვლა'}
+              </button>
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTwoFactorToken('');
+                    setTwoFactorCode('');
+                    setError('');
+                  }}
+                  className="text-xs font-semibold text-[#6C2BFF] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>უკან დაბრუნება</span>
+                </button>
+              </div>
+            </form>
+          ) : mode === 'forgot-password' ? (
             <div className="space-y-4">
               <div className="text-center space-y-1 mb-2">
                 <div className="w-12 h-12 rounded-2xl bg-[#F5F2FF] text-[#6C2BFF] mx-auto flex items-center justify-center font-bold mb-2 shadow-sm">

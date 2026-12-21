@@ -5,6 +5,7 @@ import {
   RefreshCw, Globe, Clock
 } from 'lucide-react';
 import { api } from '../../services/api';
+import SettingsTwoFactorCard from './SettingsTwoFactorCard';
 
 export default function SettingsSecurityTab({
   currentUser,
@@ -178,6 +179,13 @@ export default function SettingsSecurityTab({
 
   return (
     <div className="space-y-6">
+      {/* 0. Two-Factor Authentication (TOTP) Card */}
+      <SettingsTwoFactorCard
+        currentUser={currentUser}
+        onUserUpdated={onUserUpdated}
+        setNotice={setNotice}
+      />
+
       {/* 1. Password Update Card */}
       <form
         onSubmit={handleChangePassword}

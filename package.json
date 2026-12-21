@@ -8,11 +8,15 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "desktop:dev": "npm --prefix desktop run dev",
+    "desktop:start": "npm --prefix desktop start",
+    "desktop:build:win": "npm --prefix desktop run build:win"
   },
   "dependencies": {
     "lucide-react": "^1.71.0",
     "plyr": "^3.8.5",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tus-js-client": "^4.3.1"

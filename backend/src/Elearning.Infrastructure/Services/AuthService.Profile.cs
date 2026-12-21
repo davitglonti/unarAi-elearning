@@ -452,6 +452,9 @@ public partial class AuthService
             EmailNotificationsEnabled = user.EmailNotificationsEnabled,
             WeeklyGoalReminderEnabled = user.WeeklyGoalReminderEnabled,
             CourseUpdatesEnabled = user.CourseUpdatesEnabled,
+            IsTwoFactorEnabled = user.IsTwoFactorEnabled,
+            TwoFactorRecoveryCodesRemaining = ParseRecoveryCodeHashes(user.TwoFactorRecoveryCodesJson).Count,
+            TwoFactorEnabledAt = user.TwoFactorEnabledAt,
             OnboardingCompleted = user.OnboardingCompleted,
             LearningProfileJson = user.LearningProfileJson
         };
