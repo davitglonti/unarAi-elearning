@@ -28,6 +28,7 @@ public partial class AuthService : IAuthService
     private readonly IHostEnvironment? _hostEnvironment;
     private readonly IDeviceSecurityService _deviceSecurityService;
     private readonly IMemoryCache? _cache;
+    private readonly IMemoryCache _twoFactorCache;
 
     public AuthService(
         ElearningDbContext context,
@@ -47,6 +48,7 @@ public partial class AuthService : IAuthService
         _hostEnvironment = hostEnvironment;
         _deviceSecurityService = deviceSecurityService ?? new DeviceSecurityService(context);
         _cache = cache;
+        _twoFactorCache = cache ?? new MemoryCache(new MemoryCacheOptions());
     }
 
     /// <summary>
@@ -215,6 +217,11 @@ public partial class AuthService : IAuthService
         if (requireVerification && !user.IsEmailVerified)
         {
             throw new UnauthorizedAccessException("გთხოვთ ჯერ დაადასტუროთ თქვენი ელ-ფოსტა. შეამოწმეთ შემოსული წერილები ან მოითხოვეთ ახალი ბმული.");
+        }
+
+        if (user.IsSuspended)
+        {
+            throw new UnauthorizedAccessException(DeviceSecurityService.BuildSuspensionMessage(user.SuspensionReason));
         }
 
         if (user.IsTwoFactorEnabled && !string.IsNullOrWhiteSpace(user.TwoFactorSecretEncrypted))
@@ -402,6 +409,11 @@ public partial class AuthService : IAuthService
                 user.UpdatedAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
             }
+        }
+
+        if (user.IsSuspended)
+        {
+            throw new UnauthorizedAccessException(DeviceSecurityService.BuildSuspensionMessage(user.SuspensionReason));
         }
 
         if (user.IsTwoFactorEnabled && !string.IsNullOrWhiteSpace(user.TwoFactorSecretEncrypted))

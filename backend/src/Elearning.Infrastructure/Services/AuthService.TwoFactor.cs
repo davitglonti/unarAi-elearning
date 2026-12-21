@@ -1,11 +1,13 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Elearning.Application.DTOs;
 using Elearning.Domain.Entities;
 using Elearning.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
@@ -14,7 +16,9 @@ namespace Elearning.Infrastructure.Services;
 public partial class AuthService
 {
     private const string TwoFactorChallengePurpose = "2fa_challenge";
+    private const string TwoFactorChallengeAudience = "UnarAi-2FA-Challenge";
     private const string TwoFactorIssuer = "UnarAi";
+    private const int MaxTwoFactorChallengeAttempts = 5;
 
     private string GetTwoFactorMasterSecret()
     {
@@ -24,18 +28,28 @@ public partial class AuthService
         return secret;
     }
 
+    /// <summary>
+    /// Derives a cryptographically isolated HMAC-SHA256 signing key strictly for 2FA challenge JWTs
+    /// so they can NEVER pass signature validation in the standard API JwtBearer middleware.
+    /// </summary>
+    private SymmetricSecurityKey GetTwoFactorChallengeSigningKey()
+    {
+        var master = GetTwoFactorMasterSecret();
+        var derived = SHA256.HashData(Encoding.UTF8.GetBytes($"unarai:2fa-challenge-jwt:v1:{master}"));
+        return new SymmetricSecurityKey(derived);
+    }
+
     private string GenerateTwoFactorChallengeToken(User user)
     {
-        var secret = GetTwoFactorMasterSecret();
         var issuer = _configuration["Jwt:Issuer"] ?? "UnarAi-LMS";
-        var audience = _configuration["Jwt:Audience"] ?? "UnarAi-Students";
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
+        var key = GetTwoFactorChallengeSigningKey();
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim("purpose", TwoFactorChallengePurpose),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
             new Claim(JwtTokenValidationHelper.TokenVersionClaimType, user.TokenVersion.ToString())
         };
 
@@ -44,7 +58,7 @@ public partial class AuthService
             Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.AddMinutes(5),
             Issuer = issuer,
-            Audience = audience,
+            Audience = TwoFactorChallengeAudience,
             SigningCredentials = creds
         };
 
@@ -52,23 +66,24 @@ public partial class AuthService
         return handler.WriteToken(handler.CreateToken(descriptor));
     }
 
-    private (Guid UserId, int TokenVersion) ValidateTwoFactorChallengeToken(string token)
+    private (Guid UserId, int TokenVersion, string Jti) ValidateTwoFactorChallengeToken(string token)
     {
-        var secret = GetTwoFactorMasterSecret();
+        if (string.IsNullOrWhiteSpace(token))
+            throw new UnauthorizedAccessException("2FA სესია არასწორია. გთხოვთ თავიდან გაიაროთ ავტორიზაცია.");
+
         var issuer = _configuration["Jwt:Issuer"] ?? "UnarAi-LMS";
-        var audience = _configuration["Jwt:Audience"] ?? "UnarAi-Students";
         var handler = new JwtSecurityTokenHandler();
 
         var validationParams = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
+            IssuerSigningKey = GetTwoFactorChallengeSigningKey(),
             ValidateIssuer = true,
             ValidIssuer = issuer,
             ValidateAudience = true,
-            ValidAudience = audience,
+            ValidAudience = TwoFactorChallengeAudience,
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromSeconds(30)
+            ClockSkew = TimeSpan.FromSeconds(15)
         };
 
         ClaimsPrincipal principal;
@@ -85,12 +100,16 @@ public partial class AuthService
         if (!string.Equals(purpose, TwoFactorChallengePurpose, StringComparison.Ordinal))
             throw new UnauthorizedAccessException("არასწორი 2FA ტოკენი.");
 
+        var jti = principal.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
         var userIdRaw = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         var verRaw = principal.FindFirst(JwtTokenValidationHelper.TokenVersionClaimType)?.Value;
-        if (!Guid.TryParse(userIdRaw, out var userId) || !int.TryParse(verRaw, out var ver))
+        if (string.IsNullOrWhiteSpace(jti) || !Guid.TryParse(userIdRaw, out var userId) || !int.TryParse(verRaw, out var ver))
             throw new UnauthorizedAccessException("არასწორი 2FA ტოკენის მონაცემები.");
 
-        return (userId, ver);
+        if (_twoFactorCache.TryGetValue($"2fa:used:{jti}", out bool used) && used)
+            throw new UnauthorizedAccessException("ეს 2FA სესია უკვე გამოყენებულია ან დაბლოკილია. გთხოვთ თავიდან გაიაროთ ავტორიზაცია.");
+
+        return (userId, ver, jti);
     }
 
     private static List<string> ParseRecoveryCodeHashes(string? json)
@@ -123,9 +142,16 @@ public partial class AuthService
             return false;
         }
 
-        // 1. Check 6-digit TOTP code first
-        if (TotpHelper.VerifyTotpCode(plainSecret, rawCode, allowedDriftSteps: 1))
+        // 1. Check 6-digit TOTP code first (with replay protection per user/time-step)
+        if (TotpHelper.VerifyTotpCode(plainSecret, rawCode, out var matchedStep, allowedDriftSteps: 1))
+        {
+            var replayKey = $"2fa:last-step:{user.Id}";
+            if (_twoFactorCache.TryGetValue(replayKey, out long lastUsedStep) && matchedStep <= lastUsedStep)
+                return false;
+
+            _twoFactorCache.Set(replayKey, matchedStep, TimeSpan.FromSeconds(120));
             return true;
+        }
 
         // 2. Fallback: check single-use recovery codes (e.g. ABCD-1234)
         var hashes = ParseRecoveryCodeHashes(user.TwoFactorRecoveryCodesJson);
@@ -146,6 +172,9 @@ public partial class AuthService
         var user = await _context.Users.FindAsync(userId)
             ?? throw new KeyNotFoundException("მომხმარებელი ვერ მოიძებნა.");
 
+        if (user.IsTwoFactorEnabled)
+            throw new InvalidOperationException("ორფაქტორიანი ავთენტიფიკაცია უკვე ჩართულია. შესაცვლელად ჯერ გამორთეთ არსებული 2FA.");
+
         var secret = TotpHelper.GenerateBase32Secret(20);
         user.TwoFactorPendingSecretEncrypted = TotpHelper.EncryptSecret(secret, GetTwoFactorMasterSecret());
         user.UpdatedAt = DateTime.UtcNow;
@@ -163,6 +192,9 @@ public partial class AuthService
     {
         var user = await _context.Users.FindAsync(userId)
             ?? throw new KeyNotFoundException("მომხმარებელი ვერ მოიძებნა.");
+
+        if (user.IsTwoFactorEnabled)
+            throw new InvalidOperationException("ორფაქტორიანი ავთენტიფიკაცია უკვე ჩართულია.");
 
         if (string.IsNullOrWhiteSpace(user.TwoFactorPendingSecretEncrypted))
             throw new InvalidOperationException("ჯერ დაიწყეთ 2FA-ს დაყენება (QR კოდის გენერაცია).");
@@ -239,13 +271,29 @@ public partial class AuthService
         string? userAgent = null,
         string? ipAddress = null)
     {
-        var (userId, tokenVersion) = ValidateTwoFactorChallengeToken(dto.TwoFactorToken);
+        var (userId, tokenVersion, jti) = ValidateTwoFactorChallengeToken(dto.TwoFactorToken);
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
         if (user == null || user.TokenVersion != tokenVersion || !user.IsTwoFactorEnabled)
             throw new UnauthorizedAccessException("2FA სესია არასწორია ან ვადაგასულია.");
 
+        if (user.IsSuspended)
+            throw new UnauthorizedAccessException(DeviceSecurityService.BuildSuspensionMessage(user.SuspensionReason));
+
         if (!VerifyUserTotpOrRecoveryCode(user, dto.Code, out var consumedRecovery))
+        {
+            var attemptsKey = $"2fa:attempts:{jti}";
+            var attempts = (_twoFactorCache.TryGetValue(attemptsKey, out int prev) ? prev : 0) + 1;
+            _twoFactorCache.Set(attemptsKey, attempts, TimeSpan.FromMinutes(6));
+            if (attempts >= MaxTwoFactorChallengeAttempts)
+            {
+                _twoFactorCache.Set($"2fa:used:{jti}", true, TimeSpan.FromMinutes(6));
+                throw new UnauthorizedAccessException("ძალიან ბევრი არასწორი მცდელობა. გთხოვთ თავიდან გაიაროთ ავტორიზაცია.");
+            }
             throw new UnauthorizedAccessException("არასწორი 6-ნიშნა ან Recovery კოდი.");
+        }
+
+        // Invalidate challenge token immediately after successful verification (single-use enforcement)
+        _twoFactorCache.Set($"2fa:used:{jti}", true, TimeSpan.FromMinutes(6));
 
         if (consumedRecovery)
         {

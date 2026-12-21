@@ -31,7 +31,11 @@ public static class TotpHelper
     }
 
     public static bool VerifyTotpCode(string base32Secret, string? rawCode, int allowedDriftSteps = 1, DateTimeOffset? utcNow = null)
+        => VerifyTotpCode(base32Secret, rawCode, out _, allowedDriftSteps, utcNow);
+
+    public static bool VerifyTotpCode(string base32Secret, string? rawCode, out long matchedTimeStep, int allowedDriftSteps = 1, DateTimeOffset? utcNow = null)
     {
+        matchedTimeStep = 0;
         if (string.IsNullOrWhiteSpace(base32Secret) || string.IsNullOrWhiteSpace(rawCode))
             return false;
 
@@ -56,11 +60,13 @@ public static class TotpHelper
         var matched = false;
         for (var offset = -allowedDriftSteps; offset <= allowedDriftSteps; offset++)
         {
-            var expected = ComputeTotp(keyBytes, currentStep + offset);
+            var step = currentStep + offset;
+            var expected = ComputeTotp(keyBytes, step);
             var expectedBytes = Encoding.ASCII.GetBytes(expected);
             if (CryptographicOperations.FixedTimeEquals(candidateBytes, expectedBytes))
             {
                 matched = true;
+                matchedTimeStep = step;
             }
         }
 
@@ -196,7 +202,7 @@ public static class TotpHelper
         return output.ToString();
     }
 
-    private static byte[] Base32Decode(string base32)
+    public static byte[] Base32Decode(string base32)
     {
         var cleaned = base32.Trim().TrimEnd('=').Replace(" ", string.Empty).Replace("-", string.Empty).ToUpperInvariant();
         if (cleaned.Length == 0) return Array.Empty<byte>();

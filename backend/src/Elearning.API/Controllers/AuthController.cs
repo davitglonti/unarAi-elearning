@@ -232,10 +232,17 @@ public class AuthController : BaseApiController
     [ProducesResponseType(typeof(TwoFactorSetupResponseDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> SetupTwoFactor()
     {
-        var userId = CurrentUserId;
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _authService.SetupTwoFactorAsync(userId.Value);
-        return Ok(result);
+        try
+        {
+            var userId = CurrentUserId;
+            if (!userId.HasValue) return Unauthorized();
+            var result = await _authService.SetupTwoFactorAsync(userId.Value);
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>

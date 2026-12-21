@@ -30,6 +30,13 @@ public static class JwtTokenValidationHelper
             return (false, "Missing authenticated principal.");
         }
 
+        // Reject any purpose-scoped non-session token (e.g. 2FA challenge JWTs) from authenticating normal API endpoints.
+        var purposeClaim = principal.FindFirst("purpose")?.Value;
+        if (!string.IsNullOrWhiteSpace(purposeClaim))
+        {
+            return (false, "Purpose-scoped token is not valid for general API authentication.");
+        }
+
         var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? principal.FindFirst("nameid")?.Value
             ?? principal.FindFirst("sub")?.Value;
@@ -67,8 +74,11 @@ public static class JwtTokenValidationHelper
 
         var roleClaim = principal.FindFirst(ClaimTypes.Role)?.Value
             ?? principal.FindFirst("role")?.Value;
-        if (!string.IsNullOrWhiteSpace(roleClaim)
-            && !string.Equals(roleClaim, userState.Role.ToString(), StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(roleClaim))
+        {
+            return (false, "Missing required role claim.");
+        }
+        if (!string.Equals(roleClaim, userState.Role.ToString(), StringComparison.OrdinalIgnoreCase))
         {
             return (false, "Token role claim no longer matches current user role.");
         }
