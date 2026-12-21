@@ -149,16 +149,10 @@ export default function DownloadsPage({ setActivePage }) {
       <section className="max-w-6xl mx-auto px-6 -mt-10 pb-20 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* 1. Windows Desktop Card */}
-          <div
-            className={`bg-white rounded-[26px] p-7 border shadow-lg flex flex-col justify-between transition-all ${
-              isWindowsRec
-                ? 'border-[#6C2BFF] ring-2 ring-[#6C2BFF]/20'
-                : 'border-[#E4E4E7]'
-            }`}
-          >
+          <div className="bg-white rounded-[26px] p-7 border border-[#E4E4E7] shadow-lg flex flex-col justify-between transition-all">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <div className="w-12 h-12 rounded-2xl bg-[#F5F2FF] text-[#6C2BFF] flex items-center justify-center overflow-hidden border border-[#E9E4FF]">
+                <div className="w-12 h-12 rounded-2xl bg-[#F5F2FF] text-[#6C2BFF] flex items-center justify-center overflow-hidden border border-[#E4E4E7]">
                   {windowsIconSrc ? (
                     <img
                       src={windowsIconSrc}
@@ -237,16 +231,10 @@ export default function DownloadsPage({ setActivePage }) {
           </div>
 
           {/* 2. Android Mobile App Card */}
-          <div
-            className={`bg-white rounded-[26px] p-7 border shadow-lg flex flex-col justify-between transition-all ${
-              isAndroidRec
-                ? 'border-emerald-500 ring-2 ring-emerald-500/20'
-                : 'border-[#E4E4E7]'
-            }`}
-          >
+          <div className="bg-white rounded-[26px] p-7 border border-[#E4E4E7] shadow-lg flex flex-col justify-between transition-all">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center overflow-hidden border border-emerald-100">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center overflow-hidden border border-emerald-200">
                   {mobileIconSrc ? (
                     <img
                       src={mobileIconSrc}
