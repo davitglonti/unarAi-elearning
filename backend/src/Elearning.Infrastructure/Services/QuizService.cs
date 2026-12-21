@@ -239,17 +239,28 @@ public class QuizService : IQuizService
         }
 
         var answers = dto.Answers ?? new Dictionary<Guid, Guid>();
+        var now = DateTime.UtcNow;
+        const int sessionExpiryGraceSeconds = 120;
 
         var activeSession = await _context.QuizSessions
             .Where(qs => qs.QuizId == quizId && qs.UserId == userId && qs.Status == "InProgress")
             .OrderByDescending(qs => qs.StartedAt)
             .FirstOrDefaultAsync();
 
-        var isTimeoutOrExpired = dto.IsTimedOut || (activeSession != null && activeSession.ExpiresAt <= DateTime.UtcNow);
+        var isServerExpired = activeSession != null && activeSession.ExpiresAt <= now;
+        var isTimeoutOrExpired = dto.IsTimedOut || isServerExpired;
 
         List<QuizQuestion> questionsToScore;
         if (activeSession != null)
         {
+            if (activeSession.ExpiresAt.AddSeconds(sessionExpiryGraceSeconds) < now)
+            {
+                activeSession.Status = "Expired";
+                activeSession.CompletedAt = now;
+                await _context.SaveChangesAsync();
+                throw new InvalidOperationException("საგამოცდო სესიის დრო ამოიწურა. გთხოვთ დაიწყოთ ახალი მცდელობა.");
+            }
+
             questionsToScore = ResolveSessionQuestions(quiz, activeSession);
             if (!isTimeoutOrExpired && quiz.Questions.Count > MaxQuestionsPerAttempt)
             {
@@ -263,14 +274,14 @@ public class QuizService : IQuizService
         }
         else if (quiz.Questions.Count > MaxQuestionsPerAttempt)
         {
-            questionsToScore = quiz.Questions.Where(q => answers.ContainsKey(q.Id)).ToList();
-            if (!isTimeoutOrExpired && questionsToScore.Count < MaxQuestionsPerAttempt)
+            // Without a server-side session, never trust client IsTimedOut to reduce the denominator
+            questionsToScore = quiz.Questions
+                .Where(q => answers.ContainsKey(q.Id))
+                .Take(MaxQuestionsPerAttempt)
+                .ToList();
+            if (questionsToScore.Count < MaxQuestionsPerAttempt)
             {
                 throw new ArgumentException($"All {MaxQuestionsPerAttempt} quiz questions must be answered.");
-            }
-            if (questionsToScore.Count == 0)
-            {
-                questionsToScore = quiz.Questions.OrderBy(q => q.OrderIndex).Take(MaxQuestionsPerAttempt).ToList();
             }
         }
         else

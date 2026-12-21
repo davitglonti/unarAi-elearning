@@ -8,7 +8,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> entity)
     {
-        entity.HasIndex(u => u.Email).IsUnique();
+        entity.HasIndex(u => u.Email).IsUnique().HasFilter("\"IsDeleted\" = false");
         entity.Property(u => u.Email).IsRequired().HasMaxLength(256);
         entity.Property(u => u.FullName).IsRequired().HasMaxLength(150);
         entity.Property(u => u.ConcurrencyStamp).IsConcurrencyToken().HasMaxLength(64);
@@ -17,7 +17,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         entity.Property(u => u.EmailVerificationTokenHash).HasMaxLength(128);
         entity.HasIndex(u => u.EmailVerificationTokenHash);
         entity.Property(u => u.ReferralCode).HasMaxLength(32);
-        entity.HasIndex(u => u.ReferralCode).IsUnique();
+        entity.HasIndex(u => u.ReferralCode).IsUnique().HasFilter("\"ReferralCode\" IS NOT NULL AND \"IsDeleted\" = false");
         entity.Property(u => u.ReferredByCode).HasMaxLength(32);
         entity.HasIndex(u => u.ReferredByUserId);
         entity.Property(u => u.WeeklyGoalMinutes).HasDefaultValue(300);
@@ -36,7 +36,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
 {
     public void Configure(EntityTypeBuilder<Category> entity)
     {
-        entity.HasIndex(c => c.Slug).IsUnique();
+        entity.HasIndex(c => c.Slug).IsUnique().HasFilter("\"IsDeleted\" = false");
         entity.Property(c => c.Name).IsRequired().HasMaxLength(100);
         entity.Property(c => c.Slug).IsRequired().HasMaxLength(120);
     }
@@ -105,7 +105,7 @@ internal sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollm
 {
     public void Configure(EntityTypeBuilder<Enrollment> entity)
     {
-        entity.HasIndex(e => new { e.UserId, e.CourseId }).IsUnique();
+        entity.HasIndex(e => new { e.UserId, e.CourseId }).IsUnique().HasFilter("\"IsDeleted\" = false");
 
         entity.HasOne(e => e.User)
               .WithMany(u => u.Enrollments)
@@ -123,7 +123,7 @@ internal sealed class UserCourseStartConfiguration : IEntityTypeConfiguration<Us
 {
     public void Configure(EntityTypeBuilder<UserCourseStart> entity)
     {
-        entity.HasIndex(s => new { s.UserId, s.CourseId }).IsUnique();
+        entity.HasIndex(s => new { s.UserId, s.CourseId }).IsUnique().HasFilter("\"IsDeleted\" = false");
 
         entity.HasOne(s => s.User)
               .WithMany()
@@ -141,7 +141,7 @@ internal sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
 {
     public void Configure(EntityTypeBuilder<Review> entity)
     {
-        entity.HasIndex(r => new { r.UserId, r.CourseId }).IsUnique();
+        entity.HasIndex(r => new { r.UserId, r.CourseId }).IsUnique().HasFilter("\"IsDeleted\" = false");
 
         entity.HasOne(r => r.User)
               .WithMany(u => u.Reviews)
@@ -172,7 +172,7 @@ internal sealed class BlogPostLikeConfiguration : IEntityTypeConfiguration<BlogP
         entity.Property(b => b.PostSlug).IsRequired().HasMaxLength(180);
         entity.Property(b => b.ConcurrencyStamp).IsConcurrencyToken().HasMaxLength(64);
 
-        entity.HasIndex(b => new { b.PostSlug, b.UserId }).IsUnique();
+        entity.HasIndex(b => new { b.PostSlug, b.UserId }).IsUnique().HasFilter("\"IsDeleted\" = false");
         entity.HasIndex(b => b.PostSlug);
 
         entity.HasOne(b => b.User)

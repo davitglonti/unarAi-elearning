@@ -182,7 +182,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.HasIndex("PostSlug", "UserId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("BlogPostLikes");
                 });
@@ -259,7 +260,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Slug")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("CareerTracks");
                 });
@@ -303,7 +305,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasIndex("CourseId");
 
                     b.HasIndex("TrackId", "CourseId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("CareerTrackCourses");
                 });
@@ -347,7 +350,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasIndex("TrackId");
 
                     b.HasIndex("UserId", "TrackId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("CareerTrackEnrollments");
                 });
@@ -390,7 +394,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Slug")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Categories");
                 });
@@ -453,7 +458,8 @@ namespace Elearning.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("UserId", "CourseId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Certificates");
                 });
@@ -682,7 +688,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasIndex("CourseId");
 
                     b.HasIndex("UserId", "CourseId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Enrollments");
                 });
@@ -1744,7 +1751,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("PromoCodes");
                 });
@@ -2038,7 +2046,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasIndex("CourseId");
 
                     b.HasIndex("UserId", "CourseId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Reviews");
                 });
@@ -2913,14 +2922,16 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.HasIndex("EmailVerificationTokenHash");
 
                     b.HasIndex("PasswordResetTokenHash");
 
                     b.HasIndex("ReferralCode")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"ReferralCode\" IS NOT NULL AND \"IsDeleted\" = false");
 
                     b.HasIndex("ReferredByUserId");
 
@@ -2963,7 +2974,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasIndex("CourseId");
 
                     b.HasIndex("UserId", "CourseId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("UserCourseStarts");
                 });
@@ -3081,7 +3093,8 @@ namespace Elearning.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "DeviceId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.HasIndex("UserId", "IsRevoked", "LastActiveAt");
 

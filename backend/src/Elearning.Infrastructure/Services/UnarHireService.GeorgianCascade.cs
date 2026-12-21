@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Elearning.Application.DTOs;
 using Elearning.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
@@ -344,7 +345,16 @@ public partial class UnarHireService
 
         try
         {
-            await _context.SaveChangesAsync(CancellationToken.None);
+            var currentDbStatus = await _context.UnarHireInterviews
+                .AsNoTracking()
+                .Where(i => i.Id == interview.Id)
+                .Select(i => i.Status)
+                .FirstOrDefaultAsync(CancellationToken.None);
+
+            if (currentDbStatus is not ("Completed" or "Incomplete"))
+            {
+                await _context.SaveChangesAsync(CancellationToken.None);
+            }
         }
         catch (Exception ex)
         {

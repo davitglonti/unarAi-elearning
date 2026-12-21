@@ -46,7 +46,7 @@ internal sealed class PromoCodeConfiguration : IEntityTypeConfiguration<PromoCod
         entity.Property(p => p.DiscountPercentage).HasPrecision(5, 2);
         entity.Property(p => p.MaxDiscountAmount).HasPrecision(18, 2);
 
-        entity.HasIndex(p => p.Code).IsUnique();
+        entity.HasIndex(p => p.Code).IsUnique().HasFilter("\"IsDeleted\" = false");
     }
 }
 
@@ -237,7 +237,7 @@ internal sealed class UserDeviceConfiguration : IEntityTypeConfiguration<UserDev
         entity.Property(d => d.LastIpAddress).HasMaxLength(64);
         entity.Property(d => d.ConcurrencyStamp).IsConcurrencyToken().HasMaxLength(64);
 
-        entity.HasIndex(d => new { d.UserId, d.DeviceId }).IsUnique();
+        entity.HasIndex(d => new { d.UserId, d.DeviceId }).IsUnique().HasFilter("\"IsDeleted\" = false");
         entity.HasIndex(d => new { d.UserId, d.IsRevoked, d.LastActiveAt });
 
         entity.HasOne(d => d.User)

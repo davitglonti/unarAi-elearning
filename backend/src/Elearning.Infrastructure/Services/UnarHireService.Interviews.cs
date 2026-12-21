@@ -259,6 +259,28 @@ public partial class UnarHireService
 
     public async Task<UnarHireInterviewDetailDto> CompleteInterviewAsync(Guid userId, Guid interviewId)
     {
+        // Wait for any active WebSocket relay finalization (transcript + Opus audio + DB persist)
+        // before loading the interview row so we never read stale 0-word state.
+        if (ActiveRelayLocks.TryGetValue(interviewId, out var relayLock))
+        {
+            var acquired = false;
+            try
+            {
+                acquired = await relayLock.WaitAsync(TimeSpan.FromSeconds(18));
+            }
+            catch (ObjectDisposedException)
+            {
+                // Relay already cleaned up
+            }
+            finally
+            {
+                if (acquired)
+                {
+                    try { relayLock.Release(); } catch { }
+                }
+            }
+        }
+
         var interview = await _context.UnarHireInterviews
             .Include(i => i.Course)
                 .ThenInclude(c => c!.Sections)

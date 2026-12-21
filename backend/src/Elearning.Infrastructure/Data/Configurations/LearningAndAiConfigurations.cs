@@ -180,7 +180,7 @@ internal sealed class CertificateConfiguration : IEntityTypeConfiguration<Certif
 
         entity.HasIndex(c => c.CertificateNumber).IsUnique();
         entity.HasIndex(c => c.VerificationHash).IsUnique();
-        entity.HasIndex(c => new { c.UserId, c.CourseId }).IsUnique();
+        entity.HasIndex(c => new { c.UserId, c.CourseId }).IsUnique().HasFilter("\"IsDeleted\" = false");
 
         entity.HasOne(c => c.User)
               .WithMany(u => u.Certificates)

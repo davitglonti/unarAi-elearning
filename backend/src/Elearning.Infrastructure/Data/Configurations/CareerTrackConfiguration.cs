@@ -8,7 +8,7 @@ public class CareerTrackConfiguration : IEntityTypeConfiguration<CareerTrack>
 {
     public void Configure(EntityTypeBuilder<CareerTrack> builder)
     {
-        builder.HasIndex(t => t.Slug).IsUnique();
+        builder.HasIndex(t => t.Slug).IsUnique().HasFilter("\"IsDeleted\" = false");
         builder.Property(t => t.Title).HasMaxLength(200).IsRequired();
         builder.Property(t => t.Slug).HasMaxLength(160).IsRequired();
         builder.Property(t => t.Subtitle).HasMaxLength(400);
@@ -22,7 +22,7 @@ public class CareerTrackCourseConfiguration : IEntityTypeConfiguration<CareerTra
 {
     public void Configure(EntityTypeBuilder<CareerTrackCourse> builder)
     {
-        builder.HasIndex(tc => new { tc.TrackId, tc.CourseId }).IsUnique();
+        builder.HasIndex(tc => new { tc.TrackId, tc.CourseId }).IsUnique().HasFilter("\"IsDeleted\" = false");
         builder.HasOne(tc => tc.Track)
             .WithMany(t => t.Courses)
             .HasForeignKey(tc => tc.TrackId)
@@ -39,7 +39,7 @@ public class CareerTrackEnrollmentConfiguration : IEntityTypeConfiguration<Caree
 {
     public void Configure(EntityTypeBuilder<CareerTrackEnrollment> builder)
     {
-        builder.HasIndex(e => new { e.UserId, e.TrackId }).IsUnique();
+        builder.HasIndex(e => new { e.UserId, e.TrackId }).IsUnique().HasFilter("\"IsDeleted\" = false");
         builder.HasOne(e => e.Track)
             .WithMany(t => t.Enrollments)
             .HasForeignKey(e => e.TrackId)

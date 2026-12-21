@@ -546,6 +546,13 @@ public partial class UnarHireService
             }, lifetimeCts.Token);
 
             await Task.WhenAny(geminiToClientTask, clientToGeminiTask, silenceWatchdogTask);
+            try { lifetimeCts.Cancel(); } catch { }
+            try
+            {
+                await Task.WhenAll(geminiToClientTask, clientToGeminiTask, silenceWatchdogTask)
+                    .WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch { }
         }
         catch (OperationCanceledException)
         {
@@ -557,28 +564,47 @@ public partial class UnarHireService
         }
         finally
         {
-            FlushTranscript();
-
-            var endedAt = DateTime.UtcNow;
-            var durationSec = Math.Max(0, (int)Math.Round((endedAt - startedAt).TotalSeconds));
-            var candidateWords = CountWords(
-                string.Join(" ", transcriptTurns.Where(t => t.Speaker == "candidate").Select(t => t.Text)));
-
-            interview.DurationSeconds = durationSec;
-            interview.StudentWordCount = candidateWords;
-            interview.TabSwitchCount = Volatile.Read(ref tabSwitchCount);
-            interview.LongPauseCount = Volatile.Read(ref longPauseCount);
-            interview.TranscriptJson = JsonSerializer.Serialize(transcriptTurns, JsonOptions);
-            interview.CompletedAt = endedAt;
-            if (completeToolInvoked && interview.Status == "Active")
+            try
             {
-                interview.Status = "PendingScore";
-            }
-            await _context.SaveChangesAsync(CancellationToken.None);
+                FlushTranscript();
 
-            await CloseWithReasonAsync(clientSocket, WebSocketCloseStatus.NormalClosure, "Call finished");
-            sessionLock.Release();
-            ActiveRelayLocks.TryRemove(interviewId, out _);
+                var endedAt = DateTime.UtcNow;
+                var durationSec = Math.Max(0, (int)Math.Round((endedAt - startedAt).TotalSeconds));
+                var candidateWords = CountWords(
+                    string.Join(" ", transcriptTurns.Where(t => t.Speaker == "candidate").Select(t => t.Text)));
+
+                interview.DurationSeconds = durationSec;
+                interview.StudentWordCount = candidateWords;
+                interview.TabSwitchCount = Volatile.Read(ref tabSwitchCount);
+                interview.LongPauseCount = Volatile.Read(ref longPauseCount);
+                interview.TranscriptJson = JsonSerializer.Serialize(transcriptTurns, JsonOptions);
+                interview.CompletedAt = endedAt;
+                if (completeToolInvoked && interview.Status == "Active")
+                {
+                    interview.Status = "PendingScore";
+                }
+
+                var currentDbStatus = await _context.UnarHireInterviews
+                    .AsNoTracking()
+                    .Where(i => i.Id == interview.Id)
+                    .Select(i => i.Status)
+                    .FirstOrDefaultAsync(CancellationToken.None);
+
+                if (currentDbStatus is not ("Completed" or "Incomplete"))
+                {
+                    await _context.SaveChangesAsync(CancellationToken.None);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to persist UnarHire live relay interview {InterviewId}", interviewId);
+            }
+            finally
+            {
+                try { await CloseWithReasonAsync(clientSocket, WebSocketCloseStatus.NormalClosure, "Call finished"); } catch { }
+                try { sessionLock.Release(); } catch { }
+                ActiveRelayLocks.TryRemove(interviewId, out _);
+            }
         }
     }
 

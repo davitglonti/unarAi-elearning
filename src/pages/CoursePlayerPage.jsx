@@ -154,6 +154,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     setActiveTab,
     setSeekRequest,
     setCompletedLessonIds,
+    setPassedQuizIds,
     setQuizData: quizEngine.setQuizData,
     setLoading,
     loadQuizForLesson: quizEngine.loadQuizForLesson,
@@ -178,7 +179,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     currentVideoTime,
   });
 
-  const handleLessonSwitch = (lesson) => {
+  const handleLessonSwitch = (lesson, { bypassLockCheck = false } = {}) => {
     if (quizEngine.isExamFocusActive && lesson?.id !== activeLesson?.id) {
       quizEngine.triggerProctorToast('🔒 გამოცდის მიმდინარეობისას სხვა ლექციაზე გადასვლა დაბლოკილია დასრულებამდე');
       return;
@@ -186,14 +187,14 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
     const sections = courseContent?.sections || [];
     const secIdx = sections.findIndex(s => s.lessons?.some(l => l.id === lesson.id));
 
-    if (secIdx > 0 && !isSectionUnlocked(secIdx)) {
+    if (!bypassLockCheck && secIdx > 0 && !isSectionUnlocked(secIdx)) {
       const prevSec = sections[secIdx - 1];
       setSuccessNotice(`🔒 ეს მოდული ჩაკეტილია! შემდეგ მოდულზე გადასასვლელად ჯერ წარმატებით უნდა ჩააბაროთ წინა მოდულის ("${prevSec?.title || 'Module'}") ფინალური გამოცდა (მინიმუმ 70%).`);
       setTimeout(() => setSuccessNotice(''), 5500);
       return;
     }
 
-    if (!isLessonUnlocked(lesson.id)) {
+    if (!bypassLockCheck && !isLessonUnlocked(lesson.id)) {
       const idx = allLessons.findIndex(l => l.id === lesson.id);
       const prevLesson = idx > 0 ? allLessons[idx - 1] : null;
       setSuccessNotice(`🔒 გთხოვთ გაიაროთ წინა გაკვეთილი ("${prevLesson?.title || 'Preceding lesson'}"), რათა გაიხსნას ეს მასალა.`);
@@ -203,6 +204,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
 
     setActiveLesson(lesson);
     setJustFinishedLesson(null);
+    setSeekRequest(null);
     setIsPlaying(false);
     setCurrentVideoTime(0);
     quizEngine.resetExamForLessonSwitch(lesson);
@@ -288,7 +290,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
       loadEarnedCertificate();
       setShowCompletionCelebration(true);
     } else if (autoAdvance && nextLesson) {
-      handleLessonSwitch(nextLesson);
+      handleLessonSwitch(nextLesson, { bypassLockCheck: true });
     }
   };
 

@@ -44,6 +44,7 @@ public class LessonLearnDto
     public int OrderIndex { get; set; }
     public string LessonType { get; set; } = "Video"; // "Video", "Quiz", "Assignment"
     public bool HasQuiz { get; set; } = false;
+    public bool IsQuizPassed { get; set; } = false;
     public bool IsCompleted { get; set; }
     public int LastWatchedPositionSeconds { get; set; }
     public int WatchedSeconds { get; set; }

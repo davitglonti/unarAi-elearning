@@ -21,6 +21,7 @@ export function useCourseLoader({
   setActiveTab,
   setSeekRequest,
   setCompletedLessonIds,
+  setPassedQuizIds,
   setQuizData,
   setLoading,
   loadQuizForLesson,
@@ -47,12 +48,19 @@ export function useCourseLoader({
           if (data && data.sections && data.sections.length > 0) {
             setCourseContent(data);
             const initialCompleted = new Set();
+            const initialPassedQuizzes = new Set();
             data.sections.forEach(sec => {
               sec.lessons?.forEach(les => {
                 if (les.isCompleted) initialCompleted.add(les.id);
+                if (les.isQuizPassed || (les.isCompleted && (les.hasQuiz || les.lessonType === 'Quiz'))) {
+                  initialPassedQuizzes.add(les.id);
+                }
               });
             });
             setCompletedLessonIds(initialCompleted);
+            if (typeof setPassedQuizIds === 'function') {
+              setPassedQuizIds(initialPassedQuizzes);
+            }
 
             const allLessonsList = data.sections.flatMap(s => s.lessons);
             let targetLesson = null;

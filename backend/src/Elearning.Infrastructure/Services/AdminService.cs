@@ -269,9 +269,11 @@ public class AdminService : IAdminService
         var user = await _context.Users.FindAsync(userId);
         if (user == null) throw new KeyNotFoundException("User not found.");
 
-        // Soft delete user to preserve relational order and enrollment history
+        // Soft delete user, anonymize email, and invalidate active JWTs so email can be re-registered cleanly
         user.IsDeleted = true;
         user.DeletedAt = DateTime.UtcNow;
+        user.TokenVersion++;
+        user.Email = $"deleted_{user.Id:N}@deleted.local";
 
         await _context.SaveChangesAsync();
         return true;

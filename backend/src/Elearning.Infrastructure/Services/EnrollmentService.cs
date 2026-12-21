@@ -246,6 +246,18 @@ public class EnrollmentService : IEnrollmentService
                 });
 
         var allLessons = course.Sections.SelectMany(s => s.Lessons).ToList();
+        var lessonIdsWithQuiz = allLessons.Where(l => l.Quiz != null).Select(l => l.Id).ToList();
+        var passedQuizLessonIds = new HashSet<Guid>();
+        if (progressUserId != Guid.Empty && lessonIdsWithQuiz.Count > 0)
+        {
+            var passedIds = await _context.QuizAttempts
+                .AsNoTracking()
+                .Where(qa => qa.UserId == progressUserId && qa.Passed && qa.Quiz != null && qa.Quiz.LessonId.HasValue && lessonIdsWithQuiz.Contains(qa.Quiz.LessonId.Value))
+                .Select(qa => qa.Quiz!.LessonId!.Value)
+                .Distinct()
+                .ToListAsync();
+            passedQuizLessonIds = passedIds.ToHashSet();
+        }
         var completedLessons = allLessons.Count(l => userProgressMap.TryGetValue(l.Id, out var p) && p.IsCompleted);
         var progressPercent = allLessons.Count > 0 ? (int)Math.Round((double)completedLessons / allLessons.Count * 100) : 0;
 
@@ -294,6 +306,7 @@ public class EnrollmentService : IEnrollmentService
                         OrderIndex = l.OrderIndex,
                         LessonType = l.LessonType ?? "Video",
                         HasQuiz = l.Quiz != null,
+                        IsQuizPassed = l.Quiz != null && passedQuizLessonIds.Contains(l.Id),
                         IsCompleted = hasProgress && lp!.IsCompleted,
                         LastWatchedPositionSeconds = hasProgress ? lp!.LastWatchedPositionSeconds : 0,
                         WatchedSeconds = watchedSeconds,

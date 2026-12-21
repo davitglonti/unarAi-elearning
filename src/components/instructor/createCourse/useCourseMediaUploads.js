@@ -89,6 +89,7 @@ export function useCourseMediaUploads({
   const [uploadNotice, setUploadNotice] = useState(null);
 
   const activePollsRef = useRef(new Set());
+  const checkedDraftAssetsRef = useRef(new Set());
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -264,12 +265,16 @@ export function useCourseMediaUploads({
   );
 
   // Resume polling automatically if a restored draft has lessons with pending mediaAssetId
+  // Track each (lessonKey, mediaAssetId) in checkedDraftAssetsRef so typing in fields
+  // never triggers repeated HTTP calls or an infinite loop when transcriptText is empty.
   useEffect(() => {
     (sections || []).forEach((sec, sIdx) => {
       (sec.lessons || []).forEach((les, lIdx) => {
         if (les.mediaAssetId && !les.aiTranscript && les.videoUrl) {
+          const checkKey = `${les.id || `${sIdx}-${lIdx}`}:${les.mediaAssetId}`;
           const pollKey = `${sIdx}-${lIdx}:${les.mediaAssetId}`;
-          if (!activePollsRef.current.has(pollKey)) {
+          if (!checkedDraftAssetsRef.current.has(checkKey) && !activePollsRef.current.has(pollKey)) {
+            checkedDraftAssetsRef.current.add(checkKey);
             api.instructor
               .getMediaAssetById(les.mediaAssetId)
               .then((asset) => {
@@ -280,7 +285,9 @@ export function useCourseMediaUploads({
                   pollBackgroundMediaAsset(sIdx, lIdx, asset.id);
                 }
               })
-              .catch(() => {});
+              .catch(() => {
+                // Keep marked as checked to avoid error storm on every keystroke
+              });
           }
         }
       });

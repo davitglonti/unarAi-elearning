@@ -45,7 +45,7 @@ public static class SeedData
         {
             var adminLower = adminEmail.Trim().ToLowerInvariant();
 
-            // Remove legacy demo admin@unarai.com account when main admin is configured on another email
+            // Disable & anonymize legacy demo admin@unarai.com account when main admin is configured on another email
             if (adminLower != "admin@unarai.com")
             {
                 var legacyAdmin = await context.Users
@@ -53,19 +53,12 @@ public static class SeedData
                     .FirstOrDefaultAsync(u => u.Email.ToLower() == "admin@unarai.com");
                 if (legacyAdmin != null)
                 {
-                    try
-                    {
-                        context.Users.Remove(legacyAdmin);
-                        await context.SaveChangesAsync();
-                    }
-                    catch
-                    {
-                        legacyAdmin.IsDeleted = true;
-                        legacyAdmin.DeletedAt = DateTime.UtcNow;
-                        legacyAdmin.Role = UserRole.Student;
-                        legacyAdmin.TokenVersion++;
-                        await context.SaveChangesAsync();
-                    }
+                    legacyAdmin.IsDeleted = true;
+                    legacyAdmin.DeletedAt = DateTime.UtcNow;
+                    legacyAdmin.Role = UserRole.Student;
+                    legacyAdmin.TokenVersion++;
+                    legacyAdmin.Email = $"deleted_legacy_{legacyAdmin.Id:N}@deleted.local";
+                    await context.SaveChangesAsync();
                 }
             }
 
@@ -89,9 +82,14 @@ public static class SeedData
             }
             else
             {
+                var defaultAdminId = Guid.Parse("20000000-0000-0000-0000-000000000001");
+                var defaultIdTaken = await context.Users
+                    .IgnoreQueryFilters()
+                    .AnyAsync(u => u.Id == defaultAdminId);
+
                 var adminUser = new User
                 {
-                    Id = Guid.Parse("20000000-0000-0000-0000-000000000001"),
+                    Id = defaultIdTaken ? Guid.NewGuid() : defaultAdminId,
                     FullName = "Davit Glonti",
                     Email = adminLower,
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),

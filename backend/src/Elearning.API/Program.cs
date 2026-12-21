@@ -361,6 +361,14 @@ app.Use(async (context, next) =>
     {
         await next();
     }
+    catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+    {
+        // Client disconnected / aborted request (e.g. video range seek) — not a server 500 error
+        if (!context.Response.HasStarted)
+        {
+            context.Response.StatusCode = 499;
+        }
+    }
     catch (Exception ex)
     {
         var traceId = context.TraceIdentifier;
