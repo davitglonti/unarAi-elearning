@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   searchInput: { flex: 1, fontSize: 14.5, color: colors.textPrimary },
-  list: { paddingHorizontal: 16, paddingBottom: 32 },
+  list: { paddingHorizontal: 16, paddingBottom: 112 },
   tracksBlock: { marginBottom: 14, marginTop: 4 },
   tracksHeader: {
     flexDirection: 'row',

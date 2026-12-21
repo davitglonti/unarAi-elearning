@@ -35,6 +35,8 @@ interface PlayerAiHandRaiseModalProps {
   lessonId: string;
   lessonTitle: string;
   timestampSeconds: number;
+  /** Render as a right-side glass drawer inside the Fullscreen video modal */
+  inlineOverlay?: boolean;
 }
 
 export function PlayerAiHandRaiseModal({
@@ -44,6 +46,7 @@ export function PlayerAiHandRaiseModal({
   lessonId,
   lessonTitle,
   timestampSeconds,
+  inlineOverlay = false,
 }: PlayerAiHandRaiseModalProps) {
   const { palette } = useTheme();
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
@@ -107,6 +110,125 @@ export function PlayerAiHandRaiseModal({
     setMessages([]);
     askQuestion(`ამიხსენი ${timeLabel} მომენტი დეტალურად`, true);
   }, [visible, lessonId, timestampSeconds, timeLabel, askQuestion]);
+
+  if (inlineOverlay) {
+    if (!visible) return null;
+    return (
+      <KeyboardAvoidingView
+        style={styles.inlineOverlayWrap}
+        behavior="padding"
+        keyboardVerticalOffset={12}
+      >
+        <View
+          style={[
+            styles.inlineDrawer,
+            { backgroundColor: 'rgba(13, 9, 28, 0.96)', borderColor: 'rgba(168, 85, 247, 0.35)' },
+          ]}
+        >
+          {/* Drawer Header */}
+          <View style={[styles.header, { borderBottomColor: 'rgba(255,255,255,0.12)' }]}>
+            <View style={[styles.iconBadge, { backgroundColor: 'rgba(124, 58, 237, 0.28)' }]}>
+              <Hand size={16} color="#C4B5FD" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.title, { color: '#FFFFFF', fontSize: 13.5 }]} numberOfLines={1}>
+                AI ახსნა
+              </Text>
+              <View style={styles.tsRow}>
+                <Clock size={11} color="#6FFBBE" />
+                <Text style={[styles.tsText, { color: '#6FFBBE', fontSize: 11 }]}>
+                  {timeLabel}
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: 'rgba(255,255,255,0.12)' }]}
+              hitSlop={8}
+            >
+              <X size={16} color="#FFFFFF" />
+            </Pressable>
+          </View>
+
+          <ScrollView
+            style={styles.messagesScroll}
+            contentContainerStyle={styles.messagesContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {messages.map((m, idx) => (
+              <View
+                key={idx}
+                style={[
+                  styles.bubble,
+                  m.role === 'user'
+                    ? { alignSelf: 'flex-end', backgroundColor: '#6C2BFF' }
+                    : {
+                        alignSelf: 'flex-start',
+                        backgroundColor: 'rgba(255,255,255,0.09)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.12)',
+                      },
+                ]}
+              >
+                <Text style={[styles.bubbleText, { color: '#FFFFFF', fontSize: 12.5 }]}>
+                  {m.content}
+                </Text>
+              </View>
+            ))}
+            {loading && (
+              <View
+                style={[
+                  styles.bubble,
+                  {
+                    alignSelf: 'flex-start',
+                    backgroundColor: 'rgba(255,255,255,0.09)',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                  },
+                ]}
+              >
+                <ActivityIndicator size="small" color="#6FFBBE" />
+                <Text style={{ color: '#CBD5E1', fontSize: 12 }}>AI ფიქრობს...</Text>
+              </View>
+            )}
+          </ScrollView>
+
+          <View style={[styles.inputBar, { borderTopColor: 'rgba(255,255,255,0.12)' }]}>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: 'rgba(255,255,255,0.08)',
+                  borderColor: 'rgba(255,255,255,0.18)',
+                  color: '#FFFFFF',
+                  fontSize: 12.5,
+                  paddingVertical: 8,
+                },
+              ]}
+              placeholder="დაუსვი კითხვა ამ მომენტზე..."
+              placeholderTextColor="#94A3B8"
+              value={input}
+              onChangeText={setInput}
+              returnKeyType="send"
+              onSubmitEditing={() => askQuestion(input, false)}
+            />
+            <Pressable
+              style={[
+                styles.sendBtn,
+                { backgroundColor: '#6C2BFF', width: 36, height: 36 },
+                (!input.trim() || loading) && { opacity: 0.5 },
+              ]}
+              onPress={() => askQuestion(input, false)}
+              disabled={!input.trim() || loading}
+            >
+              <Send size={15} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
 
   return (
     <Modal
@@ -281,6 +403,23 @@ export function PlayerAiHandRaiseModal({
 }
 
 const styles = StyleSheet.create({
+  inlineOverlayWrap: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: '46%',
+    minWidth: 270,
+    maxWidth: 400,
+    zIndex: 50,
+    padding: 10,
+  },
+  inlineDrawer: {
+    flex: 1,
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(11, 7, 25, 0.65)',

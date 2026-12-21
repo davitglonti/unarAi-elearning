@@ -23,6 +23,7 @@ import type {
   MyCourse,
   NotificationListResponse,
   QuizDto,
+  QuizSessionDto,
   QuizSubmitResult,
   StudentWatchStats,
   UpdateProfileRequest,
@@ -240,13 +241,38 @@ export const quizzesApi = {
     }
   },
 
-  async submit(quizId: string, answers: Record<string, string>): Promise<QuizSubmitResult> {
+  async startSession(quizId: string): Promise<QuizSessionDto> {
+    return request<QuizSessionDto>(`/quizzes/${encodeURIComponent(quizId)}/session/start`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async saveSessionProgress(
+    quizId: string,
+    payload: {
+      answers: Record<string, string>;
+      currentQuestionIndex: number;
+      strikeCount: number;
+    }
+  ): Promise<QuizSessionDto> {
+    return request<QuizSessionDto>(`/quizzes/${encodeURIComponent(quizId)}/session/progress`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async submit(
+    quizId: string,
+    answers: Record<string, string>,
+    options?: { isTimedOut?: boolean; strikeCount?: number }
+  ): Promise<QuizSubmitResult> {
     return request<QuizSubmitResult>(`/quizzes/${encodeURIComponent(quizId)}/submit`, {
       method: 'POST',
       body: JSON.stringify({
         answers,
-        isTimedOut: false,
-        strikeCount: 0,
+        isTimedOut: Boolean(options?.isTimedOut),
+        strikeCount: options?.strikeCount ?? 0,
       }),
     });
   },

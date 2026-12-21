@@ -192,7 +192,7 @@ export default function DownloadsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  content: { padding: 16, gap: 14, paddingBottom: 36 },
+  content: { padding: 16, gap: 14, paddingBottom: 112 },
   heroCard: {
     borderRadius: 20,
     padding: 18,

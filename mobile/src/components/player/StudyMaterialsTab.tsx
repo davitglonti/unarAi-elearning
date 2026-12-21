@@ -327,64 +327,7 @@ export function StudyMaterialsTab({
         </View>
       )}
 
-      {/* 7. Interactive Flashcards */}
-      <View style={styles.sectionGroup}>
-        <View style={styles.sectionHeader}>
-          <Layers size={17} color={colors.violet} />
-          <Text style={styles.sectionTitle}>
-            Flashcards {flashcards.length > 0 ? `(${flashcards.length})` : ''}
-          </Text>
-        </View>
-        {flashcards.length === 0 ? (
-          <Pressable
-            style={styles.genBtn}
-            onPress={() => generateCardsMutation.mutate()}
-            disabled={generateCardsMutation.isPending}
-          >
-            {generateCardsMutation.isPending ? (
-              <ActivityIndicator color={colors.violet} size="small" />
-            ) : (
-              <>
-                <Lightbulb size={16} color={colors.violet} />
-                <Text style={styles.genBtnText}>
-                  AI Flashcards-ის დაგენერირება
-                </Text>
-              </>
-            )}
-          </Pressable>
-        ) : (
-          flashcards.map((fc, idx) => {
-            const isFlipped = Boolean(flipped[idx]);
-            const front = fc.front || fc.question || '';
-            const back = fc.back || fc.answer || '';
-            return (
-              <Pressable
-                key={fc.id || idx}
-                style={[styles.flashCard, isFlipped && styles.flashCardFlipped]}
-                onPress={() =>
-                  setFlipped((prev) => ({ ...prev, [idx]: !prev[idx] }))
-                }
-              >
-                <View style={styles.flashTop}>
-                  <Text
-                    style={[
-                      styles.flashLabel,
-                      isFlipped && { color: colors.emerald },
-                    ]}
-                  >
-                    {isFlipped ? 'პასუხი' : `ბარათი #${idx + 1} • დააჭირე`}
-                  </Text>
-                  <RotateCw
-                    size={14}
-                    color={isFlipped ? colors.emerald : colors.violet}
-                  />
-                </View>
-                <Text style={styles.flashText}>{isFlipped ? back : front}</Text>
-              </Pressable>
-            );
-          })
-        )}
-      </View>
+      {/* Key Timestamps */}
     </ScrollView>
   );
 }

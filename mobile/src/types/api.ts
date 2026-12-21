@@ -173,6 +173,20 @@ export interface QuizQuestion {
   options: QuizOption[];
 }
 
+export interface QuizSessionDto {
+  id: string;
+  quizId: string;
+  startedAt: string;
+  expiresAt: string;
+  remainingSeconds: number;
+  strikeCount: number;
+  currentQuestionIndex: number;
+  status: string;
+  isExpired: boolean;
+  answers: Record<string, string>;
+  questions?: QuizQuestion[];
+}
+
 export interface QuizDto {
   id: string;
   lessonId?: string | null;
@@ -180,6 +194,7 @@ export interface QuizDto {
   description: string;
   passingScorePercentage: number;
   questions: QuizQuestion[];
+  activeSession?: QuizSessionDto | null;
   remainingCooldownSeconds?: number;
 }
 
@@ -190,6 +205,9 @@ export interface QuizSubmitResult {
   passed: boolean;
   lessonCompleted: boolean;
   feedbackMessage: string;
+  attemptsCount?: number;
+  isInCooldown?: boolean;
+  remainingCooldownSeconds?: number;
   questionFeedbacks?: {
     questionId: string;
     selectedOptionId?: string | null;

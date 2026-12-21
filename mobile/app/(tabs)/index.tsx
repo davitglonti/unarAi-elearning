@@ -18,15 +18,19 @@ import {
   CheckCircle2,
   Clock,
   Crown,
+  Download,
   Flame,
   Play,
   Sparkles,
+  WifiOff,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
-import { resolveBackendUrl } from '@/src/api/httpClient';
+import { isOfflineError, resolveBackendUrl } from '@/src/api/httpClient';
 import { useAuth } from '@/src/context/AuthContext';
+import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
+import { formatBytes } from '@/src/services/offlineDownloads';
 import { colors } from '@/src/theme/colors';
 import type { MyCourse } from '@/src/types/api';
 
@@ -41,6 +45,7 @@ function formatMinutes(totalSeconds?: number): string {
 export default function MyCoursesScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { downloads, totalBytes } = useDownloads();
   const { palette } = useTheme();
   const [filter, setFilter] = useState<'all' | 'in-progress' | 'completed'>('all');
 
@@ -353,14 +358,100 @@ export default function MyCoursesScreen() {
               <ActivityIndicator size="large" color={colors.violet} />
             </View>
           ) : coursesQuery.isError ? (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>კურსების ჩატვირთვა ვერ მოხერხდა</Text>
-              <Text style={styles.emptySub}>
-                {(coursesQuery.error as Error)?.message || 'შეამოწმე ინტერნეტი.'}
-              </Text>
-              <Pressable style={styles.retryBtn} onPress={onRefresh}>
-                <Text style={styles.retryText}>თავიდან ცდა</Text>
-              </Pressable>
+            <View style={{ gap: 14 }}>
+              <View
+                style={[
+                  styles.offlineCard,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
+                <View style={[styles.offlineIcon, { backgroundColor: palette.violetLight }]}>
+                  <WifiOff size={26} color={palette.violet} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>
+                  {isOfflineError(coursesQuery.error)
+                    ? 'ინტერნეტთან კავშირი არ არის'
+                    : 'კურსების ჩატვირთვა ვერ მოხერხდა'}
+                </Text>
+                <Text style={[styles.emptySub, { color: palette.textSecondary }]}>
+                  {isOfflineError(coursesQuery.error)
+                    ? 'შეამოწმე Wi-Fi ან მობილური ინტერნეტი. ჩამოტვირთული ლექციების ყურება უინტერნეტოდაც შეგიძლია.'
+                    : (coursesQuery.error as Error)?.message || 'სცადე თავიდან.'}
+                </Text>
+                <Pressable style={styles.retryBtn} onPress={onRefresh}>
+                  <Text style={styles.retryText}>თავიდან ცდა</Text>
+                </Pressable>
+              </View>
+
+              {downloads.length > 0 && (
+                <View
+                  style={[
+                    styles.offlineDownloadsCard,
+                    { backgroundColor: palette.card, borderColor: palette.border },
+                  ]}
+                >
+                  <View style={styles.offlineDlHeader}>
+                    <Download size={16} color={palette.emerald} />
+                    <Text
+                      style={[styles.offlineDlTitle, { color: palette.textPrimary }]}
+                    >
+                      ჩამოტვირთული ვიდეოები ({downloads.length} • {formatBytes(totalBytes)})
+                    </Text>
+                  </View>
+                  {downloads.slice(0, 5).map((dl) => (
+                    <Pressable
+                      key={dl.lessonId}
+                      style={[
+                        styles.offlineDlRow,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                      ]}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/player/[courseId]',
+                          params: {
+                            courseId: dl.courseId,
+                            title: dl.courseTitle,
+                            lessonId: dl.lessonId,
+                          },
+                        } as never)
+                      }
+                    >
+                      <View
+                        style={[
+                          styles.offlinePlayIcon,
+                          { backgroundColor: palette.emeraldBg },
+                        ]}
+                      >
+                        <Play size={14} color={palette.emerald} fill={palette.emerald} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={[styles.offlineLessonName, { color: palette.textPrimary }]}
+                          numberOfLines={1}
+                        >
+                          {dl.lessonTitle}
+                        </Text>
+                        <Text
+                          style={[styles.offlineCourseName, { color: palette.textMuted }]}
+                          numberOfLines={1}
+                        >
+                          {dl.courseTitle} • {formatBytes(dl.sizeBytes)}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                  {downloads.length > 5 && (
+                    <Pressable
+                      style={[styles.viewAllDlBtn, { backgroundColor: palette.violetLight }]}
+                      onPress={() => router.push('/(tabs)/downloads' as never)}
+                    >
+                      <Text style={[styles.viewAllDlText, { color: palette.violet }]}>
+                        ყველა ჩამოტვირთვის ნახვა ({downloads.length})
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
             </View>
           ) : (
             <View style={styles.emptyBox}>
@@ -391,7 +482,57 @@ export default function MyCoursesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  listContent: { padding: 16, paddingBottom: 32 },
+  listContent: { padding: 16, paddingBottom: 112 },
+  offlineCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 22,
+    alignItems: 'center',
+    gap: 6,
+  },
+  offlineIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  offlineDownloadsCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 14,
+    gap: 10,
+  },
+  offlineDlHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  offlineDlTitle: { fontSize: 14, fontWeight: '800', flex: 1 },
+  offlineDlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  offlinePlayIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offlineLessonName: { fontSize: 13.5, fontWeight: '700' },
+  offlineCourseName: { fontSize: 11.5, marginTop: 2 },
+  viewAllDlBtn: {
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  viewAllDlText: { fontSize: 13, fontWeight: '800' },
   headerBlock: { marginBottom: 12 },
   greetingRow: {
     flexDirection: 'row',

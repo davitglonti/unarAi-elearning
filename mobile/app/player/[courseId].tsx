@@ -31,6 +31,7 @@ import {
   Download,
   Hand,
   HelpCircle,
+  Layers,
   ListVideo,
   Maximize,
   Minimize2,
@@ -39,9 +40,9 @@ import {
   RotateCcw,
   RotateCw,
   Send,
+  Settings2,
   StickyNote,
   WifiOff,
-  X,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
@@ -58,6 +59,7 @@ import {
   formatBytes,
   isOfflineLeaseExpired,
 } from '@/src/services/offlineDownloads';
+import { FlashcardsTab } from '@/src/components/player/FlashcardsTab';
 import { NotesQaTab } from '@/src/components/player/NotesQaTab';
 import {
   PlayerAiHandRaiseModal,
@@ -69,9 +71,19 @@ import { UnarFox } from '@/src/components/UnarFox';
 import { colors } from '@/src/theme/colors';
 import type { AiChatMessage, LessonLearn } from '@/src/types/api';
 
-type PlayerTab = 'lessons' | 'quiz' | 'study' | 'notes' | 'ai';
+type PlayerTab = 'lessons' | 'quiz' | 'study' | 'flashcards' | 'notes' | 'ai';
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+const QUALITY_OPTIONS = ['Auto', '1080p', '720p', '480p', '360p'] as const;
+type QualityOption = (typeof QUALITY_OPTIONS)[number];
+
+function applyVideoQualityUrl(baseUrl: string, quality: QualityOption): string {
+  if (!baseUrl || quality === 'Auto') return baseUrl;
+  if (/\/play_\d+p\.mp4/i.test(baseUrl)) {
+    return baseUrl.replace(/\/play_\d+p\.mp4/i, `/play_${quality}.mp4`);
+  }
+  return baseUrl;
+}
 
 async function setLandscapeOrientation(landscape: boolean) {
   if (Platform.OS === 'web') return;
@@ -119,17 +131,20 @@ function EmbedVideoBox({
   url,
   courseId,
   lessonId,
+  lessonTitle,
   durationMinutes,
   onOpenAiExplain,
 }: {
   url: string;
   courseId: string;
   lessonId: string;
+  lessonTitle: string;
   durationMinutes: number;
   onOpenAiExplain: () => void;
 }) {
   const embedUrl = useMemo(() => normalizeEmbedUrl(url), [url]);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fsAiOpen, setFsAiOpen] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
 
   useEffect(() => {
@@ -204,8 +219,11 @@ function EmbedVideoBox({
       <View style={styles.controlsRight}>
         <Pressable
           onPress={() => {
-            if (isFullscreen) setIsFullscreen(false);
-            onOpenAiExplain();
+            if (isFullscreen) {
+              setFsAiOpen((prev) => !prev);
+            } else {
+              onOpenAiExplain();
+            }
           }}
           style={styles.aiExplainWrap}
         >
@@ -258,6 +276,15 @@ function EmbedVideoBox({
         <View style={styles.fullscreenRoot}>
           {renderWebContent()}
           {renderEmbedOverlay(true)}
+          <PlayerAiHandRaiseModal
+            inlineOverlay
+            visible={fsAiOpen}
+            onClose={() => setFsAiOpen(false)}
+            courseId={courseId}
+            lessonId={lessonId}
+            lessonTitle={lessonTitle}
+            timestampSeconds={0}
+          />
         </View>
       </Modal>
     </>
@@ -268,6 +295,7 @@ function NativeLessonVideoBox({
   videoUrl,
   courseId,
   lessonId,
+  lessonTitle,
   initialPositionSeconds,
   fallbackDurationMinutes,
   defaultPlaybackSpeed = 1,
@@ -279,6 +307,7 @@ function NativeLessonVideoBox({
   videoUrl: string;
   courseId: string;
   lessonId: string;
+  lessonTitle: string;
   initialPositionSeconds: number;
   fallbackDurationMinutes: number;
   defaultPlaybackSpeed?: number;
@@ -292,19 +321,30 @@ function NativeLessonVideoBox({
     return idx >= 0 ? idx : 0;
   }, [defaultPlaybackSpeed]);
 
+  const [quality, setQuality] = useState<QualityOption>('Auto');
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [fsAiOpen, setFsAiOpen] = useState(false);
+  const [fsAiTs, setFsAiTs] = useState(0);
+  const resumePosRef = useRef(initialPositionSeconds || 0);
+
+  const effectiveVideoUrl = useMemo(
+    () => (isOffline ? videoUrl : applyVideoQualityUrl(videoUrl, quality)),
+    [videoUrl, quality, isOffline]
+  );
+
   const videoViewRef = useRef<VideoView>(null);
   const source = useMemo(() => {
     if (authHeaders && Object.keys(authHeaders).length > 0) {
-      return { uri: videoUrl, headers: authHeaders };
+      return { uri: effectiveVideoUrl, headers: authHeaders };
     }
-    return videoUrl;
-  }, [videoUrl, authHeaders]);
+    return effectiveVideoUrl;
+  }, [effectiveVideoUrl, authHeaders]);
 
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
     p.playbackRate = SPEEDS[initialSpeedIdx];
-    if (initialPositionSeconds > 0) {
-      p.currentTime = initialPositionSeconds;
+    if (resumePosRef.current > 0) {
+      p.currentTime = resumePosRef.current;
     }
   });
 
@@ -425,11 +465,24 @@ function NativeLessonVideoBox({
       player.pause();
       setIsPlaying(false);
     }
-    if (isFullscreen) {
-      setIsFullscreen(false);
-    }
     setShowOverlay(true);
+    if (isFullscreen) {
+      setFsAiTs(pausedSec);
+      setFsAiOpen(true);
+      return;
+    }
     onOpenAiExplain(pausedSec);
+  };
+
+  const handleSelectQuality = (q: QualityOption) => {
+    const cur =
+      typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
+        ? Math.floor(player.currentTime)
+        : nowSec;
+    resumePosRef.current = cur;
+    setQuality(q);
+    setShowQualityMenu(false);
+    scheduleAutoHide(isPlaying);
   };
 
   const onBarLayout = (e: LayoutChangeEvent) => {
@@ -526,6 +579,19 @@ function NativeLessonVideoBox({
               <View style={styles.controlsRight}>
                 <Pressable
                   style={styles.speedPill}
+                  onPress={() => setShowQualityMenu((prev) => !prev)}
+                  hitSlop={6}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Settings2 size={11} color="#6FFBBE" />
+                    <Text style={styles.speedText}>
+                      {isOffline ? 'HD' : quality}
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  style={styles.speedPill}
                   onPress={handleCycleSpeed}
                   hitSlop={6}
                 >
@@ -558,6 +624,33 @@ function NativeLessonVideoBox({
               </View>
             </View>
           </LinearGradient>
+          {showQualityMenu && (
+            <View style={styles.qualityMenu}>
+              <Text style={styles.qualityMenuTitle}>ვიდეოს ხარისხი</Text>
+              {(isOffline ? (['Auto'] as const) : QUALITY_OPTIONS).map((q) => {
+                const active = quality === q;
+                return (
+                  <Pressable
+                    key={q}
+                    style={[
+                      styles.qualityMenuItem,
+                      active && styles.qualityMenuItemActive,
+                    ]}
+                    onPress={() => handleSelectQuality(q)}
+                  >
+                    <Text
+                      style={[
+                        styles.qualityMenuText,
+                        active && { color: '#6FFBBE', fontWeight: '800' },
+                      ]}
+                    >
+                      {isOffline ? 'ოფლაინ HD (ჩამოტვირთული)' : q === 'Auto' ? 'Auto (სტანდარტული)' : q}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
         </View>
       )}
     </Pressable>
@@ -597,6 +690,15 @@ function NativeLessonVideoBox({
             contentFit="contain"
           />
           {renderOverlay(true)}
+          <PlayerAiHandRaiseModal
+            inlineOverlay
+            visible={fsAiOpen}
+            onClose={() => setFsAiOpen(false)}
+            courseId={courseId}
+            lessonId={lessonId}
+            lessonTitle={lessonTitle}
+            timestampSeconds={fsAiTs}
+          />
         </View>
       </Modal>
     </>
@@ -853,6 +955,16 @@ export default function CoursePlayerScreen() {
       ),
     },
     {
+      key: 'flashcards',
+      label: 'ფლეშქარდები',
+      icon: (
+        <Layers
+          size={15}
+          color={activeTab === 'flashcards' ? palette.violet : palette.textSecondary}
+        />
+      ),
+    },
+    {
       key: 'notes',
       label: 'Notes / Q&A',
       icon: (
@@ -895,6 +1007,7 @@ export default function CoursePlayerScreen() {
             videoUrl={activeOfflineFallback.localUri}
             courseId={courseId}
             lessonId={activeOfflineFallback.lessonId}
+            lessonTitle={activeOfflineFallback.lessonTitle}
             initialPositionSeconds={0}
             fallbackDurationMinutes={activeOfflineFallback.durationMinutes}
             defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}
@@ -978,6 +1091,7 @@ export default function CoursePlayerScreen() {
                 url={resolvedVideoUrl}
                 courseId={courseId}
                 lessonId={activeLesson.id}
+                lessonTitle={activeLesson.title}
                 durationMinutes={activeLesson.durationMinutes}
                 onOpenAiExplain={() => handleOpenAiExplain(currentSeconds)}
               />
@@ -987,6 +1101,7 @@ export default function CoursePlayerScreen() {
                 videoUrl={activeLocalUri || resolvedVideoUrl}
                 courseId={courseId}
                 lessonId={activeLesson.id}
+                lessonTitle={activeLesson.title}
                 initialPositionSeconds={activeLesson.lastWatchedPositionSeconds || 0}
                 fallbackDurationMinutes={activeLesson.durationMinutes}
                 defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}
@@ -1026,82 +1141,33 @@ export default function CoursePlayerScreen() {
                   {contentQuery.data?.progressPercentage ?? 0}%
                 </Text>
               </View>
-              <View style={styles.lessonHeaderActions}>
-                {canDownloadActive && (
-                  <Pressable
-                    style={[
-                      styles.downloadHeaderBtn,
-                      {
-                        backgroundColor: activeDownloadedRecord
-                          ? palette.emeraldBg
-                          : activeDownloadPct !== null
-                            ? palette.violetLight
-                            : palette.surface,
-                        borderColor: activeDownloadedRecord
-                          ? palette.emerald
-                          : palette.border,
-                      },
-                    ]}
-                    onPress={() => handleDownloadAction(activeLesson)}
-                  >
-                    {activeDownloadPct !== null ? (
-                      <>
-                        <X size={13} color={palette.violet} />
-                        <Text
-                          style={[
-                            styles.downloadHeaderText,
-                            { color: palette.violet },
-                          ]}
-                        >
-                          {activeDownloadPct}%
-                        </Text>
-                      </>
-                    ) : activeDownloadedRecord ? (
-                      <>
-                        <CheckCircle2 size={13} color={palette.emerald} />
-                        <Text
-                          style={[
-                            styles.downloadHeaderText,
-                            { color: palette.emerald },
-                          ]}
-                        >
-                          ოფლაინ
-                        </Text>
-                      </>
-                    ) : (
-                      <Download size={15} color={palette.textPrimary} />
-                    )}
-                  </Pressable>
-                )}
-
-                <Pressable
+              <Pressable
+                style={[
+                  styles.completeBtn,
+                  {
+                    backgroundColor: activeLesson.isCompleted
+                      ? palette.emeraldBg
+                      : palette.violetLight,
+                  },
+                ]}
+                onPress={() => completeMutation.mutate(activeLesson)}
+                disabled={completeMutation.isPending}
+              >
+                <CheckCircle2
+                  size={15}
+                  color={activeLesson.isCompleted ? palette.emerald : palette.violet}
+                />
+                <Text
                   style={[
-                    styles.completeBtn,
+                    styles.completeBtnText,
                     {
-                      backgroundColor: activeLesson.isCompleted
-                        ? palette.emeraldBg
-                        : palette.violetLight,
+                      color: activeLesson.isCompleted ? palette.emerald : palette.violet,
                     },
                   ]}
-                  onPress={() => completeMutation.mutate(activeLesson)}
-                  disabled={completeMutation.isPending}
                 >
-                  <CheckCircle2
-                    size={15}
-                    color={activeLesson.isCompleted ? palette.emerald : palette.violet}
-                  />
-                  <Text
-                    style={[
-                      styles.completeBtnText,
-                      {
-                        color: activeLesson.isCompleted ? palette.emerald : palette.violet,
-                      },
-                    ]}
-                  >
-                    {activeLesson.isCompleted ? 'დასრულ.' : 'დასრულება'}
-                  </Text>
-                </Pressable>
-              </View>
+                  {activeLesson.isCompleted ? 'დასრულ.' : 'დასრულება'}
+                </Text>
+              </Pressable>
             </View>
           )}
 
@@ -1257,6 +1323,10 @@ export default function CoursePlayerScreen() {
               lessonId={activeLesson.id}
               contentText={activeLesson.contentText}
             />
+          )}
+
+          {activeTab === 'flashcards' && activeLesson && (
+            <FlashcardsTab key={activeLesson.id} lessonId={activeLesson.id} />
           )}
 
           {activeTab === 'notes' && activeLesson && (
@@ -1530,6 +1600,40 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
   speedText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
+  qualityMenu: {
+    position: 'absolute',
+    right: 14,
+    bottom: 58,
+    minWidth: 160,
+    backgroundColor: 'rgba(13, 9, 28, 0.96)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(168, 85, 247, 0.35)',
+    padding: 6,
+    zIndex: 40,
+    gap: 2,
+  },
+  qualityMenuTitle: {
+    color: '#94A3B8',
+    fontSize: 10.5,
+    fontWeight: '800',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    textTransform: 'uppercase',
+  },
+  qualityMenuItem: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  qualityMenuItemActive: {
+    backgroundColor: 'rgba(124, 58, 237, 0.28)',
+  },
+  qualityMenuText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   fsBtn: {
     width: 28,
     height: 28,

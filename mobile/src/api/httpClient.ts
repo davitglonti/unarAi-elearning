@@ -105,13 +105,31 @@ export function resolveBackendUrl(path?: string | null): string {
 export class ApiError extends Error {
   status: number;
   data: unknown;
+  isNetworkError: boolean;
 
-  constructor(message: string, status: number, data?: unknown) {
+  constructor(message: string, status: number, data?: unknown, isNetworkError = false) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.data = data;
+    this.isNetworkError = isNetworkError;
   }
+}
+
+export function isOfflineError(err: unknown): boolean {
+  if (!err) return false;
+  if (err instanceof ApiError && err.isNetworkError) return true;
+  const msg = String((err as { message?: string })?.message || err).toLowerCase();
+  return (
+    msg.includes('unknownhostexception') ||
+    msg.includes('unable to resolve host') ||
+    msg.includes('network request failed') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('fetch failed') ||
+    msg.includes('econnrefused') ||
+    msg.includes('internet') ||
+    msg.includes('ინტერნეტთან კავშირი')
+  );
 }
 
 export async function request<T = unknown>(
@@ -131,10 +149,20 @@ export async function request<T = unknown>(
     ...((options.headers as Record<string, string>) || {}),
   };
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch (err) {
+    throw new ApiError(
+      'ინტერნეტთან კავშირი არ არის. შეამოწმე Wi-Fi ან მობილური ინტერნეტი.',
+      0,
+      err,
+      true
+    );
+  }
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
