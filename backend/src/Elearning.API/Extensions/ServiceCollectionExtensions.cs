@@ -86,7 +86,10 @@ public static class ServiceCollectionExtensions
                 "FATAL SECURITY CONFIGURATION ERROR: 'BunnyStream:ApiKey' or 'BunnyStream:LibraryId' is missing or unconfigured. " +
                 "Configure them via environment variables (BunnyStream__ApiKey, BunnyStream__LibraryId), .NET user-secrets, or appsettings.Local.json.");
         }
-        services.AddSingleton<IBunnyStreamService, BunnyStreamService>();
+        services.AddHttpClient<IBunnyStreamService, BunnyStreamService>(client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(30);
+        });
 
         return services;
     }

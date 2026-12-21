@@ -338,7 +338,8 @@ export default function App() {
         setActivePage('corporate-inquiry');
       } else if (cleanPath.startsWith('/blog/')) {
         const rawSlug = decodeURIComponent(cleanPath.replace('/blog/', '').replace(/\/$/, ''));
-        const matchedPost = findBlogPostBySlug(rawSlug);
+        const staticMatch = findBlogPostBySlug(rawSlug);
+        const matchedPost = staticMatch?.slug === rawSlug ? staticMatch : { slug: rawSlug };
         setSelectedBlogPost(matchedPost);
         writeSessionJson(SESSION_KEYS.BLOG_POST, matchedPost);
         setActivePage('blog-detail');
@@ -571,7 +572,12 @@ export default function App() {
 
     // Update Browser Address Bar URL with clean, SEO-friendly path
     const activeC = extraData || (targetPage === 'course-player' ? activeCourseToPlay : selectedCourse);
-    const activeTok = targetPage === 'invite' ? (typeof extraData === 'string' ? extraData : inviteToken) : null;
+    const activeTok =
+      targetPage === 'invite'
+        ? (typeof extraData === 'string' ? extraData : inviteToken)
+        : (targetPage === 'pass-public' || targetPage === 'track-detail') && typeof extraData === 'string'
+        ? extraData
+        : null;
     const newPath = getPathForPage(targetPage, activeC, activeC, extraData || selectedInstructor, activeTok, nextBlogPost);
     const currentFullUrl = newPath.includes('?') ? (window.location.pathname + window.location.search) : window.location.pathname;
     const keepAdminSubpath = targetPage === 'admin-dashboard' && window.location.pathname.startsWith('/admin/');

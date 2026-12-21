@@ -460,15 +460,18 @@ public partial class UnarHireService
 
         if (brainReply != null && !string.IsNullOrWhiteSpace(brainReply.Reply))
         {
-            // Flush any remaining tail of the reply not yet emitted during streaming
-            var normalizedFullReply = NormalizeSpokenGeorgianText(brainReply.Reply);
+            // Flush any remaining tail of the reply not yet emitted during streaming.
+            // streamedReplyChars tracks the offset in the raw brainReply.Reply, so slice raw BEFORE normalizing.
+            var rawReply = brainReply.Reply;
+            var normalizedFullReply = NormalizeSpokenGeorgianText(rawReply);
             if (streamedReplyChars == 0)
             {
-                sentenceChannel.Writer.TryWrite(normalizedFullReply);
+                if (!string.IsNullOrWhiteSpace(normalizedFullReply))
+                    sentenceChannel.Writer.TryWrite(normalizedFullReply);
             }
-            else if (streamedReplyChars < normalizedFullReply.Length)
+            else if (streamedReplyChars < rawReply.Length)
             {
-                var tail = NormalizeSpokenGeorgianText(normalizedFullReply[streamedReplyChars..]);
+                var tail = NormalizeSpokenGeorgianText(rawReply[streamedReplyChars..]);
                 if (!string.IsNullOrWhiteSpace(tail))
                     sentenceChannel.Writer.TryWrite(tail);
             }

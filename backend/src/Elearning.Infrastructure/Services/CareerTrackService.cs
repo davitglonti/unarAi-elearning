@@ -457,6 +457,8 @@ public class CareerTrackService : ICareerTrackService
 
         var userEnrolledTracks = new HashSet<Guid>();
         var completedLessonIds = new HashSet<Guid>();
+        var requiredQuizIdsByCourse = new Dictionary<Guid, HashSet<Guid>>();
+        var passedQuizIds = new HashSet<Guid>();
         var accessibleCourseIds = new HashSet<Guid>();
         var userCapstonesByTrack = new Dictionary<Guid, TrackCapstoneSubmission>();
         var userCertsByTrack = new Dictionary<Guid, TrackCertificate>();
@@ -480,6 +482,54 @@ public class CareerTrackService : ICareerTrackService
                 .Select(l => l.Id)
                 .Distinct()
                 .ToList();
+
+            var allSectionIds = tracks
+                .SelectMany(t => t.Courses)
+                .Where(tc => tc.Course != null)
+                .SelectMany(tc => tc.Course!.Sections)
+                .Select(s => s.Id)
+                .Distinct()
+                .ToList();
+
+            if (allLessonIds.Count > 0 || allSectionIds.Count > 0)
+            {
+                var trackQuizzes = await _context.Quizzes
+                    .AsNoTracking()
+                    .Where(q =>
+                        (q.LessonId.HasValue && allLessonIds.Contains(q.LessonId.Value)) ||
+                        (q.SectionId.HasValue && allSectionIds.Contains(q.SectionId.Value)))
+                    .Select(q => new
+                    {
+                        q.Id,
+                        CourseId = q.Lesson != null && q.Lesson.Section != null
+                            ? q.Lesson.Section.CourseId
+                            : (q.Section != null ? q.Section.CourseId : Guid.Empty)
+                    })
+                    .ToListAsync();
+
+                var quizIdList = new List<Guid>(trackQuizzes.Count);
+                foreach (var tq in trackQuizzes)
+                {
+                    if (tq.CourseId == Guid.Empty) continue;
+                    quizIdList.Add(tq.Id);
+                    if (!requiredQuizIdsByCourse.TryGetValue(tq.CourseId, out var set))
+                    {
+                        set = new HashSet<Guid>();
+                        requiredQuizIdsByCourse[tq.CourseId] = set;
+                    }
+                    set.Add(tq.Id);
+                }
+
+                if (quizIdList.Count > 0)
+                {
+                    passedQuizIds = (await _context.QuizAttempts
+                        .AsNoTracking()
+                        .Where(qa => qa.UserId == userId.Value && qa.Passed && quizIdList.Contains(qa.QuizId))
+                        .Select(qa => qa.QuizId)
+                        .Distinct()
+                        .ToListAsync()).ToHashSet();
+                }
+            }
 
             if (allLessonIds.Count > 0)
             {
@@ -540,7 +590,9 @@ public class CareerTrackService : ICareerTrackService
                 var totalLessons = lessons.Count;
                 var doneLessons = lessons.Count(l => completedLessonIds.Contains(l.Id));
                 var coursePct = totalLessons > 0 ? (int)Math.Round((double)doneLessons / totalLessons * 100.0) : 0;
-                var isCourseCompleted = totalLessons > 0 && doneLessons >= totalLessons;
+                var requiredCourseQuizzes = requiredQuizIdsByCourse.TryGetValue(c.Id, out var reqQuizSet) ? reqQuizSet : null;
+                var allCourseQuizzesPassed = requiredCourseQuizzes == null || requiredCourseQuizzes.All(qid => passedQuizIds.Contains(qid));
+                var isCourseCompleted = totalLessons > 0 && doneLessons >= totalLessons && allCourseQuizzesPassed;
                 var durationMinutes = lessons.Sum(l => Math.Max(0, l.DurationMinutes));
                 computedMinutes += durationMinutes;
 

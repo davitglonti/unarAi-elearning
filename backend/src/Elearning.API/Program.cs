@@ -590,7 +590,10 @@ using (var scope = app.Services.CreateScope())
         await SeedData.InitializeAsync(dbContext, config, env);
         await SeedData.EnrichInstructorProfilesAsync(dbContext);
         await SeedData.EnrichModuleQuizzesAsync(dbContext);
-        await SeedData.SeedPromoCodesAsync(dbContext);
+        if (env.IsDevelopment())
+        {
+            await SeedData.SeedPromoCodesAsync(dbContext);
+        }
         app.Logger.LogInformation("[UnarAi LMS] Database verified, migrated, and initialized successfully.");
     }
     catch (Exception ex)

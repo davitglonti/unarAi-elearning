@@ -88,15 +88,15 @@ export default function UnarHirePage({
       setOptIn(Boolean(data?.passProfile?.isDiscoverableByEmployers));
       setCvNotes(data?.passProfile?.customCvNotes || '');
       setCvSkillsInput(Array.isArray(data?.passProfile?.skills) ? data.passProfile.skills.join(', ') : '');
-      if (data?.interviews?.length > 0 && !selectedInterviewId) {
-        setSelectedInterviewId(data.interviews[0].id);
+      if (data?.interviews?.length > 0) {
+        setSelectedInterviewId((prev) => prev || data.interviews[0].id);
       }
     } catch (err) {
       setError(err?.message || 'UnarHire მონაცემების ჩატვირთვა ვერ მოხერხდა.');
     } finally {
       setLoading(false);
     }
-  }, [selectedInterviewId]);
+  }, []);
 
   useEffect(() => {
     loadHub();

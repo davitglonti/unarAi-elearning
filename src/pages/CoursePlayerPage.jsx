@@ -259,7 +259,7 @@ export default function CoursePlayerPage({ activeCourse, setActivePage, currentU
       ? allLessonsList[currentIndex + 1]
       : null;
     const newCompletedCount = alreadyCompleted ? completedLessonIds.size : completedLessonIds.size + 1;
-    const isAllComplete = (allLessonsList.length > 0 && newCompletedCount >= allLessonsList.length) || (currentIndex === allLessonsList.length - 1);
+    const isAllComplete = allLessonsList.length > 0 && newCompletedCount >= allLessonsList.length;
 
     if (showRatingPrompt) {
       setJustFinishedLesson({

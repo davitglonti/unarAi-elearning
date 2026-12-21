@@ -7,7 +7,7 @@
   "theme_color": "#6C2BFF",
   "icons": [
     {
-      "src": "/assets/unarai-favicon.png",
+      "src": "/favicon.png",
       "sizes": "192x192",
       "type": "image/png"
     },
