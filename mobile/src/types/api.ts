@@ -98,6 +98,7 @@ export interface CourseItem {
   reviewsCount: number;
   totalDurationMinutes: number;
   studentsCount: number;
+  instructorId?: string;
   isPopular: boolean;
   isOpenAccess: boolean;
   hasAccess: boolean;
@@ -257,10 +258,55 @@ export interface LessonQuestion {
 
 export interface FlashcardItem {
   id?: string;
+  courseId?: string;
+  courseTitle?: string;
+  lessonId?: string;
+  lessonTitle?: string;
   front?: string;
   question?: string;
   back?: string;
   answer?: string;
+  explanation?: string | null;
+  topicTag?: string | null;
+  repetitions?: number;
+  intervalDays?: number;
+  nextReviewAt?: string;
+  lastQuality?: string | null;
+}
+
+export interface DailyFlashcardsResponse {
+  hasAiAccess: boolean;
+  isTeaserOnly: boolean;
+  dueTodayCount: number;
+  reviewedTodayCount: number;
+  dailyGoalCount: number;
+  totalCardsCount: number;
+  streakDays: number;
+  cards: FlashcardItem[];
+}
+
+export interface InstructorPublicProfile {
+  id: string;
+  fullName: string;
+  email?: string | null;
+  role: string;
+  avatarUrl?: string | null;
+  headline?: string | null;
+  bio?: string | null;
+  education?: string | null;
+  experience?: string | null;
+  website?: string | null;
+  createdAt: string;
+  coursesCount: number;
+  studentsCount: number;
+  averageRating: number;
+  reviewsCount: number;
+  authoredCourses: CourseItem[];
+}
+
+export interface BlogLikesSummary {
+  counts: Record<string, number>;
+  likedSlugs: string[];
 }
 
 export interface StudyExampleItem {

@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -15,10 +16,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   Lock,
   Play,
+  Send,
   Star,
   User,
   Users,
@@ -36,6 +39,24 @@ export default function CourseDetailScreen() {
   const { palette: colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+
+  const reviewMutation = useMutation({
+    mutationFn: () => api.courses.addReview(id, reviewRating, reviewComment),
+    onSuccess: () => {
+      setReviewComment('');
+      queryClient.invalidateQueries({ queryKey: ['course-reviews', id] });
+      queryClient.invalidateQueries({ queryKey: ['course-detail', id] });
+      Alert.alert('მადლობა!', 'შენი შეფასება წარმატებით დაემატა.');
+    },
+    onError: (err) => {
+      Alert.alert(
+        'შეცდომა',
+        err instanceof Error ? err.message : 'შეფასების გაგზავნა ვერ მოხერხდა.'
+      );
+    },
+  });
 
   const detailQuery = useQuery({
     queryKey: ['course-detail', id],
@@ -170,8 +191,19 @@ export default function CourseDetailScreen() {
                 </View>
               </View>
 
-              {/* Instructor Card */}
-              <View style={styles.instructorCard}>
+              {/* Instructor Card (tappable to open public instructor profile) */}
+              <Pressable
+                style={styles.instructorCard}
+                onPress={() =>
+                  router.push({
+                    pathname: '/instructor/[id]',
+                    params: {
+                      id: course.instructorId || course.instructorName,
+                      name: course.instructorName,
+                    },
+                  } as never)
+                }
+              >
                 {instructorAvatar ? (
                   <Image
                     source={{ uri: instructorAvatar }}
@@ -183,10 +215,11 @@ export default function CourseDetailScreen() {
                   </View>
                 )}
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.instLabel}>ინსტრუქტორი</Text>
+                  <Text style={styles.instLabel}>ინსტრუქტორი • ნახე პროფილი</Text>
                   <Text style={styles.instName}>{course.instructorName}</Text>
                 </View>
-              </View>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </Pressable>
 
               {/* Description */}
               <View style={styles.block}>
@@ -253,6 +286,52 @@ export default function CourseDetailScreen() {
                 <Text style={styles.blockTitle}>
                   სტუდენტების შეფასებები ({reviews.length})
                 </Text>
+
+                {(course.hasAccess || course.isEnrolled) && (
+                  <View style={styles.writeReviewCard}>
+                    <Text style={styles.writeReviewTitle}>დაწერე შენი შეფასება</Text>
+                    <View style={styles.writeStarsRow}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Pressable
+                          key={star}
+                          onPress={() => setReviewRating(star)}
+                          hitSlop={6}
+                        >
+                          <Star
+                            size={24}
+                            color={star <= reviewRating ? colors.amber : colors.border}
+                            fill={star <= reviewRating ? colors.amber : 'transparent'}
+                          />
+                        </Pressable>
+                      ))}
+                    </View>
+                    <TextInput
+                      style={styles.reviewInput}
+                      value={reviewComment}
+                      onChangeText={setReviewComment}
+                      placeholder="გააზიარე შთაბეჭდილება კურსზე..."
+                      placeholderTextColor={colors.textMuted}
+                      multiline
+                    />
+                    <Pressable
+                      style={[
+                        styles.reviewSubmitBtn,
+                        reviewMutation.isPending && { opacity: 0.7 },
+                      ]}
+                      disabled={reviewMutation.isPending}
+                      onPress={() => reviewMutation.mutate()}
+                    >
+                      {reviewMutation.isPending ? (
+                        <ActivityIndicator size="small" color={colors.white} />
+                      ) : (
+                        <>
+                          <Send size={14} color={colors.white} />
+                          <Text style={styles.reviewSubmitText}>შეფასების გაგზავნა</Text>
+                        </>
+                      )}
+                    </Pressable>
+                  </View>
+                )}
                 {reviews.length === 0 ? (
                   <Text style={styles.emptyReviews}>
                     ჯერ შეფასებები არ არის დამატებული.
@@ -452,4 +531,36 @@ const createStyles = (colors: ThemePalette) =>
     paddingVertical: 15,
   },
   ctaText: { color: colors.white, fontSize: 15, fontWeight: '800' },
+  writeReviewCard: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    gap: 10,
+  },
+  writeReviewTitle: { fontSize: 13.5, fontWeight: '800', color: colors.textPrimary },
+  writeStarsRow: { flexDirection: 'row', gap: 8 },
+  reviewInput: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 72,
+    fontSize: 13.5,
+    color: colors.textPrimary,
+    textAlignVertical: 'top',
+  },
+  reviewSubmitBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: colors.violet,
+    paddingVertical: 11,
+    borderRadius: 12,
+  },
+  reviewSubmitText: { color: colors.white, fontSize: 13, fontWeight: '800' },
 });

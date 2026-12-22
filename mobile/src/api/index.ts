@@ -7,6 +7,7 @@ import type {
   AiChatMessage,
   AiChatResponse,
   AuthResponse,
+  BlogLikesSummary,
   CareerTrackDetail,
   CareerTrackSummary,
   CertificateItem,
@@ -14,7 +15,9 @@ import type {
   CourseItem,
   CourseLearn,
   CourseReview,
+  DailyFlashcardsResponse,
   FlashcardItem,
+  InstructorPublicProfile,
   LessonAiAnalysis,
   LessonCheatSheet,
   LessonNote,
@@ -116,6 +119,20 @@ export const authApi = {
     });
   },
 
+  async forgotPassword(email: string): Promise<{ message?: string }> {
+    return request<{ message?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: email.trim() }),
+    });
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<{ message?: string }> {
+    return request<{ message?: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token: token.trim(), newPassword }),
+    });
+  },
+
   async getAuthConfig(): Promise<{
     googleClientId?: string;
     isGoogleAuthEnabled?: boolean;
@@ -158,6 +175,17 @@ export const coursesApi = {
       `/courses/${encodeURIComponent(courseId)}/reviews`
     );
     return Array.isArray(res) ? res : res?.items || [];
+  },
+
+  async addReview(
+    courseId: string,
+    rating: number,
+    comment: string
+  ): Promise<CourseReview> {
+    return request<CourseReview>(`/courses/${encodeURIComponent(courseId)}/reviews`, {
+      method: 'POST',
+      body: JSON.stringify({ rating, comment: comment.trim() }),
+    });
   },
 };
 
@@ -378,6 +406,22 @@ export const aiApi = {
     return Array.isArray(res) ? res : res?.flashcards || [];
   },
 
+  async getDueFlashcards(limit = 10): Promise<DailyFlashcardsResponse> {
+    return request<DailyFlashcardsResponse>(
+      `/ai/flashcards/due?limit=${encodeURIComponent(limit)}`
+    );
+  },
+
+  async reviewFlashcard(
+    flashcardId: string,
+    quality: 'again' | 'hard' | 'easy'
+  ): Promise<unknown> {
+    return request(`/ai/flashcards/${encodeURIComponent(flashcardId)}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ quality }),
+    });
+  },
+
   async generateTimestampNote(
     lessonId: string,
     seconds: number
@@ -421,6 +465,12 @@ export const tracksApi = {
 export const usersApi = {
   async getProfile(): Promise<UserProfile> {
     return request<UserProfile>('/users/profile');
+  },
+
+  async getInstructorPublicProfile(idOrName: string): Promise<InstructorPublicProfile> {
+    return request<InstructorPublicProfile>(
+      `/users/instructors/${encodeURIComponent(idOrName)}`
+    );
   },
 
   async updateProfile(payload: UpdateProfileRequest): Promise<UserProfile> {
@@ -527,6 +577,27 @@ export const videosApi = {
   },
 };
 
+export const blogApi = {
+  async getLikesSummary(): Promise<BlogLikesSummary> {
+    try {
+      const res = await request<BlogLikesSummary>('/blog/likes');
+      return {
+        counts: res?.counts || {},
+        likedSlugs: Array.isArray(res?.likedSlugs) ? res.likedSlugs : [],
+      };
+    } catch {
+      return { counts: {}, likedSlugs: [] };
+    }
+  },
+
+  async toggleLike(slug: string): Promise<{ likesCount: number; liked: boolean }> {
+    return request<{ likesCount: number; liked: boolean }>(
+      `/blog/${encodeURIComponent(slug)}/like`,
+      { method: 'POST' }
+    );
+  },
+};
+
 export const api = {
   auth: authApi,
   users: usersApi,
@@ -539,4 +610,5 @@ export const api = {
   ai: aiApi,
   certificates: certificatesApi,
   tracks: tracksApi,
+  blog: blogApi,
 };

@@ -28,6 +28,7 @@ import {
   Video,
 } from 'lucide-react-native';
 
+import { api } from '@/src/api';
 import { signInWithGoogleNative } from '@/src/auth/googleSignIn';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/context/AuthContext';
@@ -70,6 +71,11 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetSent, setResetSent] = useState(false);
+  const [resetToken, setResetToken] = useState('');
+  const [resetNewPass, setResetNewPass] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -134,6 +140,51 @@ export default function LoginScreen() {
       const message =
         err instanceof Error ? err.message : 'ავტორიზაცია ვერ მოხერხდა.';
       setError(message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgotSubmit = async () => {
+    Keyboard.dismiss();
+    setError(null);
+    setNotice(null);
+    if (!resetEmail.trim()) {
+      setError('შეიყვანე ელფოსტა.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await api.auth.forgotPassword(resetEmail);
+      setResetSent(true);
+      setNotice(
+        res?.message || 'თუ ელფოსტა რეგისტრირებულია, აღდგენის ბმული გაგზავნილია.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'მოთხოვნა ვერ გაიგზავნა.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleConfirmReset = async () => {
+    Keyboard.dismiss();
+    setError(null);
+    setNotice(null);
+    if (!resetToken.trim() || resetNewPass.length < 6) {
+      setError('შეიყვანე აღდგენის კოდი/ტოკენი და მინიმუმ 6-სიმბოლოიანი ახალი პაროლი.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await api.auth.resetPassword(resetToken, resetNewPass);
+      setForgotMode(false);
+      setResetSent(false);
+      setResetToken('');
+      setResetNewPass('');
+      setNotice(res?.message || 'პაროლი წარმატებით შეიცვალა. შეგიძლია შეხვიდე.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'პაროლის შეცვლა ვერ მოხერხდა.');
     } finally {
       setSubmitting(false);
     }
@@ -337,6 +388,121 @@ export default function LoginScreen() {
                   <Text style={styles.backToLoginText}>უკან დაბრუნება</Text>
                 </Pressable>
               </View>
+            ) : forgotMode ? (
+              <View style={{ gap: 14 }}>
+                <View style={styles.twoFaHeader}>
+                  <View style={styles.twoFaIconBox}>
+                    <Lock size={22} color={colors.violet} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.twoFaTitle}>პაროლის აღდგენა</Text>
+                    <Text style={styles.twoFaSub}>
+                      შეიყვანე შენი ელფოსტა და გამოგიგზავნით აღდგენის ბმულს
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.field}>
+                  <Text style={styles.label}>ელფოსტა</Text>
+                  <View style={styles.inputRow}>
+                    <Mail size={18} color={colors.textMuted} />
+                    <TextInput
+                      style={styles.input}
+                      value={resetEmail}
+                      onChangeText={setResetEmail}
+                      placeholder="student@unarai.com"
+                      placeholderTextColor={colors.textMuted}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                      returnKeyType="done"
+                      onSubmitEditing={handleForgotSubmit}
+                    />
+                  </View>
+                </View>
+
+                {resetSent && (
+                  <>
+                    <View style={styles.field}>
+                      <Text style={styles.label}>აღდგენის ტოკენი (მეილიდან, სურვილისამებრ)</Text>
+                      <View style={styles.inputRow}>
+                        <Lock size={18} color={colors.textMuted} />
+                        <TextInput
+                          style={styles.input}
+                          value={resetToken}
+                          onChangeText={setResetToken}
+                          placeholder="ჩასვი ტოკენი"
+                          placeholderTextColor={colors.textMuted}
+                          autoCapitalize="none"
+                        />
+                      </View>
+                    </View>
+                    <View style={styles.field}>
+                      <Text style={styles.label}>ახალი პაროლი</Text>
+                      <View style={styles.inputRow}>
+                        <Lock size={18} color={colors.textMuted} />
+                        <TextInput
+                          style={styles.input}
+                          value={resetNewPass}
+                          onChangeText={setResetNewPass}
+                          placeholder="მინიმუმ 6 სიმბოლო"
+                          placeholderTextColor={colors.textMuted}
+                          secureTextEntry
+                        />
+                      </View>
+                    </View>
+                  </>
+                )}
+
+                {error && (
+                  <View style={styles.errorBox}>
+                    <Text style={styles.errorText}>{error}</Text>
+                  </View>
+                )}
+
+                {notice && (
+                  <View style={styles.noticeBox}>
+                    <Text style={styles.noticeText}>{notice}</Text>
+                  </View>
+                )}
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.submitWrap,
+                    (pressed || submitting) && { opacity: 0.9 },
+                  ]}
+                  onPress={resetSent && resetToken.trim() ? handleConfirmReset : handleForgotSubmit}
+                  disabled={submitting}
+                >
+                  <LinearGradient
+                    colors={[colors.violet, colors.violetDeep]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.submitBtn}
+                  >
+                    {submitting ? (
+                      <ActivityIndicator color={colors.white} />
+                    ) : (
+                      <Text style={styles.submitText}>
+                        {resetSent && resetToken.trim()
+                          ? 'პაროლის შეცვლა'
+                          : 'აღდგენის ბმულის გაგზავნა'}
+                      </Text>
+                    )}
+                  </LinearGradient>
+                </Pressable>
+
+                <Pressable
+                  style={styles.backToLoginBtn}
+                  onPress={() => {
+                    setForgotMode(false);
+                    setResetSent(false);
+                    setError(null);
+                    setNotice(null);
+                  }}
+                >
+                  <Text style={styles.backToLoginText}>შესვლაზე დაბრუნება</Text>
+                </Pressable>
+              </View>
             ) : (
             <>
             <View style={styles.tabsRow}>
@@ -446,6 +612,22 @@ export default function LoginScreen() {
                   )}
                 </Pressable>
               </View>
+              {mode === 'login' && (
+                <Pressable
+                  style={{ alignSelf: 'flex-end', marginTop: 6 }}
+                  onPress={() => {
+                    setForgotMode(true);
+                    setResetEmail(email);
+                    setResetSent(false);
+                    setError(null);
+                    setNotice(null);
+                  }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.violet }}>
+                    დაგავიწყდა პაროლი?
+                  </Text>
+                </Pressable>
+              )}
             </View>
 
             {error && (

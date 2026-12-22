@@ -161,6 +161,34 @@ function ThemedRootStack() {
             }}
           />
           <Stack.Screen
+            name="flashcards-review"
+            options={{
+              title: 'დღის ფლეშქარდები (SM-2)',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="instructor/[id]"
+            options={{
+              title: 'ინსტრუქტორი',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="blog/index"
+            options={{
+              title: 'UnarAi ბლოგი',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="blog/[slug]"
+            options={{
+              title: 'სტატია',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
             name="player/[courseId]"
             options={{
               title: 'კურსის პლეერი',

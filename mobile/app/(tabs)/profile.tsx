@@ -20,8 +20,10 @@ import {
   Download,
   Gift,
   Globe,
+  Layers,
   LogOut,
   Moon,
+  Newspaper,
   Settings,
   Share2,
   ShieldCheck,
@@ -202,6 +204,46 @@ export default function ProfileScreen() {
               {downloads.length > 0
                 ? `${downloads.length} ვიდეო • ${formatBytes(totalBytes)}`
                 : 'ჩამოტვირთე ლექციები უინტერნეტოდ საყურებლად'}
+            </Text>
+          </View>
+          <ChevronRight size={18} color={palette.textMuted} />
+        </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+        <Pressable
+          style={styles.menuRow}
+          onPress={() => router.push('/flashcards-review' as never)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: palette.emeraldBg }]}>
+            <Layers size={18} color={palette.emerald} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
+              დღის AI ფლეშქარდები (SM-2)
+            </Text>
+            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
+              5-წუთიანი ჭკვიანი გამეორება შენი კურსებიდან
+            </Text>
+          </View>
+          <ChevronRight size={18} color={palette.textMuted} />
+        </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+        <Pressable
+          style={styles.menuRow}
+          onPress={() => router.push('/blog' as never)}
+        >
+          <View style={[styles.menuIcon, { backgroundColor: palette.amberBg }]}>
+            <Newspaper size={18} color={palette.amber} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
+              UnarAi ბლოგი და სტატიები
+            </Text>
+            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
+              EdTech სიახლეები, კვლევები და სასწავლო რჩევები
             </Text>
           </View>
           <ChevronRight size={18} color={palette.textMuted} />
