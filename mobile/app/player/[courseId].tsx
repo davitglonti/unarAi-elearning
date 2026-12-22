@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  Image,
   KeyboardAvoidingView,
   type LayoutChangeEvent,
   Modal,
@@ -263,6 +264,15 @@ function EmbedVideoBox({
         }}
       >
         {!isFullscreen && renderWebContent()}
+        {!isFullscreen && (
+          <View pointerEvents="none" style={styles.videoWatermarkWrap}>
+            <Image
+              source={require('@/assets/images/unarai-video-bug.png')}
+              style={styles.videoWatermark}
+              resizeMode="contain"
+            />
+          </View>
+        )}
         {!isFullscreen && renderEmbedOverlay(false)}
       </View>
 
@@ -276,6 +286,13 @@ function EmbedVideoBox({
         <StatusBar hidden={isFullscreen} />
         <View style={styles.fullscreenRoot}>
           {renderWebContent()}
+          <View pointerEvents="none" style={[styles.videoWatermarkWrap, styles.videoWatermarkWrapFs]}>
+            <Image
+              source={require('@/assets/images/unarai-video-bug.png')}
+              style={[styles.videoWatermark, styles.videoWatermarkFs]}
+              resizeMode="contain"
+            />
+          </View>
           {renderEmbedOverlay(true)}
           <PlayerAiHandRaiseModal
             inlineOverlay
@@ -847,6 +864,15 @@ function NativeLessonVideoBox({
             contentFit="contain"
           />
         )}
+        {!isFullscreen && (
+          <View pointerEvents="none" style={styles.videoWatermarkWrap}>
+            <Image
+              source={require('@/assets/images/unarai-video-bug.png')}
+              style={styles.videoWatermark}
+              resizeMode="contain"
+            />
+          </View>
+        )}
         {!isFullscreen && renderOverlay(false)}
       </View>
 
@@ -867,6 +893,13 @@ function NativeLessonVideoBox({
             nativeControls={false}
             contentFit="contain"
           />
+          <View pointerEvents="none" style={[styles.videoWatermarkWrap, styles.videoWatermarkWrapFs]}>
+            <Image
+              source={require('@/assets/images/unarai-video-bug.png')}
+              style={[styles.videoWatermark, styles.videoWatermarkFs]}
+              resizeMode="contain"
+            />
+          </View>
           {renderOverlay(true)}
           <PlayerAiHandRaiseModal
             inlineOverlay
@@ -1716,6 +1749,30 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     backgroundColor: '#000000',
+  },
+  videoWatermarkWrap: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    zIndex: 15,
+    opacity: 0.85,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.75,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  videoWatermarkWrapFs: {
+    top: 20,
+    right: 20,
+  },
+  videoWatermark: {
+    width: 28,
+    height: 28,
+  },
+  videoWatermarkFs: {
+    width: 34,
+    height: 34,
   },
   webLoading: {
     position: 'absolute',
