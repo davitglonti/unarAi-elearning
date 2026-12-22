@@ -26,15 +26,15 @@ jobs:
       EXPO_PUBLIC_API_BASE_URL: https://unarai.com/api
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Check EXPO_TOKEN secret
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "::error::EXPO_TOKEN secret is missing. Add it in GitHub → Settings → Secrets and variables → Actions → New repository secret."
             exit 1
           fi
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
