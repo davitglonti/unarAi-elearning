@@ -34,6 +34,7 @@ import {
   HelpCircle,
   Layers,
   ListVideo,
+  Lock,
   Maximize,
   Minimize2,
   Pause,
@@ -1002,14 +1003,78 @@ export default function CoursePlayerScreen() {
     return (contentQuery.data?.sections || []).flatMap((s) => s.lessons || []);
   }, [contentQuery.data]);
 
+  const isOpenAccessCourse = Boolean(contentQuery.data?.isOpenAccess ?? false);
+  const isAdmin = user?.role === 'Admin';
+
+  const completedLessonIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const l of allLessons) {
+      if (l.isCompleted) set.add(l.id);
+    }
+    return set;
+  }, [allLessons]);
+
+  const isSectionUnlocked = useCallback(
+    (sectionIndex: number): boolean => {
+      if (isAdmin || isOpenAccessCourse) return true;
+      if (sectionIndex <= 0) return true;
+
+      const sections = contentQuery.data?.sections || [];
+      for (let i = 0; i < sectionIndex; i++) {
+        const prevSec = sections[i];
+        if (!prevSec || !prevSec.lessons || prevSec.lessons.length === 0) continue;
+
+        const allPrevDone = prevSec.lessons.every((l) => completedLessonIds.has(l.id));
+        if (!allPrevDone) return false;
+
+        const quizLessons = prevSec.lessons.filter(
+          (l) => l.lessonType === 'Quiz' || l.hasQuiz
+        );
+        for (const ql of quizLessons) {
+          if (!completedLessonIds.has(ql.id) && !ql.isQuizPassed) {
+            return false;
+          }
+        }
+      }
+      return true;
+    },
+    [isAdmin, isOpenAccessCourse, contentQuery.data?.sections, completedLessonIds]
+  );
+
+  const isLessonUnlocked = useCallback(
+    (lessonId: string): boolean => {
+      if (isAdmin || isOpenAccessCourse) return true;
+      const sections = contentQuery.data?.sections || [];
+      const secIdx = sections.findIndex((s) =>
+        s.lessons?.some((l) => l.id === lessonId)
+      );
+      if (secIdx > 0 && !isSectionUnlocked(secIdx)) {
+        return false;
+      }
+
+      const idx = allLessons.findIndex((l) => l.id === lessonId);
+      if (idx <= 0) return true;
+      const prevLesson = allLessons[idx - 1];
+      return completedLessonIds.has(prevLesson?.id);
+    },
+    [
+      isAdmin,
+      isOpenAccessCourse,
+      contentQuery.data?.sections,
+      isSectionUnlocked,
+      allLessons,
+      completedLessonIds,
+    ]
+  );
+
   const activeLesson = useMemo<LessonLearn | null>(() => {
     if (!allLessons.length) return null;
     if (selectedLessonId) {
       const found = allLessons.find((l) => l.id === selectedLessonId);
-      if (found) return found;
+      if (found && isLessonUnlocked(found.id)) return found;
     }
     return allLessons.find((l) => !l.isCompleted) || allLessons[0];
-  }, [allLessons, selectedLessonId]);
+  }, [allLessons, selectedLessonId, isLessonUnlocked]);
 
   const completeMutation = useMutation({
     mutationFn: (lesson: LessonLearn) =>
@@ -1473,8 +1538,8 @@ export default function CoursePlayerScreen() {
           {activeTab === 'lessons' && (
             <ScrollView style={styles.bodyScroll} contentContainerStyle={{ padding: 14 }}>
               {(() => {
-                const downloadableLessons = allLessons.filter((l) =>
-                  canDownloadLessonVideo(l.videoUrl)
+                const downloadableLessons = allLessons.filter(
+                  (l) => canDownloadLessonVideo(l.videoUrl) && isLessonUnlocked(l.id)
                 );
                 if (!downloadableLessons.length) return null;
                 const downloadedCount = downloadableLessons.filter((l) =>
@@ -1534,24 +1599,37 @@ export default function CoursePlayerScreen() {
                         ? `მიმდინარეობს ჩამოტვირთვა (${downloadedCount}/${downloadableLessons.length}) • გაუქმება`
                         : allDone
                           ? `მთელი კურსი ოფლაინაა (${downloadedCount}/${downloadableLessons.length})`
-                          : `მთელი კურსის ჩამოტვირთვა (${downloadedCount}/${downloadableLessons.length})`}
+                          : `ხელმისაწვდომი გაკვეთილების ჩამოტვირთვა (${downloadedCount}/${downloadableLessons.length})`}
                     </Text>
                   </Pressable>
                 );
               })()}
-              {(contentQuery.data?.sections || []).map((section) => (
+              {(contentQuery.data?.sections || []).map((section, sectionIdx) => {
+                const sectionUnlocked = isSectionUnlocked(sectionIdx);
+                return (
                 <View key={section.id} style={styles.sectionBlock}>
-                  <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>
-                    {section.title}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    {!sectionUnlocked && (
+                      <Lock size={13} color={palette.amber} />
+                    )}
+                    <Text
+                      style={[
+                        styles.sectionTitle,
+                        { color: sectionUnlocked ? palette.textSecondary : palette.textMuted },
+                      ]}
+                    >
+                      {section.title}
+                    </Text>
+                  </View>
                   {section.lessons.map((lesson) => {
                     const isSelected = lesson.id === activeLesson?.id;
+                    const unlocked = isLessonUnlocked(lesson.id);
                     const downloaded = getDownload(lesson.id);
                     const pct =
                       typeof activeProgress[lesson.id] === 'number'
                         ? Math.round(activeProgress[lesson.id] * 100)
                         : null;
-                    const downloadable = canDownloadLessonVideo(lesson.videoUrl);
+                    const downloadable = unlocked && canDownloadLessonVideo(lesson.videoUrl);
                     return (
                       <Pressable
                         key={lesson.id}
@@ -1562,15 +1640,25 @@ export default function CoursePlayerScreen() {
                               ? palette.violetLight
                               : palette.card,
                             borderColor: isSelected ? palette.violet : palette.border,
+                            opacity: unlocked ? 1 : 0.6,
                           },
                         ]}
                         onPress={() => {
+                          if (!unlocked) {
+                            Alert.alert(
+                              'გაკვეთილი ჩაკეტილია',
+                              'ამ გაკვეთილის გასახსნელად ჯერ დაასრულე წინა ლექცია.'
+                            );
+                            return;
+                          }
                           setSelectedLessonId(lesson.id);
                           setCurrentSeconds(lesson.lastWatchedPositionSeconds || 0);
                         }}
                       >
                         {lesson.isCompleted ? (
                           <CheckCircle2 size={18} color={palette.emerald} />
+                        ) : !unlocked ? (
+                          <Lock size={17} color={palette.amber} />
                         ) : (
                           <Circle
                             size={18}
@@ -1581,7 +1669,13 @@ export default function CoursePlayerScreen() {
                           <Text
                             style={[
                               styles.lessonRowTitle,
-                              { color: isSelected ? palette.violet : palette.textPrimary },
+                              {
+                                color: !unlocked
+                                  ? palette.textMuted
+                                  : isSelected
+                                    ? palette.violet
+                                    : palette.textPrimary,
+                              },
                               isSelected && { fontWeight: '700' },
                             ]}
                           >
@@ -1590,7 +1684,11 @@ export default function CoursePlayerScreen() {
                           <Text style={[styles.lessonRowSub, { color: palette.textMuted }]}>
                             {lesson.durationMinutes} წთ
                             {lesson.hasQuiz ? ' • ტესტი' : ''}
-                            {downloaded ? ` • ოფლაინ (${formatBytes(downloaded.sizeBytes)})` : ''}
+                            {!unlocked
+                              ? ' • ჩაკეტილია'
+                              : downloaded
+                                ? ` • ოფლაინ (${formatBytes(downloaded.sizeBytes)})`
+                                : ''}
                           </Text>
                         </View>
                         {downloadable && (
@@ -1632,7 +1730,8 @@ export default function CoursePlayerScreen() {
                     );
                   })}
                 </View>
-              ))}
+                );
+              })}
             </ScrollView>
           )}
 

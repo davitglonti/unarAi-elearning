@@ -150,6 +150,7 @@ export interface LessonLearn {
   orderIndex: number;
   lessonType: 'Video' | 'Quiz' | 'Assignment' | string;
   hasQuiz: boolean;
+  isQuizPassed?: boolean;
   isCompleted: boolean;
   lastWatchedPositionSeconds: number;
   watchedSeconds: number;
