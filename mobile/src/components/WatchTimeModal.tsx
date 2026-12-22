@@ -24,6 +24,7 @@ const FALLBACK_DAYS = ['ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პ�
 
 function formatDurationFull(totalSeconds?: number): string {
   const secs = Math.max(0, Math.floor(totalSeconds || 0));
+  if (secs > 0 && secs < 60) return `${secs} წმ`;
   const mins = Math.floor(secs / 60);
   if (mins < 60) return `${mins} წთ`;
   const hrs = Math.floor(mins / 60);
@@ -40,9 +41,13 @@ interface WatchTimeModalProps {
 export function WatchTimeModal({ visible, onClose, stats }: WatchTimeModalProps) {
   const { palette } = useTheme();
 
-  const videoSeconds = stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds ?? 0;
-  const bgAudioSeconds = stats?.totalBackgroundAudioSeconds ?? 0;
-  const combinedTotalSeconds = videoSeconds + bgAudioSeconds;
+  // Backend totalWatchSeconds already includes background audio seconds as a subset
+  const combinedTotalSeconds = stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds ?? 0;
+  const bgAudioSeconds = Math.min(
+    combinedTotalSeconds,
+    Math.max(0, stats?.totalBackgroundAudioSeconds ?? 0)
+  );
+  const videoSeconds = Math.max(0, combinedTotalSeconds - bgAudioSeconds);
 
   const weeklyGoalMin = stats?.weeklyGoalMinutes ?? 210;
   const dailyGoalMin = Math.max(15, Math.round(weeklyGoalMin / 7));
@@ -103,17 +108,23 @@ export function WatchTimeModal({ visible, onClose, stats }: WatchTimeModalProps)
               <View style={[styles.headerIcon, { backgroundColor: palette.violetLight }]}>
                 <Clock size={18} color={palette.violet} />
               </View>
-              <View>
-                <Text style={[styles.headerTitle, { color: palette.textPrimary }]}>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[styles.headerTitle, { color: palette.textPrimary }]}
+                  numberOfLines={1}
+                >
                   სწავლის დროის სტატისტიკა
                 </Text>
-                <Text style={[styles.headerSub, { color: palette.textMuted }]}>
+                <Text
+                  style={[styles.headerSub, { color: palette.textMuted }]}
+                  numberOfLines={1}
+                >
                   საერთო და ყოველკვირეული აქტივობა
                 </Text>
               </View>
             </View>
             <Pressable
-              style={[styles.closeBtn, { backgroundColor: palette.surface }]}
+              style={[styles.closeBtn, { backgroundColor: palette.surface, marginLeft: 8 }]}
               onPress={onClose}
               hitSlop={8}
             >

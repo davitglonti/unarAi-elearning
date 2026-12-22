@@ -393,7 +393,17 @@ function NativeLessonVideoBox({
   const lastHeartbeatRef = useRef(0);
   const bgSessionRef = useRef<{ startedAtMs: number; startPosSec: number } | null>(null);
   const appStateRef = useRef(AppState.currentState);
+  const speedIdxRef = useRef(speedIdx);
+  const bgEnabledRef = useRef(backgroundAudioEnabled);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    speedIdxRef.current = speedIdx;
+  }, [speedIdx]);
+
+  useEffect(() => {
+    bgEnabledRef.current = backgroundAudioEnabled;
+  }, [backgroundAudioEnabled]);
 
   const flushBackgroundAudio = useCallback(
     (curPosSec: number) => {
@@ -403,7 +413,7 @@ function NativeLessonVideoBox({
 
       const wallElapsedSec = Math.floor((Date.now() - session.startedAtMs) / 1000);
       const rawPosDeltaSec = Math.floor(curPosSec - session.startPosSec);
-      const activeRate = SPEEDS[speedIdx] || 1;
+      const activeRate = SPEEDS[speedIdxRef.current] || 1;
       // Only credit background audio when playback position actually advanced (never count paused time)
       if (wallElapsedSec < 2 || rawPosDeltaSec < 2) return;
 
@@ -416,8 +426,34 @@ function NativeLessonVideoBox({
         .recordWatchTime(courseId, lessonId, creditedBgSec, Math.floor(curPosSec), true)
         .catch(() => {});
     },
-    [courseId, lessonId, speedIdx]
+    [courseId, lessonId]
   );
+
+  const flushBackgroundAudioRef = useRef(flushBackgroundAudio);
+  useEffect(() => {
+    flushBackgroundAudioRef.current = flushBackgroundAudio;
+  }, [flushBackgroundAudio]);
+
+  useEffect(() => {
+    const sub = player.addListener('playingChange', ({ isPlaying: nextPlaying }) => {
+      const cur =
+        typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
+          ? player.currentTime
+          : 0;
+      if (appStateRef.current !== 'active') {
+        if (nextPlaying) {
+          if (!bgSessionRef.current && bgEnabledRef.current) {
+            bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: cur };
+          }
+        } else if (bgSessionRef.current) {
+          flushBackgroundAudioRef.current(cur);
+        }
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
@@ -433,20 +469,18 @@ function NativeLessonVideoBox({
       const isNowActive = nextState === 'active';
 
       if (wasActive && !isNowActive) {
-        if (player.playing && backgroundAudioEnabled) {
+        if (player.playing && bgEnabledRef.current && !bgSessionRef.current) {
           bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: cur };
-        } else {
-          bgSessionRef.current = null;
         }
       } else if (!wasActive && isNowActive) {
-        flushBackgroundAudio(cur);
+        flushBackgroundAudioRef.current(cur);
       }
     });
 
     return () => {
       sub.remove();
     };
-  }, [player, backgroundAudioEnabled, flushBackgroundAudio]);
+  }, [player]);
 
   const scheduleAutoHide = useCallback((playing: boolean) => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
@@ -475,7 +509,7 @@ function NativeLessonVideoBox({
           typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
             ? player.currentTime
             : 0;
-        flushBackgroundAudio(cur);
+        flushBackgroundAudioRef.current(cur);
       }
       try {
         player.pause();
@@ -485,7 +519,7 @@ function NativeLessonVideoBox({
         // ignore if player is already released
       }
     };
-  }, [player, flushBackgroundAudio]);
+  }, [player]);
 
   useEffect(() => {
     const interval = setInterval(() => {

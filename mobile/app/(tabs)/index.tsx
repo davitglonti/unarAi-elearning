@@ -257,8 +257,7 @@ export default function MyCoursesScreen() {
                 </View>
                 <Text style={[styles.statValue, { color: palette.textPrimary }]}>
                   {formatMinutes(
-                    (stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds ?? 0) +
-                      (stats?.totalBackgroundAudioSeconds ?? 0)
+                    stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds ?? 0
                   )}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
