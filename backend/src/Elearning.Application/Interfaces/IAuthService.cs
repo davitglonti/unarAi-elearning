@@ -13,7 +13,8 @@ public interface IAuthService
     Task<UserProfileDto> GetProfileAsync(Guid userId);
     Task<UserProfileDto> UpdateProfileAsync(Guid userId, UpdateProfileDto dto);
     Task<UserProfileDto> SaveOnboardingAsync(Guid userId, OnboardingLearningProfileDto dto);
-    Task<InstructorPublicProfileDto> GetInstructorPublicProfileAsync(string idOrName);
+    Task<InstructorPublicProfileDto> GetInstructorPublicProfileAsync(string idOrName, Guid? viewerUserId = null);
+    Task<InstructorReviewDto> AddOrUpdateInstructorReviewAsync(Guid studentUserId, string instructorIdOrName, CreateInstructorReviewDto dto);
     Task ForgotPasswordAsync(ForgotPasswordDto dto);
     Task ResetPasswordAsync(ResetPasswordDto dto);
     Task<AuthResponseDto> VerifyEmailAsync(VerifyEmailDto dto);

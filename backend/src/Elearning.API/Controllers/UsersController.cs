@@ -128,7 +128,7 @@ public class UsersController : BaseApiController
     }
 
     /// <summary>
-    /// Retrieve public instructor bio, qualifications, and authored courses.
+    /// Retrieve public instructor bio, qualifications, authored courses, reviews, and review eligibility.
     /// </summary>
     [AllowAnonymous]
     [HttpGet("instructors/{idOrName}")]
@@ -138,12 +138,48 @@ public class UsersController : BaseApiController
     {
         try
         {
-            var profile = await _authService.GetInstructorPublicProfileAsync(idOrName);
+            var profile = await _authService.GetInstructorPublicProfileAsync(idOrName, CurrentUserId);
             return Ok(profile);
         }
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Create or update a direct review for an instructor. Requires the authenticated student to have completed at least one course authored by the instructor.
+    /// </summary>
+    [Authorize]
+    [HttpPost("instructors/{idOrName}/reviews")]
+    [ProducesResponseType(typeof(InstructorReviewDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddOrUpdateInstructorReview(string idOrName, [FromBody] CreateInstructorReviewDto dto)
+    {
+        if (!CurrentUserId.HasValue) return Unauthorized();
+
+        try
+        {
+            var review = await _authService.AddOrUpdateInstructorReviewAsync(CurrentUserId.Value, idOrName, dto);
+            return Ok(review);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
         catch (Exception ex)
         {

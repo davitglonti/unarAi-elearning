@@ -159,72 +159,160 @@ public partial class AuthService
         return await MapToProfileAsync(user);
     }
 
-    public async Task<InstructorPublicProfileDto> GetInstructorPublicProfileAsync(string idOrName)
+    private async Task<User> ResolvePublicInstructorAsync(string idOrName)
     {
         var cleanTerm = (idOrName ?? string.Empty).Trim().ToLower();
         User? user = null;
 
+        IQueryable<User> InstructorQuery() => _context.Users
+            .Include(u => u.AuthoredCourses)
+                .ThenInclude(c => c.Category)
+            .Include(u => u.AuthoredCourses)
+                .ThenInclude(c => c.Reviews)
+            .Include(u => u.AuthoredCourses)
+                .ThenInclude(c => c.Enrollments)
+            .Include(u => u.AuthoredCourses)
+                .ThenInclude(c => c.Sections)
+                    .ThenInclude(s => s.Lessons)
+            .Where(u => u.Role == UserRole.Instructor
+                || u.AuthoredCourses.Any(c => !c.IsDeleted && c.IsPublished && c.ApprovalStatus == "Approved"));
+
         if (Guid.TryParse(idOrName, out var guidId))
         {
-            user = await _context.Users
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Category)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Reviews)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Enrollments)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Sections)
-                        .ThenInclude(s => s.Lessons)
-                .FirstOrDefaultAsync(u => u.Id == guidId && u.Role == UserRole.Instructor);
+            user = await InstructorQuery()
+                .FirstOrDefaultAsync(u => u.Id == guidId);
         }
 
         if (user == null)
         {
-            user = await _context.Users
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Category)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Reviews)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Enrollments)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Sections)
-                        .ThenInclude(s => s.Lessons)
-                .FirstOrDefaultAsync(u => u.Role == UserRole.Instructor && 
-                    (u.FullName.ToLower() == cleanTerm || u.Email.ToLower() == cleanTerm));
+            user = await InstructorQuery()
+                .FirstOrDefaultAsync(u =>
+                    u.FullName.ToLower() == cleanTerm
+                    || (u.Role == UserRole.Instructor && u.Email.ToLower() == cleanTerm));
         }
 
         // Fuzzy fallback: e.g. "sophia" or "lina" or "marcus" in full name
         if (user == null && cleanTerm.Length >= 3)
         {
-            user = await _context.Users
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Category)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Reviews)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Enrollments)
-                .Include(u => u.AuthoredCourses)
-                    .ThenInclude(c => c.Sections)
-                        .ThenInclude(s => s.Lessons)
-                .FirstOrDefaultAsync(u => u.Role == UserRole.Instructor && u.FullName.ToLower().Contains(cleanTerm));
+            user = await InstructorQuery()
+                .FirstOrDefaultAsync(u => u.FullName.ToLower().Contains(cleanTerm));
         }
 
-        // Strictly enforce that only Instructors are returned; non-instructors (Students, Admins) throw 404
-        if (user == null || user.Role != UserRole.Instructor)
+        var hasPublishedApprovedCourse = user?.AuthoredCourses.Any(c =>
+            !c.IsDeleted
+            && c.IsPublished
+            && string.Equals(c.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase)) == true;
+
+        // Strictly enforce that only Instructors or public course authors are returned; non-author Students/Admins throw 404
+        if (user == null || (user.Role != UserRole.Instructor && !hasPublishedApprovedCourse))
         {
             throw new KeyNotFoundException($"Instructor '{idOrName}' was not found.");
         }
+
+        return user;
+    }
+
+    private async Task<bool> HasCompletedInstructorCourseAsync(Guid studentUserId, User instructor)
+    {
+        var instructorCourseIds = instructor.AuthoredCourses
+            .Where(c => !c.IsDeleted)
+            .Select(c => c.Id)
+            .ToList();
+
+        if (instructorCourseIds.Count == 0)
+        {
+            return false;
+        }
+
+        // 1. Direct completed enrollment
+        var hasCompletedEnrollment = await _context.Enrollments
+            .AnyAsync(e => e.UserId == studentUserId && e.IsCompleted && instructorCourseIds.Contains(e.CourseId));
+        if (hasCompletedEnrollment)
+        {
+            return true;
+        }
+
+        // 2. Issued certificate for one of the instructor's courses
+        var hasCertificate = await _context.Certificates
+            .AnyAsync(c => c.UserId == studentUserId && instructorCourseIds.Contains(c.CourseId));
+        if (hasCertificate)
+        {
+            return true;
+        }
+
+        // 3. 100% lesson completion on any course with at least 1 lesson (covers Pro/Org learners)
+        var completedLessonIds = await _context.LessonProgresses
+            .Where(lp => lp.UserId == studentUserId && lp.IsCompleted)
+            .Select(lp => lp.LessonId)
+            .ToListAsync();
+
+        if (completedLessonIds.Count == 0)
+        {
+            return false;
+        }
+
+        var completedSet = completedLessonIds.ToHashSet();
+        foreach (var course in instructor.AuthoredCourses.Where(c => !c.IsDeleted))
+        {
+            var lessonIds = course.Sections
+                .SelectMany(s => s.Lessons)
+                .Select(l => l.Id)
+                .ToList();
+
+            if (lessonIds.Count > 0 && lessonIds.All(id => completedSet.Contains(id)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static InstructorReviewDto MapInstructorReviewDto(InstructorReview review) => new()
+    {
+        Id = review.Id,
+        InstructorId = review.InstructorId,
+        StudentId = review.StudentId,
+        StudentName = review.Student?.FullName ?? "სტუდენტი",
+        StudentAvatar = review.Student?.AvatarUrl,
+        Rating = review.Rating,
+        Comment = review.Comment,
+        CreatedAt = review.CreatedAt,
+        UpdatedAt = review.UpdatedAt
+    };
+
+    public async Task<InstructorPublicProfileDto> GetInstructorPublicProfileAsync(string idOrName, Guid? viewerUserId = null)
+    {
+        var user = await ResolvePublicInstructorAsync(idOrName);
 
         var authored = user.AuthoredCourses
             .Where(c => !c.IsDeleted
                 && c.IsPublished
                 && string.Equals(c.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))
             .ToList();
-        var allReviews = authored.SelectMany(c => c.Reviews).ToList();
+        var courseReviews = authored.SelectMany(c => c.Reviews).ToList();
         var totalStudents = authored.Sum(c => c.Enrollments.Count);
-        var avgRating = allReviews.Any() ? Math.Round(allReviews.Average(r => r.Rating), 1) : 4.9;
+
+        var directReviews = await _context.InstructorReviews
+            .Include(r => r.Student)
+            .Where(r => r.InstructorId == user.Id)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync();
+
+        var allRatings = directReviews.Select(r => r.Rating)
+            .Concat(courseReviews.Select(r => r.Rating))
+            .ToList();
+        var avgRating = allRatings.Any() ? Math.Round(allRatings.Average(), 1) : 4.9;
+        var totalReviewsCount = directReviews.Count + courseReviews.Count;
+
+        var hasCompletedCourse = viewerUserId.HasValue
+            && viewerUserId.Value != user.Id
+            && await HasCompletedInstructorCourseAsync(viewerUserId.Value, user);
+
+        var reviewDtos = directReviews.Select(MapInstructorReviewDto).ToList();
+        var myReview = viewerUserId.HasValue
+            ? reviewDtos.FirstOrDefault(r => r.StudentId == viewerUserId.Value)
+            : null;
 
         var courseDtos = authored.Select(c => new CourseDto
         {
@@ -257,7 +345,7 @@ public partial class AuthService
             Id = user.Id,
             FullName = user.FullName,
             Email = null, // Strictly nullify private login email for public unauthenticated callers
-            Role = user.Role.ToString(),
+            Role = UserRole.Instructor.ToString(), // Never disclose internal Admin/OrgAdmin role on public instructor profiles
             AvatarUrl = user.AvatarUrl ?? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80",
             Headline = !string.IsNullOrWhiteSpace(user.Headline) 
                 ? user.Headline 
@@ -276,9 +364,75 @@ public partial class AuthService
             CoursesCount = authored.Count,
             StudentsCount = totalStudents,
             AverageRating = avgRating,
-            ReviewsCount = allReviews.Count,
-            AuthoredCourses = courseDtos
+            ReviewsCount = totalReviewsCount,
+            AuthoredCourses = courseDtos,
+            CanReview = hasCompletedCourse,
+            HasCompletedCourse = hasCompletedCourse,
+            MyReview = myReview,
+            Reviews = reviewDtos
         };
+    }
+
+    public async Task<InstructorReviewDto> AddOrUpdateInstructorReviewAsync(Guid studentUserId, string instructorIdOrName, CreateInstructorReviewDto dto)
+    {
+        var instructor = await ResolvePublicInstructorAsync(instructorIdOrName);
+
+        if (studentUserId == instructor.Id)
+        {
+            throw new InvalidOperationException("საკუთარი პროფილის შეფასება შეუძლებელია.");
+        }
+
+        if (dto.Rating < 1 || dto.Rating > 5)
+        {
+            throw new InvalidOperationException("შეფასება უნდა იყოს 1-დან 5 ვარსკვლავამდე.");
+        }
+
+        var trimmedComment = (dto.Comment ?? string.Empty).Trim();
+        if (trimmedComment.Length < 3)
+        {
+            throw new InvalidOperationException("კომენტარი უნდა შეიცავდეს მინიმუმ 3 სიმბოლოს.");
+        }
+
+        if (trimmedComment.Length > 1500)
+        {
+            trimmedComment = trimmedComment[..1500];
+        }
+
+        var hasCompleted = await HasCompletedInstructorCourseAsync(studentUserId, instructor);
+        if (!hasCompleted)
+        {
+            throw new UnauthorizedAccessException("ლექტორის შეფასება შეგიძლიათ მხოლოდ მისი ერთ-ერთი კურსის სრულად დასრულების შემდეგ.");
+        }
+
+        var existing = await _context.InstructorReviews
+            .Include(r => r.Student)
+            .FirstOrDefaultAsync(r => r.InstructorId == instructor.Id && r.StudentId == studentUserId);
+
+        if (existing != null)
+        {
+            existing.Rating = dto.Rating;
+            existing.Comment = trimmedComment;
+            existing.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return MapInstructorReviewDto(existing);
+        }
+
+        var student = await _context.Users.FindAsync(studentUserId)
+            ?? throw new KeyNotFoundException("მომხმარებელი ვერ მოიძებნა.");
+
+        var review = new InstructorReview
+        {
+            InstructorId = instructor.Id,
+            StudentId = studentUserId,
+            Student = student,
+            Rating = dto.Rating,
+            Comment = trimmedComment
+        };
+
+        _context.InstructorReviews.Add(review);
+        await _context.SaveChangesAsync();
+
+        return MapInstructorReviewDto(review);
     }
 
     /// <summary>

@@ -87,6 +87,149 @@ public class SecuritySprintStage1Tests
     }
 
     [Fact]
+    public async Task GetInstructorPublicProfileAsync_WhenAdminAuthoredPublishedCourse_ReturnsPublicInstructorProfileWithoutLeakingRoleOrEmail()
+    {
+        // Arrange
+        using var context = CreateInMemoryDbContext();
+        var adminAuthor = new User
+        {
+            Id = Guid.NewGuid(),
+            FullName = "Davit Glonti",
+            Email = "admin.author@unarai.ge",
+            PasswordHash = "hash",
+            Role = UserRole.Admin
+        };
+        var course = new Course
+        {
+            Id = Guid.NewGuid(),
+            Title = "ui/ux შესავალი",
+            InstructorId = adminAuthor.Id,
+            IsPublished = true,
+            ApprovalStatus = "Approved",
+            IsDeleted = false,
+            Price = 0m
+        };
+        adminAuthor.AuthoredCourses.Add(course);
+        context.Users.Add(adminAuthor);
+        await context.SaveChangesAsync();
+
+        var tokenServiceMock = new Mock<ITokenService>();
+        var emailServiceMock = new Mock<IEmailService>();
+        var config = new ConfigurationBuilder().Build();
+        var authService = new AuthService(context, tokenServiceMock.Object, config, emailServiceMock.Object, NullLogger<AuthService>.Instance);
+
+        // Act
+        var profile = await authService.GetInstructorPublicProfileAsync(adminAuthor.Id.ToString());
+
+        // Assert
+        profile.Should().NotBeNull();
+        profile.FullName.Should().Be("Davit Glonti");
+        profile.Role.Should().Be("Instructor");
+        profile.Email.Should().BeNull();
+        profile.AuthoredCourses.Should().HaveCount(1);
+
+        // Still must not allow lookup by private admin email
+        var actByEmail = async () => await authService.GetInstructorPublicProfileAsync(adminAuthor.Email);
+        await actByEmail.Should().ThrowAsync<KeyNotFoundException>()
+            .WithMessage("*was not found*");
+    }
+
+    [Fact]
+    public async Task AddOrUpdateInstructorReviewAsync_RequiresCompletedCourse_AndBlocksIncompleteOrSelf()
+    {
+        // Arrange
+        using var context = CreateInMemoryDbContext();
+        var instructor = new User
+        {
+            Id = Guid.NewGuid(),
+            FullName = "Davit Glonti",
+            Email = "instructor@unarai.ge",
+            PasswordHash = "hash",
+            Role = UserRole.Instructor
+        };
+        var incompleteStudent = new User
+        {
+            Id = Guid.NewGuid(),
+            FullName = "Incomplete Student",
+            Email = "incomplete@unarai.ge",
+            PasswordHash = "hash",
+            Role = UserRole.Student
+        };
+        var graduateStudent = new User
+        {
+            Id = Guid.NewGuid(),
+            FullName = "Graduate Student",
+            Email = "grad@unarai.ge",
+            PasswordHash = "hash",
+            Role = UserRole.Student
+        };
+        var course = new Course
+        {
+            Id = Guid.NewGuid(),
+            Title = "ui/ux შესავალი",
+            InstructorId = instructor.Id,
+            IsPublished = true,
+            ApprovalStatus = "Approved",
+            IsDeleted = false,
+            Price = 0m
+        };
+        context.Users.AddRange(instructor, incompleteStudent, graduateStudent);
+        context.Courses.Add(course);
+        context.Enrollments.AddRange(
+            new Enrollment { UserId = incompleteStudent.Id, CourseId = course.Id, IsCompleted = false },
+            new Enrollment { UserId = graduateStudent.Id, CourseId = course.Id, IsCompleted = true, CompletedAt = DateTime.UtcNow }
+        );
+        await context.SaveChangesAsync();
+
+        var tokenServiceMock = new Mock<ITokenService>();
+        var emailServiceMock = new Mock<IEmailService>();
+        var config = new ConfigurationBuilder().Build();
+        var authService = new AuthService(context, tokenServiceMock.Object, config, emailServiceMock.Object, NullLogger<AuthService>.Instance);
+
+        // 1. Incomplete student cannot review
+        var profileForIncomplete = await authService.GetInstructorPublicProfileAsync(instructor.Id.ToString(), incompleteStudent.Id);
+        profileForIncomplete.CanReview.Should().BeFalse();
+        profileForIncomplete.HasCompletedCourse.Should().BeFalse();
+
+        var actIncomplete = async () => await authService.AddOrUpdateInstructorReviewAsync(
+            incompleteStudent.Id,
+            instructor.Id.ToString(),
+            new Elearning.Application.DTOs.CreateInstructorReviewDto { Rating = 5, Comment = "ძალიან კარგი ლექტორია" });
+        await actIncomplete.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        // 2. Instructor cannot review themselves
+        var actSelf = async () => await authService.AddOrUpdateInstructorReviewAsync(
+            instructor.Id,
+            instructor.Id.ToString(),
+            new Elearning.Application.DTOs.CreateInstructorReviewDto { Rating = 5, Comment = "საკუთარი შეფასება" });
+        await actSelf.Should().ThrowAsync<InvalidOperationException>();
+
+        // 3. Graduate student can create and update their review
+        var profileForGrad = await authService.GetInstructorPublicProfileAsync(instructor.Id.ToString(), graduateStudent.Id);
+        profileForGrad.CanReview.Should().BeTrue();
+        profileForGrad.HasCompletedCourse.Should().BeTrue();
+
+        var created = await authService.AddOrUpdateInstructorReviewAsync(
+            graduateStudent.Id,
+            instructor.Id.ToString(),
+            new Elearning.Application.DTOs.CreateInstructorReviewDto { Rating = 5, Comment = "უმაღლესი დონის ახსნა და პრაქტიკა!" });
+        created.Rating.Should().Be(5);
+        created.StudentName.Should().Be("Graduate Student");
+
+        var updated = await authService.AddOrUpdateInstructorReviewAsync(
+            graduateStudent.Id,
+            instructor.Id.ToString(),
+            new Elearning.Application.DTOs.CreateInstructorReviewDto { Rating = 4, Comment = "განახლებული შეფასება, ძალიან მომეწონა." });
+        updated.Id.Should().Be(created.Id);
+        updated.Rating.Should().Be(4);
+
+        var refreshedProfile = await authService.GetInstructorPublicProfileAsync(instructor.Id.ToString(), graduateStudent.Id);
+        refreshedProfile.Reviews.Should().HaveCount(1);
+        refreshedProfile.MyReview.Should().NotBeNull();
+        refreshedProfile.MyReview!.Rating.Should().Be(4);
+    }
+
+    [Fact]
     public async Task GetInstructorPublicProfileAsync_WhenInstructorExists_NullifiesPrivateEmail()
     {
         // Arrange

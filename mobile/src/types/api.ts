@@ -285,6 +285,18 @@ export interface DailyFlashcardsResponse {
   cards: FlashcardItem[];
 }
 
+export interface InstructorReviewItem {
+  id: string;
+  instructorId: string;
+  studentId: string;
+  studentName: string;
+  studentAvatar?: string | null;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  updatedAt?: string | null;
+}
+
 export interface InstructorPublicProfile {
   id: string;
   fullName: string;
@@ -302,6 +314,10 @@ export interface InstructorPublicProfile {
   averageRating: number;
   reviewsCount: number;
   authoredCourses: CourseItem[];
+  canReview?: boolean;
+  hasCompletedCourse?: boolean;
+  myReview?: InstructorReviewItem | null;
+  reviews?: InstructorReviewItem[];
 }
 
 export interface BlogLikesSummary {

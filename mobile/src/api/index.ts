@@ -155,15 +155,55 @@ export const authApi = {
   },
 };
 
+export interface CourseFilterQuery {
+  search?: string;
+  category?: string;
+  level?: string;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  minRating?: number;
+  duration?: string;
+  popularOnly?: boolean;
+  sortBy?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CategoryItem {
+  id: string;
+  name: string;
+  slug?: string;
+  coursesCount?: number | null;
+}
+
 export const coursesApi = {
-  async getAll(params: { search?: string; category?: string; pageSize?: number } = {}): Promise<CourseItem[]> {
+  async getAll(params: CourseFilterQuery = {}): Promise<CourseItem[]> {
     const query = new URLSearchParams();
     if (params.search) query.append('search', params.search);
     if (params.category && params.category !== 'All') query.append('category', params.category);
+    if (params.level) query.append('level', params.level);
+    if (params.minPrice !== null && params.minPrice !== undefined && !Number.isNaN(params.minPrice)) {
+      query.append('minPrice', String(params.minPrice));
+    }
+    if (params.maxPrice !== null && params.maxPrice !== undefined && !Number.isNaN(params.maxPrice)) {
+      query.append('maxPrice', String(params.maxPrice));
+    }
+    if (params.minRating && params.minRating > 0) {
+      query.append('minRating', String(params.minRating));
+    }
+    if (params.duration) query.append('duration', params.duration);
+    if (params.popularOnly) query.append('popularOnly', 'true');
+    if (params.sortBy) query.append('sortBy', params.sortBy);
+    if (params.page) query.append('page', String(params.page));
     if (params.pageSize) query.append('pageSize', String(params.pageSize));
     const qs = query.toString();
     const res = await request<CourseItem[] | { items?: CourseItem[] }>(`/courses${qs ? `?${qs}` : ''}`);
     return Array.isArray(res) ? res : res?.items || [];
+  },
+
+  async getCategories(): Promise<CategoryItem[]> {
+    const res = await request<CategoryItem[]>('/categories');
+    return Array.isArray(res) ? res : [];
   },
 
   async getById(id: string): Promise<CourseDetail> {
@@ -470,6 +510,20 @@ export const usersApi = {
   async getInstructorPublicProfile(idOrName: string): Promise<InstructorPublicProfile> {
     return request<InstructorPublicProfile>(
       `/users/instructors/${encodeURIComponent(idOrName)}`
+    );
+  },
+
+  async addInstructorReview(
+    idOrName: string,
+    rating: number,
+    comment: string
+  ): Promise<import('../types/api').InstructorReviewItem> {
+    return request<import('../types/api').InstructorReviewItem>(
+      `/users/instructors/${encodeURIComponent(idOrName)}/reviews`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ rating, comment: comment.trim() }),
+      }
     );
   },
 

@@ -200,6 +200,7 @@ export default function CourseDetailScreen() {
                     params: {
                       id: course.instructorId || course.instructorName,
                       name: course.instructorName,
+                      avatar: course.instructorAvatar || '',
                     },
                   } as never)
                 }

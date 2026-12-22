@@ -185,6 +185,30 @@ public class UpdateProfileDto
     public string? NewPassword { get; set; }
 }
 
+public class InstructorReviewDto
+{
+    public Guid Id { get; set; }
+    public Guid InstructorId { get; set; }
+    public Guid StudentId { get; set; }
+    public string StudentName { get; set; } = string.Empty;
+    public string? StudentAvatar { get; set; }
+    public int Rating { get; set; }
+    public string Comment { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+}
+
+public class CreateInstructorReviewDto
+{
+    [Range(1, 5, ErrorMessage = "Rating must be between 1 and 5.")]
+    public int Rating { get; set; }
+
+    [Required(ErrorMessage = "Comment is required.")]
+    [MinLength(3, ErrorMessage = "Comment must be at least 3 characters long.")]
+    [MaxLength(1500, ErrorMessage = "Comment cannot exceed 1500 characters.")]
+    public string Comment { get; set; } = string.Empty;
+}
+
 public class InstructorPublicProfileDto
 {
     public Guid Id { get; set; }
@@ -203,6 +227,10 @@ public class InstructorPublicProfileDto
     public double AverageRating { get; set; }
     public int ReviewsCount { get; set; }
     public List<CourseDto> AuthoredCourses { get; set; } = new();
+    public bool CanReview { get; set; }
+    public bool HasCompletedCourse { get; set; }
+    public InstructorReviewDto? MyReview { get; set; }
+    public List<InstructorReviewDto> Reviews { get; set; } = new();
 }
 
 public class ForgotPasswordDto
