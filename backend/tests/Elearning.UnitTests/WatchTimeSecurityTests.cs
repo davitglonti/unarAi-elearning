@@ -741,7 +741,8 @@ public class WatchTimeSecurityTests
             nameof(RecordWatchTimeDto.CourseId),
             nameof(RecordWatchTimeDto.LessonId),
             nameof(RecordWatchTimeDto.WatchedSeconds),
-            nameof(RecordWatchTimeDto.CurrentPositionSeconds)
+            nameof(RecordWatchTimeDto.CurrentPositionSeconds),
+            nameof(RecordWatchTimeDto.IsBackgroundAudio)
         });
 
         var validDto = new RecordWatchTimeDto
