@@ -30,34 +30,11 @@ public partial class UnarHireService
         string baseSystemPrompt,
         List<CascadeHistoryEntry> history,
         string systemDirective,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? turnAudioWavBase64 = null)
     {
-        var contents = new List<object>();
-        foreach (var h in history)
-        {
-            contents.Add(new
-            {
-                role = h.Role == "model" ? "model" : "user",
-                parts = new[] { new { text = h.Text } }
-            });
-        }
-
-        // Attach strict JSON formatting & turn stage directive cleanly
-        contents.Add(new
-        {
-            role = "user",
-            parts = new[] { new { text = systemDirective } }
-        });
-
-        var effectiveSystemPrompt = $$"""
-            {{baseSystemPrompt}}
-
-            ტექნიკური ფორმატის აუცილებელი წესი:
-            - დააბრუნე მხოლოდ ვალიდური JSON ფორმატი ზუსტად ამ ველების თანმიმდევრობით (`reply` ყოველთვის პირველი ველი): {"reply": "...", "stage": "intro|practical|debugging|closing", "shouldComplete": false, "correctedCandidateText": ""}
-            - `reply` ველში ჩაწერე მხოლოდ ხმამაღლა წარმოსათქმელი ქართული ტექსტი (1-2 მოკლე, ბუნებრივი წინადადება, სლაშების `/` და ვარსკვლავების `*` გარეშე).
-            - თუ კანდიდატის ბოლო პასუხში აშკარა ხმის ამოცნობის (ASR) ფონეტიკური შეცდომაა (მაგ: „ლელემენტები“ → „ელემენტები“, „სტორი“ → „სწორი“, „Hash ერთი“ → „h1“), `correctedCandidateText`-ში ჩაწერე კონტექსტით გასწორებული ზუსტი ქართული/IT ვერსია აზრის შეცვლისა და სიტყვების დამატების გარეშე; თუ შეცდომა არ არის ან საუბარი ჯერ არ დაწყებულა, დატოვე ცარიელი "".
-            - არასდროს ახსენო `[სისტემა: ...]` ან `shouldComplete` პასუხში.
-            """;
+        var contents = BuildBrainContents(history, systemDirective, turnAudioWavBase64);
+        var effectiveSystemPrompt = BuildEffectiveCascadeSystemPrompt(baseSystemPrompt, hasTurnAudio: !string.IsNullOrWhiteSpace(turnAudioWavBase64));
 
         foreach (var modelName in CascadeBrainModels)
         {
@@ -72,7 +49,7 @@ public partial class UnarHireService
                 generationConfig = new
                 {
                     temperature = 0.35,
-                    maxOutputTokens = 450,
+                    maxOutputTokens = 650,
                     responseMimeType = "application/json",
                     thinkingConfig = new { thinkingLevel }
                 }
@@ -114,17 +91,10 @@ public partial class UnarHireService
         return null;
     }
 
-    /// <summary>
-    /// Streams Gemini brain response via SSE and emits complete sentences from the leading `"reply"` JSON field
-    /// as soon as they finish, so TTS can begin playing sentence 1 (~1s latency) while Gemini completes sentence 2.
-    /// </summary>
-    private async Task<(CascadeBrainTurn? Turn, int StreamedReplyChars)> GenerateCascadeBrainTurnStreamingAsync(
-        string apiKey,
-        string baseSystemPrompt,
+    private static List<object> BuildBrainContents(
         List<CascadeHistoryEntry> history,
         string systemDirective,
-        Action<string> onSentenceReady,
-        CancellationToken ct)
+        string? turnAudioWavBase64)
     {
         var contents = new List<object>();
         foreach (var h in history)
@@ -135,17 +105,64 @@ public partial class UnarHireService
                 parts = new[] { new { text = h.Text } }
             });
         }
-        contents.Add(new { role = "user", parts = new[] { new { text = systemDirective } } });
 
-        var effectiveSystemPrompt = $$"""
+        if (!string.IsNullOrWhiteSpace(turnAudioWavBase64))
+        {
+            contents.Add(new
+            {
+                role = "user",
+                parts = new object[]
+                {
+                    new { text = systemDirective },
+                    new { inlineData = new { mimeType = "audio/wav", data = turnAudioWavBase64 } }
+                }
+            });
+        }
+        else
+        {
+            contents.Add(new
+            {
+                role = "user",
+                parts = new[] { new { text = systemDirective } }
+            });
+        }
+
+        return contents;
+    }
+
+    private static string BuildEffectiveCascadeSystemPrompt(string baseSystemPrompt, bool hasTurnAudio)
+    {
+        var audioCorrectionRule = hasTurnAudio
+            ? "- მიმაგრებულია კანდიდატის ბოლო პასუხის რეალური აუდიო ჩანაწერი! აუცილებლად მოუსმინე აუდიოს, რადგან ავტომატური ტრანსკრიპტი (ASR) ხშირად ამახინჯებს ქართულ სიტყვებსა და IT ტერმინებს. უპასუხე იმას, რაც კანდიდატმა რეალურად თქვა აუდიოში, და `correctedCandidateText`-ში ყოველთვის ჩაწერე ზუსტი, სუფთა ქართული/IT ტრანსკრიპტი (აზრის შეცვლის გარეშე)."
+            : "- თუ კანდიდატის ბოლო პასუხში აშკარა ხმის ამოცნობის (ASR) ფონეტიკური შეცდომაა (მაგ: „ლელემენტები“ → „ელემენტები“, „სტორი“ → „სწორი“, „Hash ერთი“ → „h1“), `correctedCandidateText`-ში ჩაწერე კონტექსტით გასწორებული ზუსტი ქართული/IT ვერსია; თუ შეცდომა არ არის, დატოვე ცარიელი \"\".";
+
+        return $$"""
             {{baseSystemPrompt}}
 
             ტექნიკური ფორმატის აუცილებელი წესი:
-            - დააბრუნე მხოლოდ ვალიდური JSON ფორმატი ზუსტად ამ ველების თანმიმდევრობით (`reply` ყოველთვის პირველი ველი): {"reply": "...", "stage": "intro|practical|debugging|closing", "shouldComplete": false, "correctedCandidateText": ""}
+            - დააბრუნე მხოლოდ ვალიდური JSON ფორმატი ზუსტად ამ ველების თანმიმდევრობით (`reply` ყოველთვის პირველი ველი): {"reply": "...", "stage": "intro|practical|debugging|closing", "shouldComplete": false, "correctedCandidateText": "", "caseCard": null}
             - `reply` ველში ჩაწერე მხოლოდ ხმამაღლა წარმოსათქმელი ქართული ტექსტი (1-2 მოკლე, ბუნებრივი წინადადება, სლაშების `/` და ვარსკვლავების `*` გარეშე).
-            - თუ კანდიდატის ბოლო პასუხში აშკარა ხმის ამოცნობის (ASR) ფონეტიკური შეცდომაა (მაგ: „ლელემენტები“ → „ელემენტები“, „სტორი“ → „სწორი“, „Hash ერთი“ → „h1“), `correctedCandidateText`-ში ჩაწერე კონტექსტით გასწორებული ზუსტი ქართული/IT ვერსია აზრის შეცვლისა და სიტყვების დამატების გარეშე; თუ შეცდომა არ არის ან საუბარი ჯერ არ დაწყებულა, დატოვე ცარიელი "".
+            {{audioCorrectionRule}}
+            - `caseCard`: მხოლოდ მაშინ, როცა `debugging` ეტაპზე პირველად აძლევ კონკრეტულ ბაგს ან სამუშაო პრობლემას, შეავსე ობიექტით `{"title": "მოკლე სათაური", "scenario": "1-2 წინადადებით პრობლემის პირობა", "codeSnippet": "მოკლე კოდი/მაგალითი ან null"}` რათა კანდიდატმა ეკრანზეც დაინახოს ქეისი; სხვა ყველა სვლაზე დატოვე `null`.
             - არასდროს ახსენო `[სისტემა: ...]` ან `shouldComplete` პასუხში.
             """;
+    }
+
+    /// <summary>
+    /// Streams Gemini brain response via SSE and emits complete sentences from the leading `"reply"` JSON field
+    /// as soon as they finish, so TTS can begin playing sentence 1 (~1s latency) while Gemini completes sentence 2.
+    /// </summary>
+    private async Task<(CascadeBrainTurn? Turn, int StreamedReplyChars)> GenerateCascadeBrainTurnStreamingAsync(
+        string apiKey,
+        string baseSystemPrompt,
+        List<CascadeHistoryEntry> history,
+        string systemDirective,
+        Action<string> onSentenceReady,
+        CancellationToken ct,
+        string? turnAudioWavBase64 = null)
+    {
+        var contents = BuildBrainContents(history, systemDirective, turnAudioWavBase64);
+        var effectiveSystemPrompt = BuildEffectiveCascadeSystemPrompt(baseSystemPrompt, hasTurnAudio: !string.IsNullOrWhiteSpace(turnAudioWavBase64));
 
         foreach (var modelName in CascadeBrainModels)
         {
@@ -160,7 +177,7 @@ public partial class UnarHireService
                 generationConfig = new
                 {
                     temperature = 0.35,
-                    maxOutputTokens = 450,
+                    maxOutputTokens = 650,
                     responseMimeType = "application/json",
                     thinkingConfig = new { thinkingLevel }
                 }
@@ -239,7 +256,7 @@ public partial class UnarHireService
         }
 
         // Fallback to non-streaming call if no sentence was emitted
-        var fallback = await GenerateCascadeBrainTurnAsync(apiKey, baseSystemPrompt, history, systemDirective, ct);
+        var fallback = await GenerateCascadeBrainTurnAsync(apiKey, baseSystemPrompt, history, systemDirective, ct, turnAudioWavBase64);
         return (fallback, 0);
     }
 
@@ -369,8 +386,21 @@ public partial class UnarHireService
                 var corrected = root.TryGetProperty("correctedCandidateText", out var ctEl)
                     ? NormalizeSpokenGeorgianText(ctEl.GetString())
                     : null;
+                CascadeCaseCard? caseCard = null;
+                if (root.TryGetProperty("caseCard", out var ccEl) && ccEl.ValueKind == JsonValueKind.Object)
+                {
+                    var ccTitle = ccEl.TryGetProperty("title", out var tEl) ? tEl.GetString()?.Trim() : null;
+                    var ccScenario = ccEl.TryGetProperty("scenario", out var scEl) ? scEl.GetString()?.Trim() : null;
+                    var ccCode = ccEl.TryGetProperty("codeSnippet", out var codeEl) && codeEl.ValueKind == JsonValueKind.String
+                        ? codeEl.GetString()?.Trim()
+                        : null;
+                    if (!string.IsNullOrWhiteSpace(ccTitle) && !string.IsNullOrWhiteSpace(ccScenario))
+                    {
+                        caseCard = new CascadeCaseCard(ccTitle, ccScenario, string.IsNullOrWhiteSpace(ccCode) ? null : ccCode);
+                    }
+                }
                 if (!string.IsNullOrWhiteSpace(reply))
-                    return new CascadeBrainTurn(reply, stage, shouldComplete, string.IsNullOrWhiteSpace(corrected) ? null : corrected);
+                    return new CascadeBrainTurn(reply, stage, shouldComplete, string.IsNullOrWhiteSpace(corrected) ? null : corrected, caseCard);
             }
         }
         catch { }

@@ -76,7 +76,7 @@ public partial class UnarHireService
                 continue;
 
             var completedForCourse = userInterviews
-                .Where(i => i.CourseId == course.Id && i.Status == "Completed")
+                .Where(i => i.CourseId == course.Id && i.Status == "Completed" && !i.IsPracticeMode)
                 .ToList();
             var used = completedForCourse.Count;
             var best = completedForCourse.OrderByDescending(i => i.OverallScore).FirstOrDefault();
@@ -182,12 +182,20 @@ public partial class UnarHireService
             stale.Status = "Incomplete";
         }
 
-        var completedCountForCourse = await _context.UnarHireInterviews.AsNoTracking()
-            .CountAsync(i => i.UserId == userId && i.CourseId == course.Id && i.Status == "Completed");
-        if (!isPrivilegedTester && completedCountForCourse >= config.AttemptsPerCourse)
+        var isPracticeMode = dto.IsPracticeMode;
+        var interviewerStyle = string.Equals(dto.InterviewerStyle?.Trim(), "strict", StringComparison.OrdinalIgnoreCase)
+            ? "strict"
+            : "mentor";
+
+        if (!isPracticeMode)
         {
-            throw new InvalidOperationException(
-                $"ამ კურსზე UnarHire-ის მაქსიმალური ({config.AttemptsPerCourse}) ცდა უკვე გამოყენებულია.");
+            var completedCountForCourse = await _context.UnarHireInterviews.AsNoTracking()
+                .CountAsync(i => i.UserId == userId && i.CourseId == course.Id && i.Status == "Completed" && !i.IsPracticeMode);
+            if (!isPrivilegedTester && completedCountForCourse >= config.AttemptsPerCourse)
+            {
+                throw new InvalidOperationException(
+                    $"ამ კურსზე UnarHire-ის მაქსიმალური ({config.AttemptsPerCourse}) ცდა უკვე გამოყენებულია.");
+            }
         }
 
         var language = string.Equals(dto.Language?.Trim(), "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ka";
@@ -196,7 +204,7 @@ public partial class UnarHireService
         if (string.IsNullOrWhiteSpace(apiKey))
             throw new InvalidOperationException("Gemini API გასაღები არ არის კონფიგურირებული.");
 
-        var (systemPrompt, customVocabulary) = await BuildCompactInterviewContextAsync(user, course, language);
+        var (systemPrompt, customVocabulary) = await BuildCompactInterviewContextAsync(user, course, language, interviewerStyle);
 
         var interview = new UnarHireInterview
         {
@@ -204,6 +212,7 @@ public partial class UnarHireService
             UserId = userId,
             CourseId = course.Id,
             Language = language,
+            IsPracticeMode = isPracticeMode,
             Status = "Pending"
         };
         _context.UnarHireInterviews.Add(interview);

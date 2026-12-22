@@ -36,12 +36,14 @@ export const hireApi = {
     return request('/hire/hub');
   },
 
-  async startInterview(courseId, language = 'ka') {
+  async startInterview(courseId, language = 'ka', options = {}) {
     return request('/hire/interviews/start', {
       method: 'POST',
       body: JSON.stringify({
         courseId,
         language,
+        isPracticeMode: Boolean(options.isPracticeMode),
+        interviewerStyle: options.interviewerStyle || 'mentor',
       }),
     });
   },

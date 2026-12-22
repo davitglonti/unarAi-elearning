@@ -103,6 +103,14 @@ public partial class UnarHireService
               "weakTopics": [
                 { "topic": "...", "feedback": "...", "lessonId": "exact-uuid-or-null", "lessonTitle": "..." }
               ],
+              "questionReviews": [
+                {
+                  "question": "მოკლე კითხვა, რაც ინტერვიუერმა დასვა",
+                  "yourAnswer": "1-2 წინადადებით შეჯამება იმისა, რაც კანდიდატმა უპასუხა",
+                  "feedback": "რა იყო კარგი და რა აკლდა (მეორე პირში: 'შენ...')",
+                  "seniorAnswer": "2-3 წინადადებით როგორ უპასუხებდა ძლიერი Senior ინჟინერი ამავე კითხვას"
+                }
+              ],
               "skills": ["...", "..."],
               "cvHeadline": "...",
               "cvSummary": "..."
@@ -137,7 +145,7 @@ public partial class UnarHireService
                 generationConfig = new
                 {
                     responseMimeType = "application/json",
-                    maxOutputTokens = 1800,
+                    maxOutputTokens = 2600,
                     temperature = 0.15
                 }
             };
@@ -227,11 +235,26 @@ public partial class UnarHireService
             })
             .ToList();
 
+        var questionReviews = (parsed.QuestionReviews ?? new List<UnarHireQuestionReviewDto>())
+            .Where(q => !string.IsNullOrWhiteSpace(q.Question) && !string.IsNullOrWhiteSpace(q.SeniorAnswer))
+            .Take(6)
+            .Select(q => new UnarHireQuestionReviewDto
+            {
+                Question = q.Question.Trim(),
+                YourAnswer = (q.YourAnswer ?? string.Empty).Trim(),
+                Feedback = (q.Feedback ?? string.Empty).Trim(),
+                SeniorAnswer = q.SeniorAnswer.Trim()
+            })
+            .ToList();
+
         interview.StrengthsJson = JsonSerializer.Serialize(strengths, JsonOptions);
         interview.WeakTopicsJson = JsonSerializer.Serialize(weakTopics, JsonOptions);
+        interview.QuestionReviewsJson = questionReviews.Count > 0
+            ? JsonSerializer.Serialize(questionReviews, JsonOptions)
+            : null;
 
-        // Update / create UnarPassProfile + AI CV
-        if (user != null)
+        // Update / create UnarPassProfile + AI CV only for official (non-practice) interviews
+        if (user != null && !interview.IsPracticeMode)
         {
             await UpsertUnarPassProfileAsync(user, course, interview, parsed);
         }
@@ -310,6 +333,7 @@ public partial class UnarHireService
         public string? Summary { get; set; }
         public List<string>? Strengths { get; set; }
         public List<UnarHireWeakTopicDto>? WeakTopics { get; set; }
+        public List<UnarHireQuestionReviewDto>? QuestionReviews { get; set; }
         public List<string>? Skills { get; set; }
         public string? CvHeadline { get; set; }
         public string? CvSummary { get; set; }

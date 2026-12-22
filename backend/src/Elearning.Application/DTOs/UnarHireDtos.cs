@@ -31,6 +31,14 @@ public class UnarHireWeakTopicDto
     public string? LessonTitle { get; set; }
 }
 
+public class UnarHireQuestionReviewDto
+{
+    public string Question { get; set; } = string.Empty;
+    public string YourAnswer { get; set; } = string.Empty;
+    public string Feedback { get; set; } = string.Empty;
+    public string SeniorAnswer { get; set; } = string.Empty;
+}
+
 public class UnarHireTranscriptTurnDto
 {
     public string Speaker { get; set; } = string.Empty; // "interviewer" | "candidate"
@@ -44,6 +52,7 @@ public class UnarHireInterviewDetailDto
     public string CourseTitle { get; set; } = string.Empty;
     public string Language { get; set; } = "ka";
     public string Status { get; set; } = "Pending";
+    public bool IsPracticeMode { get; set; }
     public string? AssessedLevel { get; set; }
     public string? ExperienceLevel { get; set; }
     public string? ExperienceSummary { get; set; }
@@ -59,6 +68,7 @@ public class UnarHireInterviewDetailDto
     public string? Summary { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<UnarHireWeakTopicDto> WeakTopics { get; set; } = new();
+    public List<UnarHireQuestionReviewDto> QuestionReviews { get; set; } = new();
     public List<UnarHireTranscriptTurnDto> Transcript { get; set; } = new();
     public DateTime CreatedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
@@ -136,6 +146,8 @@ public class StartUnarHireInterviewDto
 {
     public Guid CourseId { get; set; }
     public string Language { get; set; } = "ka";
+    public bool IsPracticeMode { get; set; } = false;
+    public string InterviewerStyle { get; set; } = "mentor"; // "mentor" | "strict"
 }
 
 public class StartUnarHireInterviewResponseDto

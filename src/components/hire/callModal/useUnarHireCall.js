@@ -11,8 +11,15 @@ import { createWsMessageHandler } from './wsMessageHandler';
 export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
   const [phase, setPhase] = useState('precall'); // 'precall' | 'connecting' | 'live' | 'scoring' | 'error'
   const [language, setLanguage] = useState('ka');
+  const [isPracticeMode, setIsPracticeMode] = useState(false);
+  const [interviewerStyle, setInterviewerStyle] = useState('mentor'); // 'mentor' | 'strict'
+  const [stage, setStage] = useState('intro'); // 'intro' | 'practical' | 'debugging' | 'closing'
+  const [caseCard, setCaseCard] = useState(null);
+  const [streamingAiText, setStreamingAiText] = useState('');
   const [muted, setMuted] = useState(false);
   const [turnMode, setTurnMode] = useState('vad'); // 'vad' | 'manual' (Thinking Mode)
+  const turnModeRef = useRef('vad');
+  turnModeRef.current = turnMode;
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [micLevel, setMicLevel] = useState(0);
   const [aiThinking, setAiThinking] = useState(false);
@@ -102,6 +109,11 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
       setPhase('precall');
       setMuted(false);
       setTurnMode('vad');
+      setIsPracticeMode(false);
+      setInterviewerStyle('mentor');
+      setStage('intro');
+      setCaseCard(null);
+      setStreamingAiText('');
       setElapsedSeconds(0);
       setMicLevel(0);
       setAiSpeaking(false);
@@ -205,6 +217,9 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
     setAiThinking,
     setInterimText,
     setTranscript,
+    setStreamingAiText,
+    setStage,
+    setCaseCard,
     setErrorMessage,
     timerRef,
     setElapsedSeconds,
@@ -217,6 +232,13 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
     enqueuePcm24kAudio,
     finalizeAndScoreInterview,
     cleanupMediaAndSocket,
+    onReady: () => {
+      if (turnModeRef.current === 'manual' && wsRef.current?.readyState === WebSocket.OPEN) {
+        try {
+          wsRef.current.send(JSON.stringify({ type: 'turn_mode', mode: 'manual' }));
+        } catch {}
+      }
+    },
   });
 
   const handleStartCall = async () => {
@@ -238,7 +260,10 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
         return;
       }
 
-      const started = await hireApi.startInterview(course.courseId, language);
+      const started = await hireApi.startInterview(course.courseId, language, {
+        isPracticeMode,
+        interviewerStyle,
+      });
       if (!isOpenRef.current) {
         cleanupMediaAndSocket();
         return;
@@ -340,11 +365,27 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
     }
   };
 
+  const handleRepeatQuestion = () => {
+    if (aiSpeaking || aiThinking) return;
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ type: 'repeat_question' }));
+      } catch {}
+    }
+  };
+
   return {
     phase,
     setPhase,
     language,
     setLanguage,
+    isPracticeMode,
+    setIsPracticeMode,
+    interviewerStyle,
+    setInterviewerStyle,
+    stage,
+    caseCard,
+    streamingAiText,
     muted,
     turnMode,
     handleChangeTurnMode,
@@ -364,5 +405,6 @@ export function useUnarHireCall({ course, isOpen, onCompleted, stopMicTest }) {
     toggleMute,
     handleInterruptAi,
     handleFinishTurn,
+    handleRepeatQuestion,
   };
 }

@@ -18,6 +18,7 @@ public partial class UnarHireService
         CourseTitle = i.Course?.Title ?? "კურსი",
         Language = i.Language,
         Status = i.Status,
+        IsPracticeMode = i.IsPracticeMode,
         AssessedLevel = i.AssessedLevel,
         ExperienceLevel = i.ExperienceLevel,
         ExperienceSummary = i.ExperienceSummary,
@@ -33,6 +34,7 @@ public partial class UnarHireService
         Summary = i.Summary,
         Strengths = DeserializeList<string>(i.StrengthsJson),
         WeakTopics = DeserializeList<UnarHireWeakTopicDto>(i.WeakTopicsJson),
+        QuestionReviews = DeserializeList<UnarHireQuestionReviewDto>(i.QuestionReviewsJson),
         Transcript = DeserializeTranscript(i.TranscriptJson),
         CreatedAt = i.CreatedAt,
         CompletedAt = i.CompletedAt

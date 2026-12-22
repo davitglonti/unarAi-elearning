@@ -17,7 +17,26 @@ public partial class UnarHireService
             state.LatestInterimText = string.Empty;
             state.HasUncommittedInterim = false;
         }
+        lock (state.CurrentTurnAudioSync)
+        {
+            state.CurrentTurnPcmStream.SetLength(0);
+        }
         Interlocked.Exchange(ref state.UncommittedAudioMs, 0);
+
+        state.CurrentStage = string.IsNullOrWhiteSpace(turn.Stage) ? state.CurrentStage : turn.Stage;
+        state.LastInterviewerReply = turn.Reply;
+
+        await SafeSendClientAsync(state, new { type = "stage_update", stage = state.CurrentStage });
+        if (turn.CaseCard != null)
+        {
+            await SafeSendClientAsync(state, new
+            {
+                type = "case_card",
+                title = turn.CaseCard.Title,
+                scenario = turn.CaseCard.Scenario,
+                codeSnippet = turn.CaseCard.CodeSnippet
+            });
+        }
 
         AddFinalTranscriptTurn(state, "interviewer", turn.Reply);
         await SafeSendClientAsync(state, new
@@ -84,7 +103,7 @@ public partial class UnarHireService
         }
     }
 
-    private static async Task RunGeorgianClientReaderLoopAsync(GeorgianCascadeSessionState state)
+    private async Task RunGeorgianClientReaderLoopAsync(GeorgianCascadeSessionState state)
     {
         var buffer = new byte[64 * 1024];
         while (state.ClientSocket.State == WebSocketState.Open && !state.LifetimeCts.IsCancellationRequested)
@@ -111,17 +130,36 @@ public partial class UnarHireService
                 var b64 = dataEl.GetString();
                 if (string.IsNullOrEmpty(b64)) continue;
 
-                // Echo protection: do not forward mic frames while AI thinks or speaker audio is actively playing
+                // Echo protection: do not forward mic frames while AI thinks or speaker audio is actively playing.
+                // However, send a silent keepalive frame to ElevenLabs every ~7.5s so the ASR socket never times out mid-call!
                 var nowTicks = DateTime.UtcNow.Ticks;
                 if (Volatile.Read(ref state.IsAiTurnBusy) == 1 || nowTicks < Interlocked.Read(ref state.AiPlaybackEndsAtTicks))
-                    continue;
-
-                // Capture clean candidate-only PCM16 audio for post-call Opus audio-assisted scoring (capped at 20 MB ≈ 10.5 min)
-                if (state.CandidateAudioPcmStream != null && state.CandidateAudioBytesWritten < 20L * 1024 * 1024)
                 {
-                    try
+                    bool elActive;
+                    lock (state.AsrSocketSync) elActive = state.ActiveAsrIsElevenLabs;
+                    var lastKeepalive = Interlocked.Read(ref state.LastAsrKeepaliveTicks);
+                    if (elActive && (nowTicks - lastKeepalive) >= TimeSpan.FromSeconds(7.5).Ticks)
                     {
-                        var pcmBytes = Convert.FromBase64String(b64);
+                        Interlocked.Exchange(ref state.LastAsrKeepaliveTicks, nowTicks);
+                        await SafeSendAsrAsync(state, new
+                        {
+                            message_type = "input_audio_chunk",
+                            audio_base_64 = SilentKeepaliveFrameBase64,
+                            commit = false,
+                            sample_rate = 16000
+                        });
+                    }
+                    continue;
+                }
+
+                // Capture clean candidate-only PCM16 audio for:
+                // 1) Post-call Opus audio-assisted scoring (capped at 20 MB ≈ 10.5 min)
+                // 2) Per-turn multimodal Gemini Brain audio (capped at 2.5 MB ≈ 78s) so Gemini hears the real Georgian voice
+                try
+                {
+                    var pcmBytes = Convert.FromBase64String(b64);
+                    if (state.CandidateAudioPcmStream != null && state.CandidateAudioBytesWritten < 20L * 1024 * 1024)
+                    {
                         lock (state.CandidateAudioSync)
                         {
                             if (state.CandidateAudioPcmStream != null && state.CandidateAudioBytesWritten + pcmBytes.Length <= 20L * 1024 * 1024)
@@ -131,8 +169,15 @@ public partial class UnarHireService
                             }
                         }
                     }
-                    catch { }
+                    lock (state.CurrentTurnAudioSync)
+                    {
+                        if (state.CurrentTurnPcmStream.Length + pcmBytes.Length <= 2_500_000)
+                        {
+                            state.CurrentTurnPcmStream.Write(pcmBytes, 0, pcmBytes.Length);
+                        }
+                    }
                 }
+                catch { }
 
                 if (HasAudiblePcmActivity(b64))
                 {
@@ -226,6 +271,24 @@ public partial class UnarHireService
                 var mode = (modeEl.GetString() ?? "vad").Trim().ToLowerInvariant();
                 state.ManualTurnMode = mode == "manual";
                 await SafeSendClientAsync(state, new { type = "turn_mode", mode = state.ManualTurnMode ? "manual" : "vad" });
+            }
+            else if (msgType == "repeat_question")
+            {
+                if (!string.IsNullOrWhiteSpace(state.LastInterviewerReply) && Volatile.Read(ref state.IsAiTurnBusy) == 0)
+                {
+                    Interlocked.Exchange(ref state.IsAiTurnBusy, 1);
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await RepeatLastInterviewerQuestionAsync(state);
+                        }
+                        finally
+                        {
+                            Interlocked.Exchange(ref state.IsAiTurnBusy, 0);
+                        }
+                    }, CancellationToken.None);
+                }
             }
             else if (msgType == "end")
             {
@@ -389,15 +452,35 @@ public partial class UnarHireService
         Interlocked.Exchange(ref state.ActivityEndTicks, 0);
         await SafeSendClientAsync(state, new { type = "clear_interim" });
 
+        // Extract per-turn raw PCM16 audio (if >= 0.4s) to send as audio/wav directly to Gemini Brain
+        string? turnAudioWavBase64 = null;
+        lock (state.CurrentTurnAudioSync)
+        {
+            if (state.CurrentTurnPcmStream.Length >= 12_800) // >= 0.4s at 16kHz mono 16-bit
+            {
+                var rawPcm = state.CurrentTurnPcmStream.ToArray();
+                var wavBytes = BuildWavFromPcm16Mono16k(rawPcm);
+                turnAudioWavBase64 = Convert.ToBase64String(wavBytes);
+            }
+            state.CurrentTurnPcmStream.SetLength(0);
+        }
+
         candidateAnswer = NormalizeSpokenGeorgianText(candidateAnswer);
-        if (string.IsNullOrWhiteSpace(candidateAnswer) || candidateAnswer.Length < 2)
+        if ((string.IsNullOrWhiteSpace(candidateAnswer) || candidateAnswer.Length < 2) && string.IsNullOrWhiteSpace(turnAudioWavBase64))
         {
             Interlocked.Exchange(ref state.IsAiTurnBusy, 0);
             await SafeSendClientAsync(state, new { type = "ai_thinking", thinking = false });
             return;
         }
+        if (string.IsNullOrWhiteSpace(candidateAnswer))
+        {
+            candidateAnswer = "(ხმოვანი პასუხი...)";
+        }
 
-        var turnId = state.CandidateTurnCount + 1;
+        // Only count substantive answers toward the 8-turn budget so short clarifications ("გამიმეორეთ", "დიახ") don't cut the interview short
+        var isSubstantiveTurn = CountWords(candidateAnswer) >= 4 || candidateAnswer.Length >= 25;
+        var turnId = state.CandidateTurnCount + (isSubstantiveTurn ? 1 : 0);
+        var uiTurnId = Interlocked.Increment(ref state.TranscriptTurnSequence);
         AddFinalTranscriptTurn(state, "candidate", candidateAnswer);
         await SafeSendClientAsync(state, new
         {
@@ -405,7 +488,7 @@ public partial class UnarHireService
             speaker = "candidate",
             text = candidateAnswer,
             isFinalTurn = true,
-            turnId
+            turnId = uiTurnId
         });
 
         Interlocked.Exchange(ref state.Nudged11s, 0);
@@ -438,6 +521,12 @@ public partial class UnarHireService
             {
                 if (string.IsNullOrWhiteSpace(sentence) || linkedTtsCts.IsCancellationRequested)
                     continue;
+                await SafeSendClientAsync(state, new
+                {
+                    type = "transcript_delta",
+                    speaker = "interviewer",
+                    text = sentence
+                });
                 var (bytesSent, usedVoiceId) = await StreamGeorgianTtsAudioAsync(
                     state.ApiKey,
                     state.CurrentVoiceId,
@@ -456,7 +545,8 @@ public partial class UnarHireService
             state.BrainHistory,
             stageHint,
             sentence => sentenceChannel.Writer.TryWrite(sentence),
-            state.LifetimeCts.Token);
+            state.LifetimeCts.Token,
+            turnAudioWavBase64);
 
         if (brainReply != null && !string.IsNullOrWhiteSpace(brainReply.Reply))
         {
@@ -477,14 +567,19 @@ public partial class UnarHireService
             }
             sentenceChannel.Writer.TryComplete();
 
-            // Defensive lengthRatio + turnId guard for ASR phonetic self-correction
+            // Multimodal audio-backed ASR correction: when real turn audio was attached, trust Gemini's transcription widely
             var repairedCandidate = NormalizeSpokenGeorgianText(brainReply.CorrectedCandidateText);
+            var hasTurnAudio = !string.IsNullOrWhiteSpace(turnAudioWavBase64);
             var lengthRatio = candidateAnswer.Length > 0
                 ? (double)repairedCandidate.Length / candidateAnswer.Length
-                : 0.0;
+                : 1.0;
+            var ratioOk = hasTurnAudio
+                ? (repairedCandidate.Length >= 2 && (candidateAnswer == "(ხმოვანი პასუხი...)" || (lengthRatio >= 0.25 && lengthRatio <= 3.5)))
+                : (lengthRatio >= 0.5 && lengthRatio <= 1.65);
+
             if (!string.IsNullOrWhiteSpace(repairedCandidate) &&
                 !string.Equals(repairedCandidate, candidateAnswer, StringComparison.Ordinal) &&
-                lengthRatio >= 0.5 && lengthRatio <= 1.65)
+                ratioOk)
             {
                 lock (state.TranscriptSync)
                 {
@@ -506,7 +601,21 @@ public partial class UnarHireService
                     type = "transcript_corrected",
                     speaker = "candidate",
                     text = repairedCandidate,
-                    turnId
+                    turnId = uiTurnId
+                });
+            }
+
+            state.CurrentStage = string.IsNullOrWhiteSpace(brainReply.Stage) ? state.CurrentStage : brainReply.Stage;
+            state.LastInterviewerReply = normalizedFullReply;
+            await SafeSendClientAsync(state, new { type = "stage_update", stage = state.CurrentStage });
+            if (brainReply.CaseCard != null)
+            {
+                await SafeSendClientAsync(state, new
+                {
+                    type = "case_card",
+                    title = brainReply.CaseCard.Title,
+                    scenario = brainReply.CaseCard.Scenario,
+                    codeSnippet = brainReply.CaseCard.CodeSnippet
                 });
             }
 
@@ -574,6 +683,48 @@ public partial class UnarHireService
         }
 
         Interlocked.Exchange(ref state.IsAiTurnBusy, 0);
+    }
+
+    private async Task RepeatLastInterviewerQuestionAsync(GeorgianCascadeSessionState state)
+    {
+        var text = state.LastInterviewerReply;
+        if (string.IsNullOrWhiteSpace(text)) return;
+
+        CancellationTokenSource linkedTtsCts;
+        lock (state.TtsCtsSync)
+        {
+            state.CurrentTtsCts?.Cancel();
+            state.CurrentTtsCts?.Dispose();
+            state.CurrentTtsCts = CancellationTokenSource.CreateLinkedTokenSource(state.LifetimeCts.Token);
+            linkedTtsCts = state.CurrentTtsCts;
+        }
+
+        var ttsStyle = ResolveTtsStyleForStage(state.CurrentStage);
+        var (pcmBytesSent, usedVoiceId) = await StreamGeorgianTtsAudioAsync(
+            state.ApiKey,
+            state.CurrentVoiceId,
+            text,
+            ttsStyle,
+            chunk => SafeSendClientAsync(state, new { type = "audio", data = chunk }),
+            linkedTtsCts.Token);
+
+        state.CurrentVoiceId = usedVoiceId;
+
+        var estimatedPlaybackMs = pcmBytesSent > 0
+            ? Math.Clamp((pcmBytesSent / 48000.0) * 1000.0, 400.0, 28000.0)
+            : 600.0;
+
+        if (!linkedTtsCts.IsCancellationRequested)
+        {
+            var endTicks = DateTime.UtcNow.AddMilliseconds(estimatedPlaybackMs + 350).Ticks;
+            Interlocked.Exchange(ref state.AiPlaybackEndsAtTicks, endTicks);
+            Interlocked.Exchange(ref state.WaitingStartTicks, endTicks);
+            await SafeSendClientAsync(state, new
+            {
+                type = "turnComplete",
+                audioDurationMs = Math.Round(estimatedPlaybackMs)
+            });
+        }
     }
 
     private async Task DeliverProactiveInterviewerTurnAsync(GeorgianCascadeSessionState state, string directive)

@@ -2562,6 +2562,9 @@ namespace Elearning.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsPracticeMode")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -2575,6 +2578,9 @@ namespace Elearning.Infrastructure.Migrations
 
                     b.Property<int>("PracticalThinkingScore")
                         .HasColumnType("integer");
+
+                    b.Property<string>("QuestionReviewsJson")
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone");

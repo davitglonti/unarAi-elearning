@@ -20,9 +20,9 @@ public partial class UnarHireService
 
     private static readonly string[] CascadeBrainModels =
     [
-        "gemini-3.5-flash-lite",
         "gemini-3.6-flash",
-        "gemini-3.8-flash"
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite"
     ];
 
     private static readonly string[] CascadeTtsModels =
@@ -37,7 +37,8 @@ public partial class UnarHireService
         "Aoede"
     ];
 
-    public sealed record CascadeBrainTurn(string Reply, string Stage, bool ShouldComplete, string? CorrectedCandidateText = null);
+    public sealed record CascadeCaseCard(string Title, string Scenario, string? CodeSnippet = null);
+    public sealed record CascadeBrainTurn(string Reply, string Stage, bool ShouldComplete, string? CorrectedCandidateText = null, CascadeCaseCard? CaseCard = null);
 
     private static readonly string[] DefaultTechnicalKeyterms =
     [
@@ -91,12 +92,21 @@ public partial class UnarHireService
         public string? CandidateAudioPcmPath;
         public long CandidateAudioBytesWritten;
 
+        // Per-turn PCM16 mono 16kHz buffer attached directly to Gemini Brain as audio/wav
+        // so Gemini hears the real Georgian/English voice even if live streaming ASR misheard words.
+        public object CurrentTurnAudioSync { get; } = new();
+        public MemoryStream CurrentTurnPcmStream { get; } = new();
+        public string CurrentStage = "intro";
+        public string LastInterviewerReply = string.Empty;
+        public long LastAsrKeepaliveTicks = DateTime.UtcNow.Ticks;
+
         public int IsAiTurnBusy = 1; // 1 while opening greeting is preparing/playing
         public int CandidateSpokeInTurn;
         public int ForceEndTurnRequested;
         public int Nudged11s;
         public int Skipped25s;
         public int CandidateTurnCount;
+        public int TranscriptTurnSequence;
 
         public long LastCandidateActivityTicks = DateTime.UtcNow.Ticks;
         public long ActivityEndTicks;
@@ -108,6 +118,35 @@ public partial class UnarHireService
 
         public List<CascadeHistoryEntry> BrainHistory { get; } = new();
         public string CurrentVoiceId = string.Empty;
+    }
+
+    private static readonly string SilentKeepaliveFrameBase64 = Convert.ToBase64String(new byte[3200]); // 100ms of 16kHz mono PCM16 silence
+
+    private static byte[] BuildWavFromPcm16Mono16k(byte[] pcmBytes)
+    {
+        const int sampleRate = 16000;
+        const short channels = 1;
+        const short bitsPerSample = 16;
+        var byteRate = sampleRate * channels * (bitsPerSample / 8);
+        short blockAlign = (short)(channels * (bitsPerSample / 8));
+        var dataSize = pcmBytes.Length;
+        var wav = new byte[44 + dataSize];
+
+        Encoding.ASCII.GetBytes("RIFF", 0, 4, wav, 0);
+        BitConverter.TryWriteBytes(wav.AsSpan(4, 4), 36 + dataSize);
+        Encoding.ASCII.GetBytes("WAVE", 0, 4, wav, 8);
+        Encoding.ASCII.GetBytes("fmt ", 0, 4, wav, 12);
+        BitConverter.TryWriteBytes(wav.AsSpan(16, 4), 16);
+        BitConverter.TryWriteBytes(wav.AsSpan(20, 2), (short)1); // PCM
+        BitConverter.TryWriteBytes(wav.AsSpan(22, 2), channels);
+        BitConverter.TryWriteBytes(wav.AsSpan(24, 4), sampleRate);
+        BitConverter.TryWriteBytes(wav.AsSpan(28, 4), byteRate);
+        BitConverter.TryWriteBytes(wav.AsSpan(32, 2), blockAlign);
+        BitConverter.TryWriteBytes(wav.AsSpan(34, 2), bitsPerSample);
+        Encoding.ASCII.GetBytes("data", 0, 4, wav, 36);
+        BitConverter.TryWriteBytes(wav.AsSpan(40, 4), dataSize);
+        Buffer.BlockCopy(pcmBytes, 0, wav, 44, dataSize);
+        return wav;
     }
 
     private static void AddFinalTranscriptTurn(GeorgianCascadeSessionState state, string speaker, string? text)

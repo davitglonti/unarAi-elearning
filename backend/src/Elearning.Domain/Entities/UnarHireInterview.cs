@@ -16,6 +16,7 @@ public class UnarHireInterview : BaseEntity
 
     public string Language { get; set; } = "ka"; // "ka" or "en"
     public string Status { get; set; } = "Pending"; // Pending, Active, Completed, Incomplete, Failed
+    public bool IsPracticeMode { get; set; }
 
     /// <summary>
     /// Objectively calibrated level determined by the AI from the student's experience and answers:
@@ -40,6 +41,7 @@ public class UnarHireInterview : BaseEntity
     public string? TranscriptJson { get; set; }
     public string? StrengthsJson { get; set; }
     public string? WeakTopicsJson { get; set; }
+    public string? QuestionReviewsJson { get; set; }
     public string? Summary { get; set; }
 
     public DateTime? StartedAt { get; set; }

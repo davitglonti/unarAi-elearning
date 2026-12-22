@@ -184,7 +184,7 @@ public partial class UnarHireService
         var query = _context.UnarHireInterviews.AsNoTracking()
             .Include(i => i.User)
             .Include(i => i.Course)
-            .Where(i => i.Status == "Completed");
+            .Where(i => i.Status == "Completed" && !i.IsPracticeMode);
 
         if (courseId.HasValue && courseId.Value != Guid.Empty)
             query = query.Where(i => i.CourseId == courseId.Value);
@@ -287,7 +287,7 @@ public partial class UnarHireService
     {
         var completed = await _context.UnarHireInterviews.AsNoTracking()
             .Include(i => i.Course)
-            .Where(i => i.UserId == userId && i.Status == "Completed")
+            .Where(i => i.UserId == userId && i.Status == "Completed" && !i.IsPracticeMode)
             .ToListAsync();
 
         return completed

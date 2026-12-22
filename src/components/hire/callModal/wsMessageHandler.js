@@ -3,6 +3,9 @@ export function createWsMessageHandler({
   setAiThinking,
   setInterimText,
   setTranscript,
+  setStreamingAiText,
+  setStage,
+  setCaseCard,
   setErrorMessage,
   timerRef,
   setElapsedSeconds,
@@ -15,17 +18,29 @@ export function createWsMessageHandler({
   enqueuePcm24kAudio,
   finalizeAndScoreInterview,
   cleanupMediaAndSocket,
+  onReady,
 }) {
   return (event) => {
     try {
       const payload = JSON.parse(event.data);
       if (payload.type === 'ready') {
         setPhase('live');
+        onReady?.();
         if (!timerRef.current) {
           timerRef.current = setInterval(() => {
             setElapsedSeconds((prev) => prev + 1);
           }, 1000);
         }
+      } else if (payload.type === 'stage_update' && payload.stage) {
+        setStage?.(payload.stage);
+      } else if (payload.type === 'case_card' && payload.title && payload.scenario) {
+        setCaseCard?.({
+          title: payload.title,
+          scenario: payload.scenario,
+          codeSnippet: payload.codeSnippet || null,
+        });
+      } else if (payload.type === 'transcript_delta' && payload.text) {
+        setStreamingAiText?.((prev) => (prev ? `${prev} ${payload.text}` : payload.text));
       } else if (payload.type === 'ai_thinking') {
         const busy = Boolean(payload.thinking);
         setAiThinking(busy);
@@ -42,10 +57,12 @@ export function createWsMessageHandler({
         enqueuePcm24kAudio(payload.data);
       } else if (payload.type === 'interrupted') {
         setAiThinking(false);
+        setStreamingAiText?.('');
         serverTurnDoneRef.current = true;
         stopQueuedAiAudio();
       } else if (payload.type === 'turnComplete') {
         setAiThinking(false);
+        setStreamingAiText?.('');
         serverTurnDoneRef.current = true;
         if (activeSourcesRef.current.length === 0) {
           releaseAiEchoGuardSoon();
@@ -57,6 +74,8 @@ export function createWsMessageHandler({
       } else if (payload.type === 'transcript' && payload.text) {
         if (payload.speaker === 'candidate') {
           setInterimText('');
+        } else if (payload.speaker === 'interviewer') {
+          setStreamingAiText?.('');
         }
         setTranscript((prev) => {
           if (payload.isFinalTurn) {

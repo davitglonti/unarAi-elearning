@@ -23,7 +23,8 @@ public partial class UnarHireService
     private async Task<(string SystemPrompt, List<string> CustomVocabulary)> BuildCompactInterviewContextAsync(
         User user,
         Course course,
-        string language)
+        string language,
+        string interviewerStyle = "mentor")
     {
         var lessons = course.Sections
             .OrderBy(s => s.OrderIndex)
@@ -125,6 +126,14 @@ public partial class UnarHireService
             }
         }
 
+        var isStrict = string.Equals(interviewerStyle?.Trim(), "strict", StringComparison.OrdinalIgnoreCase);
+        var styleInstructionEn = isStrict
+            ? "- INTERVIEWER PERSONA (STRICT SENIOR): Be direct, rigorous, and challenging like a Staff/Senior Engineer in a top tech company. Probe edge cases, performance, and trade-offs sharply without sugarcoating."
+            : "- INTERVIEWER PERSONA (WARM MENTOR): Be warm, encouraging, and collaborative like a friendly senior mentor helping the candidate show their best practical thinking.";
+        var styleInstructionKa = isStrict
+            ? "- ინტერვიუერის სტილი (მკაცრი Senior): იყავი პირდაპირი, მომთხოვნი და ტექნიკურად სიღრმისეული, როგორც წამყვანი კომპანიის Senior ინჟინერი. თითოეულ პასუხზე ჩაეკითხე edge-case-ებზე, მასშტაბირებასა და ალტერნატივებზე."
+            : "- ინტერვიუერის სტილი (მეგობრული მენტორი): იყავი თბილი, მშვიდი და მხარდამჭერი, როგორც გამოცდილი ქართველი მენტორი, რომ კანდიდატმა თავისუფლად გამოავლინოს რეალური ცოდნა.";
+
         var firstName = (user.FullName ?? "კანდიდატი").Split(' ', '@')[0];
 
         var prompt = language == "en"
@@ -137,6 +146,7 @@ public partial class UnarHireService
               {(weakHints.Count > 0 ? $"QUIZ AREAS TO PROBE: {string.Join(", ", weakHints)}" : "")}{cvContextBlock}
 
               CONVERSATION RULES:
+              {styleInstructionEn}
               - Keep each reply to 1–2 short sentences maximum. Never monologue.
               - Ask ONLY 1 question at a time.
               - Do NOT use excessive praise ("brilliant", "perfect", "amazing"). Use neutral, natural transitions ("Got it, thanks", "Understood").
@@ -162,6 +172,7 @@ public partial class UnarHireService
               {(weakHints.Count > 0 ? $"ქვიზებში სუსტი თემები (ჩაეკითხე): {string.Join(", ", weakHints)}" : "")}{cvContextBlock}
 
               საუბრისა და ბუნებრივი ქართულის წესები:
+              {styleInstructionKa}
               - ისაუბრე ცოცხალი, თბილი, ბუნებრივი სასაუბრო ქართულით — ზუსტად ისე, როგორც რეალური ქართველი მენტორი ან გუნდის ლიდი ესაუბრება კოლეგას ყავაზე ან ზუმ-ზარზე. მოერიდე მშრალ, წიგნურ ან ოფიციალურ ფორმულირებებს (მაგ. „როგორ განახორციელე რეალიზაცია?“ → „ეგ ნაწილი როგორ ააწყვე?“).
               - მუდმივად დაიცავი „შენ“-ობითი მიმართვა („გაგაცნო“, „მითხარი“, „მოდი, ვნახოთ“, „კარგი“). არასდროს აურიო „თქვენ“-ობითში („მოდით“, „გაგვაცანით“, „კარგით“, „შეგიძლიათ“).
               - კატეგორიულად მოერიდე ინგლისურ და რუსულ კალკებს („გაქვს თუ არა კითხვები?“ → „ხომ არ გაქვს რამე კითხვა?“; „მოდი ვისაუბროთ იმაზე, თუ...“ → „მოდი, განვიხილოთ...“).

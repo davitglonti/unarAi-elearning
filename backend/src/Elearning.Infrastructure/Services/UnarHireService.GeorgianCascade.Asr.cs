@@ -14,8 +14,10 @@ public partial class UnarHireService
         try
         {
             ws.Options.SetRequestHeader("xi-api-key", state.ElevenLabsApiKey);
+            // Strict Georgian primary language (without multilang_mode which misclassifies Georgian words as English);
+            // English IT terminology is handled cleanly via update_keyterms + multimodal Gemini turn audio.
             var uri = new Uri(
-                $"{ElevenLabsRealtimeAsrEndpoint}?model_id={Uri.EscapeDataString(state.ElevenLabsAsrModel)}&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=1.8&language_code=ka&secondary_languages=en&multilang_mode=true");
+                $"{ElevenLabsRealtimeAsrEndpoint}?model_id={Uri.EscapeDataString(state.ElevenLabsAsrModel)}&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=2.2&language_code=ka");
             await ws.ConnectAsync(uri, state.LifetimeCts.Token);
 
             var buf = new byte[16 * 1024];
