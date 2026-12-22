@@ -21,4 +21,10 @@ public class WatchTimeRecord : BaseEntity
     public User? Instructor { get; set; }
 
     public int WatchedSeconds { get; set; }
+
+    /// <summary>
+    /// Subset of WatchedSeconds listened to while the mobile app was in background audio mode.
+    /// Credited to total study time and instructor analytics, but excluded from the 80% video-completion gate.
+    /// </summary>
+    public int BackgroundAudioSeconds { get; set; } = 0;
 }

@@ -12,7 +12,7 @@ public interface IWatchTimeService
     /// Records heartbeats from active video playback with anti-cheat validation.
     /// Updates lesson progress, student enrollment watch time, and inserts/updates watch records.
     /// </summary>
-    Task<RecordWatchTimeResponseDto> RecordWatchTimeAsync(Guid userId, Guid courseId, Guid lessonId, int watchedSeconds, int? currentPositionSeconds = null);
+    Task<RecordWatchTimeResponseDto> RecordWatchTimeAsync(Guid userId, Guid courseId, Guid lessonId, int watchedSeconds, int? currentPositionSeconds = null, bool isBackgroundAudio = false);
 
     /// <summary>
     /// Retrieves personalized watch time statistics and course progression metrics for a student.

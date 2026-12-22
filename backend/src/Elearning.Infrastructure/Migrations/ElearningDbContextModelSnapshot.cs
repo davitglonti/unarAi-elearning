@@ -2826,6 +2826,9 @@ namespace Elearning.Infrastructure.Migrations
                     b.Property<string>("Experience")
                         .HasColumnType("text");
 
+                    b.Property<string>("ExpoPushToken")
+                        .HasColumnType("text");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -3246,6 +3249,9 @@ namespace Elearning.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<int>("BackgroundAudioSeconds")
+                        .HasColumnType("integer");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()

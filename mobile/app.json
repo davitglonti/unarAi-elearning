@@ -2,7 +2,7 @@
   "expo": {
     "name": "UnarAi",
     "slug": "unarai-student",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -43,7 +43,20 @@
         }
       ],
       "expo-secure-store",
-      "expo-video",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": true,
+          "supportsPictureInPicture": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/unarai-icon.png",
+          "color": "#6C2BFF"
+        }
+      ],
       "@react-native-google-signin/google-signin",
       [
         "expo-image-picker",

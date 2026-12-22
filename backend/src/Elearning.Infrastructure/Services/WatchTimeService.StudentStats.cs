@@ -333,9 +333,15 @@ public partial class WatchTimeService
                 CertificatesCount: certificatesCount,
                 AiRequestsCount: aiRequestsCount));
 
+        var totalBackgroundAudioSeconds = await _context.WatchTimeRecords
+            .AsNoTracking()
+            .Where(w => w.UserId == userId)
+            .SumAsync(w => (int?)w.BackgroundAudioSeconds) ?? 0;
+
         return new StudentWatchStatsDto
         {
             TotalWatchSeconds = totalSeconds,
+            TotalBackgroundAudioSeconds = totalBackgroundAudioSeconds,
             TotalWatchHours = totalHours,
             MostWatchedCourseTitle = mostWatchedTitle,
             MostWatchedCourseSeconds = mostWatchedSeconds,

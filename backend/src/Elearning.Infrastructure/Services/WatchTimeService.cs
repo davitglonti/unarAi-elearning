@@ -57,7 +57,8 @@ public partial class WatchTimeService : IWatchTimeService
         Guid courseId,
         Guid lessonId,
         int watchedSeconds,
-        int? currentPositionSeconds = null)
+        int? currentPositionSeconds = null,
+        bool isBackgroundAudio = false)
     {
         // 1. Anti-cheat numeric bounds and required identifier validation
         ValidateRecordWatchTimeInput(userId, courseId, lessonId, watchedSeconds, currentPositionSeconds);
@@ -247,6 +248,7 @@ public partial class WatchTimeService : IWatchTimeService
 
         // 6. Update or insert WatchTimeRecord and increment existing Enrollment for student viewers
         int totalWatchedSeconds;
+        var audioIncrement = isBackgroundAudio ? creditedSeconds : 0;
 
         if (_context.Database.IsRelational())
         {
@@ -256,10 +258,12 @@ public partial class WatchTimeService : IWatchTimeService
             var updatedRecordRows = instructorId != Guid.Empty
                 ? await recordQuery.ExecuteUpdateAsync(s => s
                     .SetProperty(w => w.WatchedSeconds, w => w.WatchedSeconds + creditedSeconds)
+                    .SetProperty(w => w.BackgroundAudioSeconds, w => w.BackgroundAudioSeconds + audioIncrement)
                     .SetProperty(w => w.UpdatedAt, (DateTime?)now)
                     .SetProperty(w => w.InstructorId, w => w.InstructorId == Guid.Empty ? instructorId : w.InstructorId))
                 : await recordQuery.ExecuteUpdateAsync(s => s
                     .SetProperty(w => w.WatchedSeconds, w => w.WatchedSeconds + creditedSeconds)
+                    .SetProperty(w => w.BackgroundAudioSeconds, w => w.BackgroundAudioSeconds + audioIncrement)
                     .SetProperty(w => w.UpdatedAt, (DateTime?)now));
 
             if (updatedRecordRows == 0)
@@ -271,6 +275,7 @@ public partial class WatchTimeService : IWatchTimeService
                     LessonId = lessonId,
                     InstructorId = instructorId,
                     WatchedSeconds = creditedSeconds,
+                    BackgroundAudioSeconds = audioIncrement,
                     CreatedAt = now
                 };
                 _context.WatchTimeRecords.Add(record);
@@ -300,6 +305,7 @@ public partial class WatchTimeService : IWatchTimeService
             if (record != null)
             {
                 record.WatchedSeconds += creditedSeconds;
+                record.BackgroundAudioSeconds += audioIncrement;
                 record.UpdatedAt = now;
                 if (record.InstructorId == Guid.Empty && instructorId != Guid.Empty)
                 {
@@ -315,6 +321,7 @@ public partial class WatchTimeService : IWatchTimeService
                     LessonId = lessonId,
                     InstructorId = instructorId,
                     WatchedSeconds = creditedSeconds,
+                    BackgroundAudioSeconds = audioIncrement,
                     CreatedAt = now
                 };
                 _context.WatchTimeRecords.Add(record);

@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using Elearning.Application.DTOs;
 using Elearning.Application.Interfaces;
 using Elearning.Domain.Entities;
@@ -9,11 +11,81 @@ namespace Elearning.Infrastructure.Services;
 
 public class NotificationService : INotificationService
 {
+    private static readonly HttpClient ExpoPushHttp = new()
+    {
+        Timeout = TimeSpan.FromSeconds(10)
+    };
+    private const string ExpoPushEndpoint = "https://exp.host/--/api/v2/push/send";
+
     private readonly ElearningDbContext _context;
 
     public NotificationService(ElearningDbContext context)
     {
         _context = context;
+    }
+
+    public async Task RegisterPushTokenAsync(Guid userId, string? expoPushToken, CancellationToken ct = default)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (user == null) return;
+
+        var trimmed = string.IsNullOrWhiteSpace(expoPushToken) ? null : expoPushToken.Trim();
+        if (trimmed != null && trimmed.Length > 256)
+            trimmed = trimmed[..256];
+
+        if (user.ExpoPushToken != trimmed)
+        {
+            user.ExpoPushToken = trimmed;
+            user.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync(ct);
+        }
+    }
+
+    private async Task SendExpoPushNotificationsAsync(
+        IEnumerable<string> expoTokens,
+        string title,
+        string message,
+        Guid? courseId,
+        string? targetPage)
+    {
+        var validTokens = expoTokens
+            .Where(t => !string.IsNullOrWhiteSpace(t) &&
+                        (t.StartsWith("ExponentPushToken[", StringComparison.Ordinal) ||
+                         t.StartsWith("ExpoPushToken[", StringComparison.Ordinal)))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (validTokens.Count == 0) return;
+
+        try
+        {
+            // Expo Push API accepts up to 100 messages per batch
+            foreach (var batch in validTokens.Chunk(100))
+            {
+                var payload = batch.Select(token => new
+                {
+                    to = token,
+                    sound = "default",
+                    title,
+                    body = message,
+                    data = new
+                    {
+                        courseId = courseId?.ToString(),
+                        targetPage
+                    }
+                });
+
+                using var content = new StringContent(
+                    JsonSerializer.Serialize(payload),
+                    Encoding.UTF8,
+                    "application/json");
+                using var resp = await ExpoPushHttp.PostAsync(ExpoPushEndpoint, content);
+            }
+        }
+        catch
+        {
+            // Never let push delivery failures break core API flows
+        }
     }
 
     private async Task<DateTime?> GetUserCreatedAtUtcAsync(Guid userId, CancellationToken ct)
@@ -150,6 +222,16 @@ public class NotificationService : INotificationService
 
         _context.Notifications.Add(notification);
         await _context.SaveChangesAsync(ct);
+
+        var pushToken = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId && u.ExpoPushToken != null)
+            .Select(u => u.ExpoPushToken!)
+            .FirstOrDefaultAsync(ct);
+        if (!string.IsNullOrWhiteSpace(pushToken))
+        {
+            await SendExpoPushNotificationsAsync(new[] { pushToken }, notification.Title, notification.Message, courseId, notification.TargetPage);
+        }
     }
 
     public async Task NotifyAllUsersAsync(
@@ -188,6 +270,16 @@ public class NotificationService : INotificationService
 
         await _context.Notifications.AddRangeAsync(notifications, ct);
         await _context.SaveChangesAsync(ct);
+
+        var tokens = await _context.Users
+            .AsNoTracking()
+            .Where(u => userIds.Contains(u.Id) && u.ExpoPushToken != null)
+            .Select(u => u.ExpoPushToken!)
+            .ToListAsync(ct);
+        if (tokens.Count > 0)
+        {
+            await SendExpoPushNotificationsAsync(tokens, safeTitle, safeMessage, courseId, safeTarget);
+        }
     }
 
     public async Task NotifyAdminsAsync(
@@ -226,6 +318,16 @@ public class NotificationService : INotificationService
 
         await _context.Notifications.AddRangeAsync(notifications, ct);
         await _context.SaveChangesAsync(ct);
+
+        var tokens = await _context.Users
+            .AsNoTracking()
+            .Where(u => adminIds.Contains(u.Id) && u.ExpoPushToken != null)
+            .Select(u => u.ExpoPushToken!)
+            .ToListAsync(ct);
+        if (tokens.Count > 0)
+        {
+            await SendExpoPushNotificationsAsync(tokens, safeTitle, safeMessage, courseId, safeTarget);
+        }
     }
 
     public async Task NotifyCourseStudentsAsync(
@@ -285,6 +387,16 @@ public class NotificationService : INotificationService
 
         await _context.Notifications.AddRangeAsync(notifications, ct);
         await _context.SaveChangesAsync(ct);
+
+        var tokens = await _context.Users
+            .AsNoTracking()
+            .Where(u => targetUserIds.Contains(u.Id) && u.ExpoPushToken != null)
+            .Select(u => u.ExpoPushToken!)
+            .ToListAsync(ct);
+        if (tokens.Count > 0)
+        {
+            await SendExpoPushNotificationsAsync(tokens, safeTitle, safeMessage, courseId, safeTarget);
+        }
     }
 
     private static string Truncate(string value, int maxLength) =>

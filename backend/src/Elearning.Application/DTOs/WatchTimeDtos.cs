@@ -19,6 +19,11 @@ public class RecordWatchTimeDto
 
     [Range(0, 86400, ErrorMessage = "Playback position must be between 0 and 86400 seconds.")]
     public int? CurrentPositionSeconds { get; set; }
+
+    /// <summary>
+    /// True when the heartbeat was recorded during mobile background audio listening (locked screen).
+    /// </summary>
+    public bool IsBackgroundAudio { get; set; } = false;
 }
 
 public class RecordWatchTimeResponseDto
@@ -36,6 +41,7 @@ public class RecordWatchTimeResponseDto
 public class StudentWatchStatsDto
 {
     public int TotalWatchSeconds { get; set; }
+    public int TotalBackgroundAudioSeconds { get; set; }
     public double TotalWatchHours { get; set; }
     public string? MostWatchedCourseTitle { get; set; }
     public int MostWatchedCourseSeconds { get; set; }

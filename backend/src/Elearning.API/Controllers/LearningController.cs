@@ -114,7 +114,8 @@ public class LearningController : BaseApiController
                 dto.CourseId,
                 dto.LessonId,
                 dto.WatchedSeconds,
-                dto.CurrentPositionSeconds);
+                dto.CurrentPositionSeconds,
+                dto.IsBackgroundAudio);
 
             return Ok(result);
         }

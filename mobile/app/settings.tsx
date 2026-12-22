@@ -32,6 +32,13 @@ import { api } from '@/src/api';
 import { resolveBackendUrl } from '@/src/api/httpClient';
 import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
+import {
+  getBackgroundAudioEnabled,
+  getDailyReminderEnabled,
+  setBackgroundAudioEnabled,
+  setDailyReminderEnabled,
+} from '@/src/services/preferences';
+import { syncDailyStudyReminderAsync } from '@/src/services/pushNotifications';
 import { colors } from '@/src/theme/colors';
 import type { UpdateProfileRequest } from '@/src/types/api';
 
@@ -72,6 +79,8 @@ export default function SettingsScreen() {
   const [courseUpdatesEnabled, setCourseUpdatesEnabled] = useState(
     user?.courseUpdatesEnabled ?? true
   );
+  const [backgroundAudio, setBackgroundAudio] = useState(true);
+  const [dailyReminder, setDailyReminder] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -134,6 +143,8 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     let mounted = true;
+    getBackgroundAudioEnabled().then((v) => mounted && setBackgroundAudio(v)).catch(() => {});
+    getDailyReminderEnabled().then((v) => mounted && setDailyReminder(v)).catch(() => {});
     api.users
       .getProfile()
       .then((profile) => {
@@ -639,6 +650,58 @@ export default function SettingsScreen() {
             <Switch
               value={courseUpdatesEnabled}
               onValueChange={setCourseUpdatesEnabled}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
+                ფონური მოსმენა ჩაკეცილ ეკრანზე
+              </Text>
+              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
+                ხმა გაგრძელდება დაბლოკილ ეკრანზეც (80%-იან ბარიერში ითვლება მხოლოდ ღია ეკრანი)
+              </Text>
+            </View>
+            <Switch
+              value={backgroundAudio}
+              onValueChange={(val) => {
+                setBackgroundAudio(val);
+                setBackgroundAudioEnabled(val).catch(() => {});
+              }}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
+                დღის სწავლის Push შეხსენება (20:00)
+              </Text>
+              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
+                ყოველდღიური სისტემური შეხსენება სტრიქის შესანარჩუნებლად
+              </Text>
+            </View>
+            <Switch
+              value={dailyReminder}
+              onValueChange={async (val) => {
+                setDailyReminder(val);
+                await setDailyReminderEnabled(val);
+                const ok = await syncDailyStudyReminderAsync(val);
+                if (val && !ok) {
+                  setDailyReminder(false);
+                  await setDailyReminderEnabled(false);
+                  Alert.alert(
+                    'ნებართვა საჭიროა',
+                    'შეტყობინებების მისაღებად დაუშვი Notifications ტელეფონის პარამეტრებიდან.'
+                  );
+                }
+              }}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
             />

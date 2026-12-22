@@ -66,4 +66,29 @@ public class NotificationsController : BaseApiController
         var clearedCount = await _notificationService.ClearAllAsync(CurrentUserId.Value, ct);
         return Ok(new { success = true, clearedCount });
     }
+
+    public sealed class RegisterPushTokenRequest
+    {
+        public string? Token { get; set; }
+    }
+
+    [HttpPost("push-token")]
+    public async Task<IActionResult> RegisterPushToken([FromBody] RegisterPushTokenRequest dto, CancellationToken ct = default)
+    {
+        if (!CurrentUserId.HasValue)
+            return Unauthorized();
+
+        await _notificationService.RegisterPushTokenAsync(CurrentUserId.Value, dto?.Token, ct);
+        return Ok(new { success = true });
+    }
+
+    [HttpDelete("push-token")]
+    public async Task<IActionResult> UnregisterPushToken(CancellationToken ct = default)
+    {
+        if (!CurrentUserId.HasValue)
+            return Unauthorized();
+
+        await _notificationService.RegisterPushTokenAsync(CurrentUserId.Value, null, ct);
+        return Ok(new { success = true });
+    }
 }

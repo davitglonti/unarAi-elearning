@@ -379,10 +379,11 @@ public class EnrollmentService : IEnrollmentService
 
                 if (!alreadyCompleted)
                 {
+                    // Exclude background audio-only listening from the 80% active video-completion integrity gate
                     var totalWatchedSeconds = await _context.WatchTimeRecords
                         .AsNoTracking()
                         .Where(w => w.UserId == userId && w.LessonId == lessonId)
-                        .SumAsync(w => (int?)w.WatchedSeconds) ?? 0;
+                        .SumAsync(w => (int?)(w.WatchedSeconds - w.BackgroundAudioSeconds)) ?? 0;
 
                     if (totalWatchedSeconds < requiredWatchSeconds)
                     {

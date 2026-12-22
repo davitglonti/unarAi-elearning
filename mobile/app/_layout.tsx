@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,6 +11,7 @@ import 'react-native-reanimated';
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
 import { DownloadsProvider } from '@/src/context/DownloadsContext';
 import { ThemeProvider, useTheme } from '@/src/context/ThemeContext';
+import { registerForPushNotificationsAsync } from '@/src/services/pushNotifications';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -46,6 +48,31 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       router.replace('/(tabs)' as never);
     }
   }, [isAuthenticated, isLoading, segments, router]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    registerForPushNotificationsAsync().catch(() => {});
+
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as
+        | { courseId?: string; targetPage?: string }
+        | undefined;
+      if (data?.courseId) {
+        router.push({
+          pathname: '/player/[courseId]',
+          params: { courseId: data.courseId },
+        } as never);
+      } else if (data?.targetPage === 'achievements') {
+        router.push('/achievements' as never);
+      } else if (data?.targetPage === 'certificates') {
+        router.push('/certificates' as never);
+      } else if (data?.targetPage && data.targetPage !== 'home') {
+        router.push('/notifications' as never);
+      }
+    });
+
+    return () => sub.remove();
+  }, [isAuthenticated, router]);
 
   if (isLoading) {
     return (

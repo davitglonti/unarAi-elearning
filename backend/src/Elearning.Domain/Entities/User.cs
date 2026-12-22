@@ -64,6 +64,7 @@ public class User : BaseEntity
     public bool EmailNotificationsEnabled { get; set; } = true;
     public bool WeeklyGoalReminderEnabled { get; set; } = true;
     public bool CourseUpdatesEnabled { get; set; } = true;
+    public string? ExpoPushToken { get; set; }
 
     // Personalized Onboarding & Learning Roadmap
     public bool OnboardingCompleted { get; set; } = false;

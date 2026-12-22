@@ -197,12 +197,14 @@ export const learningApi = {
     courseId: string,
     lessonId: string,
     watchedSeconds: number,
-    currentPositionSeconds?: number
+    currentPositionSeconds?: number,
+    isBackgroundAudio = false
   ): Promise<unknown> {
     const payload: Record<string, unknown> = {
       courseId,
       lessonId,
       watchedSeconds: Math.max(1, Math.floor(watchedSeconds)),
+      isBackgroundAudio,
     };
     if (typeof currentPositionSeconds === 'number' && Number.isFinite(currentPositionSeconds)) {
       payload.currentPositionSeconds = Math.max(0, Math.floor(currentPositionSeconds));
@@ -485,6 +487,21 @@ export const notificationsApi = {
 
   async markAllAsRead(): Promise<void> {
     await request('/notifications/read-all', { method: 'POST' });
+  },
+
+  async clearAll(): Promise<void> {
+    await request('/notifications/clear-all', { method: 'DELETE' });
+  },
+
+  async registerPushToken(token: string): Promise<void> {
+    await request('/notifications/push-token', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    });
+  },
+
+  async unregisterPushToken(): Promise<void> {
+    await request('/notifications/push-token', { method: 'DELETE' });
   },
 };
 

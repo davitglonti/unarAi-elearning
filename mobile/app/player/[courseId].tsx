@@ -59,6 +59,7 @@ import {
   formatBytes,
   isOfflineLeaseExpired,
 } from '@/src/services/offlineDownloads';
+import { getBackgroundAudioEnabled } from '@/src/services/preferences';
 import { FlashcardsTab } from '@/src/components/player/FlashcardsTab';
 import { NotesQaTab } from '@/src/components/player/NotesQaTab';
 import {
@@ -294,6 +295,7 @@ function EmbedVideoBox({
 function NativeLessonVideoBox({
   videoUrl,
   courseId,
+  courseTitle,
   lessonId,
   lessonTitle,
   initialPositionSeconds,
@@ -301,12 +303,14 @@ function NativeLessonVideoBox({
   defaultPlaybackSpeed = 1,
   authHeaders,
   isOffline,
+  backgroundAudioEnabled = true,
   forcePause = false,
   onTimeTick,
   onOpenAiExplain,
 }: {
   videoUrl: string;
   courseId: string;
+  courseTitle: string;
   lessonId: string;
   lessonTitle: string;
   initialPositionSeconds: number;
@@ -314,6 +318,7 @@ function NativeLessonVideoBox({
   defaultPlaybackSpeed?: number;
   authHeaders?: Record<string, string>;
   isOffline?: boolean;
+  backgroundAudioEnabled?: boolean;
   forcePause?: boolean;
   onTimeTick: (seconds: number) => void;
   onOpenAiExplain: (pausedAtSeconds: number) => void;
@@ -336,19 +341,30 @@ function NativeLessonVideoBox({
 
   const videoViewRef = useRef<VideoView>(null);
   const source = useMemo(() => {
-    if (authHeaders && Object.keys(authHeaders).length > 0) {
-      return { uri: effectiveVideoUrl, headers: authHeaders };
-    }
-    return effectiveVideoUrl;
-  }, [effectiveVideoUrl, authHeaders]);
+    return {
+      uri: effectiveVideoUrl,
+      ...(authHeaders && Object.keys(authHeaders).length > 0 ? { headers: authHeaders } : {}),
+      metadata: {
+        title: lessonTitle || 'UnarAi ლექცია',
+        artist: courseTitle || 'UnarAi',
+      },
+    };
+  }, [effectiveVideoUrl, authHeaders, lessonTitle, courseTitle]);
 
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
     p.playbackRate = SPEEDS[initialSpeedIdx];
+    p.staysActiveInBackground = backgroundAudioEnabled;
+    p.showNowPlayingNotification = backgroundAudioEnabled;
     if (resumePosRef.current > 0) {
       p.currentTime = resumePosRef.current;
     }
   });
+
+  useEffect(() => {
+    player.staysActiveInBackground = backgroundAudioEnabled;
+    player.showNowPlayingNotification = backgroundAudioEnabled;
+  }, [player, backgroundAudioEnabled]);
 
   const [nowSec, setNowSec] = useState(initialPositionSeconds || 0);
   const [durSec, setDurSec] = useState(Math.max(0, (fallbackDurationMinutes || 0) * 60));
@@ -405,7 +421,10 @@ function NativeLessonVideoBox({
         const now = Date.now();
         if (now - lastHeartbeatRef.current >= 14_000) {
           lastHeartbeatRef.current = now;
-          api.learning.recordWatchTime(courseId, lessonId, 15, cur).catch(() => {});
+          const isBgAudio = AppState.currentState !== 'active';
+          api.learning
+            .recordWatchTime(courseId, lessonId, 15, cur, isBgAudio)
+            .catch(() => {});
         }
       }
     }, 500);
@@ -741,6 +760,7 @@ export default function CoursePlayerScreen() {
   const queryClient = useQueryClient();
 
   const [deviceId, setDeviceId] = useState<string>('');
+  const [backgroundAudioEnabled, setBackgroundAudioEnabled] = useState(true);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(
     initialLessonId || null
   );
@@ -754,6 +774,7 @@ export default function CoursePlayerScreen() {
 
   useEffect(() => {
     getOrCreateDeviceId().then(setDeviceId).catch(() => {});
+    getBackgroundAudioEnabled().then(setBackgroundAudioEnabled).catch(() => {});
   }, []);
 
   const contentQuery = useQuery({
@@ -1020,11 +1041,13 @@ export default function CoursePlayerScreen() {
             key={`offline-${activeOfflineFallback.lessonId}`}
             videoUrl={activeOfflineFallback.localUri}
             courseId={courseId}
+            courseTitle={activeOfflineFallback.courseTitle || title || 'UnarAi'}
             lessonId={activeOfflineFallback.lessonId}
             lessonTitle={activeOfflineFallback.lessonTitle}
             initialPositionSeconds={0}
             fallbackDurationMinutes={activeOfflineFallback.durationMinutes}
             defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}
+            backgroundAudioEnabled={backgroundAudioEnabled}
             isOffline
             onTimeTick={setCurrentSeconds}
             onOpenAiExplain={() =>
@@ -1118,6 +1141,7 @@ export default function CoursePlayerScreen() {
                 key={`${activeLesson.id}-${activeLocalUri ? 'local' : 'net'}`}
                 videoUrl={activeLocalUri || resolvedVideoUrl}
                 courseId={courseId}
+                courseTitle={contentQuery.data?.title || title || 'UnarAi'}
                 lessonId={activeLesson.id}
                 lessonTitle={activeLesson.title}
                 initialPositionSeconds={activeLesson.lastWatchedPositionSeconds || 0}
@@ -1125,6 +1149,7 @@ export default function CoursePlayerScreen() {
                 defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}
                 authHeaders={nativeAuthHeaders}
                 isOffline={Boolean(activeLocalUri)}
+                backgroundAudioEnabled={backgroundAudioEnabled}
                 forcePause={isExamActive}
                 onTimeTick={setCurrentSeconds}
                 onOpenAiExplain={handleOpenAiExplain}

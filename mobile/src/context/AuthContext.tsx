@@ -123,6 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    await api.notifications.unregisterPushToken().catch(() => {});
     await api.auth.logout();
     await clearStoredSession();
     queryClient.clear();
