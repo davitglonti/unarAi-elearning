@@ -2,7 +2,7 @@
   "expo": {
     "name": "UnarAi",
     "slug": "unarai-student",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -21,6 +21,7 @@
     },
     "android": {
       "package": "com.unarai.student",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#060113",
         "foregroundImage": "./assets/images/unarai-adaptive-foreground.png"

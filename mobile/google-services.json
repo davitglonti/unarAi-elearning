@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "367532920047",
+    "project_id": "unarai-60707",
+    "storage_bucket": "unarai-60707.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:367532920047:android:01cb25b03cdb0896485f1a",
+        "android_client_info": {
+          "package_name": "com.unarai.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgxfIXEm_lULjJTvonWwCa3YTmht7hNbo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
