@@ -8,6 +8,7 @@ import * as Updates from 'expo-updates';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
+import { AnimatedSplashOverlay } from '@/src/components/AnimatedSplashOverlay';
 import { BiometricGate } from '@/src/components/BiometricGate';
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
 import { DownloadsProvider } from '@/src/context/DownloadsContext';
@@ -95,9 +96,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
 function ThemedRootStack() {
   const { isDark, palette } = useTheme();
+  const { isLoading } = useAuth();
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <AuthGate>
         <BiometricGate>
@@ -198,7 +200,8 @@ function ThemedRootStack() {
           </Stack>
         </BiometricGate>
       </AuthGate>
-    </>
+      <AnimatedSplashOverlay ready={!isLoading} />
+    </View>
   );
 }
 
