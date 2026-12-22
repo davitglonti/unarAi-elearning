@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ka">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:;" />
+    <title>UnarAi — კავშირის შეცდომა</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 20% 20%, rgba(108, 43, 255, 0.22), transparent 50%),
+          linear-gradient(160deg, #0b0719 0%, #160e30 100%);
+        color: #ffffff;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        padding: 24px;
+      }
+      .panel {
+        width: 100%;
+        max-width: 460px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 24px;
+        padding: 36px 32px;
+        text-align: center;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      }
+      .logo {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        margin-bottom: 18px;
+      }
+      h1 {
+        font-size: 21px;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.72);
+        margin-bottom: 24px;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      button {
+        border: none;
+        border-radius: 12px;
+        padding: 12px 18px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.15s ease, opacity 0.15s ease;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #6c2bff, #8b5cf6);
+        color: #ffffff;
+      }
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .meta {
+        margin-top: 18px;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <img class="logo" src="../assets/icon.png" alt="UnarAi" />
+      <h1>სერვერთან კავშირი ვერ დამყარდა</h1>
+      <p>
+        შეამოწმეთ ინტერნეტ-კავშირი ან დარწმუნდით, რომ ლოკალური სერვერი გაშვებულია, შემდეგ სცადეთ თავიდან.
+      </p>
+      <div class="actions">
+        <button class="btn-primary" id="retryBtn">თავიდან ცდა</button>
+        <button class="btn-secondary" id="liveBtn">გახსნა ონლაინ (unarai.com)</button>
+      </div>
+      <div class="meta" id="metaInfo"></div>
+    </div>
+    <script>
+      const retryBtn = document.getElementById('retryBtn');
+      const liveBtn = document.getElementById('liveBtn');
+      const metaInfo = document.getElementById('metaInfo');
+
+      retryBtn.addEventListener('click', () => {
+        if (window.unaraiDesktop?.retryLoad) {
+          window.unaraiDesktop.retryLoad();
+        } else {
+          window.location.reload();
+        }
+      });
+
+      liveBtn.addEventListener('click', () => {
+        if (window.unaraiDesktop?.switchMode) {
+          window.unaraiDesktop.switchMode('remote');
+        }
+      });
+
+      if (window.unaraiDesktop?.getAppInfo) {
+        window.unaraiDesktop.getAppInfo().then((info) => {
+          metaInfo.textContent = `UnarAi Desktop v${info.version} • რეჟიმი: ${info.appMode}`;
+        });
+      }
+    </script>
+  </body>
+</html>

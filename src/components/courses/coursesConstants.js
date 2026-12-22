@@ -110,6 +110,8 @@ export const INITIAL_FALLBACK_COURSES = [
   }
 ];
 
+import { resolveBackendUrl } from '../../services/api';
+
 export const MODERN_THUMBS = [
   'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=800&q=80',
   'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
@@ -123,6 +125,13 @@ export function formatDurationLabel(totalMinutes) {
   if (mins <= 0) return '15 საათი';
   if (mins < 60) return `${mins} წუთი`;
   return `${Math.round(mins / 60)} საათი`;
+}
+
+export function resolveCourseThumbnail(thumbnailUrl, idx = 0) {
+  if (!thumbnailUrl || String(thumbnailUrl).includes('explore_row_')) {
+    return MODERN_THUMBS[Math.abs(Number(idx) || 0) % MODERN_THUMBS.length];
+  }
+  return resolveBackendUrl(thumbnailUrl);
 }
 
 export function mapApiCourseToCard(c, idx) {

@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import {
   Lock, Award, CheckCircle, HelpCircle, Code, Play, Search,
   ChevronDown, ChevronUp, BookOpen, Check, Upload, Star,
-  BookmarkPlus, Clock
+  BookmarkPlus, Clock, Download, X, Trash2
 } from 'lucide-react';
 import { getLiveLessonRating } from '../../hooks/useLessonRatingsLive';
+import { api } from '../../services/api';
+import { useDesktopOfflineVideos, canDownloadLessonVideo } from '../../hooks/useDesktopOfflineVideos';
 
 export function PlayerCurriculumSidebar({
   courseContent,
@@ -33,6 +35,7 @@ export function PlayerCurriculumSidebar({
   const [quickNoteText, setQuickNoteText] = useState('');
   const [savingQuickNote, setSavingQuickNote] = useState(false);
   const [quickNoteSaved, setQuickNoteSaved] = useState(false);
+  const offline = useDesktopOfflineVideos(api.auth.getCurrentUser());
 
   const formatTimestampClock = (secs) => {
     const t = Math.max(0, Math.floor(Number(secs || 0)));
@@ -241,12 +244,27 @@ export function PlayerCurriculumSidebar({
                         !isExamFocusActive &&
                         Array.isArray(lessonChapters) &&
                         lessonChapters.length > 0;
+                      const lessonKey = String(lesson.id || '');
+                      const canDownloadThis =
+                        offline.isSupported &&
+                        isUnlocked &&
+                        !isLockedByExam &&
+                        canDownloadLessonVideo(lesson.videoUrl);
+                      const isDownloadedThis = Boolean(offline.downloadedById[lessonKey]);
+                      const downloadProg = offline.progressMap[lessonKey];
 
                       return (
                         <div key={lesson.id || lIdx} className="flex flex-col gap-1">
-                          <button
-                            type="button"
+                          <div
+                            role="button"
+                            tabIndex={0}
                             onClick={() => handleLessonSwitch(lesson)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleLessonSwitch(lesson);
+                              }
+                            }}
                             className={`w-full flex items-center justify-between p-2.5 rounded-lg text-left transition-colors ${
                               !isUnlocked || isLockedByExam
                                 ? 'text-[#777587] opacity-65 cursor-not-allowed'
@@ -277,6 +295,58 @@ export function PlayerCurriculumSidebar({
                             </div>
 
                             <div className="flex items-center gap-1.5 shrink-0">
+                              {canDownloadThis && (
+                                downloadProg ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      offline.cancelDownload(lesson.id);
+                                    }}
+                                    title="ჩამოტვირთვის გაუქმება"
+                                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold cursor-pointer ${
+                                      isCurrent
+                                        ? 'bg-white/20 text-white hover:bg-white/30'
+                                        : 'bg-[#F5F2FF] text-[#6D28D9] hover:bg-rose-50 hover:text-rose-600'
+                                    }`}
+                                  >
+                                    <span>{downloadProg.percent || 0}%</span>
+                                    <X className="w-2.5 h-2.5" />
+                                  </button>
+                                ) : isDownloadedThis ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      offline.deleteLesson(lesson.id);
+                                    }}
+                                    title="შენახულია ოფლაინ (დააჭირე წასაშლელად)"
+                                    className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                      isCurrent
+                                        ? 'text-emerald-300 hover:bg-white/15'
+                                        : 'text-emerald-600 hover:bg-rose-50 hover:text-rose-600'
+                                    }`}
+                                  >
+                                    <Check className="w-3.5 h-3.5" />
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      offline.downloadLesson({ lesson, course: courseContent });
+                                    }}
+                                    title="ოფლაინ შენახვა"
+                                    className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                      isCurrent
+                                        ? 'text-white/80 hover:text-white hover:bg-white/15'
+                                        : 'text-[#777587] hover:text-[#6D28D9] hover:bg-[#F5F2FF]'
+                                    }`}
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                  </button>
+                                )
+                              )}
                               {ratingsCount > 0 && (
                                 <span
                                   className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
@@ -300,7 +370,7 @@ export function PlayerCurriculumSidebar({
                                 {lesson.durationMinutes ? `${lesson.durationMinutes}:00` : '15:00'}
                               </span>
                             </div>
-                          </button>
+                          </div>
 
                           {/* Nested Collapsible Video Key Moments directly under the active lesson */}
                           {showNestedChapters && (

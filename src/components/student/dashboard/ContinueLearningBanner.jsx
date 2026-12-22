@@ -1,6 +1,7 @@
 import React from 'react';
 import { Play, Clock, Flame, Video } from 'lucide-react';
-import { resolveBackendUrl, resolveAuthorizedMediaUrl } from '../../../services/api';
+import { resolveAuthorizedMediaUrl } from '../../../services/api';
+import { resolveCourseThumbnail } from '../../courses/coursesConstants';
 import { formatWatchedTime } from '../../../utils/formatters';
 
 function formatClockSeconds(seconds) {
@@ -39,9 +40,8 @@ export function ContinueLearningBanner({
   const videoPercent = lessonTotalSeconds > 0 && posSeconds > 0
     ? Math.min(100, Math.max(4, Math.round((posSeconds / lessonTotalSeconds) * 100)))
     : (continueCourse.progressPercentage || 0);
-  const posterUrl = continueCourse.thumbnailUrl
-    ? resolveBackendUrl(continueCourse.thumbnailUrl)
-    : '/assets/course_placeholder.png';
+  const selectedIdx = Math.max(0, resumeCourses.findIndex((rc) => String(rc.courseId || rc.id) === activeCid));
+  const posterUrl = resolveCourseThumbnail(continueCourse.thumbnailUrl, selectedIdx);
   const canRenderDirectVideo =
     Boolean(continueCourse.lastWatchedVideoUrl) &&
     isDirectVideoFileUrl(continueCourse.lastWatchedVideoUrl) &&
@@ -157,7 +157,8 @@ export function ContinueLearningBanner({
                 src={posterUrl}
                 alt={continueCourse.title}
                 onError={(e) => {
-                  e.currentTarget.src = '/assets/course_placeholder.png';
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = resolveCourseThumbnail('', selectedIdx);
                 }}
                 className="w-full h-full object-cover opacity-85 group-hover:scale-[1.03] transition-transform duration-500"
               />
@@ -224,7 +225,7 @@ export function ContinueLearningBanner({
               const rcId = String(rc.courseId || rc.id);
               const isSelected = rcId === activeCid;
               const rcPos = Number(rc.lastWatchedPositionSeconds || 0);
-              const rcThumb = rc.thumbnailUrl ? resolveBackendUrl(rc.thumbnailUrl) : '/assets/course_placeholder.png';
+              const rcThumb = resolveCourseThumbnail(rc.thumbnailUrl, rcIdx);
               return (
                 <div
                   key={rcId || rcIdx}
@@ -248,7 +249,8 @@ export function ContinueLearningBanner({
                       src={rcThumb}
                       alt={rc.title}
                       onError={(e) => {
-                        e.currentTarget.src = '/assets/course_placeholder.png';
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = resolveCourseThumbnail('', rcIdx);
                       }}
                       className="w-full h-full object-cover"
                     />

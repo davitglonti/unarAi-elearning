@@ -4,6 +4,7 @@ import {
   Receipt, Bot, Flame, Heart, Crown, Mic
 } from 'lucide-react';
 import { api } from '../services/api';
+import { resolveCourseThumbnail } from '../components/courses/coursesConstants';
 import { hireApi } from '../services/api/hireApi';
 import { UnarFox } from '../components/UnarFox';
 import { getAvatarFrameMeta } from '../components/UnarAvatarFrame';
@@ -731,15 +732,19 @@ export default function StudentDashboardPage({ currentUser, setActivePage, onSel
               />
             ) : filteredCourses.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {filteredCourses.map((course) => (
+                {filteredCourses.map((course, courseIdx) => (
                   <div
                     key={course.courseId}
                     className="bg-white rounded-[24px] overflow-hidden border border-[#E2E8F0] shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group"
                   >
                     <div className="relative h-48 overflow-hidden bg-slate-100">
                       <img
-                        src={course.thumbnailUrl || '/assets/explore_row_1.webp'}
+                        src={resolveCourseThumbnail(course.thumbnailUrl, courseIdx)}
                         alt={course.title}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = resolveCourseThumbnail('', courseIdx);
+                        }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       {course.isCompleted ? (

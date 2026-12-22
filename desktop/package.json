@@ -1,0 +1,92 @@
+{
+  "name": "unarai-desktop",
+  "productName": "UnarAi",
+  "version": "1.0.0",
+  "description": "UnarAi — Online Learning & AI Mentor Desktop Application",
+  "author": "UnarAi",
+  "license": "MIT",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "cross-env UNARAI_APP_MODE=dev electron .",
+    "start": "electron .",
+    "start:live": "cross-env UNARAI_APP_MODE=remote electron .",
+    "prepare:icons": "node scripts/generate-ico.mjs",
+    "sync:web": "node scripts/sync-web-dist.mjs",
+    "build:win": "npm run prepare:icons && npm run sync:web && electron-builder --win",
+    "build:win:dir": "npm run prepare:icons && npm run sync:web && electron-builder --win --dir",
+    "build:win:live": "node -e \"require('fs').rmSync('web-dist', { recursive: true, force: true })\" && npm run prepare:icons && electron-builder --win"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12",
+    "png-to-ico": "^2.1.8"
+  },
+  "build": {
+    "appId": "com.unarai.desktop",
+    "productName": "UnarAi",
+    "copyright": "Copyright © 2026 UnarAi",
+    "asar": true,
+    "compression": "maximum",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "afterPack": "scripts/after-pack.cjs",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "web-dist/**/*",
+      "!web-dist/downloads/**",
+      "!web-dist/**/*.map",
+      "package.json"
+    ],
+    "protocols": [
+      {
+        "name": "UnarAi Protocol",
+        "schemes": [
+          "unarai"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "UnarAi-Setup-${version}-${arch}.${ext}",
+      "differentialPackage": false,
+      "include": "scripts/installer.nsh",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "UnarAi",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "UnarAi-Portable-${version}-${arch}.${ext}"
+    }
+  }
+}

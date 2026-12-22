@@ -177,9 +177,9 @@ export function useDesktopOfflineVideos(currentUser) {
   const getStreamUrl = useCallback(
     async (lessonId) => {
       if (!offlineApi || !lessonId) return null;
-      return offlineApi.getStreamUrl(lessonId);
+      return offlineApi.getStreamUrl(lessonId, userId);
     },
-    [offlineApi]
+    [offlineApi, userId]
   );
 
   return {

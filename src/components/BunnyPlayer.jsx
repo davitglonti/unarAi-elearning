@@ -109,8 +109,9 @@ export default function BunnyPlayer({
     }
 
     const resolveOffline = () => {
+      const uid = activeUser?.id || activeUser?.email || null;
       offlineApi
-        .getStreamUrl(lessonId)
+        .getStreamUrl(lessonId, uid)
         .then((url) => {
           if (active) setOfflineStreamUrl(url || '');
         })
