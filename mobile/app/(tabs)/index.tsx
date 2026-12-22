@@ -238,6 +238,57 @@ export default function MyCoursesScreen() {
               )}
             </View>
 
+            {/* Signature UnarAi Obsidian Continue Learning Banner */}
+            {continueCourse && (
+              <LinearGradient
+                colors={['#0F172A', '#0B0719', '#25145B']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.banner}
+              >
+                <View style={styles.bannerTop}>
+                  <View style={styles.bannerTag}>
+                    <Sparkles size={11} color="#6FFBBE" />
+                    <Text style={styles.bannerTagText}>სწავლის გაგრძელება</Text>
+                  </View>
+                  <Text style={styles.bannerPct}>
+                    {continueCourse.progressPercentage || 0}%
+                  </Text>
+                </View>
+
+                <Text style={styles.bannerTitle} numberOfLines={2}>
+                  {continueCourse.title}
+                </Text>
+                <Text style={styles.bannerSub} numberOfLines={1}>
+                  {continueCourse.instructorName} •{' '}
+                  {continueCourse.completedLessonsCount}/{continueCourse.totalLessonsCount}{' '}
+                  ლექცია
+                </Text>
+
+                <View style={styles.bannerBarTrack}>
+                  <LinearGradient
+                    colors={['#00C896', '#6C2BFF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[
+                      styles.bannerBarFill,
+                      {
+                        width: `${Math.max(6, continueCourse.progressPercentage || 0)}%`,
+                      },
+                    ]}
+                  />
+                </View>
+
+                <Pressable
+                  style={styles.bannerCta}
+                  onPress={() => openPlayer(continueCourse)}
+                >
+                  <Play size={15} color={colors.obsidian} fill={colors.obsidian} />
+                  <Text style={styles.bannerCtaText}>ლექციის გაგრძელება</Text>
+                </Pressable>
+              </LinearGradient>
+            )}
+
             {/* 3 Compact Stat Cards */}
             <View style={styles.statsRow}>
               <View
@@ -302,57 +353,6 @@ export default function MyCoursesScreen() {
               onPressDailyGoal={() => setWatchTimeModalOpen(true)}
               onPressFlashcards={() => router.push('/flashcards-review' as never)}
             />
-
-            {/* Signature UnarAi Obsidian Continue Learning Banner */}
-            {continueCourse && (
-              <LinearGradient
-                colors={['#0F172A', '#0B0719', '#25145B']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.banner}
-              >
-                <View style={styles.bannerTop}>
-                  <View style={styles.bannerTag}>
-                    <Sparkles size={11} color="#6FFBBE" />
-                    <Text style={styles.bannerTagText}>სწავლის გაგრძელება</Text>
-                  </View>
-                  <Text style={styles.bannerPct}>
-                    {continueCourse.progressPercentage || 0}%
-                  </Text>
-                </View>
-
-                <Text style={styles.bannerTitle} numberOfLines={2}>
-                  {continueCourse.title}
-                </Text>
-                <Text style={styles.bannerSub} numberOfLines={1}>
-                  {continueCourse.instructorName} •{' '}
-                  {continueCourse.completedLessonsCount}/{continueCourse.totalLessonsCount}{' '}
-                  ლექცია
-                </Text>
-
-                <View style={styles.bannerBarTrack}>
-                  <LinearGradient
-                    colors={['#00C896', '#6C2BFF']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[
-                      styles.bannerBarFill,
-                      {
-                        width: `${Math.max(6, continueCourse.progressPercentage || 0)}%`,
-                      },
-                    ]}
-                  />
-                </View>
-
-                <Pressable
-                  style={styles.bannerCta}
-                  onPress={() => openPlayer(continueCourse)}
-                >
-                  <Play size={15} color={colors.obsidian} fill={colors.obsidian} />
-                  <Text style={styles.bannerCtaText}>ლექციის გაგრძელება</Text>
-                </Pressable>
-              </LinearGradient>
-            )}
 
             {/* Filter Pills */}
             {courses.length > 0 && (

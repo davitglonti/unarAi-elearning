@@ -21,12 +21,20 @@ import {
   Bell,
   Camera,
   Check,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Fingerprint,
+  Headphones,
   KeyRound,
   Lock,
+  Mail,
   Moon,
+  Play,
   ShieldCheck,
   Sliders,
   User,
+  Wifi,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
@@ -107,6 +115,23 @@ export default function SettingsScreen() {
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [expanded, setExpanded] = useState<
+    Record<'profile' | 'goal' | 'speed' | 'password' | 'twoFa', boolean>
+  >({
+    profile: false,
+    goal: false,
+    speed: false,
+    password: false,
+    twoFa: false,
+  });
+
+  const toggleSection = (key: 'profile' | 'goal' | 'speed' | 'password' | 'twoFa') => {
+    setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const weeklyGoalLabel =
+    WEEKLY_GOALS.find((g) => g.minutes === weeklyGoalMinutes)?.label ||
+    `${Math.round(weeklyGoalMinutes / 60)} სთ`;
 
   const avatarUri = resolveBackendUrl(user?.avatarUrl);
 
@@ -342,263 +367,292 @@ export default function SettingsScreen() {
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
-        {/* 0. Profile Avatar Upload */}
+        {/* PROFILE GROUP */}
+        <Text style={[styles.groupLabel, { color: palette.textMuted }]}>პროფილი</Text>
         <View
           style={[
-            styles.card,
-            styles.avatarCard,
+            styles.groupCard,
             { backgroundColor: palette.card, borderColor: palette.border },
           ]}
         >
-          <View
-            style={[
-              styles.avatarCircle,
-              { backgroundColor: palette.violetLight, borderColor: palette.border },
-            ]}
-          >
-            {avatarUri ? (
-              <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
-            ) : (
-              <User size={30} color={palette.violet} />
-            )}
-          </View>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-              პროფილის ფოტო
-            </Text>
-            <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-              აირჩიე ფოტო ტელეფონის გალერეიდან
-            </Text>
-            <Pressable
+          {/* Avatar row */}
+          <View style={[styles.row, styles.avatarCard]}>
+            <View
               style={[
-                styles.avatarBtn,
-                { backgroundColor: palette.violetLight },
-                uploadingAvatar && { opacity: 0.6 },
+                styles.avatarCircle,
+                { backgroundColor: palette.violetLight, borderColor: palette.border },
               ]}
-              onPress={handlePickAvatar}
-              disabled={uploadingAvatar}
             >
-              {uploadingAvatar ? (
-                <ActivityIndicator size="small" color={palette.violet} />
+              {avatarUri ? (
+                <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
               ) : (
-                <>
-                  <Camera size={15} color={palette.violet} />
-                  <Text style={[styles.avatarBtnText, { color: palette.violet }]}>
-                    ფოტოს შეცვლა
-                  </Text>
-                </>
+                <User size={26} color={palette.violet} />
               )}
-            </Pressable>
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                {fullName || 'პროფილის ფოტო'}
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                {user?.email || 'აირჩიე ფოტო ტელეფონის გალერეიდან'}
+              </Text>
+              <Pressable
+                style={[
+                  styles.avatarBtn,
+                  { backgroundColor: palette.violetLight },
+                  uploadingAvatar && { opacity: 0.6 },
+                ]}
+                onPress={handlePickAvatar}
+                disabled={uploadingAvatar}
+              >
+                {uploadingAvatar ? (
+                  <ActivityIndicator size="small" color={palette.violet} />
+                ) : (
+                  <>
+                    <Camera size={14} color={palette.violet} />
+                    <Text style={[styles.avatarBtnText, { color: palette.violet }]}>
+                      ფოტოს შეცვლა
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+            </View>
           </View>
-        </View>
 
-        {/* Appearance / Dark Mode */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.card, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.switchRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-              <Moon size={16} color={palette.violet} />
-              <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-                მუქი თემა (Dark Mode)
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          {/* Personal Info expandable row */}
+          <Pressable style={styles.row} onPress={() => toggleSection('profile')}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <User size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                პირადი ინფორმაცია
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]} numberOfLines={1}>
+                {headline || 'სახელი, პროფესია, ბიო და ვებგვერდი'}
               </Text>
             </View>
-            <Switch
-              value={isDark}
-              onValueChange={toggleDarkMode}
-              trackColor={{ false: palette.border, true: palette.violet }}
-              thumbColor={palette.white}
-            />
-          </View>
+            {expanded.profile ? (
+              <ChevronDown size={18} color={palette.textMuted} />
+            ) : (
+              <ChevronRight size={18} color={palette.textMuted} />
+            )}
+          </Pressable>
+
+          {expanded.profile && (
+            <View style={[styles.expandBody, { borderTopColor: palette.mutedBg }]}>
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: palette.textSecondary }]}>
+                  სახელი და გვარი
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                  value={fullName}
+                  onChangeText={setFullName}
+                  placeholder="შენი სახელი და გვარი"
+                  placeholderTextColor={palette.textMuted}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: palette.textSecondary }]}>
+                  პროფესია / სათაური
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                  value={headline}
+                  onChangeText={setHeadline}
+                  placeholder="მაგ. Frontend Developer"
+                  placeholderTextColor={palette.textMuted}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: palette.textSecondary }]}>
+                  ჩემს შესახებ (Bio)
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.textArea,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                  value={bio}
+                  onChangeText={setBio}
+                  placeholder="მოკლედ შენს გამოცდილებასა და მიზნებზე..."
+                  placeholderTextColor={palette.textMuted}
+                  multiline
+                  numberOfLines={3}
+                  textAlignVertical="top"
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: palette.textSecondary }]}>
+                  ვებგვერდი / პორტფოლიო
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                  value={website}
+                  onChangeText={setWebsite}
+                  placeholder="https://..."
+                  placeholderTextColor={palette.textMuted}
+                  autoCapitalize="none"
+                  keyboardType="url"
+                />
+              </View>
+            </View>
+          )}
         </View>
 
-        {/* 1. Personal Info */}
+        {/* LEARNING GROUP */}
+        <Text style={[styles.groupLabel, { color: palette.textMuted }]}>სწავლა</Text>
         <View
           style={[
-            styles.card,
+            styles.groupCard,
             { backgroundColor: palette.card, borderColor: palette.border },
           ]}
         >
-          <View style={styles.sectionHeader}>
-            <User size={16} color={palette.violet} />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-              პირადი ინფორმაცია
-            </Text>
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              სახელი და გვარი
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                  color: palette.textPrimary,
-                },
-              ]}
-              value={fullName}
-              onChangeText={setFullName}
-              placeholder="შენი სახელი და გვარი"
-              placeholderTextColor={palette.textMuted}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              პროფესია / სათაური
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                  color: palette.textPrimary,
-                },
-              ]}
-              value={headline}
-              onChangeText={setHeadline}
-              placeholder="მაგ. Frontend Developer"
-              placeholderTextColor={palette.textMuted}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              ჩემს შესახებ (Bio)
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                styles.textArea,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                  color: palette.textPrimary,
-                },
-              ]}
-              value={bio}
-              onChangeText={setBio}
-              placeholder="მოკლედ შენს გამოცდილებასა და მიზნებზე..."
-              placeholderTextColor={palette.textMuted}
-              multiline
-              numberOfLines={3}
-              textAlignVertical="top"
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              ვებგვერდი / პორტფოლიო
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                  color: palette.textPrimary,
-                },
-              ]}
-              value={website}
-              onChangeText={setWebsite}
-              placeholder="https://..."
-              placeholderTextColor={palette.textMuted}
-              autoCapitalize="none"
-              keyboardType="url"
-            />
-          </View>
-        </View>
-
-        {/* 2. Learning Preferences */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.card, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.sectionHeader}>
-            <Sliders size={16} color={palette.violet} />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-              სწავლის პარამეტრები
-            </Text>
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              კვირის სასწავლო მიზანი
-            </Text>
-            <View style={styles.pillsRow}>
-              {WEEKLY_GOALS.map((g) => {
-                const active = weeklyGoalMinutes === g.minutes;
-                return (
-                  <Pressable
-                    key={g.minutes}
-                    style={[
-                      styles.pill,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
-                      active && { backgroundColor: palette.violet, borderColor: palette.violet },
-                    ]}
-                    onPress={() => setWeeklyGoalMinutes(g.minutes)}
-                  >
-                    <Text
-                      style={[
-                        styles.pillText,
-                        { color: active ? palette.white : palette.textSecondary },
-                      ]}
-                    >
-                      {g.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+          {/* Weekly Goal */}
+          <Pressable style={styles.row} onPress={() => toggleSection('goal')}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Clock size={18} color={palette.violet} />
             </View>
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              ვიდეოს სტანდარტული სიჩქარე
-            </Text>
-            <View style={styles.pillsRow}>
-              {PLAYBACK_SPEEDS.map((spd) => {
-                const active = defaultPlaybackSpeed === spd;
-                return (
-                  <Pressable
-                    key={spd}
-                    style={[
-                      styles.pill,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
-                      active && { backgroundColor: palette.violet, borderColor: palette.violet },
-                    ]}
-                    onPress={() => setDefaultPlaybackSpeed(spd)}
-                  >
-                    <Text
-                      style={[
-                        styles.pillText,
-                        { color: active ? palette.white : palette.textSecondary },
-                      ]}
-                    >
-                      {spd}x
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
-                შემდეგი ლექციის ავტო-გაშვება
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                კვირის მიზანი
               </Text>
-              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-                ლექციის დასრულებისას ავტომატურად გადავიდეს შემდეგზე
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                {weeklyGoalLabel}
+              </Text>
+            </View>
+            {expanded.goal ? (
+              <ChevronDown size={18} color={palette.textMuted} />
+            ) : (
+              <ChevronRight size={18} color={palette.textMuted} />
+            )}
+          </Pressable>
+          {expanded.goal && (
+            <View style={[styles.expandBody, { borderTopColor: palette.mutedBg }]}>
+              <View style={styles.pillsRow}>
+                {WEEKLY_GOALS.map((g) => {
+                  const active = weeklyGoalMinutes === g.minutes;
+                  return (
+                    <Pressable
+                      key={g.minutes}
+                      style={[
+                        styles.pill,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                        active && { backgroundColor: palette.violet, borderColor: palette.violet },
+                      ]}
+                      onPress={() => setWeeklyGoalMinutes(g.minutes)}
+                    >
+                      <Text
+                        style={[
+                          styles.pillText,
+                          { color: active ? palette.white : palette.textSecondary },
+                        ]}
+                      >
+                        {g.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          {/* Default Video Speed */}
+          <Pressable style={styles.row} onPress={() => toggleSection('speed')}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Play size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                ვიდეოს სიჩქარე
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                {defaultPlaybackSpeed}x
+              </Text>
+            </View>
+            {expanded.speed ? (
+              <ChevronDown size={18} color={palette.textMuted} />
+            ) : (
+              <ChevronRight size={18} color={palette.textMuted} />
+            )}
+          </Pressable>
+          {expanded.speed && (
+            <View style={[styles.expandBody, { borderTopColor: palette.mutedBg }]}>
+              <View style={styles.pillsRow}>
+                {PLAYBACK_SPEEDS.map((spd) => {
+                  const active = defaultPlaybackSpeed === spd;
+                  return (
+                    <Pressable
+                      key={spd}
+                      style={[
+                        styles.pill,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                        active && { backgroundColor: palette.violet, borderColor: palette.violet },
+                      ]}
+                      onPress={() => setDefaultPlaybackSpeed(spd)}
+                    >
+                      <Text
+                        style={[
+                          styles.pillText,
+                          { color: active ? palette.white : palette.textSecondary },
+                        ]}
+                      >
+                        {spd}x
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          {/* Auto-play next lesson */}
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Play size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                ავტო-გაშვება
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                შემდეგი ლექცია
               </Text>
             </View>
             <Switch
@@ -608,70 +662,20 @@ export default function SettingsScreen() {
               thumbColor={palette.white}
             />
           </View>
-        </View>
-
-        {/* 3. Notifications */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.card, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.sectionHeader}>
-            <Bell size={16} color={palette.violet} />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-              შეტყობინებები
-            </Text>
-          </View>
-
-          <View style={styles.switchRow}>
-            <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
-              ელფოსტის შეტყობინებები
-            </Text>
-            <Switch
-              value={emailNotificationsEnabled}
-              onValueChange={setEmailNotificationsEnabled}
-              trackColor={{ false: palette.border, true: palette.violet }}
-              thumbColor={palette.white}
-            />
-          </View>
 
           <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
 
-          <View style={styles.switchRow}>
-            <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
-              კვირის მიზნის შეხსენება
-            </Text>
-            <Switch
-              value={weeklyGoalReminderEnabled}
-              onValueChange={setWeeklyGoalReminderEnabled}
-              trackColor={{ false: palette.border, true: palette.violet }}
-              thumbColor={palette.white}
-            />
-          </View>
-
-          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
-
-          <View style={styles.switchRow}>
-            <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
-              კურსების განახლებები
-            </Text>
-            <Switch
-              value={courseUpdatesEnabled}
-              onValueChange={setCourseUpdatesEnabled}
-              trackColor={{ false: palette.border, true: palette.violet }}
-              thumbColor={palette.white}
-            />
-          </View>
-          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
-
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
-                ფონური მოსმენა ჩაკეცილ ეკრანზე
+          {/* Background Audio */}
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Headphones size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                ფონური მოსმენა
               </Text>
-              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-                ხმა გაგრძელდება დაბლოკილ ეკრანზეც (80%-იან ბარიერში ითვლება მხოლოდ ღია ეკრანი)
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                ჩაკეცილ ეკრანზე (80% ბარიერში არ ითვლება)
               </Text>
             </View>
             <Switch
@@ -687,13 +691,50 @@ export default function SettingsScreen() {
 
           <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
 
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
-                დღის სწავლის Push შეხსენება (20:00)
+          {/* Wi-Fi only downloads */}
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Wifi size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                მხოლოდ Wi-Fi-ზე ჩამოტვირთვა
               </Text>
-              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-                ყოველდღიური სისტემური შეხსენება სტრიქის შესანარჩუნებლად
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                მობილური ინტერნეტის დაზოგვა
+              </Text>
+            </View>
+            <Switch
+              value={wifiOnlyDownloads}
+              onValueChange={(val) => {
+                setWifiOnlyState(val);
+                setWifiOnlyDownloads(val).catch(() => {});
+              }}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
+        </View>
+
+        {/* NOTIFICATIONS GROUP */}
+        <Text style={[styles.groupLabel, { color: palette.textMuted }]}>შეტყობინებები</Text>
+        <View
+          style={[
+            styles.groupCard,
+            { backgroundColor: palette.card, borderColor: palette.border },
+          ]}
+        >
+          {/* Daily Push Reminder */}
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Bell size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                შეხსენება
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                ყოველდღე 20:00
               </Text>
             </View>
             <Switch
@@ -715,23 +756,25 @@ export default function SettingsScreen() {
               thumbColor={palette.white}
             />
           </View>
+
           <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
 
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
-                მხოლოდ Wi-Fi-ზე ჩამოტვირთვა
+          {/* Email Notifications */}
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Mail size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                ელფოსტა
               </Text>
-              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-                დაიცავი მობილური ინტერნეტი — ოფლაინ ვიდეოები ჩამოიტვირთება მხოლოდ Wi-Fi-ზე
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                ელფოსტის შეტყობინებები
               </Text>
             </View>
             <Switch
-              value={wifiOnlyDownloads}
-              onValueChange={(val) => {
-                setWifiOnlyState(val);
-                setWifiOnlyDownloads(val).catch(() => {});
-              }}
+              value={emailNotificationsEnabled}
+              onValueChange={setEmailNotificationsEnabled}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
             />
@@ -739,13 +782,422 @@ export default function SettingsScreen() {
 
           <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
 
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
-                თითის ანაბეჭდით / Face ID-ით დაცვა
+          {/* Weekly Goal Reminder */}
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Bell size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                კვირის მიზნის შეხსენება
               </Text>
-              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-                აპლიკაციის გახსნისას მოითხოვოს ბიომეტრიული დადასტურება
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                პროგრესის ყოველკვირეული შეტყობინება
+              </Text>
+            </View>
+            <Switch
+              value={weeklyGoalReminderEnabled}
+              onValueChange={setWeeklyGoalReminderEnabled}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          {/* Course Updates */}
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Bell size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                კურსის განახლებები
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                ახალი ლექციები და მასალები
+              </Text>
+            </View>
+            <Switch
+              value={courseUpdatesEnabled}
+              onValueChange={setCourseUpdatesEnabled}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
+        </View>
+
+        {/* SECURITY GROUP */}
+        <Text style={[styles.groupLabel, { color: palette.textMuted }]}>უსაფრთხოება</Text>
+        <View
+          style={[
+            styles.groupCard,
+            { backgroundColor: palette.card, borderColor: palette.border },
+          ]}
+        >
+          {/* Change Password */}
+          <Pressable style={styles.row} onPress={() => toggleSection('password')}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Lock size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                პაროლის შეცვლა
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                {newPassword ? 'ახალი პაროლი შეყვანილია' : 'სურვილისამებრ'}
+              </Text>
+            </View>
+            {expanded.password ? (
+              <ChevronDown size={18} color={palette.textMuted} />
+            ) : (
+              <ChevronRight size={18} color={palette.textMuted} />
+            )}
+          </Pressable>
+          {expanded.password && (
+            <View style={[styles.expandBody, { borderTopColor: palette.mutedBg }]}>
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: palette.textSecondary }]}>
+                  მიმდინარე პაროლი
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                  value={currentPassword}
+                  onChangeText={setCurrentPassword}
+                  placeholder="••••••••"
+                  placeholderTextColor={palette.textMuted}
+                  secureTextEntry
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: palette.textSecondary }]}>
+                  ახალი პაროლი
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  placeholder="მინიმუმ 6 სიმბოლო"
+                  placeholderTextColor={palette.textMuted}
+                  secureTextEntry
+                />
+              </View>
+            </View>
+          )}
+
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          {/* Two-Factor Authentication */}
+          <Pressable style={styles.row} onPress={() => toggleSection('twoFa')}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <ShieldCheck
+                size={18}
+                color={is2faEnabled ? palette.emerald : palette.violet}
+              />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                ორფაქტორიანი დაცვა
+              </Text>
+              <Text
+                style={[
+                  styles.rowSub,
+                  { color: is2faEnabled ? palette.emerald : palette.textMuted },
+                ]}
+              >
+                {is2faEnabled ? 'ჩართულია' : 'გამორთულია'}
+              </Text>
+            </View>
+            {expanded.twoFa ? (
+              <ChevronDown size={18} color={palette.textMuted} />
+            ) : (
+              <ChevronRight size={18} color={palette.textMuted} />
+            )}
+          </Pressable>
+          {expanded.twoFa && (
+            <View style={[styles.expandBody, { borderTopColor: palette.mutedBg }]}>
+              <Text style={[styles.switchSub, { color: palette.textSecondary }]}>
+                {is2faEnabled
+                  ? `ანგარიში დაცულია Authenticator აპით. დარჩენილი Recovery კოდები: ${recoveryRemaining}`
+                  : 'დაიცავი ანგარიში Google Authenticator / Authy 6-ნიშნა კოდით.'}
+              </Text>
+
+              {recoveryCodes && recoveryCodes.length > 0 && (
+                <View
+                  style={[
+                    styles.recoveryBox,
+                    { backgroundColor: palette.surface, borderColor: palette.emerald },
+                  ]}
+                >
+                  <Text style={[styles.label, { color: palette.emerald }]}>
+                    შეინახე ერთჯერადი Recovery კოდები:
+                  </Text>
+                  <View style={styles.recoveryGrid}>
+                    {recoveryCodes.map((rc) => (
+                      <Text
+                        key={rc}
+                        selectable
+                        style={[
+                          styles.recoveryChip,
+                          {
+                            backgroundColor: palette.card,
+                            color: palette.textPrimary,
+                            borderColor: palette.border,
+                          },
+                        ]}
+                      >
+                        {rc}
+                      </Text>
+                    ))}
+                  </View>
+                </View>
+              )}
+
+              {!is2faEnabled ? (
+                twoFaSetup ? (
+                  <View style={{ gap: 10 }}>
+                    <View
+                      style={[
+                        styles.secretBox,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                      ]}
+                    >
+                      <Text style={[styles.label, { color: palette.textMuted }]}>
+                        საიდუმლო გასაღები (დააკოპირე Authenticator-ში):
+                      </Text>
+                      <Text
+                        selectable
+                        style={[styles.secretText, { color: palette.textPrimary }]}
+                      >
+                        {twoFaSetup.secret}
+                      </Text>
+                      {twoFaSetup.otpAuthUri ? (
+                        <Pressable
+                          style={[
+                            styles.twoFaSmallBtn,
+                            { backgroundColor: palette.violetLight, marginTop: 6 },
+                          ]}
+                          onPress={() => {
+                            Linking.openURL(twoFaSetup.otpAuthUri).catch(() => {
+                              Alert.alert(
+                                'Authenticator აპი',
+                                'დააკოპირე ზემოთ მოცემული საიდუმლო გასაღები შენს Authenticator აპში.'
+                              );
+                            });
+                          }}
+                        >
+                          <KeyRound size={14} color={palette.violet} />
+                          <Text style={[styles.twoFaSmallBtnText, { color: palette.violet }]}>
+                            Authenticator აპში გახსნა
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+
+                    <TextInput
+                      style={[
+                        styles.input,
+                        {
+                          backgroundColor: palette.surface,
+                          borderColor: palette.border,
+                          color: palette.textPrimary,
+                        },
+                      ]}
+                      value={twoFaCode}
+                      onChangeText={setTwoFaCode}
+                      placeholder="შეიყვანე 6-ნიშნა კოდი"
+                      placeholderTextColor={palette.textMuted}
+                      keyboardType="number-pad"
+                    />
+
+                    <View style={styles.twoFaBtnRow}>
+                      <Pressable
+                        style={[
+                          styles.twoFaPrimaryBtn,
+                          { backgroundColor: palette.violet },
+                        ]}
+                        onPress={handleConfirm2faSetup}
+                        disabled={twoFaLoading}
+                      >
+                        {twoFaLoading ? (
+                          <ActivityIndicator size="small" color={palette.white} />
+                        ) : (
+                          <Text style={[styles.twoFaPrimaryText, { color: palette.white }]}>
+                            დადასტურება
+                          </Text>
+                        )}
+                      </Pressable>
+                      <Pressable
+                        style={[
+                          styles.twoFaCancelBtn,
+                          { borderColor: palette.border },
+                        ]}
+                        onPress={() => {
+                          setTwoFaSetup(null);
+                          setTwoFaCode('');
+                        }}
+                      >
+                        <Text style={{ color: palette.textSecondary, fontWeight: '700', fontSize: 13 }}>
+                          გაუქმება
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <Pressable
+                    style={[
+                      styles.twoFaSmallBtn,
+                      { backgroundColor: palette.violetLight },
+                    ]}
+                    onPress={handleStart2faSetup}
+                    disabled={twoFaLoading}
+                  >
+                    {twoFaLoading ? (
+                      <ActivityIndicator size="small" color={palette.violet} />
+                    ) : (
+                      <>
+                        <ShieldCheck size={15} color={palette.violet} />
+                        <Text style={[styles.twoFaSmallBtnText, { color: palette.violet }]}>
+                          2FA-ს ჩართვა
+                        </Text>
+                      </>
+                    )}
+                  </Pressable>
+                )
+              ) : twoFaActionMode !== 'none' ? (
+                <View style={{ gap: 10 }}>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: palette.surface,
+                        borderColor: palette.border,
+                        color: palette.textPrimary,
+                      },
+                    ]}
+                    value={twoFaCode}
+                    onChangeText={setTwoFaCode}
+                    placeholder="6-ნიშნა ან Recovery კოდი"
+                    placeholderTextColor={palette.textMuted}
+                    autoCapitalize="characters"
+                  />
+                  {twoFaActionMode === 'disable' && (
+                    <TextInput
+                      style={[
+                        styles.input,
+                        {
+                          backgroundColor: palette.surface,
+                          borderColor: palette.border,
+                          color: palette.textPrimary,
+                        },
+                      ]}
+                      value={twoFaDisablePassword}
+                      onChangeText={setTwoFaDisablePassword}
+                      placeholder="პაროლი (თუ ელფოსტით ხარ დარეგისტრირებული)"
+                      placeholderTextColor={palette.textMuted}
+                      secureTextEntry
+                    />
+                  )}
+                  <View style={styles.twoFaBtnRow}>
+                    <Pressable
+                      style={[
+                        styles.twoFaPrimaryBtn,
+                        {
+                          backgroundColor:
+                            twoFaActionMode === 'disable' ? palette.danger : palette.violet,
+                        },
+                      ]}
+                      onPress={
+                        twoFaActionMode === 'disable' ? handleDisable2fa : handleRegenRecovery
+                      }
+                      disabled={twoFaLoading}
+                    >
+                      {twoFaLoading ? (
+                        <ActivityIndicator size="small" color={palette.white} />
+                      ) : (
+                        <Text style={[styles.twoFaPrimaryText, { color: palette.white }]}>
+                          {twoFaActionMode === 'disable' ? '2FA-ს გამორთვა' : 'კოდების განახლება'}
+                        </Text>
+                      )}
+                    </Pressable>
+                    <Pressable
+                      style={[styles.twoFaCancelBtn, { borderColor: palette.border }]}
+                      onPress={() => {
+                        setTwoFaActionMode('none');
+                        setTwoFaCode('');
+                        setTwoFaDisablePassword('');
+                      }}
+                    >
+                      <Text style={{ color: palette.textSecondary, fontWeight: '700', fontSize: 13 }}>
+                        გაუქმება
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.twoFaBtnRow}>
+                  <Pressable
+                    style={[
+                      styles.twoFaSmallBtn,
+                      { backgroundColor: palette.violetLight, flex: 1 },
+                    ]}
+                    onPress={() => {
+                      setTwoFaActionMode('regen');
+                      setTwoFaCode('');
+                    }}
+                  >
+                    <KeyRound size={14} color={palette.violet} />
+                    <Text style={[styles.twoFaSmallBtnText, { color: palette.violet }]}>
+                      Recovery კოდები
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={[
+                      styles.twoFaSmallBtn,
+                      { backgroundColor: palette.dangerBg, flex: 1 },
+                    ]}
+                    onPress={() => {
+                      setTwoFaActionMode('disable');
+                      setTwoFaCode('');
+                    }}
+                  >
+                    <Text style={[styles.twoFaSmallBtnText, { color: palette.danger }]}>
+                      გამორთვა
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          )}
+
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          {/* Biometric Lock */}
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Fingerprint size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                ბიომეტრიული დაცვა
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                თითის ანაბეჭდი / Face ID
               </Text>
             </View>
             <Switch
@@ -776,351 +1228,37 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* 4. Optional Password Change */}
+        {/* APPEARANCE GROUP */}
+        <Text style={[styles.groupLabel, { color: palette.textMuted }]}>გარეგნობა</Text>
         <View
           style={[
-            styles.card,
+            styles.groupCard,
             { backgroundColor: palette.card, borderColor: palette.border },
           ]}
         >
-          <View style={styles.sectionHeader}>
-            <Lock size={16} color={palette.violet} />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-              პაროლის შეცვლა (სურვილისამებრ)
-            </Text>
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              მიმდინარე პაროლი
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                  color: palette.textPrimary,
-                },
-              ]}
-              value={currentPassword}
-              onChangeText={setCurrentPassword}
-              placeholder="••••••••"
-              placeholderTextColor={palette.textMuted}
-              secureTextEntry
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              ახალი პაროლი
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                  color: palette.textPrimary,
-                },
-              ]}
-              value={newPassword}
-              onChangeText={setNewPassword}
-              placeholder="მინიმუმ 6 სიმბოლო"
-              placeholderTextColor={palette.textMuted}
-              secureTextEntry
-            />
-          </View>
-        </View>
-
-        {/* 5. Two-Factor Authentication (2FA) */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.card, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.sectionHeader}>
-            <ShieldCheck
-              size={16}
-              color={is2faEnabled ? palette.emerald : palette.violet}
-            />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary, flex: 1 }]}>
-              ორფაქტორიანი დაცვა (2FA)
-            </Text>
-            <View
-              style={[
-                styles.twoFaBadge,
-                {
-                  backgroundColor: is2faEnabled
-                    ? palette.emeraldBg
-                    : palette.mutedBg,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.twoFaBadgeText,
-                  { color: is2faEnabled ? palette.emerald : palette.textMuted },
-                ]}
-              >
-                {is2faEnabled ? 'ჩართულია' : 'გამორთულია'}
-              </Text>
-            </View>
-          </View>
-
-          <Text style={[styles.switchSub, { color: palette.textSecondary }]}>
-            {is2faEnabled
-              ? `ანგარიში დაცულია Authenticator აპით. დარჩენილი Recovery კოდები: ${recoveryRemaining}`
-              : 'დაიცავი ანგარიში Google Authenticator / Authy 6-ნიშნა კოდით.'}
-          </Text>
-
-          {/* Newly generated Recovery Codes display */}
-          {recoveryCodes && recoveryCodes.length > 0 && (
-            <View
-              style={[
-                styles.recoveryBox,
-                { backgroundColor: palette.surface, borderColor: palette.emerald },
-              ]}
-            >
-              <Text style={[styles.label, { color: palette.emerald }]}>
-                შეინახე ერთჯერადი Recovery კოდები:
-              </Text>
-              <View style={styles.recoveryGrid}>
-                {recoveryCodes.map((rc) => (
-                  <Text
-                    key={rc}
-                    selectable
-                    style={[
-                      styles.recoveryChip,
-                      {
-                        backgroundColor: palette.card,
-                        color: palette.textPrimary,
-                        borderColor: palette.border,
-                      },
-                    ]}
-                  >
-                    {rc}
-                  </Text>
-                ))}
-              </View>
-            </View>
-          )}
-
-          {!is2faEnabled ? (
-            twoFaSetup ? (
-              <View style={{ gap: 10 }}>
-                <View
-                  style={[
-                    styles.secretBox,
-                    { backgroundColor: palette.surface, borderColor: palette.border },
-                  ]}
-                >
-                  <Text style={[styles.label, { color: palette.textMuted }]}>
-                    საიდუმლო გასაღები (დააკოპირე Authenticator-ში):
-                  </Text>
-                  <Text
-                    selectable
-                    style={[styles.secretText, { color: palette.textPrimary }]}
-                  >
-                    {twoFaSetup.secret}
-                  </Text>
-                  {twoFaSetup.otpAuthUri ? (
-                    <Pressable
-                      style={[
-                        styles.twoFaSmallBtn,
-                        { backgroundColor: palette.violetLight, marginTop: 6 },
-                      ]}
-                      onPress={() => {
-                        Linking.openURL(twoFaSetup.otpAuthUri).catch(() => {
-                          Alert.alert(
-                            'Authenticator აპი',
-                            'დააკოპირე ზემოთ მოცემული საიდუმლო გასაღები შენს Authenticator აპში.'
-                          );
-                        });
-                      }}
-                    >
-                      <KeyRound size={14} color={palette.violet} />
-                      <Text style={[styles.twoFaSmallBtnText, { color: palette.violet }]}>
-                        Authenticator აპში გახსნა
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.border,
-                      color: palette.textPrimary,
-                    },
-                  ]}
-                  value={twoFaCode}
-                  onChangeText={setTwoFaCode}
-                  placeholder="შეიყვანე 6-ნიშნა კოდი"
-                  placeholderTextColor={palette.textMuted}
-                  keyboardType="number-pad"
-                />
-
-                <View style={styles.twoFaBtnRow}>
-                  <Pressable
-                    style={[
-                      styles.twoFaPrimaryBtn,
-                      { backgroundColor: palette.violet },
-                    ]}
-                    onPress={handleConfirm2faSetup}
-                    disabled={twoFaLoading}
-                  >
-                    {twoFaLoading ? (
-                      <ActivityIndicator size="small" color={palette.white} />
-                    ) : (
-                      <Text style={[styles.twoFaPrimaryText, { color: palette.white }]}>
-                        დადასტურება
-                      </Text>
-                    )}
-                  </Pressable>
-                  <Pressable
-                    style={[
-                      styles.twoFaCancelBtn,
-                      { borderColor: palette.border },
-                    ]}
-                    onPress={() => {
-                      setTwoFaSetup(null);
-                      setTwoFaCode('');
-                    }}
-                  >
-                    <Text style={{ color: palette.textSecondary, fontWeight: '700', fontSize: 13 }}>
-                      გაუქმება
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              <Pressable
-                style={[
-                  styles.twoFaSmallBtn,
-                  { backgroundColor: palette.violetLight },
-                ]}
-                onPress={handleStart2faSetup}
-                disabled={twoFaLoading}
-              >
-                {twoFaLoading ? (
-                  <ActivityIndicator size="small" color={palette.violet} />
-                ) : (
-                  <>
-                    <ShieldCheck size={15} color={palette.violet} />
-                    <Text style={[styles.twoFaSmallBtnText, { color: palette.violet }]}>
-                      2FA-ს ჩართვა
-                    </Text>
-                  </>
-                )}
-              </Pressable>
-            )
-          ) : twoFaActionMode !== 'none' ? (
-            <View style={{ gap: 10 }}>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: palette.surface,
-                    borderColor: palette.border,
-                    color: palette.textPrimary,
-                  },
-                ]}
-                value={twoFaCode}
-                onChangeText={setTwoFaCode}
-                placeholder="6-ნიშნა ან Recovery კოდი"
-                placeholderTextColor={palette.textMuted}
-                autoCapitalize="characters"
-              />
-              {twoFaActionMode === 'disable' && (
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.border,
-                      color: palette.textPrimary,
-                    },
-                  ]}
-                  value={twoFaDisablePassword}
-                  onChangeText={setTwoFaDisablePassword}
-                  placeholder="პაროლი (თუ ელფოსტით ხარ დარეგისტრირებული)"
-                  placeholderTextColor={palette.textMuted}
-                  secureTextEntry
-                />
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              {isDark ? (
+                <Moon size={18} color={palette.violet} />
+              ) : (
+                <Sliders size={18} color={palette.violet} />
               )}
-              <View style={styles.twoFaBtnRow}>
-                <Pressable
-                  style={[
-                    styles.twoFaPrimaryBtn,
-                    {
-                      backgroundColor:
-                        twoFaActionMode === 'disable' ? palette.danger : palette.violet,
-                    },
-                  ]}
-                  onPress={
-                    twoFaActionMode === 'disable' ? handleDisable2fa : handleRegenRecovery
-                  }
-                  disabled={twoFaLoading}
-                >
-                  {twoFaLoading ? (
-                    <ActivityIndicator size="small" color={palette.white} />
-                  ) : (
-                    <Text style={[styles.twoFaPrimaryText, { color: palette.white }]}>
-                      {twoFaActionMode === 'disable' ? '2FA-ს გამორთვა' : 'კოდების განახლება'}
-                    </Text>
-                  )}
-                </Pressable>
-                <Pressable
-                  style={[styles.twoFaCancelBtn, { borderColor: palette.border }]}
-                  onPress={() => {
-                    setTwoFaActionMode('none');
-                    setTwoFaCode('');
-                    setTwoFaDisablePassword('');
-                  }}
-                >
-                  <Text style={{ color: palette.textSecondary, fontWeight: '700', fontSize: 13 }}>
-                    გაუქმება
-                  </Text>
-                </Pressable>
-              </View>
             </View>
-          ) : (
-            <View style={styles.twoFaBtnRow}>
-              <Pressable
-                style={[
-                  styles.twoFaSmallBtn,
-                  { backgroundColor: palette.violetLight, flex: 1 },
-                ]}
-                onPress={() => {
-                  setTwoFaActionMode('regen');
-                  setTwoFaCode('');
-                }}
-              >
-                <KeyRound size={14} color={palette.violet} />
-                <Text style={[styles.twoFaSmallBtnText, { color: palette.violet }]}>
-                  Recovery კოდები
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[
-                  styles.twoFaSmallBtn,
-                  { backgroundColor: palette.dangerBg, flex: 1 },
-                ]}
-                onPress={() => {
-                  setTwoFaActionMode('disable');
-                  setTwoFaCode('');
-                }}
-              >
-                <Text style={[styles.twoFaSmallBtnText, { color: palette.danger }]}>
-                  გამორთვა
-                </Text>
-              </Pressable>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                მუქი თემა
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                {isDark ? 'ჩართულია' : 'გამორთულია'}
+              </Text>
             </View>
-          )}
+            <Switch
+              value={isDark}
+              onValueChange={toggleDarkMode}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
         </View>
 
         <Pressable
@@ -1152,7 +1290,55 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scroll: { padding: 16, gap: 14, paddingBottom: 40 },
+  scroll: { padding: 16, gap: 10, paddingBottom: 40 },
+  groupLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 6,
+    marginLeft: 6,
+    marginBottom: -2,
+  },
+  groupCard: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  rowIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowBody: {
+    flex: 1,
+    gap: 1,
+  },
+  rowTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  rowSub: {
+    fontSize: 12.5,
+    color: colors.textMuted,
+  },
+  expandBody: {
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    paddingTop: 12,
+    gap: 12,
+    borderTopWidth: 1,
+  },
   card: {
     backgroundColor: colors.card,
     borderRadius: 20,
