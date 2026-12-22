@@ -56,12 +56,15 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as
-        | { courseId?: string; targetPage?: string }
+        | { courseId?: string; lessonId?: string; targetPage?: string }
         | undefined;
       if (data?.courseId) {
         router.push({
           pathname: '/player/[courseId]',
-          params: { courseId: data.courseId },
+          params: {
+            courseId: data.courseId,
+            ...(data.lessonId ? { lessonId: data.lessonId } : {}),
+          },
         } as never);
       } else if (data?.targetPage === 'achievements') {
         router.push('/achievements' as never);

@@ -172,6 +172,7 @@ export interface CourseLearn {
   courseId: string;
   title: string;
   description: string;
+  thumbnailUrl?: string | null;
   progressPercentage: number;
   isOpenAccess: boolean;
   sections: SectionLearn[];

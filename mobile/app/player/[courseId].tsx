@@ -315,6 +315,7 @@ function NativeLessonVideoBox({
   courseTitle,
   lessonId,
   lessonTitle,
+  artworkUrl,
   initialPositionSeconds,
   fallbackDurationMinutes,
   defaultPlaybackSpeed = 1,
@@ -330,6 +331,7 @@ function NativeLessonVideoBox({
   courseTitle: string;
   lessonId: string;
   lessonTitle: string;
+  artworkUrl?: string;
   initialPositionSeconds: number;
   fallbackDurationMinutes: number;
   defaultPlaybackSpeed?: number;
@@ -356,6 +358,11 @@ function NativeLessonVideoBox({
     [videoUrl, quality, isOffline]
   );
 
+  const resolvedArtwork = useMemo(() => {
+    const url = artworkUrl ? resolveBackendUrl(artworkUrl) : '';
+    return url && /^https?:\/\//i.test(url) ? url : undefined;
+  }, [artworkUrl]);
+
   const videoViewRef = useRef<VideoView>(null);
   const source = useMemo(() => {
     return {
@@ -364,9 +371,10 @@ function NativeLessonVideoBox({
       metadata: {
         title: lessonTitle || 'UnarAi ლექცია',
         artist: courseTitle || 'UnarAi',
+        ...(resolvedArtwork ? { artwork: resolvedArtwork } : {}),
       },
     };
-  }, [effectiveVideoUrl, authHeaders, lessonTitle, courseTitle]);
+  }, [effectiveVideoUrl, authHeaders, lessonTitle, courseTitle, resolvedArtwork]);
 
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
@@ -409,6 +417,9 @@ function NativeLessonVideoBox({
   const [barWidth, setBarWidth] = useState(1);
   const lastHeartbeatRef = useRef(0);
   const bgSessionRef = useRef<{ startedAtMs: number; startPosSec: number } | null>(null);
+  const pendingBgSecRef = useRef(0);
+  const lastBgPosSecRef = useRef(0);
+  const bgFlushInFlightRef = useRef(false);
   const appStateRef = useRef(AppState.currentState);
   const speedIdxRef = useRef(speedIdx);
   const bgEnabledRef = useRef(backgroundAudioEnabled);
@@ -424,37 +435,63 @@ function NativeLessonVideoBox({
 
   const queryClient = useQueryClient();
 
+  const finalizeActiveBgSegment = useCallback((curPosSec: number) => {
+    const session = bgSessionRef.current;
+    bgSessionRef.current = null;
+    if (!session) return;
+
+    const wallElapsedSec = (Date.now() - session.startedAtMs) / 1000;
+    const rawPosDeltaSec = curPosSec - session.startPosSec;
+    const activeRate = SPEEDS[speedIdxRef.current] || 1;
+    // Only credit background audio when playback position actually advanced (never count paused time)
+    if (wallElapsedSec < 1 || rawPosDeltaSec < 1) return;
+
+    const maxAllowedByWall = wallElapsedSec * Math.max(activeRate, 1) + 2;
+    const segmentSec = Math.min(rawPosDeltaSec, maxAllowedByWall);
+    if (segmentSec < 1) return;
+
+    pendingBgSecRef.current += segmentSec;
+    lastBgPosSecRef.current = Math.max(lastBgPosSecRef.current, curPosSec);
+  }, []);
+
   const flushBackgroundAudio = useCallback(
     (curPosSec: number) => {
-      const session = bgSessionRef.current;
-      bgSessionRef.current = null;
-      if (!session) return;
+      finalizeActiveBgSegment(curPosSec);
+      if (bgFlushInFlightRef.current) return;
 
-      const wallElapsedSec = Math.floor((Date.now() - session.startedAtMs) / 1000);
-      const rawPosDeltaSec = Math.floor(curPosSec - session.startPosSec);
-      const activeRate = SPEEDS[speedIdxRef.current] || 1;
-      // Only credit background audio when playback position actually advanced (never count paused time)
-      if (wallElapsedSec < 2 || rawPosDeltaSec < 2) return;
+      const toSend = Math.min(1800, Math.round(pendingBgSecRef.current));
+      if (toSend < 1) return;
 
-      const maxAllowedByWall = Math.floor(wallElapsedSec * Math.max(activeRate, 1) + 2);
-      const creditedBgSec = Math.min(1800, Math.min(rawPosDeltaSec, maxAllowedByWall));
-      if (creditedBgSec < 2) return;
-
+      pendingBgSecRef.current = Math.max(0, pendingBgSecRef.current - toSend);
+      bgFlushInFlightRef.current = true;
       lastHeartbeatRef.current = Date.now();
+      const posToReport = Math.floor(Math.max(curPosSec, lastBgPosSecRef.current));
+
       api.learning
-        .recordWatchTime(courseId, lessonId, creditedBgSec, Math.floor(curPosSec), true)
+        .recordWatchTime(courseId, lessonId, toSend, posToReport, true)
         .then(() => {
           queryClient.invalidateQueries({ queryKey: ['student-watch-stats'] });
         })
-        .catch(() => {});
+        .catch(() => {
+          // Restore seconds on transient network failure so the next resume/heartbeat retries them
+          pendingBgSecRef.current += toSend;
+        })
+        .finally(() => {
+          bgFlushInFlightRef.current = false;
+        });
     },
-    [courseId, lessonId, queryClient]
+    [courseId, lessonId, queryClient, finalizeActiveBgSegment]
   );
 
   const flushBackgroundAudioRef = useRef(flushBackgroundAudio);
   useEffect(() => {
     flushBackgroundAudioRef.current = flushBackgroundAudio;
   }, [flushBackgroundAudio]);
+
+  const finalizeActiveBgSegmentRef = useRef(finalizeActiveBgSegment);
+  useEffect(() => {
+    finalizeActiveBgSegmentRef.current = finalizeActiveBgSegment;
+  }, [finalizeActiveBgSegment]);
 
   useEffect(() => {
     const sub = player.addListener('playingChange', ({ isPlaying: nextPlaying }) => {
@@ -468,7 +505,8 @@ function NativeLessonVideoBox({
             bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: cur };
           }
         } else if (bgSessionRef.current) {
-          flushBackgroundAudioRef.current(cur);
+          // Preserve exact listened seconds on pause without firing fragile background HTTP calls
+          finalizeActiveBgSegmentRef.current(cur);
         }
       }
     });
@@ -526,7 +564,7 @@ function NativeLessonVideoBox({
   useEffect(() => {
     return () => {
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-      if (bgSessionRef.current) {
+      if (bgSessionRef.current || pendingBgSecRef.current >= 1) {
         const cur =
           typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
             ? player.currentTime
@@ -545,10 +583,11 @@ function NativeLessonVideoBox({
 
   useEffect(() => {
     const interval = setInterval(() => {
-      const cur =
+      const exactCur =
         typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
-          ? Math.floor(player.currentTime)
+          ? player.currentTime
           : 0;
+      const cur = Math.floor(exactCur);
       const dur =
         typeof player.duration === 'number' && Number.isFinite(player.duration) && player.duration > 0
           ? Math.floor(player.duration)
@@ -559,41 +598,34 @@ function NativeLessonVideoBox({
       setIsPlaying(Boolean(player.playing));
       onTimeTick(cur);
 
+      const isBgAudio = AppState.currentState !== 'active';
+      if (isBgAudio) {
+        // Start tracking if playback began in background; flush only on resume/pause/unmount (never drop 14s ticks in Doze)
+        if (player.playing && !bgSessionRef.current && backgroundAudioEnabled) {
+          bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: exactCur };
+        }
+        return;
+      }
+
+      // Foreground: retry any pending background audio seconds first
+      if (pendingBgSecRef.current >= 1 && !bgFlushInFlightRef.current) {
+        flushBackgroundAudioRef.current(exactCur);
+        return;
+      }
+
       if (player.playing) {
-        const isBgAudio = AppState.currentState !== 'active';
-        if (isBgAudio) {
-          // If the user started playback while already in background, start tracking a session
-          if (!bgSessionRef.current && backgroundAudioEnabled) {
-            bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: cur };
-          }
-          // Flush live background ticks when JS stays awake (resets the session start so nothing is double-counted on resume)
-          const now = Date.now();
-          if (now - lastHeartbeatRef.current >= 14_000) {
-            if (bgSessionRef.current) {
-              flushBackgroundAudio(cur);
-              bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: cur };
-            } else {
-              lastHeartbeatRef.current = now;
-              api.learning
-                .recordWatchTime(courseId, lessonId, 15, cur, true)
-                .catch(() => {});
-            }
-          }
-        } else {
-          // Foreground video playback
-          const now = Date.now();
-          if (now - lastHeartbeatRef.current >= 14_000) {
-            lastHeartbeatRef.current = now;
-            api.learning
-              .recordWatchTime(courseId, lessonId, 15, cur, false)
-              .catch(() => {});
-          }
+        const now = Date.now();
+        if (now - lastHeartbeatRef.current >= 14_000) {
+          lastHeartbeatRef.current = now;
+          api.learning
+            .recordWatchTime(courseId, lessonId, 15, cur, false)
+            .catch(() => {});
         }
       }
     }, 500);
 
     return () => clearInterval(interval);
-  }, [player, courseId, lessonId, fallbackDurationMinutes, onTimeTick, backgroundAudioEnabled, flushBackgroundAudio]);
+  }, [player, courseId, lessonId, fallbackDurationMinutes, onTimeTick, backgroundAudioEnabled]);
 
   const handleToggleOverlay = () => {
     const next = !showOverlay;
@@ -919,10 +951,11 @@ function NativeLessonVideoBox({
 export default function CoursePlayerScreen() {
   usePreventScreenCapture();
 
-  const { courseId, title, lessonId: initialLessonId } = useLocalSearchParams<{
+  const { courseId, title, lessonId: initialLessonId, thumbnailUrl: paramThumbnailUrl } = useLocalSearchParams<{
     courseId: string;
     title?: string;
     lessonId?: string;
+    thumbnailUrl?: string;
   }>();
   const { token, user } = useAuth();
   const { palette } = useTheme();
@@ -1326,6 +1359,7 @@ export default function CoursePlayerScreen() {
                 courseTitle={contentQuery.data?.title || title || 'UnarAi'}
                 lessonId={activeLesson.id}
                 lessonTitle={activeLesson.title}
+                artworkUrl={contentQuery.data?.thumbnailUrl || paramThumbnailUrl}
                 initialPositionSeconds={activeLesson.lastWatchedPositionSeconds || 0}
                 fallbackDurationMinutes={activeLesson.durationMinutes}
                 defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}

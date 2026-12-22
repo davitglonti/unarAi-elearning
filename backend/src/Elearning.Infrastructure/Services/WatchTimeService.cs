@@ -163,8 +163,8 @@ public partial class WatchTimeService : IWatchTimeService
             }
             else if (isBackgroundAudio)
             {
-                // Without a prior heartbeat timestamp in cache, cap background flush conservatively at 30s
-                creditedSeconds = Math.Min(creditedSeconds, MaxVideoHeartbeatSeconds);
+                // Still bounded by MaxBackgroundAudioFlushSeconds (1800s), daily cap, per-lesson cap, and lesson duration
+                creditedSeconds = Math.Min(creditedSeconds, MaxBackgroundAudioFlushSeconds);
             }
         }
 

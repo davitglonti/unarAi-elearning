@@ -266,6 +266,7 @@ public class EnrollmentService : IEnrollmentService
             CourseId = course.Id,
             Title = course.Title,
             Description = course.Description,
+            ThumbnailUrl = course.ThumbnailUrl,
             ProgressPercentage = progressPercent,
             IsOpenAccess = course.IsOpenAccess,
             Sections = course.Sections.Select(s => new SectionLearnDto

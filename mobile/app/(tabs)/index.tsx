@@ -105,7 +105,11 @@ export default function MyCoursesScreen() {
   const openPlayer = (course: MyCourse) => {
     router.push({
       pathname: '/player/[courseId]',
-      params: { courseId: course.courseId, title: course.title },
+      params: {
+        courseId: course.courseId,
+        title: course.title,
+        ...(course.thumbnailUrl ? { thumbnailUrl: course.thumbnailUrl } : {}),
+      },
     } as never);
   };
 
