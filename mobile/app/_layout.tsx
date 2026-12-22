@@ -18,6 +18,11 @@ import { registerForPushNotificationsAsync } from '@/src/services/pushNotificati
 export { ErrorBoundary } from 'expo-router';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+try {
+  SplashScreen.setOptions({ duration: 0, fade: false });
+} catch {
+  // ignore on unsupported platforms
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,12 +38,6 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const { palette } = useTheme();
   const segments = useSegments();
   const router = useRouter();
-
-  useEffect(() => {
-    if (!isLoading) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
-  }, [isLoading]);
 
   useEffect(() => {
     if (isLoading) return;
