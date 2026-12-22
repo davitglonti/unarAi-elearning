@@ -33,36 +33,36 @@ export function AnimatedSplashOverlay({ ready }: AnimatedSplashOverlayProps) {
     SplashScreen.hideAsync().catch(() => {});
 
     Animated.sequence([
-      Animated.delay(80),
+      Animated.delay(100),
       Animated.parallel([
         Animated.timing(iconTranslateX, {
           toValue: -68,
-          duration: 440,
+          duration: 560,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(iconScale, {
           toValue: 0.72,
-          duration: 440,
+          duration: 560,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(wordOpacity, {
           toValue: 1,
-          duration: 360,
-          delay: 120,
+          duration: 440,
+          delay: 160,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(wordTranslateX, {
           toValue: 28,
-          duration: 420,
-          delay: 90,
+          duration: 520,
+          delay: 100,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]),
-      Animated.delay(320),
+      Animated.delay(540),
     ]).start(() => {
       setIntroDone(true);
     });
@@ -80,7 +80,7 @@ export function AnimatedSplashOverlay({ ready }: AnimatedSplashOverlayProps) {
     if (!ready || !introDone) return;
     Animated.timing(containerOpacity, {
       toValue: 0,
-      duration: 260,
+      duration: 340,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start(() => {
