@@ -355,20 +355,37 @@ function NativeLessonVideoBox({
     p.loop = false;
     p.playbackRate = SPEEDS[initialSpeedIdx];
     p.staysActiveInBackground = backgroundAudioEnabled;
-    p.showNowPlayingNotification = backgroundAudioEnabled;
+    p.showNowPlayingNotification = false;
     if (resumePosRef.current > 0) {
       p.currentTime = resumePosRef.current;
     }
   });
 
-  useEffect(() => {
-    player.staysActiveInBackground = backgroundAudioEnabled;
-    player.showNowPlayingNotification = backgroundAudioEnabled;
-  }, [player, backgroundAudioEnabled]);
-
   const [nowSec, setNowSec] = useState(initialPositionSeconds || 0);
   const [durSec, setDurSec] = useState(Math.max(0, (fallbackDurationMinutes || 0) * 60));
   const [isPlaying, setIsPlaying] = useState(false);
+
+  useEffect(() => {
+    player.staysActiveInBackground = backgroundAudioEnabled;
+    // Show Android/iOS media notification ONLY while actively playing so it never sticks at --:-- when paused or idle
+    player.showNowPlayingNotification = backgroundAudioEnabled && isPlaying;
+  }, [player, backgroundAudioEnabled, isPlaying]);
+
+  useEffect(() => {
+    const sub = player.addListener('playingChange', ({ isPlaying: nextPlaying }) => {
+      setIsPlaying(nextPlaying);
+      if (!nextPlaying) {
+        try {
+          player.showNowPlayingNotification = false;
+        } catch {
+          // ignore
+        }
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
   const [speedIdx, setSpeedIdx] = useState(initialSpeedIdx);
   const [showOverlay, setShowOverlay] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -398,8 +415,15 @@ function NativeLessonVideoBox({
   useEffect(() => {
     return () => {
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      try {
+        player.pause();
+        player.showNowPlayingNotification = false;
+        player.staysActiveInBackground = false;
+      } catch {
+        // ignore if player is already released
+      }
     };
-  }, []);
+  }, [player]);
 
   useEffect(() => {
     const interval = setInterval(() => {
