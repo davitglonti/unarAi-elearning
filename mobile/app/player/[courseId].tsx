@@ -391,7 +391,62 @@ function NativeLessonVideoBox({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [barWidth, setBarWidth] = useState(1);
   const lastHeartbeatRef = useRef(0);
+  const bgSessionRef = useRef<{ startedAtMs: number; startPosSec: number } | null>(null);
+  const appStateRef = useRef(AppState.currentState);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flushBackgroundAudio = useCallback(
+    (curPosSec: number) => {
+      const session = bgSessionRef.current;
+      bgSessionRef.current = null;
+      if (!session) return;
+
+      const wallElapsedSec = Math.floor((Date.now() - session.startedAtMs) / 1000);
+      const rawPosDeltaSec = Math.floor(curPosSec - session.startPosSec);
+      const activeRate = SPEEDS[speedIdx] || 1;
+      // Only credit background audio when playback position actually advanced (never count paused time)
+      if (wallElapsedSec < 2 || rawPosDeltaSec < 2) return;
+
+      const maxAllowedByWall = Math.floor(wallElapsedSec * Math.max(activeRate, 1) + 2);
+      const creditedBgSec = Math.min(1800, Math.min(rawPosDeltaSec, maxAllowedByWall));
+      if (creditedBgSec < 2) return;
+
+      lastHeartbeatRef.current = Date.now();
+      api.learning
+        .recordWatchTime(courseId, lessonId, creditedBgSec, Math.floor(curPosSec), true)
+        .catch(() => {});
+    },
+    [courseId, lessonId, speedIdx]
+  );
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      const prevState = appStateRef.current;
+      appStateRef.current = nextState;
+
+      const cur =
+        typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
+          ? player.currentTime
+          : 0;
+
+      const wasActive = prevState === 'active';
+      const isNowActive = nextState === 'active';
+
+      if (wasActive && !isNowActive) {
+        if (player.playing && backgroundAudioEnabled) {
+          bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: cur };
+        } else {
+          bgSessionRef.current = null;
+        }
+      } else if (!wasActive && isNowActive) {
+        flushBackgroundAudio(cur);
+      }
+    });
+
+    return () => {
+      sub.remove();
+    };
+  }, [player, backgroundAudioEnabled, flushBackgroundAudio]);
 
   const scheduleAutoHide = useCallback((playing: boolean) => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
@@ -415,6 +470,13 @@ function NativeLessonVideoBox({
   useEffect(() => {
     return () => {
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (bgSessionRef.current) {
+        const cur =
+          typeof player.currentTime === 'number' && Number.isFinite(player.currentTime)
+            ? player.currentTime
+            : 0;
+        flushBackgroundAudio(cur);
+      }
       try {
         player.pause();
         player.showNowPlayingNotification = false;
@@ -423,7 +485,7 @@ function NativeLessonVideoBox({
         // ignore if player is already released
       }
     };
-  }, [player]);
+  }, [player, flushBackgroundAudio]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -442,19 +504,40 @@ function NativeLessonVideoBox({
       onTimeTick(cur);
 
       if (player.playing) {
-        const now = Date.now();
-        if (now - lastHeartbeatRef.current >= 14_000) {
-          lastHeartbeatRef.current = now;
-          const isBgAudio = AppState.currentState !== 'active';
-          api.learning
-            .recordWatchTime(courseId, lessonId, 15, cur, isBgAudio)
-            .catch(() => {});
+        const isBgAudio = AppState.currentState !== 'active';
+        if (isBgAudio) {
+          // If the user started playback while already in background, start tracking a session
+          if (!bgSessionRef.current && backgroundAudioEnabled) {
+            bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: cur };
+          }
+          // Flush live background ticks when JS stays awake (resets the session start so nothing is double-counted on resume)
+          const now = Date.now();
+          if (now - lastHeartbeatRef.current >= 14_000) {
+            if (bgSessionRef.current) {
+              flushBackgroundAudio(cur);
+              bgSessionRef.current = { startedAtMs: Date.now(), startPosSec: cur };
+            } else {
+              lastHeartbeatRef.current = now;
+              api.learning
+                .recordWatchTime(courseId, lessonId, 15, cur, true)
+                .catch(() => {});
+            }
+          }
+        } else {
+          // Foreground video playback
+          const now = Date.now();
+          if (now - lastHeartbeatRef.current >= 14_000) {
+            lastHeartbeatRef.current = now;
+            api.learning
+              .recordWatchTime(courseId, lessonId, 15, cur, false)
+              .catch(() => {});
+          }
         }
       }
     }, 500);
 
     return () => clearInterval(interval);
-  }, [player, courseId, lessonId, fallbackDurationMinutes, onTimeTick]);
+  }, [player, courseId, lessonId, fallbackDurationMinutes, onTimeTick, backgroundAudioEnabled, flushBackgroundAudio]);
 
   const handleToggleOverlay = () => {
     const next = !showOverlay;

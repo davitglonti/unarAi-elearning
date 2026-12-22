@@ -6,7 +6,7 @@ namespace Elearning.Application.DTOs;
 /// Payload sent by the video player heartbeat telemetry.
 /// User identity is always resolved server-side from validated JWT claims and never accepted in the payload.
 /// </summary>
-public class RecordWatchTimeDto
+public class RecordWatchTimeDto : IValidatableObject
 {
     [Required]
     public Guid CourseId { get; set; }
@@ -14,7 +14,7 @@ public class RecordWatchTimeDto
     [Required]
     public Guid LessonId { get; set; }
 
-    [Range(1, 30, ErrorMessage = "Watched seconds must be between 1 and 30 seconds per heartbeat.")]
+    [Range(1, 1800, ErrorMessage = "Watched seconds must be between 1 and 30 (video) or up to 1800 (background audio flush).")]
     public int WatchedSeconds { get; set; }
 
     [Range(0, 86400, ErrorMessage = "Playback position must be between 0 and 86400 seconds.")]
@@ -24,6 +24,16 @@ public class RecordWatchTimeDto
     /// True when the heartbeat was recorded during mobile background audio listening (locked screen).
     /// </summary>
     public bool IsBackgroundAudio { get; set; } = false;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!IsBackgroundAudio && WatchedSeconds > 30)
+        {
+            yield return new ValidationResult(
+                "Watched seconds cannot exceed 30 seconds per video heartbeat.",
+                new[] { nameof(WatchedSeconds) });
+        }
+    }
 }
 
 public class RecordWatchTimeResponseDto

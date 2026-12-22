@@ -21,21 +21,30 @@ public partial class WatchTimeService
             _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
         };
 
+    private const int MaxVideoHeartbeatSeconds = 30;
+    private const int MaxBackgroundAudioFlushSeconds = 1800; // 30 minutes max single background-audio resume flush
+
     private static void ValidateRecordWatchTimeInput(
         Guid userId,
         Guid courseId,
         Guid lessonId,
         int watchedSeconds,
-        int? currentPositionSeconds)
+        int? currentPositionSeconds,
+        bool isBackgroundAudio = false)
     {
         if (watchedSeconds <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(watchedSeconds), "Watched seconds must be greater than 0.");
         }
 
-        if (watchedSeconds > 30)
+        var maxAllowed = isBackgroundAudio ? MaxBackgroundAudioFlushSeconds : MaxVideoHeartbeatSeconds;
+        if (watchedSeconds > maxAllowed)
         {
-            throw new ArgumentOutOfRangeException(nameof(watchedSeconds), "Watched seconds cannot exceed 30 seconds per heartbeat.");
+            throw new ArgumentOutOfRangeException(
+                nameof(watchedSeconds),
+                isBackgroundAudio
+                    ? $"Background audio flush cannot exceed {MaxBackgroundAudioFlushSeconds} seconds per request."
+                    : "Watched seconds cannot exceed 30 seconds per heartbeat.");
         }
 
         if (currentPositionSeconds.HasValue && currentPositionSeconds.Value < 0)

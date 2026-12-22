@@ -61,7 +61,7 @@ public partial class WatchTimeService : IWatchTimeService
         bool isBackgroundAudio = false)
     {
         // 1. Anti-cheat numeric bounds and required identifier validation
-        ValidateRecordWatchTimeInput(userId, courseId, lessonId, watchedSeconds, currentPositionSeconds);
+        ValidateRecordWatchTimeInput(userId, courseId, lessonId, watchedSeconds, currentPositionSeconds, isBackgroundAudio);
 
         // 2. Verify authenticated user exists
         var user = await _context.Users
@@ -145,17 +145,26 @@ public partial class WatchTimeService : IWatchTimeService
         var now = _utcNow();
         var creditedSeconds = watchedSeconds;
 
-        if (userGate != null && userGate.LastHeartbeatUtc.HasValue)
+        var maxPerRequest = isBackgroundAudio ? MaxBackgroundAudioFlushSeconds : MaxVideoHeartbeatSeconds;
+        if (userGate != null)
         {
-            var elapsedSec = (now - userGate.LastHeartbeatUtc.Value).TotalSeconds;
-            if (elapsedSec < MinHeartbeatIntervalSeconds)
+            if (userGate.LastHeartbeatUtc.HasValue)
             {
-                creditedSeconds = 0;
+                var elapsedSec = (now - userGate.LastHeartbeatUtc.Value).TotalSeconds;
+                if (elapsedSec < MinHeartbeatIntervalSeconds)
+                {
+                    creditedSeconds = 0;
+                }
+                else
+                {
+                    var maxByWallClock = Math.Min(maxPerRequest, (int)Math.Floor(elapsedSec * MaxPlaybackSpeedMultiplier) + 2);
+                    creditedSeconds = Math.Min(creditedSeconds, Math.Max(0, maxByWallClock));
+                }
             }
-            else
+            else if (isBackgroundAudio)
             {
-                var maxByWallClock = Math.Min(30, (int)Math.Floor(elapsedSec * MaxPlaybackSpeedMultiplier) + 2);
-                creditedSeconds = Math.Min(creditedSeconds, Math.Max(0, maxByWallClock));
+                // Without a prior heartbeat timestamp in cache, cap background flush conservatively at 30s
+                creditedSeconds = Math.Min(creditedSeconds, MaxVideoHeartbeatSeconds);
             }
         }
 
