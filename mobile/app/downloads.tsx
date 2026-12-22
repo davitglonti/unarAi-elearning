@@ -43,7 +43,6 @@ export default function DownloadsScreen() {
     totalBytes,
     removeDownload,
     removeCourseDownloads,
-    clearAllDownloads,
   } = useDownloads();
 
   const [expandedCourses, setExpandedCourses] = useState<Record<string, boolean>>({});
@@ -110,24 +109,6 @@ export default function DownloadsScreen() {
     );
   };
 
-  const handleClearAll = () => {
-    if (!downloads.length) return;
-    Alert.alert(
-      'ყველა ჩამოტვირთვის წაშლა',
-      `წავშალოთ ყველა ჩამოტვირთული ვიდეო (${downloads.length} ლექცია, ${formatBytes(totalBytes)})?`,
-      [
-        { text: 'გაუქმება', style: 'cancel' },
-        {
-          text: 'ყველას წაშლა',
-          style: 'destructive',
-          onPress: () => {
-            clearAllDownloads().catch(() => {});
-          },
-        },
-      ]
-    );
-  };
-
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: palette.surface }]}
@@ -165,13 +146,6 @@ export default function DownloadsScreen() {
             <WifiOff size={13} color="#C4B5FD" />
             <Text style={styles.statText}>{formatBytes(totalBytes)}</Text>
           </View>
-
-          {downloads.length > 0 && (
-            <Pressable style={styles.clearBtn} onPress={handleClearAll}>
-              <Trash2 size={13} color="#FCA5A5" />
-              <Text style={styles.clearBtnText}>გასუფთავება</Text>
-            </Pressable>
-          )}
         </View>
       </LinearGradient>
 
@@ -379,19 +353,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   statText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  clearBtn: {
-    marginLeft: 'auto',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(239, 68, 68, 0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(252, 165, 165, 0.3)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  clearBtnText: { color: '#FCA5A5', fontSize: 11.5, fontWeight: '700' },
   emptyCard: {
     borderRadius: 20,
     borderWidth: 1,

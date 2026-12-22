@@ -157,29 +157,40 @@ export function FlashcardsTab({ lessonId }: FlashcardsTabProps) {
       {/* Prev / Next Navigation */}
       <View style={styles.navRow}>
         <Pressable
-          style={[styles.navBtn, safeIdx === 0 && styles.navBtnDisabled]}
+          style={[styles.navBtn, styles.sideBtn, safeIdx === 0 && styles.navBtnDisabled]}
           onPress={() => goTo(safeIdx - 1)}
           disabled={safeIdx === 0}
         >
-          <ChevronLeft size={18} color={colors.textPrimary} />
-          <Text style={styles.navBtnText}>წინა</Text>
+          <ChevronLeft size={16} color={colors.textPrimary} />
+          <Text style={styles.navBtnText} numberOfLines={1}>
+            წინა
+          </Text>
         </Pressable>
 
         <Pressable
           style={[styles.navBtn, styles.flipBtn]}
           onPress={() => setIsFlipped((prev) => !prev)}
         >
-          <RotateCw size={15} color={colors.violet} />
-          <Text style={[styles.navBtnText, { color: colors.violet }]}>გადაბრუნება</Text>
+          <RotateCw size={14} color={colors.violet} />
+          <Text
+            style={[styles.navBtnText, { color: colors.violet }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
+            გადაბრუნება
+          </Text>
         </Pressable>
 
         <Pressable
-          style={[styles.navBtn, safeIdx === cards.length - 1 && styles.navBtnDisabled]}
+          style={[styles.navBtn, styles.sideBtn, safeIdx === cards.length - 1 && styles.navBtnDisabled]}
           onPress={() => goTo(safeIdx + 1)}
           disabled={safeIdx === cards.length - 1}
         >
-          <Text style={styles.navBtnText}>შემდეგი</Text>
-          <ChevronRight size={18} color={colors.textPrimary} />
+          <Text style={styles.navBtnText} numberOfLines={1}>
+            შემდეგი
+          </Text>
+          <ChevronRight size={16} color={colors.textPrimary} />
         </Pressable>
       </View>
     </ScrollView>
@@ -288,7 +299,6 @@ const createStyles = (colors: ThemePalette) =>
       gap: 8,
     },
     navBtn: {
-      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -297,9 +307,16 @@ const createStyles = (colors: ThemePalette) =>
       borderWidth: 1,
       borderColor: colors.border,
       paddingVertical: 12,
+      paddingHorizontal: 8,
       borderRadius: 12,
     },
+    sideBtn: {
+      flex: 0.9,
+    },
     flipBtn: {
+      flex: 1.45,
+      gap: 5,
+      paddingHorizontal: 10,
       backgroundColor: colors.violetLight,
       borderColor: colors.violet,
     },
