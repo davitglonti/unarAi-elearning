@@ -1,54 +1,63 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 
-const ICON_SRC = require('../../assets/images/unarai-icon.png');
+const SPLASH_ICON_SRC = require('../../assets/images/unarai-app-icon.png');
 
 interface AnimatedSplashOverlayProps {
   ready: boolean;
 }
 
 /**
- * Clean, minimal animated splash overlay:
- * Purple U logo + smooth horizontal "UnarAi" reveal right next to it.
+ * Seamless single-logo animated splash:
+ * Starts with the exact same centered U icon as the native splash (x=0),
+ * smoothly glides it left while revealing "UnarAi" beside it, then fades out.
  */
 export function AnimatedSplashOverlay({ ready }: AnimatedSplashOverlayProps) {
   const [visible, setVisible] = useState(true);
   const [introDone, setIntroDone] = useState(false);
 
   const containerOpacity = useRef(new Animated.Value(1)).current;
-  const iconScale = useRef(new Animated.Value(0.92)).current;
+  const iconTranslateX = useRef(new Animated.Value(0)).current;
+  const iconScale = useRef(new Animated.Value(1)).current;
   const wordOpacity = useRef(new Animated.Value(0)).current;
-  const wordTranslateX = useRef(new Animated.Value(-14)).current;
+  const wordTranslateX = useRef(new Animated.Value(16)).current;
 
   useEffect(() => {
     Animated.sequence([
+      Animated.delay(140),
       Animated.parallel([
-        Animated.spring(iconScale, {
-          toValue: 1,
-          friction: 7,
-          tension: 80,
+        Animated.timing(iconTranslateX, {
+          toValue: -74,
+          duration: 460,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(iconScale, {
+          toValue: 0.78,
+          duration: 460,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(wordOpacity, {
           toValue: 1,
-          duration: 420,
+          duration: 380,
           delay: 140,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(wordTranslateX, {
-          toValue: 0,
-          duration: 420,
-          delay: 140,
+          toValue: 36,
+          duration: 440,
+          delay: 100,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]),
-      Animated.delay(280),
+      Animated.delay(300),
     ]).start(() => {
       setIntroDone(true);
     });
-  }, [iconScale, wordOpacity, wordTranslateX]);
+  }, [iconScale, iconTranslateX, wordOpacity, wordTranslateX]);
 
   useEffect(() => {
     if (!ready || !introDone) return;
@@ -69,11 +78,20 @@ export function AnimatedSplashOverlay({ ready }: AnimatedSplashOverlayProps) {
       pointerEvents="auto"
       style={[styles.overlay, { opacity: containerOpacity }]}
     >
-      <Animated.View style={styles.row}>
-        <Animated.View style={{ transform: [{ scale: iconScale }] }}>
-          <Image source={ICON_SRC} style={styles.icon} resizeMode="contain" />
+      <View style={styles.stage}>
+        {/* Single U icon starting dead-center, then sliding left */}
+        <Animated.View
+          style={[
+            styles.centeredAbs,
+            {
+              transform: [{ translateX: iconTranslateX }, { scale: iconScale }],
+            },
+          ]}
+        >
+          <Image source={SPLASH_ICON_SRC} style={styles.icon} resizeMode="contain" />
         </Animated.View>
 
+        {/* UnarAi wordmark emerging right beside the glided icon */}
         <Animated.View
           style={[
             styles.wordRow,
@@ -86,7 +104,7 @@ export function AnimatedSplashOverlay({ ready }: AnimatedSplashOverlayProps) {
           <Text style={styles.wordMain}>Unar</Text>
           <Text style={styles.wordAccent}>Ai</Text>
         </Animated.View>
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 }
@@ -104,16 +122,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  row: {
-    flexDirection: 'row',
+  stage: {
+    width: 280,
+    height: 110,
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'center',
+  },
+  centeredAbs: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   icon: {
-    width: 58,
-    height: 58,
+    width: 96,
+    height: 96,
   },
   wordRow: {
+    position: 'absolute',
     flexDirection: 'row',
     alignItems: 'baseline',
   },
