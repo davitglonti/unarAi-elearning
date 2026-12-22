@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Platform,
   Pressable,
@@ -10,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
@@ -117,7 +117,7 @@ export default function NotificationsScreen() {
 
   const handleClearAll = () => {
     if (!visibleItems.length) return;
-    Alert.alert(
+    appAlert(
       'შეტყობინებების გასუფთავება',
       'გავასუფთაოთ ყველა მიმდინარე შეტყობინება?',
       [

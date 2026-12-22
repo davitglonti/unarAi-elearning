@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -76,7 +76,7 @@ export default function DownloadsScreen() {
   };
 
   const handleRemoveOne = (lessonId: string, lessonTitle: string, sizeBytes: number) => {
-    Alert.alert(
+    appAlert(
       'ვიდეოს წაშლა',
       `წავშალოთ „${lessonTitle}“ (${formatBytes(sizeBytes)}) ოფლაინ მეხსიერებიდან?`,
       [
@@ -93,7 +93,7 @@ export default function DownloadsScreen() {
   };
 
   const handleRemoveCourse = (group: CourseDownloadGroup) => {
-    Alert.alert(
+    appAlert(
       'კურსის ოფლაინ ვიდეოების წაშლა',
       `წავშალოთ „${group.courseTitle}“-ის ყველა ჩამოტვირთული ვიდეო (${group.lessons.length} ლექცია, ${formatBytes(group.totalBytes)})?`,
       [

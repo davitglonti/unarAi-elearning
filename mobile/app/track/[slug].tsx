@@ -1,13 +1,13 @@
 import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,10 +35,10 @@ export default function TrackDetailScreen() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['career-track', slug] });
       queryClient.invalidateQueries({ queryKey: ['career-tracks'] });
-      Alert.alert('წარმატება', 'კარიერული ტრეკი გააქტიურდა!');
+      appAlert('წარმატება', 'კარიერული ტრეკი გააქტიურდა!');
     },
     onError: (err) => {
-      Alert.alert(
+      appAlert(
         'შეცდომა',
         err instanceof Error ? err.message : 'ტრეკის დაწყება ვერ მოხერხდა.'
       );

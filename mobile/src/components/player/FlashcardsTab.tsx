@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft,
@@ -50,7 +50,7 @@ export function FlashcardsTab({ lessonId }: FlashcardsTabProps) {
       queryClient.invalidateQueries({ queryKey: ['lesson-flashcards', lessonId] });
     },
     onError: (err) => {
-      Alert.alert(
+      appAlert(
         'შეცდომა',
         err instanceof Error ? err.message : 'ფლეშქარდების გენერაცია ვერ მოხერხდა.'
       );

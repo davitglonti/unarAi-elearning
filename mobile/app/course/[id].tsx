@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -10,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -48,10 +48,10 @@ export default function CourseDetailScreen() {
       setReviewComment('');
       queryClient.invalidateQueries({ queryKey: ['course-reviews', id] });
       queryClient.invalidateQueries({ queryKey: ['course-detail', id] });
-      Alert.alert('მადლობა!', 'შენი შეფასება წარმატებით დაემატა.');
+      appAlert('მადლობა!', 'შენი შეფასება წარმატებით დაემატა.');
     },
     onError: (err) => {
-      Alert.alert(
+      appAlert(
         'შეცდომა',
         err instanceof Error ? err.message : 'შეფასების გაგზავნა ვერ მოხერხდა.'
       );
@@ -81,7 +81,7 @@ export default function CourseDetailScreen() {
       } as never);
     },
     onError: (err) => {
-      Alert.alert(
+      appAlert(
         'ჩაწერა ვერ მოხერხდა',
         err instanceof Error ? err.message : 'სცადე მოგვიანებით.'
       );
@@ -110,7 +110,7 @@ export default function CourseDetailScreen() {
       enrollMutation.mutate();
       return;
     }
-    Alert.alert(
+    appAlert(
       course.title,
       'ამ კურსზე წვდომის გასახსნელად გააქტიურე კურსი ან UnarAi Pro გამოწერა ვებგვერდზე unarai.com — შემდეგ კურსი ავტომატურად გაიხსნება აპლიკაციაში.'
     );

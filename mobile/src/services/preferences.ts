@@ -67,3 +67,49 @@ export function getBiometricLockEnabled(): Promise<boolean> {
 export function setBiometricLockEnabled(enabled: boolean): Promise<void> {
   return writeBool(BIOMETRIC_LOCK_KEY, enabled);
 }
+
+const BIOMETRIC_CREDS_KEY = 'unarai_biometric_creds';
+
+export interface BiometricCredentials {
+  email: string;
+  password: string;
+}
+
+export async function saveBiometricCredentials(
+  email: string,
+  password: string
+): Promise<void> {
+  if (Platform.OS === 'web' || !email.trim() || !password) return;
+  try {
+    await SecureStore.setItemAsync(
+      BIOMETRIC_CREDS_KEY,
+      JSON.stringify({ email: email.trim(), password })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function getBiometricCredentials(): Promise<BiometricCredentials | null> {
+  if (Platform.OS === 'web') return null;
+  try {
+    const raw = await SecureStore.getItemAsync(BIOMETRIC_CREDS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<BiometricCredentials>;
+    if (typeof parsed.email === 'string' && typeof parsed.password === 'string' && parsed.email && parsed.password) {
+      return { email: parsed.email, password: parsed.password };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearBiometricCredentials(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    await SecureStore.deleteItemAsync(BIOMETRIC_CREDS_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}

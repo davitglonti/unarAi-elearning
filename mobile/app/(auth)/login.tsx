@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import {
@@ -20,8 +21,10 @@ import {
   Award,
   Eye,
   EyeOff,
+  Fingerprint,
   Lock,
   Mail,
+  ScanFace,
   ShieldCheck,
   Sparkles,
   User,
@@ -32,6 +35,10 @@ import { api } from '@/src/api';
 import { signInWithGoogleNative } from '@/src/auth/googleSignIn';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/context/AuthContext';
+import {
+  getBiometricCredentials,
+  saveBiometricCredentials,
+} from '@/src/services/preferences';
 import { colors } from '@/src/theme/colors';
 
 function GoogleLogoIcon() {
@@ -80,8 +87,36 @@ export default function LoginScreen() {
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [biometricSubmitting, setBiometricSubmitting] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(false);
+  const [hasFaceId, setHasFaceId] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let mounted = true;
+    (async () => {
+      try {
+        const [hasHw, enrolled, types, creds] = await Promise.all([
+          LocalAuthentication.hasHardwareAsync(),
+          LocalAuthentication.isEnrolledAsync(),
+          LocalAuthentication.supportedAuthenticationTypesAsync(),
+          getBiometricCredentials(),
+        ]);
+        if (!mounted) return;
+        setHasFaceId(
+          types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)
+        );
+        setBiometricReady(Boolean(hasHw && enrolled && creds));
+      } catch {
+        if (mounted) setBiometricReady(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const showSub = Keyboard.addListener('keyboardDidShow', () => {
@@ -123,6 +158,10 @@ export default function LoginScreen() {
           ? await login(email, password)
           : await register(fullName, email, password);
 
+      if (res.token && res.user && Platform.OS !== 'web') {
+        saveBiometricCredentials(email, password).catch(() => {});
+      }
+
       if (res.requiresTwoFactor && res.twoFactorToken) {
         setTwoFactorToken(res.twoFactorToken);
         setTwoFactorCode('');
@@ -142,6 +181,49 @@ export default function LoginScreen() {
       setError(message);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    if (Platform.OS === 'web') return;
+    Keyboard.dismiss();
+    setError(null);
+    setNotice(null);
+    setBiometricSubmitting(true);
+    try {
+      const creds = await getBiometricCredentials();
+      if (!creds) {
+        setBiometricReady(false);
+        setError('ჯერ შედი ელფოსტითა და პაროლით, რათა სახის სკანირებით შესვლა გააქტიურდეს.');
+        return;
+      }
+      const auth = await LocalAuthentication.authenticateAsync({
+        promptMessage: hasFaceId
+          ? 'შესვლა სახის სკანირებით (Face ID)'
+          : 'ბიომეტრიული შესვლა',
+        cancelLabel: 'გაუქმება',
+        fallbackLabel: 'ტელეფონის კოდი',
+        disableDeviceFallback: false,
+      });
+      if (!auth.success) {
+        setError('ბიომეტრიული დადასტურება გაუქმდა.');
+        return;
+      }
+      const res = await login(creds.email, creds.password);
+      if (res.requiresTwoFactor && res.twoFactorToken) {
+        setTwoFactorToken(res.twoFactorToken);
+        setTwoFactorCode('');
+        setNotice(
+          res.message ||
+            'შეიყვანე 6-ნიშნა კოდი Authenticator აპლიკაციიდან ან ერთჯერადი Recovery კოდი.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'სახის სკანირებით შესვლა ვერ მოხერხდა.'
+      );
+    } finally {
+      setBiometricSubmitting(false);
     }
   };
 
@@ -699,6 +781,36 @@ export default function LoginScreen() {
               )}
             </Pressable>
 
+            {mode === 'login' && biometricReady && (
+              <Pressable
+                onPress={handleBiometricLogin}
+                disabled={submitting || googleSubmitting || biometricSubmitting}
+                style={({ pressed }) => [
+                  styles.biometricBtn,
+                  (submitting || googleSubmitting || biometricSubmitting || pressed) && {
+                    opacity: 0.85,
+                  },
+                ]}
+              >
+                {biometricSubmitting ? (
+                  <ActivityIndicator color={colors.violet} />
+                ) : (
+                  <>
+                    {hasFaceId ? (
+                      <ScanFace size={19} color={colors.violet} />
+                    ) : (
+                      <Fingerprint size={19} color={colors.violet} />
+                    )}
+                    <Text style={styles.biometricBtnText}>
+                      {hasFaceId
+                        ? 'სახის სკანირებით შესვლა'
+                        : 'ბიომეტრიით შესვლა'}
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+            )}
+
             <View style={styles.trustRow}>
               <ShieldCheck size={14} color={colors.emerald} />
               <Text style={styles.trustText}>
@@ -939,4 +1051,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   backToLoginText: { fontSize: 13.5, fontWeight: '700', color: colors.textSecondary },
+  biometricBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 10,
+    paddingVertical: 13,
+    borderRadius: 14,
+    backgroundColor: colors.violetLight,
+    borderWidth: 1,
+    borderColor: 'rgba(108, 43, 255, 0.28)',
+  },
+  biometricBtnText: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: colors.violet,
+  },
 });

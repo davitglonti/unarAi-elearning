@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
 import { AnimatedSplashOverlay } from '@/src/components/AnimatedSplashOverlay';
+import { AppAlertHost } from '@/src/components/AppAlertModal';
 import { BiometricGate } from '@/src/components/BiometricGate';
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
 import { DownloadsProvider } from '@/src/context/DownloadsContext';
@@ -234,6 +235,7 @@ export default function RootLayout() {
           <DownloadsProvider>
             <ThemedRootStack />
           </DownloadsProvider>
+          <AppAlertHost />
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

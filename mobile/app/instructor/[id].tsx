@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   Pressable,
@@ -13,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
@@ -231,7 +231,7 @@ export default function InstructorProfileScreen() {
       api.users.addInstructorReview(instructor?.id || id, rating, comment.trim()),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['instructor-profile', id, name] });
-      Alert.alert(
+      appAlert(
         'მადლობა შეფასებისთვის!',
         instructor?.myReview
           ? 'თქვენი შეფასება წარმატებით განახლდა.'
@@ -243,7 +243,7 @@ export default function InstructorProfileScreen() {
         err instanceof Error && err.message
           ? err.message
           : 'შეფასების გაგზავნა ვერ მოხერხდა.';
-      Alert.alert('შეფასება ვერ გაიგზავნა', msg);
+      appAlert('შეფასება ვერ გაიგზავნა', msg);
     },
   });
 

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   MessageSquare,
@@ -70,7 +70,7 @@ export function NotesQaTab({
       queryClient.invalidateQueries({ queryKey: ['lesson-notes', lessonId] });
     },
     onError: (err) =>
-      Alert.alert('შეცდომა', err instanceof Error ? err.message : 'ჩანაწერი ვერ შეინახა.'),
+      appAlert('შეცდომა', err instanceof Error ? err.message : 'ჩანაწერი ვერ შეინახა.'),
   });
 
   const deleteNoteMutation = useMutation({
@@ -88,7 +88,7 @@ export function NotesQaTab({
       queryClient.invalidateQueries({ queryKey: ['lesson-questions', lessonId] });
     },
     onError: (err) =>
-      Alert.alert('შეცდომა', err instanceof Error ? err.message : 'კითხვა ვერ გაიგზავნა.'),
+      appAlert('შეცდომა', err instanceof Error ? err.message : 'კითხვა ვერ გაიგზავნა.'),
   });
 
   const rateMutation = useMutation({

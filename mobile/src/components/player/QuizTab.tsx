@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   AppState,
   Modal,
   Platform,
@@ -12,6 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePreventScreenCapture } from 'expo-screen-capture';
@@ -157,7 +157,7 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
         setExamOpen(false);
         queryClient.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] });
       }
-      Alert.alert(
+      appAlert(
         'შეზღუდვა',
         err instanceof Error ? err.message : 'ტესტის გაგზავნა ვერ მოხერხდა.'
       );
@@ -200,7 +200,7 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
         }
         queryClient.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] });
       }
-      Alert.alert(
+      appAlert(
         'ტესტის დაწყება შეზღუდულია',
         err instanceof Error ? err.message : 'სცადე მოგვიანებით.'
       );
@@ -248,13 +248,13 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
           .catch(() => {});
 
         if (nextStrikes >= MAX_STRIKES) {
-          Alert.alert(
+          appAlert(
             'ტესტი ავტომატურად დასრულდა',
             `აპლიკაციიდან გასვლის ლიმიტი (${MAX_STRIKES}/${MAX_STRIKES}) ამოიწურა. შენი მიმდინარე პასუხები გაიგზავნა.`
           );
           triggerAutoSubmit(false, nextStrikes);
         } else {
-          Alert.alert(
+          appAlert(
             `გაფრთხილება (${nextStrikes}/${MAX_STRIKES})`,
             'ტესტის მიმდინარეობისას სხვა აპში გადასვლა აკრძალულია. 3 გაფრთხილების შემდეგ ტესტი ავტომატურად დასრულდება.'
           );
@@ -314,7 +314,7 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
       setExamOpen(false);
       return;
     }
-    Alert.alert(
+    appAlert(
       'ტესტიდან გასვლა',
       'ტესტის დრო ბაზაში გრძელდება. ნამდვილად გსურს დროებით დახურვა?',
       [
@@ -746,7 +746,7 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
                     disabled={submitMutation.isPending}
                     onPress={() => {
                       if (answeredCount < totalCount) {
-                        Alert.alert(
+                        appAlert(
                           'შეუვსებელი კითხვები',
                           `გაეცი პასუხი ${answeredCount}/${totalCount} კითხვას. მაინც დავასრულოთ ტესტი?`,
                           [

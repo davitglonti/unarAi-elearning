@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -49,7 +49,7 @@ export default function FlashcardsReviewScreen() {
       queryClient.invalidateQueries({ queryKey: ['student-watch-stats'] });
     },
     onError: (err) => {
-      Alert.alert(
+      appAlert(
         'შეცდომა',
         err instanceof Error ? err.message : 'შეფასება ვერ შეინახა.'
       );

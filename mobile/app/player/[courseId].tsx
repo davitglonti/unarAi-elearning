@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   AppState,
   Image,
   KeyboardAvoidingView,
@@ -16,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1088,7 +1088,7 @@ export default function CoursePlayerScreen() {
       queryClient.invalidateQueries({ queryKey: ['my-courses'] });
     },
     onError: (err) => {
-      Alert.alert(
+      appAlert(
         'შეცდომა',
         err instanceof Error ? err.message : 'სტატუსის განახლება ვერ მოხერხდა.'
       );
@@ -1179,7 +1179,7 @@ export default function CoursePlayerScreen() {
     (lesson: LessonLearn) => {
       const existing = getDownload(lesson.id);
       if (existing) {
-        Alert.alert(
+        appAlert(
           'ოფლაინ ვიდეოს წაშლა',
           `წავშალოთ „${lesson.title}“ (${formatBytes(existing.sizeBytes)}) ტელეფონის მეხსიერებიდან?`,
           [
@@ -1210,7 +1210,7 @@ export default function CoursePlayerScreen() {
         durationMinutes: lesson.durationMinutes || 0,
         videoUrl: lesson.videoUrl,
       }).catch((err) => {
-        Alert.alert(
+        appAlert(
           'ჩამოტვირთვა ვერ მოხერხდა',
           err instanceof Error ? err.message : 'სცადე თავიდან.'
         );
@@ -1331,7 +1331,7 @@ export default function CoursePlayerScreen() {
             isOffline
             onTimeTick={setCurrentSeconds}
             onOpenAiExplain={() =>
-              Alert.alert(
+              appAlert(
                 'ოფლაინ რეჟიმი',
                 'AI ახსნისთვის საჭიროა ინტერნეტთან კავშირი.'
               )
@@ -1575,7 +1575,7 @@ export default function CoursePlayerScreen() {
                           videoUrl: l.videoUrl || '',
                         }))
                       ).catch((err) => {
-                        Alert.alert(
+                        appAlert(
                           'ჩამოტვირთვა ვერ დაიწყო',
                           err instanceof Error ? err.message : 'სცადე თავიდან.'
                         );
@@ -1645,7 +1645,7 @@ export default function CoursePlayerScreen() {
                         ]}
                         onPress={() => {
                           if (!unlocked) {
-                            Alert.alert(
+                            appAlert(
                               'გაკვეთილი ჩაკეტილია',
                               'ამ გაკვეთილის გასახსნელად ჯერ დაასრულე წინა ლექცია.'
                             );

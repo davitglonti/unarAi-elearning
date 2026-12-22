@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Fingerprint } from 'lucide-react-native';
+import { Fingerprint, ScanFace } from 'lucide-react-native';
 
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/context/AuthContext';
@@ -11,9 +11,21 @@ import { getBiometricLockEnabled } from '@/src/services/preferences';
 export function BiometricGate({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
   const [locked, setLocked] = useState(false);
+  const [hasFaceId, setHasFaceId] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const backgroundAtRef = useRef<number | null>(null);
   const promptingRef = useRef(false);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    LocalAuthentication.supportedAuthenticationTypesAsync()
+      .then((types) => {
+        setHasFaceId(
+          types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)
+        );
+      })
+      .catch(() => {});
+  }, []);
 
   const promptUnlock = useCallback(async () => {
     if (Platform.OS === 'web' || promptingRef.current) return;
@@ -28,7 +40,9 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
       }
 
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'გახსენი UnarAi',
+        promptMessage: hasFaceId
+          ? 'გახსენი UnarAi სახის სკანირებით'
+          : 'გახსენი UnarAi',
         cancelLabel: 'გაუქმება',
         fallbackLabel: 'ტელეფონის კოდი',
         disableDeviceFallback: false,
@@ -44,7 +58,7 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
     } finally {
       promptingRef.current = false;
     }
-  }, []);
+  }, [hasFaceId]);
 
   // Lock on cold start when biometric lock is enabled
   useEffect(() => {
@@ -90,6 +104,8 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, [isAuthenticated, promptUnlock]);
 
+  const AuthIcon = hasFaceId ? ScanFace : Fingerprint;
+
   return (
     <View style={{ flex: 1 }}>
       {children}
@@ -102,16 +118,18 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
         >
           <BrandLogo variant="dark" size="lg" />
           <View style={styles.iconCircle}>
-            <Fingerprint size={44} color="#6FFBBE" />
+            <AuthIcon size={44} color="#6FFBBE" />
           </View>
           <Text style={styles.title}>აპლიკაცია დაბლოკილია</Text>
           <Text style={styles.sub}>
-            გასახსნელად გამოიყენე თითის ანაბეჭდი ან Face ID
+            გასახსნელად გამოიყენე სახის სკანირება (Face ID) ან თითის ანაბეჭდი
           </Text>
           {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
           <Pressable style={styles.btn} onPress={promptUnlock}>
-            <Fingerprint size={18} color="#0B0719" />
-            <Text style={styles.btnText}>განბლოკვა</Text>
+            <AuthIcon size={18} color="#0B0719" />
+            <Text style={styles.btnText}>
+              {hasFaceId ? 'სახის სკანირებით განბლოკვა' : 'განბლოკვა'}
+            </Text>
           </Pressable>
         </LinearGradient>
       )}

@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   Share,
@@ -9,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { appAlert } from '@/src/components/AppAlertModal';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
@@ -70,7 +70,7 @@ export default function ProfileScreen() {
   const hasProAccess = Boolean(user?.isSubscribed || hasB2BAccess);
 
   const handleLogout = () => {
-    Alert.alert('გასვლა', 'დარწმუნებული ხარ, რომ გინდა ანგარიშიდან გასვლა?', [
+    appAlert('გასვლა', 'დარწმუნებული ხარ, რომ გინდა ანგარიშიდან გასვლა?', [
       { text: 'გაუქმება', style: 'cancel' },
       { text: 'გასვლა', style: 'destructive', onPress: () => logout() },
     ]);
