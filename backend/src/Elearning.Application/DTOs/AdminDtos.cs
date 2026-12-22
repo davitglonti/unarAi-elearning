@@ -194,7 +194,8 @@ public class AdminReviewItemDto
 public class AdminBroadcastRequestDto
 {
     public string Audience { get; set; } = "All"; // All | Students | Instructors | Pro | B2B
-    public string Channel { get; set; } = "Both"; // InApp | Email | Both
+    public string Channel { get; set; } = "Both"; // InApp | Email | Both | Push
+    public bool SendPush { get; set; } = false;
     public string Title { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
     public string? TargetPage { get; set; }
@@ -204,6 +205,7 @@ public class AdminBroadcastResultDto
 {
     public int TargetUsers { get; set; }
     public int NotificationsSent { get; set; }
+    public int PushSent { get; set; }
     public int EmailsSent { get; set; }
     public int EmailFailures { get; set; }
     public string Audience { get; set; } = string.Empty;

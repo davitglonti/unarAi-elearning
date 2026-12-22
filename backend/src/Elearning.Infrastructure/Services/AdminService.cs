@@ -743,9 +743,11 @@ public class AdminService : IAdminService
             || string.Equals(channel, "Both", StringComparison.OrdinalIgnoreCase);
         var sendEmail = string.Equals(channel, "Email", StringComparison.OrdinalIgnoreCase)
             || string.Equals(channel, "Both", StringComparison.OrdinalIgnoreCase);
+        var sendPush = dto.SendPush
+            || string.Equals(channel, "Push", StringComparison.OrdinalIgnoreCase);
 
-        if (!sendInApp && !sendEmail)
-            throw new ArgumentException("გთხოვთ აირჩიოთ გაგზავნის არხი (პლატფორმა, ელ-ფოსტა ან ორივე).");
+        if (!sendInApp && !sendEmail && !sendPush)
+            throw new ArgumentException("გთხოვთ აირჩიოთ გაგზავნის არხი (პლატფორმა, ელ-ფოსტა, ტელეფონის Push ან კომბინაცია).");
 
         var now = DateTime.UtcNow;
         var usersQuery = _context.Users.AsNoTracking().Where(u => !u.IsDeleted && !u.IsSuspended && u.IsEmailVerified);
@@ -778,18 +780,18 @@ public class AdminService : IAdminService
         }
 
         var recipients = await usersQuery
-            .Select(u => new { u.Id, u.Email, u.FullName })
+            .Select(u => new { u.Id, u.Email, u.FullName, u.ExpoPushToken })
             .ToListAsync();
+
+        var safeTitle = title.Length > 200 ? title[..200] : title;
+        var safeMessage = message.Length > 1000 ? message[..1000] : message;
+        var safeTarget = string.IsNullOrWhiteSpace(dto.TargetPage)
+            ? null
+            : (dto.TargetPage.Trim().Length > 64 ? dto.TargetPage.Trim()[..64] : dto.TargetPage.Trim());
 
         var notificationsSent = 0;
         if (sendInApp && recipients.Count > 0)
         {
-            var safeTitle = title.Length > 200 ? title[..200] : title;
-            var safeMessage = message.Length > 1000 ? message[..1000] : message;
-            var safeTarget = string.IsNullOrWhiteSpace(dto.TargetPage)
-                ? null
-                : (dto.TargetPage.Trim().Length > 64 ? dto.TargetPage.Trim()[..64] : dto.TargetPage.Trim());
-
             var batch = recipients.Select(r => new Notification
             {
                 UserId = r.Id,
@@ -804,13 +806,29 @@ public class AdminService : IAdminService
             await _context.Notifications.AddRangeAsync(batch);
             await _context.SaveChangesAsync();
             notificationsSent = batch.Count;
+        }
 
-            await _notificationService.SendPushToUsersAsync(
-                recipients.Select(r => r.Id),
-                safeTitle,
-                safeMessage,
-                null,
-                safeTarget);
+        var pushSent = 0;
+        if (sendPush && recipients.Count > 0)
+        {
+            var pushUserIds = recipients
+                .Where(r => !string.IsNullOrWhiteSpace(r.ExpoPushToken) &&
+                            (r.ExpoPushToken!.StartsWith("ExponentPushToken[", StringComparison.Ordinal) ||
+                             r.ExpoPushToken!.StartsWith("ExpoPushToken[", StringComparison.Ordinal)))
+                .Select(r => r.Id)
+                .Distinct()
+                .ToList();
+
+            if (pushUserIds.Count > 0)
+            {
+                await _notificationService.SendPushToUsersAsync(
+                    pushUserIds,
+                    safeTitle,
+                    safeMessage,
+                    null,
+                    safeTarget);
+                pushSent = pushUserIds.Count;
+            }
         }
 
         var emailsSent = 0;
@@ -840,6 +858,7 @@ public class AdminService : IAdminService
         {
             TargetUsers = recipients.Count,
             NotificationsSent = notificationsSent,
+            PushSent = pushSent,
             EmailsSent = emailsSent,
             EmailFailures = emailFailures,
             Audience = audience,
