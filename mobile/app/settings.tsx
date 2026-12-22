@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as WebBrowser from 'expo-web-browser';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Bell,
@@ -33,6 +34,7 @@ import {
   Play,
   ShieldCheck,
   Sliders,
+  Trash2,
   User,
   Wifi,
 } from 'lucide-react-native';
@@ -65,7 +67,7 @@ const WEEKLY_GOALS = [
 const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
 export default function SettingsScreen() {
-  const { user, refreshProfile } = useAuth();
+  const { user, refreshProfile, logout } = useAuth();
   const { isDark, palette, toggleDarkMode } = useTheme();
 
   const [fullName, setFullName] = useState(user?.fullName || '');
@@ -100,6 +102,11 @@ export default function SettingsScreen() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
 
+  // Delete Account State
+  const [deleteConfirmEmail, setDeleteConfirmEmail] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
   // 2FA State
   const [is2faEnabled, setIs2faEnabled] = useState(Boolean(user?.isTwoFactorEnabled));
   const [recoveryRemaining, setRecoveryRemaining] = useState(
@@ -116,7 +123,7 @@ export default function SettingsScreen() {
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [activeSheet, setActiveSheet] = useState<
-    'profile' | 'goal' | 'speed' | 'password' | 'twoFa' | null
+    'profile' | 'goal' | 'speed' | 'password' | 'twoFa' | 'deleteAccount' | null
   >(null);
 
   const weeklyGoalLabel =
@@ -337,6 +344,50 @@ export default function SettingsScreen() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleDeleteAccount = async () => {
+    const trimmedEmail = deleteConfirmEmail.trim();
+    if (!trimmedEmail || trimmedEmail.toLowerCase() !== (user?.email || '').toLowerCase()) {
+      Alert.alert(
+        'დადასტურება საჭიროა',
+        'გთხოვ, შეიყვანე შენი ანგარიშის ზუსტი ელ-ფოსტა წაშლის დასადასტურებლად.'
+      );
+      return;
+    }
+
+    Alert.alert(
+      'ანგარიშის წაშლა',
+      'დარწმუნებული ხარ? ეს მოქმედება შეუქცევადია — შენი პირადი მონაცემები წაიშლება და წვდომა გაუქმდება.',
+      [
+        { text: 'გაუქმება', style: 'cancel' },
+        {
+          text: 'დიახ, წაშალე',
+          style: 'destructive',
+          onPress: async () => {
+            setDeletingAccount(true);
+            try {
+              await api.users.deleteAccount({
+                confirmEmail: trimmedEmail,
+                currentPassword: deletePassword || undefined,
+                reason: 'mobile_app_deletion',
+              });
+              setActiveSheet(null);
+              setDeleteConfirmEmail('');
+              setDeletePassword('');
+              await logout();
+            } catch (err) {
+              Alert.alert(
+                'შეცდომა',
+                err instanceof Error ? err.message : 'ანგარიშის წაშლა ვერ მოხერხდა.'
+              );
+            } finally {
+              setDeletingAccount(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   if (loadingProfile) {
@@ -781,6 +832,61 @@ export default function SettingsScreen() {
               thumbColor={palette.white}
             />
           </View>
+        </View>
+
+        {/* LEGAL & PRIVACY GROUP */}
+        <Text style={[styles.groupLabel, { color: palette.textMuted }]}>კონფიდენციალურობა</Text>
+        <View
+          style={[
+            styles.groupCard,
+            { backgroundColor: palette.card, borderColor: palette.border },
+          ]}
+        >
+          <Pressable
+            style={styles.row}
+            onPress={() => {
+              WebBrowser.openBrowserAsync('https://unarai.com/privacy-policy').catch(() => {
+                Linking.openURL('https://unarai.com/privacy-policy').catch(() => {});
+              });
+            }}
+          >
+            <View style={[styles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <ShieldCheck size={18} color={palette.violet} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                კონფიდენციალურობის პოლიტიკა
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                Privacy Policy • unarai.com
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.textMuted} />
+          </Pressable>
+
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          <Pressable
+            style={styles.row}
+            onPress={() => {
+              setDeleteConfirmEmail('');
+              setDeletePassword('');
+              setActiveSheet('deleteAccount');
+            }}
+          >
+            <View style={[styles.rowIcon, { backgroundColor: palette.dangerBg }]}>
+              <Trash2 size={18} color={palette.danger} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: palette.danger }]}>
+                ანგარიშის წაშლა
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.textMuted }]}>
+                პირადი მონაცემების შეუქცევადი წაშლა
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.danger} />
+          </Pressable>
         </View>
 
         <Pressable
@@ -1342,6 +1448,90 @@ export default function SettingsScreen() {
                     </View>
                   )}
                 </ScrollView>
+              </>
+            )}
+
+            {activeSheet === 'deleteAccount' && (
+              <>
+                <Text style={[styles.sheetTitle, { color: palette.danger }]}>
+                  ანგარიშის წაშლა
+                </Text>
+                <Text style={[styles.sheetSub, { color: palette.textMuted }]}>
+                  ეს მოქმედება შეუქცევადია. წაიშლება შენი პირადი მონაცემები და გაუქმდება წვდომა.
+                </Text>
+                <View style={{ gap: 12 }}>
+                  <View style={styles.field}>
+                    <Text style={[styles.label, { color: palette.textSecondary }]}>
+                      დასადასტურებლად შეიყვანე შენი ელ-ფოსტა ({user?.email || ''})
+                    </Text>
+                    <TextInput
+                      style={[
+                        styles.input,
+                        {
+                          backgroundColor: palette.surface,
+                          borderColor: palette.border,
+                          color: palette.textPrimary,
+                        },
+                      ]}
+                      value={deleteConfirmEmail}
+                      onChangeText={setDeleteConfirmEmail}
+                      placeholder={user?.email || 'email@example.com'}
+                      placeholderTextColor={palette.textMuted}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                    />
+                  </View>
+
+                  <View style={styles.field}>
+                    <Text style={[styles.label, { color: palette.textSecondary }]}>
+                      პაროლი (სურვილისამებრ — ელ-ფოსტით რეგისტრირებულებისთვის)
+                    </Text>
+                    <TextInput
+                      style={[
+                        styles.input,
+                        {
+                          backgroundColor: palette.surface,
+                          borderColor: palette.border,
+                          color: palette.textPrimary,
+                        },
+                      ]}
+                      value={deletePassword}
+                      onChangeText={setDeletePassword}
+                      placeholder="••••••••"
+                      placeholderTextColor={palette.textMuted}
+                      secureTextEntry
+                    />
+                  </View>
+                </View>
+
+                <View style={[styles.twoFaBtnRow, { marginTop: 10 }]}>
+                  <Pressable
+                    style={[
+                      styles.twoFaPrimaryBtn,
+                      { backgroundColor: palette.danger },
+                      deletingAccount && { opacity: 0.7 },
+                    ]}
+                    onPress={handleDeleteAccount}
+                    disabled={deletingAccount}
+                  >
+                    {deletingAccount ? (
+                      <ActivityIndicator size="small" color={palette.white} />
+                    ) : (
+                      <Text style={[styles.twoFaPrimaryText, { color: palette.white }]}>
+                        ანგარიშის წაშლა
+                      </Text>
+                    )}
+                  </Pressable>
+                  <Pressable
+                    style={[styles.twoFaCancelBtn, { borderColor: palette.border }]}
+                    onPress={() => setActiveSheet(null)}
+                    disabled={deletingAccount}
+                  >
+                    <Text style={{ color: palette.textSecondary, fontWeight: '700', fontSize: 13 }}>
+                      გაუქმება
+                    </Text>
+                  </Pressable>
+                </View>
               </>
             )}
           </View>

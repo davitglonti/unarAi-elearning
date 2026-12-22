@@ -562,6 +562,23 @@ export const usersApi = {
     }
     return data;
   },
+
+  async deleteAccount(payload: {
+    confirmEmail: string;
+    currentPassword?: string;
+    reason?: string;
+  }): Promise<{ success?: boolean; message?: string }> {
+    const res = await request<{ success?: boolean; message?: string }>('/users/account', {
+      method: 'DELETE',
+      body: JSON.stringify({
+        confirmEmail: payload.confirmEmail.trim(),
+        ...(payload.currentPassword ? { currentPassword: payload.currentPassword } : {}),
+        ...(payload.reason ? { reason: payload.reason.trim() } : {}),
+      }),
+    });
+    await clearStoredSession();
+    return res;
+  },
 };
 
 export const notificationsApi = {

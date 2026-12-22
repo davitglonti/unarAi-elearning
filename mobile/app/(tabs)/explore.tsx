@@ -50,14 +50,6 @@ const LEVEL_LABELS: Record<string, string> = {
   Advanced: 'გაღრმავებული',
 };
 
-const PRICE_PRESETS = [
-  { value: 'all', label: 'ყველა ფასი', min: null as number | null, max: null as number | null },
-  { value: 'free', label: 'უფასო (0 ₾)', min: 0, max: 0 },
-  { value: 'under200', label: '200 ₾-მდე', min: 0, max: 200 },
-  { value: '200to400', label: '200 ₾ – 400 ₾', min: 200, max: 400 },
-  { value: 'over400', label: '400 ₾ და მეტი', min: 400, max: null as number | null },
-] as const;
-
 const RATING_OPTIONS = [
   { value: 0, label: 'ყველა შეფასება' },
   { value: 4.5, label: '4.5 ★ და მეტი' },
@@ -76,12 +68,8 @@ const SORT_OPTIONS = [
   { value: 'popular', label: 'პოპულარობით' },
   { value: 'newest', label: 'უახლესი' },
   { value: 'rating', label: 'მაღალი რეიტინგით' },
-  { value: 'price_asc', label: 'ფასი: დაბლიდან' },
-  { value: 'price_desc', label: 'ფასი: მაღლიდან' },
   { value: 'duration_asc', label: 'ხანგრძლივობა: მოკლიდან' },
 ] as const;
-
-type PricePresetKey = (typeof PRICE_PRESETS)[number]['value'] | 'custom';
 
 function formatDurationShort(totalMinutes: number): string {
   if (!totalMinutes || totalMinutes <= 0) return '';
@@ -101,11 +89,6 @@ export default function ExploreScreen() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedLevel, setSelectedLevel] = useState('');
-  const [pricePreset, setPricePreset] = useState<PricePresetKey>('all');
-  const [customMinPrice, setCustomMinPrice] = useState('');
-  const [customMaxPrice, setCustomMaxPrice] = useState('');
-  const [debouncedMinPrice, setDebouncedMinPrice] = useState<number | null>(null);
-  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState<number | null>(null);
   const [minRating, setMinRating] = useState<number>(0);
   const [duration, setDuration] = useState('');
   const [popularOnly, setPopularOnly] = useState(false);
@@ -122,33 +105,6 @@ export default function ExploreScreen() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
-    const computeBounds = () => {
-      if (pricePreset === 'custom') {
-        const minVal =
-          customMinPrice.trim() !== '' && !Number.isNaN(Number(customMinPrice))
-            ? Number(customMinPrice)
-            : null;
-        const maxVal =
-          customMaxPrice.trim() !== '' && !Number.isNaN(Number(customMaxPrice))
-            ? Number(customMaxPrice)
-            : null;
-        setDebouncedMinPrice(minVal);
-        setDebouncedMaxPrice(maxVal);
-      } else {
-        const preset = PRICE_PRESETS.find((p) => p.value === pricePreset) || PRICE_PRESETS[0];
-        setDebouncedMinPrice(preset.min);
-        setDebouncedMaxPrice(preset.max);
-      }
-    };
-
-    if (pricePreset === 'custom') {
-      const timer = setTimeout(computeBounds, 300);
-      return () => clearTimeout(timer);
-    }
-    computeBounds();
-  }, [pricePreset, customMinPrice, customMaxPrice]);
-
   const categoriesQuery = useQuery({
     queryKey: ['catalog-categories'],
     queryFn: () => api.courses.getCategories(),
@@ -161,8 +117,6 @@ export default function ExploreScreen() {
       debouncedSearch,
       selectedCategory,
       selectedLevel,
-      debouncedMinPrice,
-      debouncedMaxPrice,
       minRating,
       duration,
       popularOnly,
@@ -173,8 +127,6 @@ export default function ExploreScreen() {
         search: debouncedSearch || undefined,
         category: selectedCategory !== 'All' ? selectedCategory : undefined,
         level: selectedLevel || undefined,
-        minPrice: debouncedMinPrice,
-        maxPrice: debouncedMaxPrice,
         minRating: minRating > 0 ? minRating : undefined,
         duration: duration || undefined,
         popularOnly: popularOnly || undefined,
@@ -203,34 +155,11 @@ export default function ExploreScreen() {
     return Array.from(unique).map((name) => ({ id: name, name, coursesCount: null }));
   }, [categoriesQuery.data, courses]);
 
-  const handlePricePresetChange = (next: PricePresetKey) => {
-    setPricePreset(next);
-    if (next !== 'custom') {
-      setCustomMinPrice('');
-      setCustomMaxPrice('');
-    }
-  };
-
-  const handleCustomMinChange = (val: string) => {
-    const cleaned = val.replace(/[^0-9.]/g, '');
-    setCustomMinPrice(cleaned);
-    setPricePreset(cleaned || customMaxPrice ? 'custom' : 'all');
-  };
-
-  const handleCustomMaxChange = (val: string) => {
-    const cleaned = val.replace(/[^0-9.]/g, '');
-    setCustomMaxPrice(cleaned);
-    setPricePreset(customMinPrice || cleaned ? 'custom' : 'all');
-  };
-
   const handleResetAllFilters = () => {
     setSearch('');
     setDebouncedSearch('');
     setSelectedCategory('All');
     setSelectedLevel('');
-    setPricePreset('all');
-    setCustomMinPrice('');
-    setCustomMaxPrice('');
     setMinRating(0);
     setDuration('');
     setPopularOnly(false);
@@ -251,18 +180,6 @@ export default function ExploreScreen() {
         key: 'level',
         label: LEVEL_LABELS[selectedLevel] || selectedLevel,
         onRemove: () => setSelectedLevel(''),
-      });
-    }
-    if (pricePreset !== 'all') {
-      const presetObj = PRICE_PRESETS.find((p) => p.value === pricePreset);
-      const priceLabel =
-        pricePreset === 'custom'
-          ? `${customMinPrice || '0'}₾ – ${customMaxPrice || '∞'}₾`
-          : presetObj?.label || '';
-      chips.push({
-        key: 'price',
-        label: priceLabel,
-        onRemove: () => handlePricePresetChange('all'),
       });
     }
     if (minRating > 0) {
@@ -291,9 +208,6 @@ export default function ExploreScreen() {
   }, [
     selectedCategory,
     selectedLevel,
-    pricePreset,
-    customMinPrice,
-    customMaxPrice,
     minRating,
     duration,
     popularOnly,
@@ -399,7 +313,7 @@ export default function ExploreScreen() {
                   (item.hasAccess || isFree) && { color: colors.emerald },
                 ]}
               >
-                {item.hasAccess ? 'გახსნა' : isFree ? 'უფასო' : `₾${item.price}`}
+                {item.hasAccess ? 'გახსნა' : isFree ? 'უფასო' : 'ნახვა'}
               </Text>
             </View>
           </View>
@@ -787,61 +701,7 @@ export default function ExploreScreen() {
                 </View>
               </View>
 
-              {/* 3. Price Presets + Custom Min/Max */}
-              <View style={styles.filterSection}>
-                <Text style={styles.filterSectionTitle}>ფასი</Text>
-                <View style={styles.pillWrapGrid}>
-                  {PRICE_PRESETS.map((p) => {
-                    const active = pricePreset === p.value;
-                    return (
-                      <Pressable
-                        key={p.value}
-                        style={[
-                          styles.sheetOptionChip,
-                          active && styles.sheetOptionChipActive,
-                        ]}
-                        onPress={() => handlePricePresetChange(p.value)}
-                      >
-                        <Text
-                          style={[
-                            styles.sheetOptionText,
-                            active && styles.sheetOptionTextActive,
-                          ]}
-                        >
-                          {p.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <View style={styles.customPriceRow}>
-                  <View style={styles.priceInputBox}>
-                    <Text style={styles.priceInputLabel}>მინ. (₾)</Text>
-                    <TextInput
-                      style={styles.priceInput}
-                      value={customMinPrice}
-                      onChangeText={handleCustomMinChange}
-                      placeholder="0"
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="numeric"
-                    />
-                  </View>
-                  <View style={styles.priceInputBox}>
-                    <Text style={styles.priceInputLabel}>მაქს. (₾)</Text>
-                    <TextInput
-                      style={styles.priceInput}
-                      value={customMaxPrice}
-                      onChangeText={handleCustomMaxChange}
-                      placeholder="500"
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="numeric"
-                    />
-                  </View>
-                </View>
-              </View>
-
-              {/* 4. Minimum Rating */}
+              {/* 3. Minimum Rating */}
               <View style={styles.filterSection}>
                 <Text style={styles.filterSectionTitle}>რეიტინგი</Text>
                 <View style={styles.twoColGrid}>

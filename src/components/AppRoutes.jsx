@@ -477,7 +477,7 @@ export function AppRoutes({
         />
       )}
 
-      {['faq', 'refund-policy', 'privacy-policy', 'terms'].includes(activePage) && (
+      {['faq', 'refund-policy', 'privacy-policy', 'delete-account', 'terms'].includes(activePage) && (
         <SupportLegalPage
           pageType={activePage}
           setActivePage={handleSafePageTransition}

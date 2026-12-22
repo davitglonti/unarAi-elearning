@@ -736,7 +736,7 @@ export default function InstructorProfileScreen() {
                               ]}
                             >
                               <Text style={styles.priceBadgeText}>
-                                {isFree ? 'უფასო' : `₾${course.price}`}
+                                {isFree ? 'უფასო' : 'ნახვა'}
                               </Text>
                             </View>
                           </View>

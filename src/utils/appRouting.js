@@ -65,6 +65,7 @@ export const resolveInitialPageHint = () => {
   if (clean === '/download' || clean === '/downloads') return 'download';
   if (clean === '/refund-policy') return 'refund-policy';
   if (clean === '/privacy-policy') return 'privacy-policy';
+  if (clean === '/delete-account') return 'delete-account';
   if (clean === '/terms') return 'terms';
   if (clean.startsWith('/certificates/') || clean.startsWith('/verify/certificate/') || clean.startsWith('/certificate/')) return 'certificate-detail';
   return 'not-found';
@@ -180,6 +181,8 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
       return '/refund-policy';
     case 'privacy-policy':
       return '/privacy-policy';
+    case 'delete-account':
+      return '/delete-account';
     case 'terms':
       return '/terms';
     case 'certificate-detail': {

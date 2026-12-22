@@ -423,6 +423,11 @@ export function buildPageSeoConfig({
       description = 'პერსონალური მონაცემების დამუშავებისა და უსაფრთხოების წესები UnarAi პლატფორმაზე.';
       break;
 
+    case 'delete-account':
+      title = `ანგარიშის წაშლა | ${SITE_NAME}`;
+      description = 'ინსტრუქცია UnarAi ანგარიშისა და პერსონალური მონაცემების წაშლის შესახებ.';
+      break;
+
     case 'refund-policy':
       title = `თანხის დაბრუნების პოლიტიკა | ${SITE_NAME}`;
       description = 'კურსებისა და გამოწერების თანხის დაბრუნების პირობები UnarAi-ზე.';

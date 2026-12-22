@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { UnarFox } from '../components/UnarFox';
 import {
   HelpCircle, RotateCcw, ShieldCheck, FileText, ChevronDown,
-  ArrowLeft, Mail, CheckCircle2, AlertCircle
+  ArrowLeft, Mail, CheckCircle2, AlertCircle, Trash2
 } from 'lucide-react';
 
 const PAGE_TABS = [
   { id: 'faq', label: 'FAQ', fullTitle: 'ხშირად დასმული კითხვები (FAQ)', icon: HelpCircle },
   { id: 'refund-policy', label: 'თანხის დაბრუნება', fullTitle: 'თანხის დაბრუნების პოლიტიკა', icon: RotateCcw },
   { id: 'privacy-policy', label: 'კონფიდენციალურობა', fullTitle: 'კონფიდენციალურობის პოლიტიკა', icon: ShieldCheck },
+  { id: 'delete-account', label: 'ანგარიშის წაშლა', fullTitle: 'ანგარიშისა და მონაცემების წაშლა', icon: Trash2 },
   { id: 'terms', label: 'გამოყენების წესები', fullTitle: 'სერვისის გამოყენების წესები', icon: FileText },
 ];
 
@@ -206,6 +207,74 @@ export default function SupportLegalPage({ pageType = 'faq', setActivePage }) {
               <p>
                 პროფილის ინფორმაციის რედაქტირება ნებისმიერ დროს შეგიძლიათ <strong>სეთინგების</strong> გვერდიდან, ხოლო ანგარიშის წაშლის ან მონაცემების მოთხოვნისთვის მოგვწერეთ: <strong>support@unarai.ge</strong>.
               </p>
+            </div>
+          </div>
+        )}
+
+        {activeMeta.id === 'delete-account' && (
+          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E2E8F0] shadow-xs space-y-6 text-xs sm:text-sm text-[#464555] leading-relaxed">
+            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold">მნიშვნელოვანი გაფრთხილება</p>
+                <p className="text-xs sm:text-sm">
+                  ანგარიშის წაშლა შეუქცევადი პროცესია. წაშლის შემდეგ გაუქმდება წვდომა კურსებზე, აქტიურ გამოწერებზე და პირად პროფილზე.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-base font-bold text-[#0B0719]">1. როგორ წავშალო ანგარიში</h2>
+              <ol className="list-decimal list-inside space-y-2">
+                <li>
+                  <strong>მობილური აპლიკაციიდან:</strong> გახსენით UnarAi → <strong>პროფილი</strong> → <strong>პროფილის პარამეტრები</strong> → <strong>უსაფრთხოება</strong> → <strong>„ანგარიშის წაშლა“</strong>, შეიყვანეთ დასადასტურებლად თქვენი ელ-ფოსტა (და სურვილისამებრ პაროლი) და დაადასტურეთ წაშლა.
+                </li>
+                <li>
+                  <strong>ვებ-პლატფორმიდან:</strong> შედით ანგარიშში <strong>unarai.com</strong>-ზე → <strong>პარამეტრები</strong> → <strong>უსაფრთხოება</strong> → <strong>„ანგარიშის წაშლა“</strong>.
+                </li>
+                <li>
+                  <strong>ელ-ფოსტით მოთხოვნა (აპის გარეშე):</strong> თუ ანგარიშზე წვდომა აღარ გაქვთ, მოგვწერეთ რეგისტრირებული ელ-ფოსტიდან მისამართზე{' '}
+                  <a href="mailto:support@unarai.ge" className="text-[#6C2BFF] font-semibold underline">
+                    support@unarai.ge
+                  </a>{' '}
+                  სათაურით <em>„ანგარიშის წაშლის მოთხოვნა“</em>.
+                </li>
+              </ol>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-base font-bold text-[#0B0719]">2. რა მონაცემები იშლება და ანონიმიზდება</h2>
+              <ul className="list-disc list-inside space-y-1.5">
+                <li>პირადი იდენტიფიცირებადი მონაცემები: სახელი და გვარი, ელ-ფოსტა, პროფილის ფოტო, ბიო, განათლება, გამოცდილება და ვებგვერდი.</li>
+                <li>შენახული გადახდის მეთოდები (ბარათის ტოკენები) და აქტიური სესიები / ავტორიზაციის ტოკენები.</li>
+                <li>აქტიური გამოწერები (Pro / AI) და კორპორატიული (B2B) გუნდის წევრობა.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-base font-bold text-[#0B0719]">3. რა მონაცემები ინახება კანონის მოთხოვნით</h2>
+              <p>
+                საგადასახადო და ფინანსური აღრიცხვის ვალდებულებების შესასრულებლად, გადახდების ისტორია ინახება <strong>ანონიმიზებული</strong> სახით (პერსონალური მონაცემების გარეშე — მომხმარებლის სახელი და ელ-ფოსტა სრულად იცვლება და წაიშლება).
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-base font-bold text-[#0B0719]">4. წაშლის ვადები</h2>
+              <ul className="list-disc list-inside space-y-1.5">
+                <li><strong>აპლიკაციიდან / ვებიდან წაშლა:</strong> ანგარიშის დეაქტივაცია, სესიების გაუქმება და პირადი მონაცემების ანონიმიზაცია ხდება <strong>მყისიერად</strong>.</li>
+                <li><strong>ელ-ფოსტით მოთხოვნა:</strong> მუშავდება ვერიფიკაციის შემდეგ მაქსიმუმ <strong>7 სამუშაო დღეში</strong>.</li>
+                <li><strong>სარეზერვო ასლები (Backups):</strong> სისტემური სარეზერვო ასლებიდან მონაცემები ავტომატურად იშლება მაქსიმუმ <strong>30 დღეში</strong>.</li>
+              </ul>
+            </div>
+
+            <div className="pt-2 border-t border-[#E2E8F0] flex items-center gap-2 text-xs text-[#64748B]">
+              <Mail className="w-4 h-4 text-[#6C2BFF] shrink-0" />
+              <span>
+                დახმარებისთვის დაგვიკავშირდით:{' '}
+                <a href="mailto:support@unarai.ge" className="text-[#6C2BFF] font-semibold">
+                  support@unarai.ge
+                </a>
+              </span>
             </div>
           </div>
         )}

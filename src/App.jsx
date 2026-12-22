@@ -353,6 +353,8 @@ export default function App() {
         setActivePage('refund-policy');
       } else if (cleanPath === '/privacy-policy') {
         setActivePage('privacy-policy');
+      } else if (cleanPath === '/delete-account') {
+        setActivePage('delete-account');
       } else if (cleanPath === '/terms') {
         setActivePage('terms');
       } else if (cleanPath === '/tracks') {
