@@ -405,6 +405,8 @@ function NativeLessonVideoBox({
     bgEnabledRef.current = backgroundAudioEnabled;
   }, [backgroundAudioEnabled]);
 
+  const queryClient = useQueryClient();
+
   const flushBackgroundAudio = useCallback(
     (curPosSec: number) => {
       const session = bgSessionRef.current;
@@ -424,9 +426,12 @@ function NativeLessonVideoBox({
       lastHeartbeatRef.current = Date.now();
       api.learning
         .recordWatchTime(courseId, lessonId, creditedBgSec, Math.floor(curPosSec), true)
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: ['student-watch-stats'] });
+        })
         .catch(() => {});
     },
-    [courseId, lessonId]
+    [courseId, lessonId, queryClient]
   );
 
   const flushBackgroundAudioRef = useRef(flushBackgroundAudio);

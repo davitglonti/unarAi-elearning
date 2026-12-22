@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -62,6 +62,12 @@ export default function MyCoursesScreen() {
     queryKey: ['student-watch-stats'],
     queryFn: () => api.learning.getStudentWatchStats(),
   });
+
+  useFocusEffect(
+    useCallback(() => {
+      statsQuery.refetch();
+    }, [statsQuery.refetch])
+  );
 
   const dueFlashcardsQuery = useQuery({
     queryKey: ['daily-flashcards-summary'],
