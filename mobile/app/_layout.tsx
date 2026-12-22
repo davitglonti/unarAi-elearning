@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { ActivityIndicator, AppState, View } from 'react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
@@ -8,14 +8,10 @@ import * as Updates from 'expo-updates';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
-import { api } from '@/src/api';
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
 import { DownloadsProvider } from '@/src/context/DownloadsContext';
 import { ThemeProvider, useTheme } from '@/src/context/ThemeContext';
-import {
-  registerForPushNotificationsAsync,
-  showInstantLocalNotificationAsync,
-} from '@/src/services/pushNotifications';
+import { registerForPushNotificationsAsync } from '@/src/services/pushNotifications';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -35,7 +31,6 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const { palette } = useTheme();
   const segments = useSegments();
   const router = useRouter();
-  const seenNotifIdsRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     if (!isLoading) {
@@ -55,49 +50,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   }, [isAuthenticated, isLoading, segments, router]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      seenNotifIdsRef.current = null;
-      return;
-    }
+    if (!isAuthenticated) return;
     registerForPushNotificationsAsync().catch(() => {});
-
-    const checkIncomingNotifications = async () => {
-      try {
-        const res = await api.notifications.list(10);
-        const items = res.items || [];
-        if (seenNotifIdsRef.current === null) {
-          seenNotifIdsRef.current = new Set(items.map((i) => i.id));
-          return;
-        }
-        const unseenUnread = items.filter(
-          (i) => !i.isRead && !seenNotifIdsRef.current!.has(i.id)
-        );
-        items.forEach((i) => seenNotifIdsRef.current!.add(i.id));
-        for (const n of unseenUnread.slice(0, 3)) {
-          await showInstantLocalNotificationAsync({
-            title: n.title,
-            body: n.message,
-            courseId: n.courseId,
-            targetPage: n.targetPage,
-          });
-        }
-      } catch {
-        // ignore offline errors
-      }
-    };
-
-    checkIncomingNotifications();
-    const pollTimer = setInterval(() => {
-      if (AppState.currentState === 'active') {
-        checkIncomingNotifications();
-      }
-    }, 30_000);
-
-    const appStateSub = AppState.addEventListener('change', (next) => {
-      if (next === 'active') {
-        checkIncomingNotifications();
-      }
-    });
 
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as
@@ -117,11 +71,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       }
     });
 
-    return () => {
-      clearInterval(pollTimer);
-      appStateSub.remove();
-      sub.remove();
-    };
+    return () => sub.remove();
   }, [isAuthenticated, router]);
 
   if (isLoading) {
