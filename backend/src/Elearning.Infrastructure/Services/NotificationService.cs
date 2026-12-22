@@ -89,6 +89,8 @@ public class NotificationService : INotificationService
                 {
                     to = token,
                     sound = "default",
+                    channelId = "default",
+                    priority = "high",
                     title,
                     body = message,
                     data = new
@@ -103,6 +105,11 @@ public class NotificationService : INotificationService
                     Encoding.UTF8,
                     "application/json");
                 using var resp = await ExpoPushHttp.PostAsync(ExpoPushEndpoint, content);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    var errBody = await resp.Content.ReadAsStringAsync();
+                    Console.WriteLine($"[ExpoPush] HTTP {(int)resp.StatusCode}: {errBody}");
+                }
             }
         }
         catch

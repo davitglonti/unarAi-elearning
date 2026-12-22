@@ -38,7 +38,10 @@ import {
   setBackgroundAudioEnabled,
   setDailyReminderEnabled,
 } from '@/src/services/preferences';
-import { syncDailyStudyReminderAsync } from '@/src/services/pushNotifications';
+import {
+  diagnoseAndRegisterPushAsync,
+  syncDailyStudyReminderAsync,
+} from '@/src/services/pushNotifications';
 import { colors } from '@/src/theme/colors';
 import type { UpdateProfileRequest } from '@/src/types/api';
 
@@ -706,6 +709,30 @@ export default function SettingsScreen() {
               thumbColor={palette.white}
             />
           </View>
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          <Pressable
+            style={[
+              styles.twoFaSmallBtn,
+              { backgroundColor: palette.violetLight, marginTop: 4 },
+            ]}
+            onPress={async () => {
+              const res = await diagnoseAndRegisterPushAsync();
+              if (res.ok) {
+                Alert.alert(
+                  'Push დაკავშირებულია ✅',
+                  `ტოკენი შენახულია სერვერზე:\n${res.token?.slice(0, 32)}...`
+                );
+              } else {
+                Alert.alert('Push შემოწმება ❌', res.error || 'უცნობი შეცდომა');
+              }
+            }}
+          >
+            <Bell size={14} color={palette.violet} />
+            <Text style={[styles.twoFaSmallBtnText, { color: palette.violet }]}>
+              Push შეტყობინების შემოწმება / ტესტი
+            </Text>
+          </Pressable>
         </View>
 
         {/* 4. Optional Password Change */}
