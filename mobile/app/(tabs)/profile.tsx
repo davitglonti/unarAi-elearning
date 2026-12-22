@@ -3,6 +3,7 @@ import {
   Alert,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Switch,
   Text,
@@ -17,10 +18,12 @@ import {
   ChevronRight,
   Crown,
   Download,
+  Gift,
   Globe,
   LogOut,
   Moon,
   Settings,
+  Share2,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -251,6 +254,41 @@ export default function ProfileScreen() {
         </View>
       </View>
 
+      {/* Referral Invite Card */}
+      {user?.referralCode ? (
+        <LinearGradient
+          colors={['#0B0719', '#1E1148', '#4C1D95']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.referralCard}
+        >
+          <View style={styles.referralTop}>
+            <View style={styles.referralIcon}>
+              <Gift size={18} color="#6FFBBE" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.referralTitle}>მოიწვიე მეგობარი და მიიღე ბონუსი</Text>
+              <Text style={styles.referralSub}>
+                შენი კოდი: {user.referralCode}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            style={styles.referralBtn}
+            onPress={() => {
+              const url = `https://unarai.com/register?ref=${encodeURIComponent(user.referralCode!)}`;
+              Share.share({
+                message: `შემომიერთდი UnarAi-ზე ჩემი მოწვევის კოდით (${user.referralCode}) და ისწავლე AI მენტორთან ერთად!\n${url}`,
+                url,
+              }).catch(() => {});
+            }}
+          >
+            <Share2 size={15} color="#0B0719" />
+            <Text style={styles.referralBtnText}>ბმულის გაზიარება</Text>
+          </Pressable>
+        </LinearGradient>
+      ) : null}
+
       {/* Account Info Card */}
       <View
         style={[
@@ -448,4 +486,36 @@ const styles = StyleSheet.create({
     marginTop: 12,
     opacity: 0.85,
   },
+  referralCard: {
+    borderRadius: 20,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(168, 85, 247, 0.35)',
+  },
+  referralTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  referralIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(111, 251, 190, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  referralTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  referralSub: { color: '#C4B5FD', fontSize: 12.5, fontWeight: '700', marginTop: 2 },
+  referralBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: '#6FFBBE',
+    paddingVertical: 11,
+    borderRadius: 12,
+  },
+  referralBtnText: { color: '#0B0719', fontSize: 13.5, fontWeight: '800' },
 });

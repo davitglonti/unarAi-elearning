@@ -27,6 +27,7 @@ import {
 
 import { api } from '@/src/api';
 import { isOfflineError, resolveBackendUrl } from '@/src/api/httpClient';
+import { WeeklyStreakCard } from '@/src/components/WeeklyStreakCard';
 import { useAuth } from '@/src/context/AuthContext';
 import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -265,6 +266,9 @@ export default function MyCoursesScreen() {
                 </Text>
               </View>
             </View>
+
+            {/* Weekly Streak & Goal Calendar */}
+            <WeeklyStreakCard stats={stats} />
 
             {/* Signature UnarAi Obsidian Continue Learning Banner */}
             {continueCourse && (

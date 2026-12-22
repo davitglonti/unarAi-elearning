@@ -7,11 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import type * as FileSystem from 'expo-file-system/legacy';
+import * as Network from 'expo-network';
 
 import { api } from '../api';
 import { useAuth } from './AuthContext';
+import { getWifiOnlyDownloads } from '../services/preferences';
 import {
   canDownloadLessonVideo,
   deleteOfflineLessonFile,
@@ -42,7 +44,10 @@ interface DownloadsContextValue {
   getDownload: (lessonId: string) => DownloadedLesson | undefined;
   getLocalVideoUri: (lessonId: string) => string | null;
   isDownloading: (lessonId: string) => boolean;
+  bulkDownloadingCourseId: string | null;
   downloadLesson: (params: StartDownloadParams) => Promise<DownloadedLesson | null>;
+  downloadCourse: (courseId: string, lessons: StartDownloadParams[]) => Promise<{ completed: number; failed: number }>;
+  cancelCourseDownload: () => Promise<void>;
   cancelDownload: (lessonId: string) => Promise<void>;
   removeDownload: (lessonId: string) => Promise<void>;
   removeCourseDownloads: (courseId: string) => Promise<void>;
@@ -55,6 +60,8 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
   const [downloads, setDownloads] = useState<DownloadedLesson[]>([]);
   const [activeProgress, setActiveProgress] = useState<Record<string, number>>({});
+  const [bulkDownloadingCourseId, setBulkDownloadingCourseId] = useState<string | null>(null);
+  const bulkCancelRef = useRef(false);
   const resumablesRef = useRef<Record<string, FileSystem.DownloadResumable>>({});
   const cancelledRef = useRef<Record<string, boolean>>({});
   const prevUserIdRef = useRef<string | null>(null);
@@ -217,6 +224,17 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
       if (!canDownloadLessonVideo(params.videoUrl)) {
         throw new Error('ეს ვიდეო გარე პლატფორმიდანაა და ოფლაინ ჩამოტვირთვა არ აქვს.');
       }
+      if (Platform.OS !== 'web') {
+        const wifiOnly = await getWifiOnlyDownloads();
+        if (wifiOnly) {
+          const net = await Network.getNetworkStateAsync().catch(() => null);
+          if (net && net.type !== Network.NetworkStateType.WIFI && net.type !== Network.NetworkStateType.ETHERNET) {
+            throw new Error(
+              'ჩართულია „მხოლოდ Wi-Fi“ რეჟიმი. დაუკავშირდი Wi-Fi-ს ან გამორთე შეზღუდვა პროფილის პარამეტრებში.'
+            );
+          }
+        }
+      }
       if (typeof activeProgress[params.lessonId] === 'number') {
         return null;
       }
@@ -314,6 +332,65 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
     [user?.id, activeProgress]
   );
 
+  const cancelCourseDownload = useCallback(async () => {
+    bulkCancelRef.current = true;
+    const activeIds = Object.keys(resumablesRef.current);
+    for (const id of activeIds) {
+      await cancelDownload(id);
+    }
+    setBulkDownloadingCourseId(null);
+  }, [cancelDownload]);
+
+  const downloadCourse = useCallback(
+    async (
+      courseId: string,
+      lessons: StartDownloadParams[]
+    ): Promise<{ completed: number; failed: number }> => {
+      if (bulkDownloadingCourseId) {
+        return { completed: 0, failed: 0 };
+      }
+      if (Platform.OS !== 'web') {
+        const wifiOnly = await getWifiOnlyDownloads();
+        if (wifiOnly) {
+          const net = await Network.getNetworkStateAsync().catch(() => null);
+          if (net && net.type !== Network.NetworkStateType.WIFI && net.type !== Network.NetworkStateType.ETHERNET) {
+            throw new Error(
+              'ჩართულია „მხოლოდ Wi-Fi“ რეჟიმი. დაუკავშირდი Wi-Fi-ს ან გამორთე შეზღუდვა პროფილის პარამეტრებში.'
+            );
+          }
+        }
+      }
+
+      const pending = lessons.filter(
+        (l) => canDownloadLessonVideo(l.videoUrl) && !downloads.some((d) => d.lessonId === l.lessonId)
+      );
+      if (!pending.length) {
+        return { completed: 0, failed: 0 };
+      }
+
+      bulkCancelRef.current = false;
+      setBulkDownloadingCourseId(courseId);
+      let completed = 0;
+      let failed = 0;
+
+      try {
+        for (const item of pending) {
+          if (bulkCancelRef.current) break;
+          try {
+            const res = await downloadLesson(item);
+            if (res) completed++;
+          } catch {
+            failed++;
+          }
+        }
+      } finally {
+        setBulkDownloadingCourseId(null);
+      }
+      return { completed, failed };
+    },
+    [bulkDownloadingCourseId, downloads, downloadLesson]
+  );
+
   const removeDownload = useCallback(async (lessonId: string) => {
     setDownloads((prev) => {
       const target = prev.find((d) => d.lessonId === lessonId);
@@ -364,7 +441,10 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
       getDownload,
       getLocalVideoUri,
       isDownloading,
+      bulkDownloadingCourseId,
       downloadLesson,
+      downloadCourse,
+      cancelCourseDownload,
       cancelDownload,
       removeDownload,
       removeCourseDownloads,
@@ -377,7 +457,10 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
       getDownload,
       getLocalVideoUri,
       isDownloading,
+      bulkDownloadingCourseId,
       downloadLesson,
+      downloadCourse,
+      cancelCourseDownload,
       cancelDownload,
       removeDownload,
       removeCourseDownloads,

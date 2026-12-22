@@ -349,10 +349,25 @@ export interface AchievementLevel {
   quests?: AchievementBadge[];
 }
 
+export interface DailyWatchStat {
+  date?: string;
+  dateKey?: string;
+  dayLabel?: string;
+  dayName?: string;
+  watchedSeconds?: number;
+  watchedMinutes?: number;
+  isToday?: boolean;
+}
+
 export interface StudentWatchStats {
   totalWatchSeconds?: number;
   totalWatchedSeconds?: number;
+  totalBackgroundAudioSeconds?: number;
   totalWatchHours?: number;
+  weeklyGoalMinutes?: number;
+  weeklyWatchSeconds?: number;
+  weeklyProgressPercent?: number;
+  weeklyBreakdown?: DailyWatchStat[];
   currentStreakDays?: number;
   longestStreakDays?: number;
   studiedToday?: boolean;

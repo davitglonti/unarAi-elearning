@@ -2,7 +2,7 @@
   "expo": {
     "name": "UnarAi",
     "slug": "unarai-student",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -56,6 +56,12 @@
         {
           "icon": "./assets/images/unarai-icon.png",
           "color": "#6C2BFF"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "UnarAi აპლიკაციის სწრაფი განბლოკვისთვის."
         }
       ],
       "@react-native-google-signin/google-signin",

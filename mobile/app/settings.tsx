@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Bell,
@@ -34,9 +35,13 @@ import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import {
   getBackgroundAudioEnabled,
+  getBiometricLockEnabled,
   getDailyReminderEnabled,
+  getWifiOnlyDownloads,
   setBackgroundAudioEnabled,
+  setBiometricLockEnabled,
   setDailyReminderEnabled,
+  setWifiOnlyDownloads,
 } from '@/src/services/preferences';
 import { syncDailyStudyReminderAsync } from '@/src/services/pushNotifications';
 import { colors } from '@/src/theme/colors';
@@ -81,6 +86,8 @@ export default function SettingsScreen() {
   );
   const [backgroundAudio, setBackgroundAudio] = useState(true);
   const [dailyReminder, setDailyReminder] = useState(false);
+  const [wifiOnlyDownloads, setWifiOnlyState] = useState(true);
+  const [biometricLock, setBiometricLockState] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -145,6 +152,8 @@ export default function SettingsScreen() {
     let mounted = true;
     getBackgroundAudioEnabled().then((v) => mounted && setBackgroundAudio(v)).catch(() => {});
     getDailyReminderEnabled().then((v) => mounted && setDailyReminder(v)).catch(() => {});
+    getWifiOnlyDownloads().then((v) => mounted && setWifiOnlyState(v)).catch(() => {});
+    getBiometricLockEnabled().then((v) => mounted && setBiometricLockState(v)).catch(() => {});
     api.users
       .getProfile()
       .then((profile) => {
@@ -701,6 +710,65 @@ export default function SettingsScreen() {
                     'შეტყობინებების მისაღებად დაუშვი Notifications ტელეფონის პარამეტრებიდან.'
                   );
                 }
+              }}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
+                მხოლოდ Wi-Fi-ზე ჩამოტვირთვა
+              </Text>
+              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
+                დაიცავი მობილური ინტერნეტი — ოფლაინ ვიდეოები ჩამოიტვირთება მხოლოდ Wi-Fi-ზე
+              </Text>
+            </View>
+            <Switch
+              value={wifiOnlyDownloads}
+              onValueChange={(val) => {
+                setWifiOnlyState(val);
+                setWifiOnlyDownloads(val).catch(() => {});
+              }}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
+                თითის ანაბეჭდით / Face ID-ით დაცვა
+              </Text>
+              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
+                აპლიკაციის გახსნისას მოითხოვოს ბიომეტრიული დადასტურება
+              </Text>
+            </View>
+            <Switch
+              value={biometricLock}
+              onValueChange={async (val) => {
+                if (val && Platform.OS !== 'web') {
+                  const hasHw = await LocalAuthentication.hasHardwareAsync();
+                  const enrolled = await LocalAuthentication.isEnrolledAsync();
+                  if (!hasHw || !enrolled) {
+                    Alert.alert(
+                      'ბიომეტრია მიუწვდომელია',
+                      'ჯერ დააყენე თითის ანაბეჭდი ან Face ID ტელეფონის პარამეტრებში.'
+                    );
+                    return;
+                  }
+                  const auth = await LocalAuthentication.authenticateAsync({
+                    promptMessage: 'დაადასტურე ბიომეტრიული დაცვის ჩართვა',
+                    cancelLabel: 'გაუქმება',
+                  });
+                  if (!auth.success) return;
+                }
+                setBiometricLockState(val);
+                setBiometricLockEnabled(val).catch(() => {});
               }}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}

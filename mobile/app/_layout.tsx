@@ -8,6 +8,7 @@ import * as Updates from 'expo-updates';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
+import { BiometricGate } from '@/src/components/BiometricGate';
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
 import { DownloadsProvider } from '@/src/context/DownloadsContext';
 import { ThemeProvider, useTheme } from '@/src/context/ThemeContext';
@@ -99,7 +100,8 @@ function ThemedRootStack() {
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <AuthGate>
-        <Stack
+        <BiometricGate>
+          <Stack
           screenOptions={{
             headerStyle: { backgroundColor: palette.card },
             headerTintColor: palette.textPrimary,
@@ -165,7 +167,8 @@ function ThemedRootStack() {
               headerBackTitle: 'უკან',
             }}
           />
-        </Stack>
+          </Stack>
+        </BiometricGate>
       </AuthGate>
     </>
   );

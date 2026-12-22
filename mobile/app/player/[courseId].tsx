@@ -750,9 +750,12 @@ export default function CoursePlayerScreen() {
   const {
     downloads,
     activeProgress,
+    bulkDownloadingCourseId,
     getDownload,
     getLocalVideoUri,
     downloadLesson,
+    downloadCourse,
+    cancelCourseDownload,
     cancelDownload,
     removeDownload,
     removeCourseDownloads,
@@ -1256,6 +1259,73 @@ export default function CoursePlayerScreen() {
 
           {activeTab === 'lessons' && (
             <ScrollView style={styles.bodyScroll} contentContainerStyle={{ padding: 14 }}>
+              {(() => {
+                const downloadableLessons = allLessons.filter((l) =>
+                  canDownloadLessonVideo(l.videoUrl)
+                );
+                if (!downloadableLessons.length) return null;
+                const downloadedCount = downloadableLessons.filter((l) =>
+                  Boolean(getDownload(l.id))
+                ).length;
+                const allDone = downloadedCount === downloadableLessons.length;
+                const isBulkActive = bulkDownloadingCourseId === courseId;
+                return (
+                  <Pressable
+                    style={[
+                      styles.bulkDlBar,
+                      {
+                        backgroundColor: allDone
+                          ? palette.emeraldBg
+                          : palette.violetLight,
+                        borderColor: allDone ? palette.emerald : palette.violet,
+                      },
+                    ]}
+                    onPress={() => {
+                      if (isBulkActive) {
+                        cancelCourseDownload().catch(() => {});
+                        return;
+                      }
+                      if (allDone) return;
+                      downloadCourse(
+                        courseId,
+                        downloadableLessons.map((l) => ({
+                          lessonId: l.id,
+                          courseId,
+                          courseTitle: contentQuery.data?.title || title || 'კურსი',
+                          lessonTitle: l.title,
+                          durationMinutes: l.durationMinutes || 0,
+                          videoUrl: l.videoUrl || '',
+                        }))
+                      ).catch((err) => {
+                        Alert.alert(
+                          'ჩამოტვირთვა ვერ დაიწყო',
+                          err instanceof Error ? err.message : 'სცადე თავიდან.'
+                        );
+                      });
+                    }}
+                  >
+                    {isBulkActive ? (
+                      <ActivityIndicator size="small" color={palette.violet} />
+                    ) : allDone ? (
+                      <CheckCircle2 size={16} color={palette.emerald} />
+                    ) : (
+                      <Download size={16} color={palette.violet} />
+                    )}
+                    <Text
+                      style={[
+                        styles.bulkDlText,
+                        { color: allDone ? palette.emerald : palette.violet },
+                      ]}
+                    >
+                      {isBulkActive
+                        ? `მიმდინარეობს ჩამოტვირთვა (${downloadedCount}/${downloadableLessons.length}) • გაუქმება`
+                        : allDone
+                          ? `მთელი კურსი ოფლაინაა (${downloadedCount}/${downloadableLessons.length})`
+                          : `მთელი კურსის ჩამოტვირთვა (${downloadedCount}/${downloadableLessons.length})`}
+                    </Text>
+                  </Pressable>
+                );
+              })()}
               {(contentQuery.data?.sections || []).map((section) => (
                 <View key={section.id} style={styles.sectionBlock}>
                   <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>
@@ -1784,6 +1854,18 @@ const styles = StyleSheet.create({
   },
   tabText: { fontSize: 12.5, fontWeight: '600' },
   bodyScroll: { flex: 1 },
+  bulkDlBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 13,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  bulkDlText: { fontSize: 12.5, fontWeight: '800' },
   sectionBlock: { marginBottom: 16 },
   sectionTitle: {
     fontSize: 12.5,

@@ -3,6 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 
 const BG_AUDIO_KEY = 'unarai_pref_bg_audio';
 const DAILY_REMINDER_KEY = 'unarai_pref_daily_reminder';
+const WIFI_ONLY_DL_KEY = 'unarai_pref_wifi_only_dl';
+const BIOMETRIC_LOCK_KEY = 'unarai_pref_biometric_lock';
 
 async function readBool(key: string, fallback: boolean): Promise<boolean> {
   try {
@@ -48,4 +50,20 @@ export function getDailyReminderEnabled(): Promise<boolean> {
 
 export function setDailyReminderEnabled(enabled: boolean): Promise<void> {
   return writeBool(DAILY_REMINDER_KEY, enabled);
+}
+
+export function getWifiOnlyDownloads(): Promise<boolean> {
+  return readBool(WIFI_ONLY_DL_KEY, true);
+}
+
+export function setWifiOnlyDownloads(enabled: boolean): Promise<void> {
+  return writeBool(WIFI_ONLY_DL_KEY, enabled);
+}
+
+export function getBiometricLockEnabled(): Promise<boolean> {
+  return readBool(BIOMETRIC_LOCK_KEY, false);
+}
+
+export function setBiometricLockEnabled(enabled: boolean): Promise<void> {
+  return writeBool(BIOMETRIC_LOCK_KEY, enabled);
 }
