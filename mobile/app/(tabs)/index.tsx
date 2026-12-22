@@ -16,6 +16,7 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Crown,
   Download,
@@ -27,7 +28,8 @@ import {
 
 import { api } from '@/src/api';
 import { isOfflineError, resolveBackendUrl } from '@/src/api/httpClient';
-import { WeeklyStreakCard } from '@/src/components/WeeklyStreakCard';
+import { DailyGoalBento } from '@/src/components/DailyGoalBento';
+import { WatchTimeModal } from '@/src/components/WatchTimeModal';
 import { useAuth } from '@/src/context/AuthContext';
 import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -49,6 +51,7 @@ export default function MyCoursesScreen() {
   const { downloads, totalBytes } = useDownloads();
   const { palette } = useTheme();
   const [filter, setFilter] = useState<'all' | 'in-progress' | 'completed'>('all');
+  const [watchTimeModalOpen, setWatchTimeModalOpen] = useState(false);
 
   const coursesQuery = useQuery({
     queryKey: ['my-courses'],
@@ -60,8 +63,15 @@ export default function MyCoursesScreen() {
     queryFn: () => api.learning.getStudentWatchStats(),
   });
 
+  const dueFlashcardsQuery = useQuery({
+    queryKey: ['daily-flashcards-summary'],
+    queryFn: () => api.ai.getDueFlashcards(10),
+    retry: 0,
+  });
+
   const courses = coursesQuery.data || [];
   const stats = statsQuery.data;
+  const dueFlashcardsCount = dueFlashcardsQuery.data?.dueTodayCount ?? 0;
 
   // Pick the most relevant course for the dark Continue Learning banner
   const continueCourse = useMemo(() => {
@@ -83,6 +93,7 @@ export default function MyCoursesScreen() {
   const onRefresh = () => {
     coursesQuery.refetch();
     statsQuery.refetch();
+    dueFlashcardsQuery.refetch();
   };
 
   const openPlayer = (course: MyCourse) => {
@@ -233,22 +244,30 @@ export default function MyCoursesScreen() {
                 </Text>
                 <Text style={[styles.statLabel, { color: palette.textMuted }]}>სტრიქი</Text>
               </View>
-              <View
-                style={[
+              <Pressable
+                onPress={() => setWatchTimeModalOpen(true)}
+                style={({ pressed }) => [
                   styles.statCard,
                   { backgroundColor: palette.card, borderColor: palette.border },
+                  pressed && { opacity: 0.85 },
                 ]}
               >
                 <View style={[styles.statIcon, { backgroundColor: palette.violetLight }]}>
                   <Clock size={16} color={palette.violet} />
                 </View>
                 <Text style={[styles.statValue, { color: palette.textPrimary }]}>
-                  {formatMinutes(stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds)}
+                  {formatMinutes(
+                    (stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds ?? 0) +
+                      (stats?.totalBackgroundAudioSeconds ?? 0)
+                  )}
                 </Text>
-                <Text style={[styles.statLabel, { color: palette.textMuted }]}>
-                  ნანახი დრო
-                </Text>
-              </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                  <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                    ნანახი დრო
+                  </Text>
+                  <ChevronRight size={11} color={palette.violet} />
+                </View>
+              </Pressable>
               <View
                 style={[
                   styles.statCard,
@@ -267,8 +286,13 @@ export default function MyCoursesScreen() {
               </View>
             </View>
 
-            {/* Weekly Streak & Goal Calendar */}
-            <WeeklyStreakCard stats={stats} />
+            {/* Daily Goal Ring + UnarFox AI Flashcards Bento */}
+            <DailyGoalBento
+              stats={stats}
+              dueFlashcardsCount={dueFlashcardsCount}
+              onPressDailyGoal={() => setWatchTimeModalOpen(true)}
+              onPressFlashcards={() => router.push('/flashcards-review' as never)}
+            />
 
             {/* Signature UnarAi Obsidian Continue Learning Banner */}
             {continueCourse && (
@@ -479,6 +503,12 @@ export default function MyCoursesScreen() {
             </View>
           )
         }
+      />
+
+      <WatchTimeModal
+        visible={watchTimeModalOpen}
+        onClose={() => setWatchTimeModalOpen(false)}
+        stats={stats}
       />
     </View>
   );
