@@ -12,6 +12,7 @@ public interface INotificationService
     Task<int> GetUnreadCountAsync(Guid userId, CancellationToken ct = default);
     Task<bool> MarkAsReadAsync(Guid userId, Guid notificationId, CancellationToken ct = default);
     Task<int> MarkAllAsReadAsync(Guid userId, CancellationToken ct = default);
+    Task<int> ClearAllAsync(Guid userId, CancellationToken ct = default);
 
     Task NotifyUserAsync(
         Guid userId,

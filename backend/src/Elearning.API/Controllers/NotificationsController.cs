@@ -56,4 +56,14 @@ public class NotificationsController : BaseApiController
         var markedCount = await _notificationService.MarkAllAsReadAsync(CurrentUserId.Value, ct);
         return Ok(new { success = true, markedCount });
     }
+
+    [HttpDelete("clear-all")]
+    public async Task<IActionResult> ClearAll(CancellationToken ct = default)
+    {
+        if (!CurrentUserId.HasValue)
+            return Unauthorized();
+
+        var clearedCount = await _notificationService.ClearAllAsync(CurrentUserId.Value, ct);
+        return Ok(new { success = true, clearedCount });
+    }
 }

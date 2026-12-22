@@ -20,4 +20,10 @@ export const notificationsApi = {
       method: 'POST',
     });
   },
+
+  clearAll: async () => {
+    return request('/notifications/clear-all', {
+      method: 'DELETE',
+    });
+  },
 };

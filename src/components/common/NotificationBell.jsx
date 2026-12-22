@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Bell, BookOpen, RefreshCw, CreditCard, CheckCheck, Sparkles,
-  Award, ShieldCheck, UserPlus, Star, Building2
+  Award, ShieldCheck, UserPlus, Star, Building2, Trash2
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { UnarFox } from '../UnarFox';
@@ -28,56 +28,56 @@ function getTypeMeta(type) {
     case 'CourseAdded':
       return {
         icon: Sparkles,
-        bgClass: 'bg-[#EEEEF2] text-[#6D28D9]',
+        iconClass: 'unar-notif-icon-violet',
         label: 'ახალი კურსი',
       };
     case 'CourseUpdated':
       return {
         icon: RefreshCw,
-        bgClass: 'bg-[#E0F2FE] text-[#0369A1]',
+        iconClass: 'unar-notif-icon-sky',
         label: 'განახლება',
       };
     case 'Payment':
       return {
         icon: CreditCard,
-        bgClass: 'bg-[#D1FAE5] text-[#006C49]',
+        iconClass: 'unar-notif-icon-emerald',
         label: 'გადახდა',
       };
     case 'CertificateIssued':
       return {
         icon: Award,
-        bgClass: 'bg-amber-100 text-amber-700',
+        iconClass: 'unar-notif-icon-amber',
         label: 'სერტიფიკატი',
       };
     case 'Moderation':
       return {
         icon: ShieldCheck,
-        bgClass: 'bg-indigo-100 text-indigo-700',
+        iconClass: 'unar-notif-icon-indigo',
         label: 'მოდერაცია',
       };
     case 'Enrollment':
       return {
         icon: UserPlus,
-        bgClass: 'bg-emerald-100 text-emerald-700',
+        iconClass: 'unar-notif-icon-emerald',
         label: 'ჩარიცხვა',
       };
     case 'Review':
       return {
         icon: Star,
-        bgClass: 'bg-amber-50 text-amber-600',
+        iconClass: 'unar-notif-icon-amber',
         label: 'შეფასება',
       };
     case 'Organization':
     case 'CorporateInquiry':
       return {
         icon: Building2,
-        bgClass: 'bg-purple-100 text-purple-700',
+        iconClass: 'unar-notif-icon-violet',
         label: 'ორგანიზაცია',
       };
     default:
       return {
         icon: BookOpen,
-        bgClass: 'bg-[#F4F4F6] text-[#7C3AED]',
+        iconClass: 'unar-notif-icon-violet',
         label: 'შეტყობინება',
       };
   }
@@ -88,6 +88,7 @@ export function NotificationBell({ currentUser, setActivePage }) {
   const [items, setItems] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const containerRef = useRef(null);
 
   const currentUserId = currentUser?.id || null;
@@ -196,6 +197,23 @@ export function NotificationBell({ currentUser, setActivePage }) {
     }
   };
 
+  const handleClearAll = async () => {
+    if (items.length === 0 || clearing) return;
+    setClearing(true);
+    const prevItems = items;
+    const prevUnread = unreadCount;
+    setItems([]);
+    setUnreadCount(0);
+    try {
+      await api.notifications.clearAll();
+    } catch {
+      setItems(prevItems);
+      setUnreadCount(prevUnread);
+    } finally {
+      setClearing(false);
+    }
+  };
+
   return (
     <div className="relative" ref={containerRef}>
       <button
@@ -203,12 +221,16 @@ export function NotificationBell({ currentUser, setActivePage }) {
         aria-label="Notifications"
         aria-expanded={open}
         onClick={handleToggle}
-        className="p-2 rounded-lg text-[#464555] hover:bg-[#EEEEF2] hover:text-[#0B0719] transition-colors relative cursor-pointer"
+        className={`p-2 rounded-xl transition-colors relative cursor-pointer ${
+          open
+            ? 'bg-violet-500/15 text-[#6C2BFF]'
+            : 'text-[#464555] hover:bg-[#EEEEF2] hover:text-[#0B0719]'
+        }`}
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
           <span
-            className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#006C49] text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-xs"
+            className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gradient-to-r from-[#6C2BFF] to-[#9333EA] text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-sm ring-2 ring-white"
           >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
@@ -216,22 +238,34 @@ export function NotificationBell({ currentUser, setActivePage }) {
       </button>
 
       {open && (
-        <div className="fixed left-3 right-3 top-20 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_16px_40px_rgba(19,27,46,0.16)] z-50 overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#FAFAFB] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-[#0B0719]">შეტყობინებები</span>
-              {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-[#D1FAE5] text-[#006C49] text-[11px] font-bold">
-                  {unreadCount} ახალი
+        <div className="unar-notif-popover fixed left-3 right-3 top-20 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2.5 sm:w-[400px] rounded-2xl z-50 overflow-hidden">
+          {/* Header */}
+          <div className="unar-notif-header px-4 py-3.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="unar-notif-icon-violet w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
+                <Bell className="w-3.5 h-3.5" />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-extrabold tracking-tight text-[#0B0719]">
+                  შეტყობინებები
                 </span>
-              )}
+                {unreadCount > 0 ? (
+                  <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold">
+                    {unreadCount} ახალი
+                  </span>
+                ) : items.length > 0 ? (
+                  <span className="unar-notif-count px-2 py-0.5 rounded-full text-[10px] font-bold">
+                    {items.length}
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="flex items-center gap-1 text-[11px] font-semibold text-[#7C3AED] hover:text-[#6D28D9] transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#7C3AED] hover:bg-violet-500/10 transition-colors cursor-pointer"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>ყველას წაკითხვა</span>
@@ -239,25 +273,26 @@ export function NotificationBell({ currentUser, setActivePage }) {
             )}
           </div>
 
-          <div className="max-h-[65vh] sm:max-h-96 overflow-y-auto divide-y divide-[#F1F5F9]">
+          {/* List */}
+          <div className="max-h-[60vh] sm:max-h-[370px] overflow-y-auto p-2 space-y-1">
             {loading && items.length === 0 ? (
-              <div className="py-10 px-4 text-center text-xs text-[#777587]">
+              <div className="py-12 px-4 text-center text-xs text-[#777587]">
                 შეტყობინებები იტვირთება...
               </div>
             ) : items.length === 0 ? (
-              <div className="py-8 px-4 text-center space-y-2">
+              <div className="py-9 px-4 text-center space-y-2">
                 <UnarFox
                   variant="empty"
-                  size={112}
-                  className="mx-auto max-sm:!w-[88px] max-sm:!h-[88px]"
+                  size={104}
+                  className="mx-auto max-sm:!w-[84px] max-sm:!h-[84px]"
                 />
-                <p className="text-xs font-semibold text-[#0B0719]">ახალი შეტყობინებები არ არის</p>
-                <p className="text-[11px] text-[#777587] mt-1">
-                  აქ გამოჩნდება ინფორმაცია ახალი კურსების, განახლებებისა და გადახდების შესახებ.
+                <p className="text-xs font-bold text-[#0B0719]">ყველაფერი სუფთაა</p>
+                <p className="text-[11px] text-[#777587] max-w-[240px] mx-auto leading-relaxed">
+                  ახალი კურსების, განახლებებისა და შეფასებების შეტყობინებები აქ გამოჩნდება.
                 </p>
               </div>
             ) : (
-              items.slice(0, 15).map((item) => {
+              items.slice(0, 20).map((item) => {
                 const meta = getTypeMeta(item.type);
                 const Icon = meta.icon;
                 return (
@@ -265,11 +300,13 @@ export function NotificationBell({ currentUser, setActivePage }) {
                     key={item.id}
                     type="button"
                     onClick={() => handleItemClick(item)}
-                    className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${
-                      item.isRead ? 'bg-white hover:bg-[#FAFAFB]' : 'bg-[#F5F7FF] hover:bg-[#EEEEF2]/60'
+                    className={`unar-notif-item w-full text-left px-3 py-2.5 rounded-xl flex items-start gap-3 transition-all cursor-pointer ${
+                      item.isRead ? 'unar-notif-item-read' : 'unar-notif-item-unread'
                     }`}
                   >
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${meta.bgClass}`}>
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${meta.iconClass}`}
+                    >
                       <Icon className="w-4 h-4" />
                     </div>
 
@@ -278,7 +315,7 @@ export function NotificationBell({ currentUser, setActivePage }) {
                         <span className="text-xs font-bold text-[#0B0719] truncate">
                           {item.title}
                         </span>
-                        <span className="text-[10px] text-[#777587] shrink-0">
+                        <span className="text-[10px] font-medium text-[#777587] shrink-0">
                           {formatRelativeTime(item.createdAt)}
                         </span>
                       </div>
@@ -288,13 +325,31 @@ export function NotificationBell({ currentUser, setActivePage }) {
                     </div>
 
                     {!item.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-[#006C49] shrink-0 mt-2" />
+                      <span className="w-2 h-2 rounded-full bg-[#7C3AED] shrink-0 mt-2 shadow-[0_0_8px_rgba(124,58,237,0.75)]" />
                     )}
                   </button>
                 );
               })
             )}
           </div>
+
+          {/* Sticky Bottom Footer with Clear All Button */}
+          {items.length > 0 && (
+            <div className="unar-notif-footer px-3 py-2.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#777587] pl-1">
+                სულ {items.length} შეტყობინება
+              </span>
+              <button
+                type="button"
+                onClick={handleClearAll}
+                disabled={clearing}
+                className="unar-notif-clear-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{clearing ? 'სუფთავდება...' : 'გასუფთავება'}</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

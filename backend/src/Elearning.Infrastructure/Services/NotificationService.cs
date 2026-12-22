@@ -112,6 +112,20 @@ public class NotificationService : INotificationService
         return unread.Count;
     }
 
+    public async Task<int> ClearAllAsync(Guid userId, CancellationToken ct = default)
+    {
+        var items = await _context.Notifications
+            .Where(n => n.UserId == userId)
+            .ToListAsync(ct);
+
+        if (items.Count == 0)
+            return 0;
+
+        _context.Notifications.RemoveRange(items);
+        await _context.SaveChangesAsync(ct);
+        return items.Count;
+    }
+
     public async Task NotifyUserAsync(
         Guid userId,
         NotificationType type,
