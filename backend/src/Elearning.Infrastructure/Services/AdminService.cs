@@ -804,6 +804,13 @@ public class AdminService : IAdminService
             await _context.Notifications.AddRangeAsync(batch);
             await _context.SaveChangesAsync();
             notificationsSent = batch.Count;
+
+            await _notificationService.SendPushToUsersAsync(
+                recipients.Select(r => r.Id),
+                safeTitle,
+                safeMessage,
+                null,
+                safeTarget);
         }
 
         var emailsSent = 0;

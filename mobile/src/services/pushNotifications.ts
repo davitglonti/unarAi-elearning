@@ -75,6 +75,39 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
 }
 
 /**
+ * Immediately displays a native system notification banner on the device
+ * for a newly arrived server notification (works even without FCM setup).
+ */
+export async function showInstantLocalNotificationAsync(params: {
+  title: string;
+  body: string;
+  courseId?: string | null;
+  targetPage?: string | null;
+}): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    await ensureNotificationChannelAsync();
+    const perm = await Notifications.getPermissionsAsync();
+    if (perm.status !== 'granted') return;
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: params.title,
+        body: params.body,
+        sound: 'default',
+        data: {
+          courseId: params.courseId || undefined,
+          targetPage: params.targetPage || 'notifications',
+        },
+      },
+      trigger: null,
+    });
+  } catch {
+    // ignore
+  }
+}
+
+/**
  * Schedules or cancels a local daily 20:00 study reminder notification.
  */
 export async function syncDailyStudyReminderAsync(enabled: boolean): Promise<boolean> {

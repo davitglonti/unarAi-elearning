@@ -14,6 +14,13 @@ public interface INotificationService
     Task<int> MarkAllAsReadAsync(Guid userId, CancellationToken ct = default);
     Task<int> ClearAllAsync(Guid userId, CancellationToken ct = default);
     Task RegisterPushTokenAsync(Guid userId, string? expoPushToken, CancellationToken ct = default);
+    Task SendPushToUsersAsync(
+        IEnumerable<Guid> userIds,
+        string title,
+        string message,
+        Guid? courseId = null,
+        string? targetPage = null,
+        CancellationToken ct = default);
 
     Task NotifyUserAsync(
         Guid userId,

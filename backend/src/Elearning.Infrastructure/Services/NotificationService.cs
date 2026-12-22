@@ -41,6 +41,29 @@ public class NotificationService : INotificationService
         }
     }
 
+    public async Task SendPushToUsersAsync(
+        IEnumerable<Guid> userIds,
+        string title,
+        string message,
+        Guid? courseId = null,
+        string? targetPage = null,
+        CancellationToken ct = default)
+    {
+        var ids = userIds.Distinct().ToList();
+        if (ids.Count == 0) return;
+
+        var tokens = await _context.Users
+            .AsNoTracking()
+            .Where(u => ids.Contains(u.Id) && u.ExpoPushToken != null)
+            .Select(u => u.ExpoPushToken!)
+            .ToListAsync(ct);
+
+        if (tokens.Count > 0)
+        {
+            await SendExpoPushNotificationsAsync(tokens, title, message, courseId, targetPage);
+        }
+    }
+
     private async Task SendExpoPushNotificationsAsync(
         IEnumerable<string> expoTokens,
         string title,
