@@ -258,23 +258,65 @@ export default function CourseDetailScreen() {
 
                       {isOpen && (
                         <View style={styles.lessonsList}>
-                          {(section.lessons || []).map((lesson) => (
-                            <View key={lesson.id} style={styles.lessonItem}>
-                              {course.hasAccess || course.isEnrolled || lesson.isFreePreview ? (
-                                <Play size={14} color={colors.violet} />
-                              ) : (
-                                <Lock size={14} color={colors.textMuted} />
-                              )}
-                              <Text style={styles.lessonName} numberOfLines={2}>
-                                {lesson.title}
-                              </Text>
-                              {lesson.durationMinutes ? (
-                                <Text style={styles.lessonDur}>
-                                  {lesson.durationMinutes} წთ
-                                </Text>
-                              ) : null}
-                            </View>
-                          ))}
+                          {(section.lessons || []).map((lesson) => {
+                            const canPlay = Boolean(
+                              course.hasAccess || course.isEnrolled || lesson.isFreePreview
+                            );
+                            return (
+                              <Pressable
+                                key={lesson.id}
+                                style={({ pressed }) => [
+                                  styles.lessonItem,
+                                  canPlay && pressed && { opacity: 0.72 },
+                                ]}
+                                onPress={() => {
+                                  if (!canPlay) return;
+                                  router.push({
+                                    pathname: '/player/[courseId]',
+                                    params: {
+                                      courseId: course.id,
+                                      title: course.title,
+                                      lessonId: lesson.id,
+                                      ...(course.thumbnailUrl
+                                        ? { thumbnailUrl: course.thumbnailUrl }
+                                        : {}),
+                                    },
+                                  } as never);
+                                }}
+                                disabled={!canPlay}
+                              >
+                                {canPlay ? (
+                                  <Play size={14} color={colors.violet} />
+                                ) : (
+                                  <Lock size={14} color={colors.textMuted} />
+                                )}
+                                <View style={{ flex: 1 }}>
+                                  <Text style={styles.lessonName} numberOfLines={2}>
+                                    {lesson.title}
+                                  </Text>
+                                  {lesson.isFreePreview &&
+                                    !course.hasAccess &&
+                                    !course.isEnrolled && (
+                                      <Text
+                                        style={{
+                                          fontSize: 11,
+                                          fontWeight: '700',
+                                          color: colors.emerald,
+                                          marginTop: 2,
+                                        }}
+                                      >
+                                        უფასო საჩვენებელი
+                                      </Text>
+                                    )}
+                                </View>
+                                {lesson.durationMinutes ? (
+                                  <Text style={styles.lessonDur}>
+                                    {lesson.durationMinutes} წთ
+                                  </Text>
+                                ) : null}
+                              </Pressable>
+                            );
+                          })}
                         </View>
                       )}
                     </View>

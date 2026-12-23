@@ -8,6 +8,11 @@ import {
   setStoredSession,
   setUnauthorizedHandler,
 } from '../api/httpClient';
+import {
+  clearBiometricCredentials,
+  getBiometricCredentials,
+  setBiometricLockEnabled,
+} from '../services/preferences';
 import type { AuthResponse, UserProfile } from '../types/api';
 
 interface AuthContextValue {
@@ -79,47 +84,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const syncBiometricsForAccount = useCallback(async (accountEmail?: string | null, isNewAccount = false) => {
+    try {
+      if (isNewAccount) {
+        await Promise.all([
+          setBiometricLockEnabled(false),
+          clearBiometricCredentials(),
+        ]);
+        return;
+      }
+      if (!accountEmail) return;
+      const saved = await getBiometricCredentials();
+      if (saved && saved.email.trim().toLowerCase() !== accountEmail.trim().toLowerCase()) {
+        await Promise.all([
+          setBiometricLockEnabled(false),
+          clearBiometricCredentials(),
+        ]);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     queryClient.clear();
     const res = await api.auth.login(email, password);
     if (res.token && res.user) {
+      await syncBiometricsForAccount(res.user.email, false);
       setToken(res.token);
       setUser(res.user);
     }
     return res;
-  }, [queryClient]);
+  }, [queryClient, syncBiometricsForAccount]);
 
   const register = useCallback(async (fullName: string, email: string, password: string) => {
     queryClient.clear();
     const res = await api.auth.register(fullName, email, password);
     if (res.token && res.user) {
+      await syncBiometricsForAccount(res.user.email, true);
       setToken(res.token);
       setUser(res.user);
     }
     return res;
-  }, [queryClient]);
+  }, [queryClient, syncBiometricsForAccount]);
 
   const googleLogin = useCallback(async (idToken: string) => {
     queryClient.clear();
     const res = await api.auth.googleLogin(idToken);
     if (res.token && res.user) {
+      await syncBiometricsForAccount(res.user.email, false);
       setToken(res.token);
       setUser(res.user);
     }
     return res;
-  }, [queryClient]);
+  }, [queryClient, syncBiometricsForAccount]);
 
   const verifyTwoFactorLogin = useCallback(
     async (twoFactorToken: string, code: string) => {
       queryClient.clear();
       const res = await api.auth.verifyTwoFactorLogin(twoFactorToken, code);
       if (res.token && res.user) {
+        await syncBiometricsForAccount(res.user.email, false);
         setToken(res.token);
         setUser(res.user);
       }
       return res;
     },
-    [queryClient]
+    [queryClient, syncBiometricsForAccount]
   );
 
   const logout = useCallback(async () => {

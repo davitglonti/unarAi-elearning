@@ -25,8 +25,9 @@ function HeaderRightActions() {
   });
 
   const unreadQuery = useQuery({
-    queryKey: ['notifications-unread'],
+    queryKey: ['notifications-unread', user?.id],
     queryFn: () => api.notifications.getUnreadCount(),
+    enabled: Boolean(user?.id),
     refetchInterval: 60_000,
   });
 
@@ -224,8 +225,6 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: 'სწავლა' }} />
       <Tabs.Screen name="explore" options={{ title: 'კატალოგი' }} />
       <Tabs.Screen name="profile" options={{ title: 'პროფილი' }} />
-      <Tabs.Screen name="downloads" options={{ href: null }} />
-      <Tabs.Screen name="two" options={{ href: null }} />
     </Tabs>
   );
 }

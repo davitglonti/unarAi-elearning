@@ -81,8 +81,9 @@ export default function NotificationsScreen() {
   }, [user?.id]);
 
   const listQuery = useQuery({
-    queryKey: ['notifications'],
+    queryKey: ['notifications', user?.id],
     queryFn: () => api.notifications.list(40),
+    enabled: Boolean(user?.id),
   });
 
   const markReadMutation = useMutation({
@@ -101,14 +102,24 @@ export default function NotificationsScreen() {
     },
   });
 
+  const userCreatedAtMs = useMemo(() => {
+    if (!user?.createdAt) return 0;
+    const parsed = Date.parse(user.createdAt);
+    return Number.isFinite(parsed) ? parsed - 1000 : 0;
+  }, [user?.createdAt]);
+
   const allItems = listQuery.data?.items || [];
   const visibleItems = useMemo(() => {
-    if (!clearedBeforeMs) return allItems;
+    const minTs = Math.max(clearedBeforeMs, userCreatedAtMs);
+    if (!minTs) return allItems;
     return allItems.filter((item) => {
       const t = item.createdAt ? Date.parse(item.createdAt) : 0;
-      return !Number.isFinite(t) || t > clearedBeforeMs;
+      if (!Number.isFinite(t) || t === 0) return true;
+      if (userCreatedAtMs && t < userCreatedAtMs) return false;
+      if (clearedBeforeMs && t <= clearedBeforeMs) return false;
+      return true;
     });
-  }, [allItems, clearedBeforeMs]);
+  }, [allItems, clearedBeforeMs, userCreatedAtMs]);
 
   const unreadCount = useMemo(
     () => visibleItems.filter((i) => !i.isRead).length,

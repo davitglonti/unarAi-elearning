@@ -20,9 +20,11 @@ import {
   ArrowUpDown,
   BookOpen,
   Check,
+  ChevronRight,
   Clock,
   Compass,
   Flame,
+  Newspaper,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -486,6 +488,27 @@ export default function ExploreScreen() {
                   ))}
                 </ScrollView>
               </View>
+            )}
+
+            {/* Blog & Articles Discovery Card (moved from Profile) */}
+            {!search.trim() && activeFilterCount === 0 && (
+              <Pressable
+                style={({ pressed }) => [styles.blogBanner, pressed && { opacity: 0.9 }]}
+                onPress={() => router.push('/blog' as never)}
+              >
+                <View style={styles.blogIconBox}>
+                  <Newspaper size={18} color={colors.amber} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.blogBannerTitle}>
+                    UnarAi ბლოგი და სტატიები
+                  </Text>
+                  <Text style={styles.blogBannerSub}>
+                    EdTech სიახლეები, კვლევები და სასწავლო რჩევები
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </Pressable>
             )}
 
             {/* Category Quick Filter Pills */}
@@ -1006,6 +1029,35 @@ const createStyles = (colors: ThemePalette, isDark: boolean) =>
       marginBottom: 10,
     },
     tracksTitle: { fontSize: 15, fontWeight: '800', color: colors.textPrimary },
+    blogBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: colors.card,
+      borderRadius: 16,
+      padding: 13,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: 14,
+    },
+    blogIconBox: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: colors.amberBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    blogBannerTitle: {
+      fontSize: 14,
+      fontWeight: '800',
+      color: colors.textPrimary,
+    },
+    blogBannerSub: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
     tracksScroll: { gap: 10, paddingRight: 8 },
     trackCard: {
       width: 224,

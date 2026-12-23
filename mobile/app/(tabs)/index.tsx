@@ -50,7 +50,7 @@ export default function MyCoursesScreen() {
   const { user } = useAuth();
   const { downloads, totalBytes } = useDownloads();
   const { palette } = useTheme();
-  const [filter, setFilter] = useState<'all' | 'in-progress' | 'completed'>('all');
+  const [filter, setFilter] = useState<'all' | 'in-progress' | 'completed' | 'offline'>('all');
   const [watchTimeModalOpen, setWatchTimeModalOpen] = useState(false);
 
   const coursesQuery = useQuery({
@@ -78,6 +78,15 @@ export default function MyCoursesScreen() {
   const courses = coursesQuery.data || [];
   const stats = statsQuery.data;
   const dueFlashcardsCount = dueFlashcardsQuery.data?.dueTodayCount ?? 0;
+  const hasProAccess = Boolean(user?.isSubscribed || user?.hasActiveOrganizationAccess);
+
+  const offlineCourseIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const dl of downloads) {
+      if (dl.courseId) set.add(dl.courseId);
+    }
+    return set;
+  }, [downloads]);
 
   // Pick the most relevant course for the dark Continue Learning banner
   const continueCourse = useMemo(() => {
@@ -85,11 +94,17 @@ export default function MyCoursesScreen() {
     return inProgress || courses.find((c) => !c.isCompleted) || courses[0] || null;
   }, [courses]);
 
+  const offlineCoursesCount = useMemo(
+    () => courses.filter((c) => offlineCourseIds.has(c.courseId)).length,
+    [courses, offlineCourseIds]
+  );
+
   const filteredCourses = useMemo(() => {
     if (filter === 'in-progress') return courses.filter((c) => !c.isCompleted);
     if (filter === 'completed') return courses.filter((c) => c.isCompleted);
+    if (filter === 'offline') return courses.filter((c) => offlineCourseIds.has(c.courseId));
     return courses;
-  }, [courses, filter]);
+  }, [courses, filter, offlineCourseIds]);
 
   const completedCoursesCount = useMemo(
     () => courses.filter((c) => c.isCompleted).length,
@@ -354,6 +369,62 @@ export default function MyCoursesScreen() {
               onPressFlashcards={() => router.push('/flashcards-review' as never)}
             />
 
+            {/* Pro Benefits Card for non-Pro users (Reader App safe — no prices or checkout) */}
+            {!hasProAccess && (
+              <LinearGradient
+                colors={['#0B0719', '#1D1044', '#3B168A']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.proBenefitsCard}
+              >
+                <View style={styles.proBenefitsHeader}>
+                  <View style={styles.proBenefitsBadge}>
+                    <Crown size={13} color="#FCD34D" />
+                    <Text style={styles.proBenefitsBadgeText}>UNARAI PRO</Text>
+                  </View>
+                  <Sparkles size={16} color="#6FFBBE" />
+                </View>
+                <Text style={styles.proBenefitsTitle}>
+                  რა გელოდება UnarAi Pro-ში
+                </Text>
+                <View style={styles.proBenefitsList}>
+                  <View style={styles.proBenefitRow}>
+                    <CheckCircle2 size={14} color="#6FFBBE" />
+                    <Text style={styles.proBenefitText}>
+                      ყველა პრაქტიკულ კურსსა და ტრეკზე სრული წვდომა
+                    </Text>
+                  </View>
+                  <View style={styles.proBenefitRow}>
+                    <CheckCircle2 size={14} color="#6FFBBE" />
+                    <Text style={styles.proBenefitText}>
+                      AI მენტორი, სმარტ კონსპექტები და ფლეშქარდები
+                    </Text>
+                  </View>
+                  <View style={styles.proBenefitRow}>
+                    <CheckCircle2 size={14} color="#6FFBBE" />
+                    <Text style={styles.proBenefitText}>
+                      ოფლაინ ჩამოტვირთვა და ფონური აუდიო რეჟიმი
+                    </Text>
+                  </View>
+                  <View style={styles.proBenefitRow}>
+                    <CheckCircle2 size={14} color="#6FFBBE" />
+                    <Text style={styles.proBenefitText}>
+                      ოფიციალური სერტიფიკატები დასრულებისას
+                    </Text>
+                  </View>
+                </View>
+                <Pressable
+                  style={styles.proBenefitsBtn}
+                  onPress={() => router.push('/(tabs)/explore' as never)}
+                >
+                  <Text style={styles.proBenefitsBtnText}>
+                    საჩვენებელი ლექციების ნახვა
+                  </Text>
+                  <ChevronRight size={15} color={colors.obsidian} />
+                </Pressable>
+              </LinearGradient>
+            )}
+
             {/* Filter Pills */}
             {courses.length > 0 && (
               <View style={styles.filterRow}>
@@ -365,6 +436,7 @@ export default function MyCoursesScreen() {
                       label: `მიმდინარე (${courses.length - completedCoursesCount})`,
                     },
                     { key: 'completed', label: `დასრულ. (${completedCoursesCount})` },
+                    { key: 'offline', label: `ოფლაინ (${offlineCoursesCount})` },
                   ] as const
                 ).map((tab) => {
                   const active = filter === tab.key;
@@ -498,16 +570,26 @@ export default function MyCoursesScreen() {
               <Text style={styles.emptyTitle}>
                 {filter === 'all'
                   ? 'ჯერ კურსზე არ ხარ ჩაწერილი'
-                  : 'ამ კატეგორიაში კურსი არ არის'}
+                  : filter === 'offline'
+                    ? 'ოფლაინ კურსები ჯერ არ გაქვს'
+                    : 'ამ კატეგორიაში კურსი არ არის'}
               </Text>
               <Text style={styles.emptySub}>
-                გადადი კატალოგში და შეარჩიე შენთვის სასურველი კურსი.
+                {filter === 'offline'
+                  ? 'ჩამოტვირთე ლექციები კურსის ფლეერიდან უინტერნეტოდ საყურებლად.'
+                  : 'გადადი კატალოგში და შეარჩიე შენთვის სასურველი კურსი.'}
               </Text>
               <Pressable
                 style={styles.retryBtn}
-                onPress={() => router.push('/(tabs)/explore' as never)}
+                onPress={() =>
+                  router.push(
+                    (filter === 'offline' ? '/downloads' : '/(tabs)/explore') as never
+                  )
+                }
               >
-                <Text style={styles.retryText}>კატალოგის ნახვა</Text>
+                <Text style={styles.retryText}>
+                  {filter === 'offline' ? 'ჩამოტვირთვების ნახვა' : 'კატალოგის ნახვა'}
+                </Text>
               </Pressable>
             </View>
           )
@@ -525,7 +607,7 @@ export default function MyCoursesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  listContent: { padding: 16, paddingBottom: 112 },
+  listContent: { padding: 16, paddingBottom: 152 },
   offlineCard: {
     borderRadius: 20,
     borderWidth: 1,
@@ -698,7 +780,72 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
   },
-  filterRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
+  proBenefitsCard: {
+    borderRadius: 22,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(168,85,247,0.35)',
+    gap: 10,
+  },
+  proBenefitsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  proBenefitsBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(245,158,11,0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(252,211,77,0.4)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  proBenefitsBadgeText: {
+    color: '#FCD34D',
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  proBenefitsTitle: {
+    color: colors.white,
+    fontSize: 16.5,
+    fontWeight: '800',
+  },
+  proBenefitsList: {
+    gap: 7,
+  },
+  proBenefitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  proBenefitText: {
+    flex: 1,
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
+  proBenefitsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: '#6FFBBE',
+    paddingVertical: 11,
+    borderRadius: 12,
+    marginTop: 2,
+  },
+  proBenefitsBtnText: {
+    color: colors.obsidian,
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   filterPill: {
     paddingHorizontal: 12,
     paddingVertical: 7,

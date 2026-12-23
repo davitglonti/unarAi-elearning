@@ -4,7 +4,6 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -21,13 +20,10 @@ import {
   Gift,
   Globe,
   LogOut,
-  Moon,
-  Newspaper,
   Settings,
   Share2,
   ShieldCheck,
   Sparkles,
-  Sun,
   Trophy,
 } from 'lucide-react-native';
 
@@ -48,7 +44,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { downloads, totalBytes } = useDownloads();
-  const { isDark, palette, toggleDarkMode } = useTheme();
+  const { isDark, palette } = useTheme();
   const avatarUri = resolveBackendUrl(user?.avatarUrl);
 
   const statsQuery = useQuery({
@@ -140,7 +136,10 @@ export default function ProfileScreen() {
         </View>
       </LinearGradient>
 
-      {/* Quick Student Hub Links: Achievements, Certificates, Settings & Dark Mode */}
+      {/* Group 1: Progress */}
+      <Text style={[styles.groupLabel, { color: palette.textMuted }]}>
+        პროგრესი
+      </Text>
       <View
         style={[
           styles.menuCard,
@@ -185,9 +184,18 @@ export default function ProfileScreen() {
           </View>
           <ChevronRight size={18} color={palette.textMuted} />
         </Pressable>
+      </View>
 
-        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
-
+      {/* Group 2: Offline */}
+      <Text style={[styles.groupLabel, { color: palette.textMuted }]}>
+        ოფლაინ
+      </Text>
+      <View
+        style={[
+          styles.menuCard,
+          { backgroundColor: palette.card, borderColor: palette.border },
+        ]}
+      >
         <Pressable
           style={styles.menuRow}
           onPress={() => router.push('/downloads' as never)}
@@ -197,7 +205,7 @@ export default function ProfileScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
-              ჩამოტვირთვები (ოფლაინ)
+              ჩამოტვირთვები
             </Text>
             <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
               {downloads.length > 0
@@ -207,29 +215,18 @@ export default function ProfileScreen() {
           </View>
           <ChevronRight size={18} color={palette.textMuted} />
         </Pressable>
+      </View>
 
-        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
-
-        <Pressable
-          style={styles.menuRow}
-          onPress={() => router.push('/blog' as never)}
-        >
-          <View style={[styles.menuIcon, { backgroundColor: palette.amberBg }]}>
-            <Newspaper size={18} color={palette.amber} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
-              UnarAi ბლოგი და სტატიები
-            </Text>
-            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
-              EdTech სიახლეები, კვლევები და სასწავლო რჩევები
-            </Text>
-          </View>
-          <ChevronRight size={18} color={palette.textMuted} />
-        </Pressable>
-
-        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
-
+      {/* Group 3: Account & Settings */}
+      <Text style={[styles.groupLabel, { color: palette.textMuted }]}>
+        ანგარიში
+      </Text>
+      <View
+        style={[
+          styles.menuCard,
+          { backgroundColor: palette.card, borderColor: palette.border },
+        ]}
+      >
         <Pressable
           style={styles.menuRow}
           onPress={() => router.push('/settings' as never)}
@@ -239,40 +236,14 @@ export default function ProfileScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
-              პროფილის პარამეტრები
+              პარამეტრები
             </Text>
             <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
-              სახელი, ბიო, კვირის მიზანი, შეტყობინებები და პაროლი
+              სწავლა, ინტერფეისი, შეტყობინებები და უსაფრთხოება
             </Text>
           </View>
           <ChevronRight size={18} color={palette.textMuted} />
         </Pressable>
-
-        <View style={[styles.divider, { backgroundColor: palette.mutedBg }]} />
-
-        <View style={styles.menuRow}>
-          <View style={[styles.menuIcon, { backgroundColor: palette.violetLight }]}>
-            {isDark ? (
-              <Moon size={18} color={palette.violet} />
-            ) : (
-              <Sun size={18} color={palette.violet} />
-            )}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.menuTitle, { color: palette.textPrimary }]}>
-              მუქი თემა (Dark Mode)
-            </Text>
-            <Text style={[styles.menuSub, { color: palette.textSecondary }]}>
-              {isDark ? 'Obsidian მუქი რეჟიმი ჩართულია' : 'ღია რეჟიმი ჩართულია'}
-            </Text>
-          </View>
-          <Switch
-            value={isDark}
-            onValueChange={toggleDarkMode}
-            trackColor={{ false: palette.border, true: palette.violet }}
-            thumbColor={palette.white}
-          />
-        </View>
       </View>
 
       {/* Referral Invite Card */}
@@ -445,6 +416,15 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   aiText: { fontSize: 12, fontWeight: '800', color: '#6FFBBE' },
+  groupLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginLeft: 6,
+    marginBottom: -6,
+    marginTop: 2,
+  },
   menuCard: {
     backgroundColor: colors.card,
     borderRadius: 20,

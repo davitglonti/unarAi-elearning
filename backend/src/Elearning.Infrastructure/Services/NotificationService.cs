@@ -196,8 +196,9 @@ public class NotificationService : INotificationService
 
     public async Task<int> MarkAllAsReadAsync(Guid userId, CancellationToken ct = default)
     {
+        var createdAfter = await GetUserCreatedAtUtcAsync(userId, ct);
         var unread = await _context.Notifications
-            .Where(n => n.UserId == userId && !n.IsRead)
+            .Where(n => n.UserId == userId && !n.IsRead && (!createdAfter.HasValue || n.CreatedAt >= createdAfter.Value))
             .ToListAsync(ct);
 
         if (unread.Count == 0)

@@ -34,6 +34,7 @@ import {
 import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import {
+  clearBiometricCredentials,
   getBiometricLockEnabled,
   setBiometricLockEnabled,
 } from '@/src/services/preferences';
@@ -319,6 +320,9 @@ export default function SecuritySettingsScreen() {
                 }
                 setBiometricLockState(val);
                 setBiometricLockEnabled(val).catch(() => {});
+                if (!val) {
+                  clearBiometricCredentials().catch(() => {});
+                }
               }}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}

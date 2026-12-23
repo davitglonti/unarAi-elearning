@@ -1043,7 +1043,14 @@ export default function CoursePlayerScreen() {
 
   const isLessonUnlocked = useCallback(
     (lessonId: string): boolean => {
-      if (isAdmin || isOpenAccessCourse) return true;
+      const target = allLessons.find((l) => l.id === lessonId);
+      if (target?.isFreePreview) return true;
+      if (isAdmin) return true;
+      // Non-enrolled users only receive videoUrl for free preview lessons from the API
+      if (target && !target.videoUrl && !target.hasQuiz && target.lessonType === 'Video') {
+        return false;
+      }
+      if (isOpenAccessCourse) return true;
       const sections = contentQuery.data?.sections || [];
       const secIdx = sections.findIndex((s) =>
         s.lessons?.some((l) => l.id === lessonId)

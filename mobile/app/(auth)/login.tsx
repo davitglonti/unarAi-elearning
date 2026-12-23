@@ -37,7 +37,7 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/context/AuthContext';
 import {
   getBiometricCredentials,
-  saveBiometricCredentials,
+  getBiometricLockEnabled,
 } from '@/src/services/preferences';
 import { colors } from '@/src/theme/colors';
 
@@ -98,17 +98,18 @@ export default function LoginScreen() {
     let mounted = true;
     (async () => {
       try {
-        const [hasHw, enrolled, types, creds] = await Promise.all([
+        const [hasHw, enrolled, types, creds, lockEnabled] = await Promise.all([
           LocalAuthentication.hasHardwareAsync(),
           LocalAuthentication.isEnrolledAsync(),
           LocalAuthentication.supportedAuthenticationTypesAsync(),
           getBiometricCredentials(),
+          getBiometricLockEnabled(),
         ]);
         if (!mounted) return;
         setHasFaceId(
           types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)
         );
-        setBiometricReady(Boolean(hasHw && enrolled && creds));
+        setBiometricReady(Boolean(hasHw && enrolled && creds && lockEnabled));
       } catch {
         if (mounted) setBiometricReady(false);
       }
@@ -157,10 +158,6 @@ export default function LoginScreen() {
         mode === 'login'
           ? await login(email, password)
           : await register(fullName, email, password);
-
-      if (res.token && res.user && Platform.OS !== 'web') {
-        saveBiometricCredentials(email, password).catch(() => {});
-      }
 
       if (res.requiresTwoFactor && res.twoFactorToken) {
         setTwoFactorToken(res.twoFactorToken);
