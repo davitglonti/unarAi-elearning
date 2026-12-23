@@ -287,6 +287,29 @@ export const learningApi = {
     return request<StudentWatchStats>('/learning/student-stats');
   },
 
+  async heartbeatPlaybackSession(payload: {
+    sessionId: string;
+    mountId?: string | null;
+    courseId?: string | null;
+    lessonId?: string | null;
+    forceTakeover?: boolean;
+  }): Promise<{ allowed: boolean; code?: string; message?: string }> {
+    return request('/videos/playback-session/heartbeat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async releasePlaybackSession(payload: {
+    sessionId: string;
+    mountId?: string | null;
+  }): Promise<void> {
+    await request('/videos/playback-session/release', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   async getLessonNotes(lessonId: string): Promise<LessonNote[]> {
     const res = await request<LessonNote[]>(`/lessons/${encodeURIComponent(lessonId)}/notes`);
     return Array.isArray(res) ? res : [];
@@ -580,13 +603,96 @@ export const usersApi = {
     return res;
   },
 
-  async getDevices(): Promise<
-    { id: string; deviceName?: string; deviceType?: string; lastActiveAt?: string; isCurrentDevice?: boolean }[]
-  > {
-    const res = await request<
-      { id: string; deviceName?: string; deviceType?: string; lastActiveAt?: string; isCurrentDevice?: boolean }[]
-    >('/users/devices');
-    return Array.isArray(res) ? res : [];
+  async getDevices(): Promise<{
+    maxDevices: number;
+    activeCount: number;
+    devices: {
+      id: string;
+      deviceId?: string;
+      deviceName?: string;
+      browser?: string;
+      osName?: string;
+      deviceType?: string;
+      lastIpAddress?: string;
+      firstSeenAt?: string;
+      lastActiveAt?: string;
+      isCurrentDevice?: boolean;
+      isRevoked?: boolean;
+    }[];
+  }> {
+    const res = await request<{
+      maxDevices?: number;
+      activeCount?: number;
+      devices?: {
+        id: string;
+        deviceId?: string;
+        deviceName?: string;
+        browser?: string;
+        osName?: string;
+        deviceType?: string;
+        lastIpAddress?: string;
+        firstSeenAt?: string;
+        lastActiveAt?: string;
+        isCurrentDevice?: boolean;
+        isRevoked?: boolean;
+      }[];
+    }>('/users/devices');
+
+    if (Array.isArray(res)) {
+      return { maxDevices: 4, activeCount: res.length, devices: res };
+    }
+    const list = Array.isArray(res?.devices) ? res.devices : [];
+    const active = list.filter((d) => !d.isRevoked);
+    return {
+      maxDevices: typeof res?.maxDevices === 'number' ? res.maxDevices : 4,
+      activeCount: typeof res?.activeCount === 'number' ? res.activeCount : active.length,
+      devices: active,
+    };
+  },
+
+  async revokeDevice(deviceRecordId: string): Promise<{
+    maxDevices: number;
+    activeCount: number;
+    devices: {
+      id: string;
+      deviceId?: string;
+      deviceName?: string;
+      browser?: string;
+      osName?: string;
+      deviceType?: string;
+      lastIpAddress?: string;
+      firstSeenAt?: string;
+      lastActiveAt?: string;
+      isCurrentDevice?: boolean;
+      isRevoked?: boolean;
+    }[];
+  }> {
+    const res = await request<{
+      maxDevices?: number;
+      activeCount?: number;
+      devices?: {
+        id: string;
+        deviceId?: string;
+        deviceName?: string;
+        browser?: string;
+        osName?: string;
+        deviceType?: string;
+        lastIpAddress?: string;
+        firstSeenAt?: string;
+        lastActiveAt?: string;
+        isCurrentDevice?: boolean;
+        isRevoked?: boolean;
+      }[];
+    }>(`/users/devices/${encodeURIComponent(deviceRecordId)}`, {
+      method: 'DELETE',
+    });
+    const list = Array.isArray(res?.devices) ? res.devices : [];
+    const active = list.filter((d) => !d.isRevoked);
+    return {
+      maxDevices: typeof res?.maxDevices === 'number' ? res.maxDevices : 4,
+      activeCount: typeof res?.activeCount === 'number' ? res.activeCount : active.length,
+      devices: active,
+    };
   },
 
   async logoutAllDevices(): Promise<{ success?: boolean; message?: string; newToken?: string }> {

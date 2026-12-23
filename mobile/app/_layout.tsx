@@ -98,7 +98,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 function ThemedRootStack() {
-  const { isDark, palette } = useTheme();
+  const { isDark, palette, reducedMotion } = useTheme();
   const { isLoading } = useAuth();
 
   return (
@@ -108,6 +108,7 @@ function ThemedRootStack() {
         <BiometricGate>
           <Stack
           screenOptions={{
+            animation: reducedMotion ? 'none' : 'default',
             headerStyle: { backgroundColor: palette.card },
             headerTintColor: palette.textPrimary,
             headerShadowVisible: false,

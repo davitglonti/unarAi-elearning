@@ -1,6 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { Platform, Vibration, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import {
+  getHapticsEnabled,
+  getReducedMotionEnabled,
+  getTextSizePref,
+  setHapticsEnabled,
+  setReducedMotionEnabled,
+  setTextSizePref,
+  type TextSizePref,
+} from '../services/preferences';
 
 export interface ThemePalette {
   violet: string;
@@ -101,12 +110,22 @@ async function saveMode(mode: ThemeMode): Promise<void> {
   }
 }
 
+export type HapticStyle = 'light' | 'medium' | 'success';
+
 interface ThemeContextValue {
   mode: ThemeMode;
   isDark: boolean;
   palette: ThemePalette;
   setMode: (mode: ThemeMode) => void;
   toggleDarkMode: () => void;
+  textSize: TextSizePref;
+  textScale: number;
+  setTextSize: (size: TextSizePref) => void;
+  hapticsEnabled: boolean;
+  setHaptics: (enabled: boolean) => void;
+  reducedMotion: boolean;
+  setReducedMotion: (enabled: boolean) => void;
+  triggerHaptic: (style?: HapticStyle) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -114,17 +133,63 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [mode, setModeState] = useState<ThemeMode>('light');
+  const [textSize, setTextSizeState] = useState<TextSizePref>('standard');
+  const [hapticsEnabled, setHapticsState] = useState<boolean>(true);
+  const [reducedMotion, setReducedMotionState] = useState<boolean>(false);
 
   useEffect(() => {
     loadSavedMode().then((saved) => {
       if (saved) setModeState(saved);
     });
+    getTextSizePref().then((v) => setTextSizeState(v)).catch(() => {});
+    getHapticsEnabled().then((v) => setHapticsState(v)).catch(() => {});
+    getReducedMotionEnabled().then((v) => setReducedMotionState(v)).catch(() => {});
   }, []);
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
     saveMode(next);
   }, []);
+
+  const setTextSize = useCallback((next: TextSizePref) => {
+    setTextSizeState(next);
+    setTextSizePref(next).catch(() => {});
+  }, []);
+
+  const setHaptics = useCallback((enabled: boolean) => {
+    setHapticsState(enabled);
+    setHapticsEnabled(enabled).catch(() => {});
+    if (enabled && Platform.OS !== 'web') {
+      try {
+        Vibration.vibrate(12);
+      } catch {
+        // ignore unsupported vibration errors
+      }
+    }
+  }, []);
+
+  const setReducedMotion = useCallback((enabled: boolean) => {
+    setReducedMotionState(enabled);
+    setReducedMotionEnabled(enabled).catch(() => {});
+  }, []);
+
+  const triggerHaptic = useCallback(
+    (style: HapticStyle = 'light') => {
+      if (!hapticsEnabled || Platform.OS === 'web') return;
+      try {
+        if (style === 'success') {
+          Vibration.vibrate([0, 12, 35, 18]);
+        } else if (style === 'medium') {
+          Vibration.vibrate(20);
+        } else {
+          Vibration.vibrate(10);
+        }
+      } catch {
+        // ignore devices without vibration motor
+      }
+    },
+    [hapticsEnabled]
+  );
 
   const isDark =
     mode === 'dark' || (mode === 'system' && systemScheme === 'dark');
@@ -133,6 +198,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setMode(isDark ? 'light' : 'dark');
   }, [isDark, setMode]);
 
+  const textScale = textSize === 'large' ? 1.18 : 1;
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       mode,
@@ -140,8 +207,29 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       palette: isDark ? darkPalette : lightPalette,
       setMode,
       toggleDarkMode,
+      textSize,
+      textScale,
+      setTextSize,
+      hapticsEnabled,
+      setHaptics,
+      reducedMotion,
+      setReducedMotion,
+      triggerHaptic,
     }),
-    [mode, isDark, setMode, toggleDarkMode]
+    [
+      mode,
+      isDark,
+      setMode,
+      toggleDarkMode,
+      textSize,
+      textScale,
+      setTextSize,
+      hapticsEnabled,
+      setHaptics,
+      reducedMotion,
+      setReducedMotion,
+      triggerHaptic,
+    ]
   );
 
   return (
@@ -158,6 +246,14 @@ export function useTheme(): ThemeContextValue {
       palette: lightPalette,
       setMode: () => {},
       toggleDarkMode: () => {},
+      textSize: 'standard',
+      textScale: 1,
+      setTextSize: () => {},
+      hapticsEnabled: true,
+      setHaptics: () => {},
+      reducedMotion: false,
+      setReducedMotion: () => {},
+      triggerHaptic: () => {},
     };
   }
   return ctx;

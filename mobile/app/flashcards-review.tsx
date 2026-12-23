@@ -27,7 +27,7 @@ import type { ThemePalette } from '@/src/theme/colors';
 export default function FlashcardsReviewScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { palette: colors } = useTheme();
+  const { palette: colors, textScale, triggerHaptic } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [flipped, setFlipped] = useState(false);
@@ -145,7 +145,10 @@ export default function FlashcardsReviewScreen() {
           {/* Interactive Flip Card */}
           <Pressable
             style={[styles.card, flipped && styles.cardFlipped]}
-            onPress={() => setFlipped((prev) => !prev)}
+            onPress={() => {
+              triggerHaptic('light');
+              setFlipped((prev) => !prev);
+            }}
           >
             <View style={styles.cardTop}>
               <Text style={[styles.cardBadge, flipped && { color: colors.emerald }]}>
@@ -158,13 +161,31 @@ export default function FlashcardsReviewScreen() {
             </View>
 
             <View style={styles.cardBody}>
-              <Text style={styles.cardText}>
+              <Text
+                style={[
+                  styles.cardText,
+                  {
+                    fontSize: Math.round(19 * textScale),
+                    lineHeight: Math.round(28 * textScale),
+                  },
+                ]}
+              >
                 {flipped
                   ? activeCard.answer || activeCard.back || ''
                   : activeCard.question || activeCard.front || ''}
               </Text>
               {flipped && activeCard.explanation ? (
-                <Text style={styles.explanation}>{activeCard.explanation}</Text>
+                <Text
+                  style={[
+                    styles.explanation,
+                    {
+                      fontSize: Math.round(13.5 * textScale),
+                      lineHeight: Math.round(20 * textScale),
+                    },
+                  ]}
+                >
+                  {activeCard.explanation}
+                </Text>
               ) : null}
             </View>
 
@@ -181,10 +202,12 @@ export default function FlashcardsReviewScreen() {
               <Pressable
                 style={[styles.rateBtn, styles.rateAgain]}
                 disabled={reviewMutation.isPending}
-                onPress={() =>
-                  activeCard.id &&
-                  reviewMutation.mutate({ id: activeCard.id, quality: 'again' })
-                }
+                onPress={() => {
+                  triggerHaptic('medium');
+                  if (activeCard.id) {
+                    reviewMutation.mutate({ id: activeCard.id, quality: 'again' });
+                  }
+                }}
               >
                 <Text style={[styles.rateTitle, { color: colors.danger }]}>თავიდან</Text>
                 <Text style={styles.rateSub}>ვერ გავიხსენე</Text>
@@ -193,10 +216,12 @@ export default function FlashcardsReviewScreen() {
               <Pressable
                 style={[styles.rateBtn, styles.rateHard]}
                 disabled={reviewMutation.isPending}
-                onPress={() =>
-                  activeCard.id &&
-                  reviewMutation.mutate({ id: activeCard.id, quality: 'hard' })
-                }
+                onPress={() => {
+                  triggerHaptic('light');
+                  if (activeCard.id) {
+                    reviewMutation.mutate({ id: activeCard.id, quality: 'hard' });
+                  }
+                }}
               >
                 <Text style={[styles.rateTitle, { color: colors.amber }]}>რთული</Text>
                 <Text style={styles.rateSub}>მალე შემახსენე</Text>
@@ -205,10 +230,12 @@ export default function FlashcardsReviewScreen() {
               <Pressable
                 style={[styles.rateBtn, styles.rateEasy]}
                 disabled={reviewMutation.isPending}
-                onPress={() =>
-                  activeCard.id &&
-                  reviewMutation.mutate({ id: activeCard.id, quality: 'easy' })
-                }
+                onPress={() => {
+                  triggerHaptic('success');
+                  if (activeCard.id) {
+                    reviewMutation.mutate({ id: activeCard.id, quality: 'easy' });
+                  }
+                }}
               >
                 <CheckCircle2 size={14} color={colors.emerald} />
                 <Text style={[styles.rateTitle, { color: colors.emerald }]}>მარტივი</Text>

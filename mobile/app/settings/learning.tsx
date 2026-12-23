@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  StyleSheet,
   Switch,
   Text,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   Check,
   Clock,
@@ -25,6 +25,7 @@ import {
   SettingsBottomSheet,
   SettingsDivider,
   SettingsGroupCard,
+  SettingsGroupLabel,
   SettingsNavRow,
   SettingsSheetOption,
   settingsStyles,
@@ -42,7 +43,6 @@ import {
   setWifiOnlyDownloads,
   type VideoQualityPref,
 } from '@/src/services/preferences';
-import { colors } from '@/src/theme/colors';
 
 const WEEKLY_GOALS = [
   { label: '2 სთ', minutes: 120 },
@@ -59,9 +59,11 @@ const VIDEO_QUALITIES: { value: VideoQualityPref; label: string }[] = [
   { value: '1080p', label: '1080p (მაღალი ხარისხი)' },
 ];
 
+const STORAGE_SOFT_LIMIT_BYTES = 1024 * 1024 * 1024; // 1 GB visual meter
+
 export default function LearningSettingsScreen() {
   const { user, refreshProfile } = useAuth();
-  const { palette } = useTheme();
+  const { palette, triggerHaptic } = useTheme();
   const { downloads, totalBytes, clearAllDownloads } = useDownloads();
 
   const [weeklyGoalMinutes, setWeeklyGoalMinutes] = useState(
@@ -76,7 +78,7 @@ export default function LearningSettingsScreen() {
   const [backgroundAudio, setBackgroundAudio] = useState(true);
   const [wifiOnlyDownloads, setWifiOnlyState] = useState(true);
   const [videoQuality, setVideoQuality] = useState<VideoQualityPref>('auto');
-  const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [clearingCache, setClearingCache] = useState(false);
   const [sheet, setSheet] = useState<'goal' | 'speed' | 'quality' | null>(null);
 
@@ -90,6 +92,48 @@ export default function LearningSettingsScreen() {
     };
   }, []);
 
+  const persistLearning = useCallback(
+    async (overrides: {
+      weeklyGoalMinutes?: number;
+      defaultPlaybackSpeed?: number;
+      autoPlayNextLesson?: boolean;
+    }) => {
+      setSaveState('saving');
+      try {
+        await api.users.updateProfile({
+          fullName: user?.fullName || '',
+          headline: user?.headline || '',
+          bio: user?.bio || '',
+          website: user?.website || '',
+          weeklyGoalMinutes: overrides.weeklyGoalMinutes ?? weeklyGoalMinutes,
+          defaultPlaybackSpeed: overrides.defaultPlaybackSpeed ?? defaultPlaybackSpeed,
+          autoPlayNextLesson: overrides.autoPlayNextLesson ?? autoPlayNextLesson,
+          emailNotificationsEnabled: user?.emailNotificationsEnabled ?? true,
+          weeklyGoalReminderEnabled: user?.weeklyGoalReminderEnabled ?? true,
+          courseUpdatesEnabled: user?.courseUpdatesEnabled ?? true,
+        });
+        await refreshProfile();
+        setSaveState('saved');
+        setTimeout(() => {
+          setSaveState((prev) => (prev === 'saved' ? 'idle' : prev));
+        }, 1800);
+      } catch (err) {
+        setSaveState('idle');
+        appAlert(
+          'შეცდომა',
+          err instanceof Error ? err.message : 'პარამეტრის შენახვა ვერ მოხერხდა.'
+        );
+      }
+    },
+    [
+      user,
+      weeklyGoalMinutes,
+      defaultPlaybackSpeed,
+      autoPlayNextLesson,
+      refreshProfile,
+    ]
+  );
+
   const weeklyGoalLabel =
     WEEKLY_GOALS.find((g) => g.minutes === weeklyGoalMinutes)?.label ||
     `${Math.round(weeklyGoalMinutes / 60)} სთ`;
@@ -97,35 +141,14 @@ export default function LearningSettingsScreen() {
   const qualityLabel =
     videoQuality === '720p' ? '720p' : videoQuality === '1080p' ? '1080p' : 'ავტო';
 
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await api.users.updateProfile({
-        fullName: user?.fullName || '',
-        headline: user?.headline || '',
-        bio: user?.bio || '',
-        website: user?.website || '',
-        weeklyGoalMinutes,
-        defaultPlaybackSpeed,
-        autoPlayNextLesson,
-        emailNotificationsEnabled: user?.emailNotificationsEnabled ?? true,
-        weeklyGoalReminderEnabled: user?.weeklyGoalReminderEnabled ?? true,
-        courseUpdatesEnabled: user?.courseUpdatesEnabled ?? true,
-      });
-      await refreshProfile();
-      appAlert('შენახულია', 'სწავლის პარამეტრები წარმატებით განახლდა!');
-    } catch (err) {
-      appAlert(
-        'შეცდომა',
-        err instanceof Error ? err.message : 'შენახვა ვერ მოხერხდა.'
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
+  const storagePct = Math.min(
+    100,
+    totalBytes > 0 ? Math.max(4, Math.round((totalBytes / STORAGE_SOFT_LIMIT_BYTES) * 100)) : 0
+  );
+  const hasOfflineFiles = downloads.length > 0 || totalBytes > 0;
 
   const handleClearOffline = () => {
-    if (downloads.length === 0 && totalBytes <= 0) {
+    if (!hasOfflineFiles) {
       appAlert('სუფთაა', 'ოფლაინ მეხსიერება უკვე ცარიელია.');
       return;
     }
@@ -141,6 +164,7 @@ export default function LearningSettingsScreen() {
             setClearingCache(true);
             try {
               await clearAllDownloads();
+              triggerHaptic('success');
               appAlert('გასუფთავდა', 'ოფლაინ მეხსიერება წარმატებით გათავისუფლდა.');
             } catch {
               appAlert('შეცდომა', 'მეხსიერების გასუფთავება ვერ მოხერხდა.');
@@ -156,6 +180,35 @@ export default function LearningSettingsScreen() {
   return (
     <View style={[settingsStyles.root, { backgroundColor: palette.surface }]}>
       <ScrollView contentContainerStyle={settingsStyles.scroll}>
+        {saveState !== 'idle' && (
+          <View
+            style={[
+              styles.statusPill,
+              {
+                backgroundColor:
+                  saveState === 'saved' ? palette.emeraldBg : palette.violetLight,
+                borderColor:
+                  saveState === 'saved' ? palette.emerald : palette.violet,
+              },
+            ]}
+          >
+            {saveState === 'saving' ? (
+              <ActivityIndicator size="small" color={palette.violet} />
+            ) : (
+              <Check size={14} color={palette.emerald} />
+            )}
+            <Text
+              style={[
+                styles.statusText,
+                { color: saveState === 'saved' ? palette.emerald : palette.violet },
+              ]}
+            >
+              {saveState === 'saving' ? 'ინახება...' : 'ავტომატურად შენახულია'}
+            </Text>
+          </View>
+        )}
+
+        <SettingsGroupLabel label="დაკვრა და მიზანი" />
         <SettingsGroupCard>
           <SettingsNavRow
             icon={<Clock size={18} color={palette.violet} />}
@@ -185,7 +238,11 @@ export default function LearningSettingsScreen() {
             </View>
             <Switch
               value={autoPlayNextLesson}
-              onValueChange={setAutoPlayNextLesson}
+              onValueChange={(val) => {
+                triggerHaptic('light');
+                setAutoPlayNextLesson(val);
+                persistLearning({ autoPlayNextLesson: val });
+              }}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
             />
@@ -206,6 +263,7 @@ export default function LearningSettingsScreen() {
             <Switch
               value={backgroundAudio}
               onValueChange={(val) => {
+                triggerHaptic('light');
                 setBackgroundAudio(val);
                 setBackgroundAudioEnabled(val).catch(() => {});
               }}
@@ -215,6 +273,7 @@ export default function LearningSettingsScreen() {
           </View>
         </SettingsGroupCard>
 
+        <SettingsGroupLabel label="ჩამოტვირთვა და ხარისხი" />
         <SettingsGroupCard>
           <SettingsNavRow
             icon={<SlidersHorizontal size={18} color={palette.violet} />}
@@ -238,6 +297,7 @@ export default function LearningSettingsScreen() {
             <Switch
               value={wifiOnlyDownloads}
               onValueChange={(val) => {
+                triggerHaptic('light');
                 setWifiOnlyState(val);
                 setWifiOnlyDownloads(val).catch(() => {});
               }}
@@ -245,57 +305,84 @@ export default function LearningSettingsScreen() {
               thumbColor={palette.white}
             />
           </View>
-          <SettingsDivider />
-          <Pressable
-            style={({ pressed }) => [settingsStyles.row, pressed && { opacity: 0.78 }]}
-            onPress={handleClearOffline}
-            disabled={clearingCache}
-          >
+        </SettingsGroupCard>
+
+        <SettingsGroupLabel label="მეხსიერება" />
+        <View
+          style={[
+            styles.storageCard,
+            { backgroundColor: palette.card, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.storageTop}>
             <View style={[settingsStyles.rowIcon, { backgroundColor: palette.violetLight }]}>
               <HardDrive size={18} color={palette.violet} />
             </View>
-            <View style={settingsStyles.rowBody}>
+            <View style={{ flex: 1 }}>
               <Text style={[settingsStyles.rowTitle, { color: palette.textPrimary }]}>
                 ქეში და ოფლაინ მეხსიერება
               </Text>
               <Text style={[settingsStyles.rowSub, { color: palette.textMuted }]}>
-                დაკავებულია {formatBytes(totalBytes)} • {downloads.length} ვიდეო
+                ჩამოტვირთული ვიდეოები ინტერნეტის გარეშე
               </Text>
             </View>
-            {clearingCache ? (
-              <ActivityIndicator size="small" color={palette.violet} />
-            ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Trash2 size={15} color={palette.danger} />
-                <Text style={{ fontSize: 12.5, fontWeight: '800', color: palette.danger }}>
-                  გასუფთავება
-                </Text>
-              </View>
-            )}
-          </Pressable>
-        </SettingsGroupCard>
+            <View style={[styles.countBadge, { backgroundColor: palette.violetLight }]}>
+              <Text style={[styles.countBadgeText, { color: palette.violet }]}>
+                {downloads.length} ვიდეო
+              </Text>
+            </View>
+          </View>
 
-        <Pressable
-          style={[settingsStyles.saveWrap, saving && { opacity: 0.7 }]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          <LinearGradient
-            colors={[colors.violet, colors.violetDeep]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={settingsStyles.saveBtn}
+          <View style={styles.storageMetricsRow}>
+            <Text style={[styles.storageBig, { color: palette.textPrimary }]}>
+              {formatBytes(totalBytes)}
+            </Text>
+            <Text style={[styles.storageLimit, { color: palette.textMuted }]}>
+              დაკავებულია ოფლაინ ლექციებით
+            </Text>
+          </View>
+
+          <View style={[styles.barTrack, { backgroundColor: palette.mutedBg }]}>
+            <View
+              style={[
+                styles.barFill,
+                { width: `${storagePct}%`, backgroundColor: palette.violet },
+              ]}
+            />
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.clearBtn,
+              {
+                backgroundColor: hasOfflineFiles ? palette.dangerBg : palette.mutedBg,
+                borderColor: hasOfflineFiles ? 'rgba(220,38,38,0.28)' : palette.border,
+                opacity: !hasOfflineFiles || clearingCache ? 0.65 : pressed ? 0.84 : 1,
+              },
+            ]}
+            onPress={handleClearOffline}
+            disabled={!hasOfflineFiles || clearingCache}
           >
-            {saving ? (
-              <ActivityIndicator color={colors.white} />
+            {clearingCache ? (
+              <ActivityIndicator size="small" color={palette.danger} />
             ) : (
               <>
-                <Check size={18} color={colors.white} />
-                <Text style={settingsStyles.saveText}>ცვლილებების შენახვა</Text>
+                <Trash2
+                  size={15}
+                  color={hasOfflineFiles ? palette.danger : palette.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.clearBtnText,
+                    { color: hasOfflineFiles ? palette.danger : palette.textMuted },
+                  ]}
+                >
+                  {hasOfflineFiles ? 'მეხსიერების გასუფთავება' : 'მეხსიერება სუფთაა'}
+                </Text>
               </>
             )}
-          </LinearGradient>
-        </Pressable>
+          </Pressable>
+        </View>
       </ScrollView>
 
       <SettingsBottomSheet
@@ -310,8 +397,10 @@ export default function LearningSettingsScreen() {
             label={g.label}
             active={weeklyGoalMinutes === g.minutes}
             onPress={() => {
+              triggerHaptic('light');
               setWeeklyGoalMinutes(g.minutes);
               setSheet(null);
+              persistLearning({ weeklyGoalMinutes: g.minutes });
             }}
           />
         ))}
@@ -329,8 +418,10 @@ export default function LearningSettingsScreen() {
             label={`${spd}x`}
             active={defaultPlaybackSpeed === spd}
             onPress={() => {
+              triggerHaptic('light');
               setDefaultPlaybackSpeed(spd);
               setSheet(null);
+              persistLearning({ defaultPlaybackSpeed: spd });
             }}
           />
         ))}
@@ -348,6 +439,7 @@ export default function LearningSettingsScreen() {
             label={q.label}
             active={videoQuality === q.value}
             onPress={() => {
+              triggerHaptic('light');
               setVideoQuality(q.value);
               setVideoQualityPref(q.value).catch(() => {});
               setSheet(null);
@@ -358,3 +450,80 @@ export default function LearningSettingsScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    alignSelf: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginBottom: 4,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  storageCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+    gap: 12,
+  },
+  storageTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  countBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  countBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  storageMetricsRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 2,
+  },
+  storageBig: {
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  storageLimit: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  barTrack: {
+    height: 8,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  clearBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 2,
+  },
+  clearBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+});

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   Pressable,
   ScrollView,
@@ -23,15 +23,7 @@ import {
   settingsStyles,
 } from '@/src/components/settings/SettingsUI';
 import { type ThemeMode, useTheme } from '@/src/context/ThemeContext';
-import {
-  getHapticsEnabled,
-  getReducedMotionEnabled,
-  getTextSizePref,
-  setHapticsEnabled,
-  setReducedMotionEnabled,
-  setTextSizePref,
-  type TextSizePref,
-} from '@/src/services/preferences';
+import type { TextSizePref } from '@/src/services/preferences';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; Icon: typeof Monitor }[] = [
   { value: 'system', label: 'სისტემური', Icon: Monitor },
@@ -45,20 +37,20 @@ const TEXT_SIZE_OPTIONS: { value: TextSizePref; label: string }[] = [
 ];
 
 export default function AppearanceSettingsScreen() {
-  const { mode, setMode, palette, isDark } = useTheme();
-  const [textSize, setTextSize] = useState<TextSizePref>('standard');
-  const [haptics, setHaptics] = useState(true);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    getTextSizePref().then((v) => mounted && setTextSize(v)).catch(() => {});
-    getHapticsEnabled().then((v) => mounted && setHaptics(v)).catch(() => {});
-    getReducedMotionEnabled().then((v) => mounted && setReducedMotion(v)).catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const {
+    mode,
+    setMode,
+    palette,
+    isDark,
+    textSize,
+    textScale,
+    setTextSize,
+    hapticsEnabled,
+    setHaptics,
+    reducedMotion,
+    setReducedMotion,
+    triggerHaptic,
+  } = useTheme();
 
   return (
     <View style={[settingsStyles.root, { backgroundColor: palette.surface }]}>
@@ -78,7 +70,10 @@ export default function AppearanceSettingsScreen() {
                       borderColor: active ? palette.violet : palette.border,
                     },
                   ]}
-                  onPress={() => setMode(value)}
+                  onPress={() => {
+                    triggerHaptic('light');
+                    setMode(value);
+                  }}
                 >
                   <Icon
                     size={16}
@@ -129,8 +124,8 @@ export default function AppearanceSettingsScreen() {
                     },
                   ]}
                   onPress={() => {
+                    triggerHaptic('light');
                     setTextSize(opt.value);
-                    setTextSizePref(opt.value).catch(() => {});
                   }}
                 >
                   <Text
@@ -152,6 +147,26 @@ export default function AppearanceSettingsScreen() {
               );
             })}
           </View>
+          <View
+            style={[
+              styles.previewBox,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <Text style={[styles.previewLabel, { color: palette.violet }]}>
+              წინასწარი ნახვა
+            </Text>
+            <Text
+              style={{
+                color: palette.textPrimary,
+                fontSize: Math.round(14 * textScale),
+                lineHeight: Math.round(20 * textScale),
+                fontWeight: '600',
+              }}
+            >
+              ასე გამოჩნდება კონსპექტები და ფლეშქარდების ტექსტი.
+            </Text>
+          </View>
 
           <SettingsDivider />
 
@@ -168,11 +183,8 @@ export default function AppearanceSettingsScreen() {
               </Text>
             </View>
             <Switch
-              value={haptics}
-              onValueChange={(val) => {
-                setHaptics(val);
-                setHapticsEnabled(val).catch(() => {});
-              }}
+              value={hapticsEnabled}
+              onValueChange={(val) => setHaptics(val)}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
             />
@@ -189,14 +201,14 @@ export default function AppearanceSettingsScreen() {
                 შემცირებული ანიმაციები
               </Text>
               <Text style={[settingsStyles.rowSub, { color: palette.textMuted }]}>
-                ბატარეის დასაზოგად და ძველი ტელეფონებისთვის
+                გამორთავს ეკრანის გადასვლის ანიმაციებს
               </Text>
             </View>
             <Switch
               value={reducedMotion}
               onValueChange={(val) => {
+                triggerHaptic('light');
                 setReducedMotion(val);
-                setReducedMotionEnabled(val).catch(() => {});
               }}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
@@ -245,5 +257,19 @@ const styles = StyleSheet.create({
   sizeText: {
     fontSize: 13.5,
     fontWeight: '700',
+  },
+  previewBox: {
+    marginHorizontal: 14,
+    marginBottom: 14,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 4,
+  },
+  previewLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });

@@ -56,6 +56,7 @@ import {
 import { useAuth } from '@/src/context/AuthContext';
 import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
+import { usePlaybackSessionLock } from '@/src/hooks/usePlaybackSessionLock';
 import {
   canDownloadLessonVideo,
   formatBytes,
@@ -1154,6 +1155,11 @@ export default function CoursePlayerScreen() {
     activeLesson && canDownloadLessonVideo(activeLesson.videoUrl)
   );
   const isEmbed = !activeLocalUri && isEmbedVideoUrl(resolvedVideoUrl);
+  const playbackLock = usePlaybackSessionLock({
+    enabled: Boolean(activeLesson && resolvedVideoUrl && !activeLocalUri && token),
+    courseId,
+    lessonId: activeLesson?.id,
+  });
 
   const contentErrStatus = (contentQuery.error as { status?: number } | null)?.status;
   const isAccessRevoked = contentErrStatus === 401 || contentErrStatus === 403;
@@ -1409,7 +1415,63 @@ export default function CoursePlayerScreen() {
       ) : (
         <>
           {(activeLocalUri || resolvedVideoUrl) && activeLesson ? (
-            isEmbed ? (
+            playbackLock.isBlocked ? (
+              <View style={styles.videoWrap}>
+                <View style={[styles.videoPlaceholder, { paddingHorizontal: 22, gap: 10 }]}>
+                  <Lock size={30} color="#FBBF24" />
+                  <Text
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: 15,
+                      fontWeight: '800',
+                      textAlign: 'center',
+                    }}
+                  >
+                    აქტიური ყურება სხვა მოწყობილობაზე
+                  </Text>
+                  <Text
+                    style={{
+                      color: 'rgba(255,255,255,0.78)',
+                      fontSize: 12.5,
+                      textAlign: 'center',
+                      lineHeight: 18,
+                    }}
+                  >
+                    {playbackLock.blockMessage}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+                    <Pressable
+                      onPress={playbackLock.handleTakeover}
+                      disabled={playbackLock.isRetrying}
+                      style={{
+                        backgroundColor: '#6C2BFF',
+                        paddingHorizontal: 14,
+                        paddingVertical: 9,
+                        borderRadius: 10,
+                      }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }}>
+                        {playbackLock.isRetrying ? 'იტვირთება...' : 'აქ გაგრძელება'}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={playbackLock.handleRetry}
+                      disabled={playbackLock.isRetrying}
+                      style={{
+                        backgroundColor: 'rgba(255,255,255,0.14)',
+                        paddingHorizontal: 14,
+                        paddingVertical: 9,
+                        borderRadius: 10,
+                      }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
+                        თავიდან ცდა
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            ) : isEmbed ? (
               isExamActive ? (
                 <View style={styles.videoWrap} />
               ) : (
@@ -1438,7 +1500,7 @@ export default function CoursePlayerScreen() {
                 authHeaders={nativeAuthHeaders}
                 isOffline={Boolean(activeLocalUri)}
                 backgroundAudioEnabled={backgroundAudioEnabled}
-                forcePause={isExamActive}
+                forcePause={isExamActive || playbackLock.isBlocked}
                 onTimeTick={setCurrentSeconds}
                 onOpenAiExplain={handleOpenAiExplain}
               />

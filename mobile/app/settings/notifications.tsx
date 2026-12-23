@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  StyleSheet,
   Switch,
   Text,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Bell, Check, Clock, Layers, Mail } from 'lucide-react-native';
 
 import { api } from '@/src/api';
@@ -33,7 +33,6 @@ import {
   syncDailyStudyReminderAsync,
   syncFlashcardsReminderAsync,
 } from '@/src/services/pushNotifications';
-import { colors } from '@/src/theme/colors';
 
 const REMINDER_TIMES = [
   '08:00',
@@ -57,7 +56,7 @@ function parseTime(hhmm: string): { hour: number; minute: number } {
 
 export default function NotificationsSettingsScreen() {
   const { user, refreshProfile } = useAuth();
-  const { palette } = useTheme();
+  const { palette, triggerHaptic } = useTheme();
 
   const [dailyReminder, setDailyReminder] = useState(false);
   const [reminderTime, setReminderTime] = useState('20:00');
@@ -72,7 +71,7 @@ export default function NotificationsSettingsScreen() {
     user?.courseUpdatesEnabled ?? true
   );
   const [timeSheetOpen, setTimeSheetOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   useEffect(() => {
     let mounted = true;
@@ -84,7 +83,53 @@ export default function NotificationsSettingsScreen() {
     };
   }, []);
 
+  const persistNotifications = useCallback(
+    async (overrides: {
+      emailNotificationsEnabled?: boolean;
+      weeklyGoalReminderEnabled?: boolean;
+      courseUpdatesEnabled?: boolean;
+    }) => {
+      setSaveState('saving');
+      try {
+        await api.users.updateProfile({
+          fullName: user?.fullName || '',
+          headline: user?.headline || '',
+          bio: user?.bio || '',
+          website: user?.website || '',
+          weeklyGoalMinutes: user?.weeklyGoalMinutes ?? 300,
+          defaultPlaybackSpeed: user?.defaultPlaybackSpeed ?? 1,
+          autoPlayNextLesson: Boolean(user?.autoPlayNextLesson),
+          emailNotificationsEnabled:
+            overrides.emailNotificationsEnabled ?? emailNotificationsEnabled,
+          weeklyGoalReminderEnabled:
+            overrides.weeklyGoalReminderEnabled ?? weeklyGoalReminderEnabled,
+          courseUpdatesEnabled:
+            overrides.courseUpdatesEnabled ?? courseUpdatesEnabled,
+        });
+        await refreshProfile();
+        setSaveState('saved');
+        setTimeout(() => {
+          setSaveState((prev) => (prev === 'saved' ? 'idle' : prev));
+        }, 1800);
+      } catch (err) {
+        setSaveState('idle');
+        appAlert(
+          'შეცდომა',
+          err instanceof Error ? err.message : 'პარამეტრის შენახვა ვერ მოხერხდა.'
+        );
+      }
+    },
+    [
+      user,
+      emailNotificationsEnabled,
+      weeklyGoalReminderEnabled,
+      courseUpdatesEnabled,
+      refreshProfile,
+    ]
+  );
+
   const handleSelectTime = async (nextTime: string) => {
+    triggerHaptic('light');
     setReminderTime(nextTime);
     setTimeSheetOpen(false);
     await setDailyReminderTime(nextTime);
@@ -94,36 +139,37 @@ export default function NotificationsSettingsScreen() {
     }
   };
 
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await api.users.updateProfile({
-        fullName: user?.fullName || '',
-        headline: user?.headline || '',
-        bio: user?.bio || '',
-        website: user?.website || '',
-        weeklyGoalMinutes: user?.weeklyGoalMinutes ?? 300,
-        defaultPlaybackSpeed: user?.defaultPlaybackSpeed ?? 1,
-        autoPlayNextLesson: Boolean(user?.autoPlayNextLesson),
-        emailNotificationsEnabled,
-        weeklyGoalReminderEnabled,
-        courseUpdatesEnabled,
-      });
-      await refreshProfile();
-      appAlert('შენახულია', 'შეტყობინებების პარამეტრები განახლდა!');
-    } catch (err) {
-      appAlert(
-        'შეცდომა',
-        err instanceof Error ? err.message : 'შენახვა ვერ მოხერხდა.'
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <View style={[settingsStyles.root, { backgroundColor: palette.surface }]}>
       <ScrollView contentContainerStyle={settingsStyles.scroll}>
+        {saveState !== 'idle' && (
+          <View
+            style={[
+              styles.statusPill,
+              {
+                backgroundColor:
+                  saveState === 'saved' ? palette.emeraldBg : palette.violetLight,
+                borderColor:
+                  saveState === 'saved' ? palette.emerald : palette.violet,
+              },
+            ]}
+          >
+            {saveState === 'saving' ? (
+              <ActivityIndicator size="small" color={palette.violet} />
+            ) : (
+              <Check size={14} color={palette.emerald} />
+            )}
+            <Text
+              style={[
+                styles.statusText,
+                { color: saveState === 'saved' ? palette.emerald : palette.violet },
+              ]}
+            >
+              {saveState === 'saving' ? 'ინახება...' : 'ავტომატურად შენახულია'}
+            </Text>
+          </View>
+        )}
+
         <SettingsGroupCard>
           <View style={settingsStyles.row}>
             <View style={[settingsStyles.rowIcon, { backgroundColor: palette.violetLight }]}>
@@ -146,6 +192,7 @@ export default function NotificationsSettingsScreen() {
             <Switch
               value={dailyReminder}
               onValueChange={async (val) => {
+                triggerHaptic('light');
                 setDailyReminder(val);
                 await setDailyReminderEnabled(val);
                 const { hour, minute } = parseTime(reminderTime);
@@ -181,6 +228,7 @@ export default function NotificationsSettingsScreen() {
             <Switch
               value={flashcardReminder}
               onValueChange={async (val) => {
+                triggerHaptic('light');
                 setFlashcardReminder(val);
                 await setFlashcardReminderEnabled(val);
                 const ok = await syncFlashcardsReminderAsync(val, 19, 0);
@@ -214,7 +262,11 @@ export default function NotificationsSettingsScreen() {
             </View>
             <Switch
               value={emailNotificationsEnabled}
-              onValueChange={setEmailNotificationsEnabled}
+              onValueChange={(val) => {
+                triggerHaptic('light');
+                setEmailNotificationsEnabled(val);
+                persistNotifications({ emailNotificationsEnabled: val });
+              }}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
             />
@@ -236,7 +288,11 @@ export default function NotificationsSettingsScreen() {
             </View>
             <Switch
               value={weeklyGoalReminderEnabled}
-              onValueChange={setWeeklyGoalReminderEnabled}
+              onValueChange={(val) => {
+                triggerHaptic('light');
+                setWeeklyGoalReminderEnabled(val);
+                persistNotifications({ weeklyGoalReminderEnabled: val });
+              }}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
             />
@@ -258,34 +314,16 @@ export default function NotificationsSettingsScreen() {
             </View>
             <Switch
               value={courseUpdatesEnabled}
-              onValueChange={setCourseUpdatesEnabled}
+              onValueChange={(val) => {
+                triggerHaptic('light');
+                setCourseUpdatesEnabled(val);
+                persistNotifications({ courseUpdatesEnabled: val });
+              }}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
             />
           </View>
         </SettingsGroupCard>
-
-        <Pressable
-          style={[settingsStyles.saveWrap, saving && { opacity: 0.7 }]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          <LinearGradient
-            colors={[colors.violet, colors.violetDeep]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={settingsStyles.saveBtn}
-          >
-            {saving ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <>
-                <Check size={18} color={colors.white} />
-                <Text style={settingsStyles.saveText}>ცვლილებების შენახვა</Text>
-              </>
-            )}
-          </LinearGradient>
-        </Pressable>
       </ScrollView>
 
       <SettingsBottomSheet
@@ -308,3 +346,22 @@ export default function NotificationsSettingsScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    alignSelf: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginBottom: 4,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+});
