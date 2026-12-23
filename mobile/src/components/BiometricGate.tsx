@@ -155,7 +155,7 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
             გასახსნელად გამოიყენე სახის სკანირება (Face ID) ან თითის ანაბეჭდი
           </Text>
           {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
-          <Pressable style={styles.btn} onPress={promptUnlock}>
+          <Pressable style={styles.btn} onPress={() => promptUnlock(facePrefEnabled)}>
             <AuthIcon size={18} color="#0B0719" />
             <Text style={styles.btnText}>
               {hasFaceId ? 'სახის სკანირებით განბლოკვა' : 'განბლოკვა'}
