@@ -6,12 +6,34 @@ import { Fingerprint, ScanFace } from 'lucide-react-native';
 
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/context/AuthContext';
-import { getBiometricLockEnabled } from '@/src/services/preferences';
+import {
+  getBiometricLockEnabled,
+  getFaceIdLockEnabled,
+  getFingerprintLockEnabled,
+} from '@/src/services/preferences';
+
+async function isAnyAppLockEnabled(): Promise<{
+  enabled: boolean;
+  faceEnabled: boolean;
+  fingerprintEnabled: boolean;
+}> {
+  const [legacy, face, fp] = await Promise.all([
+    getBiometricLockEnabled().catch(() => false),
+    getFaceIdLockEnabled().catch(() => false),
+    getFingerprintLockEnabled().catch(() => false),
+  ]);
+  return {
+    enabled: Boolean(legacy || face || fp),
+    faceEnabled: Boolean(face),
+    fingerprintEnabled: Boolean(fp),
+  };
+}
 
 export function BiometricGate({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
   const [locked, setLocked] = useState(false);
   const [hasFaceId, setHasFaceId] = useState(false);
+  const [facePrefEnabled, setFacePrefEnabled] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const backgroundAtRef = useRef<number | null>(null);
   const promptingRef = useRef(false);
@@ -27,7 +49,7 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
-  const promptUnlock = useCallback(async () => {
+  const promptUnlock = useCallback(async (preferFace?: boolean) => {
     if (Platform.OS === 'web' || promptingRef.current) return;
     promptingRef.current = true;
     setErrorText(null);
@@ -39,13 +61,18 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      const useFacePrompt = Boolean(preferFace ?? (facePrefEnabled || hasFaceId));
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: hasFaceId
+        promptMessage: useFacePrompt
           ? 'გახსენი UnarAi სახის სკანირებით'
-          : 'გახსენი UnarAi',
+          : 'გახსენი UnarAi თითის ანაბეჭდით',
         cancelLabel: 'გაუქმება',
         fallbackLabel: 'ტელეფონის კოდი',
         disableDeviceFallback: false,
+        // Allow Class 2 (weak) Face Unlock on Android devices
+        ...(Platform.OS === 'android'
+          ? { biometricsSecurityLevel: useFacePrompt ? 'weak' : 'strong' }
+          : {}),
       });
 
       if (res.success) {
@@ -58,20 +85,22 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
     } finally {
       promptingRef.current = false;
     }
-  }, [hasFaceId]);
+  }, [hasFaceId, facePrefEnabled]);
 
-  // Lock on cold start when biometric lock is enabled
+  // Lock on cold start when Face ID or Fingerprint lock is enabled
   useEffect(() => {
     if (Platform.OS === 'web' || !isAuthenticated) {
       setLocked(false);
       return;
     }
     let mounted = true;
-    getBiometricLockEnabled()
-      .then((enabled) => {
-        if (mounted && enabled) {
+    isAnyAppLockEnabled()
+      .then(({ enabled, faceEnabled }) => {
+        if (!mounted) return;
+        setFacePrefEnabled(faceEnabled);
+        if (enabled) {
           setLocked(true);
-          promptUnlock();
+          promptUnlock(faceEnabled);
         }
       })
       .catch(() => {});
@@ -90,11 +119,12 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
         const awayMs = Date.now() - backgroundAtRef.current;
         backgroundAtRef.current = null;
         if (awayMs > 4000) {
-          getBiometricLockEnabled()
-            .then((enabled) => {
+          isAnyAppLockEnabled()
+            .then(({ enabled, faceEnabled }) => {
+              setFacePrefEnabled(faceEnabled);
               if (enabled) {
                 setLocked(true);
-                promptUnlock();
+                promptUnlock(faceEnabled);
               }
             })
             .catch(() => {});
@@ -104,7 +134,7 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, [isAuthenticated, promptUnlock]);
 
-  const AuthIcon = hasFaceId ? ScanFace : Fingerprint;
+  const AuthIcon = facePrefEnabled || hasFaceId ? ScanFace : Fingerprint;
 
   return (
     <View style={{ flex: 1 }}>

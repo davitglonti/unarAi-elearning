@@ -35,6 +35,7 @@ import { api } from '@/src/api';
 import { ApiError } from '@/src/api/httpClient';
 import { UnarFox } from '@/src/components/UnarFox';
 import { useTheme } from '@/src/context/ThemeContext';
+import { playSound } from '@/src/services/sounds';
 import type { ThemePalette } from '@/src/theme/colors';
 import type { QuizQuestion, QuizSessionDto, QuizSubmitResult } from '@/src/types/api';
 
@@ -59,7 +60,7 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
 
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
-  const { palette: colors } = useTheme();
+  const { palette: colors, reducedMotion } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [examOpen, setExamOpen] = useState(false);
@@ -139,6 +140,11 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
       setRemainingSeconds(null);
       if (res.remainingCooldownSeconds && res.remainingCooldownSeconds > 0) {
         setCooldownSec(res.remainingCooldownSeconds);
+      }
+      if (res.passed) {
+        playSound('correct');
+      } else {
+        playSound('wrong');
       }
       if (res.passed || res.lessonCompleted) {
         queryClient.invalidateQueries({ queryKey: ['course-learn', courseId] });
@@ -427,7 +433,7 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
       {/* Dedicated Fullscreen Proctored Exam Modal */}
       <Modal
         visible={examOpen}
-        animationType="slide"
+        animationType={reducedMotion ? 'none' : 'slide'}
         statusBarTranslucent={false}
         onRequestClose={handleCloseExam}
       >

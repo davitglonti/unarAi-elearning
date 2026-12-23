@@ -108,12 +108,12 @@ export function SettingsBottomSheet({
   titleColor?: string;
   children: React.ReactNode;
 }) {
-  const { palette } = useTheme();
+  const { palette, reducedMotion } = useTheme();
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView

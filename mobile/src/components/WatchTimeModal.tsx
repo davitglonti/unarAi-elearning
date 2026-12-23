@@ -39,7 +39,7 @@ interface WatchTimeModalProps {
 }
 
 export function WatchTimeModal({ visible, onClose, stats }: WatchTimeModalProps) {
-  const { palette } = useTheme();
+  const { palette, reducedMotion } = useTheme();
 
   // Backend totalWatchSeconds already includes background audio seconds as a subset
   const combinedTotalSeconds = stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds ?? 0;
@@ -88,7 +88,7 @@ export function WatchTimeModal({ visible, onClose, stats }: WatchTimeModalProps)
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>

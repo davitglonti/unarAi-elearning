@@ -489,10 +489,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   storageMetricsRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 8,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 2,
     marginTop: 2,
   },
   storageBig: {
@@ -502,6 +501,7 @@ const styles = StyleSheet.create({
   storageLimit: {
     fontSize: 12,
     fontWeight: '600',
+    flexShrink: 1,
   },
   barTrack: {
     height: 8,

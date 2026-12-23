@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, Vibration, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 import {
   getHapticsEnabled,
   getReducedMotionEnabled,
@@ -10,6 +11,7 @@ import {
   setTextSizePref,
   type TextSizePref,
 } from '../services/preferences';
+import { initSoundService, playSound, setSoundEffectsEnabledCache } from '../services/sounds';
 
 export interface ThemePalette {
   violet: string;
@@ -142,7 +144,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (saved) setModeState(saved);
     });
     getTextSizePref().then((v) => setTextSizeState(v)).catch(() => {});
-    getHapticsEnabled().then((v) => setHapticsState(v)).catch(() => {});
+    getHapticsEnabled()
+      .then((v) => {
+        setHapticsState(v);
+        setSoundEffectsEnabledCache(v);
+      })
+      .catch(() => {});
+    initSoundService().catch(() => {});
     getReducedMotionEnabled().then((v) => setReducedMotionState(v)).catch(() => {});
   }, []);
 
@@ -158,8 +166,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setHaptics = useCallback((enabled: boolean) => {
     setHapticsState(enabled);
+    setSoundEffectsEnabledCache(enabled);
     setHapticsEnabled(enabled).catch(() => {});
     if (enabled && Platform.OS !== 'web') {
+      playSound('tap', true);
       try {
         Vibration.vibrate(12);
       } catch {
@@ -176,6 +186,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const triggerHaptic = useCallback(
     (style: HapticStyle = 'light') => {
       if (!hapticsEnabled || Platform.OS === 'web') return;
+      if (style === 'success') {
+        playSound('correct');
+      } else if (style === 'medium') {
+        playSound('wrong');
+      } else {
+        playSound('tap');
+      }
       try {
         if (style === 'success') {
           Vibration.vibrate([0, 12, 35, 18]);
@@ -233,7 +250,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>
+      <ReducedMotionConfig
+        mode={reducedMotion ? ReduceMotion.Always : ReduceMotion.System}
+      />
+      {children}
+    </ThemeContext.Provider>
   );
 }
 

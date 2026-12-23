@@ -89,7 +89,7 @@ export function appAlert(
 }
 
 export function AppAlertHost() {
-  const { palette, isDark } = useTheme();
+  const { palette, isDark, reducedMotion } = useTheme();
   const [payload, setPayload] = useState<AppAlertPayload | null>(null);
 
   useEffect(() => {
@@ -129,7 +129,7 @@ export function AppAlertHost() {
     <Modal
       visible
       transparent
-      animationType="fade"
+      animationType={reducedMotion ? 'none' : 'fade'}
       statusBarTranslucent
       onRequestClose={() => setPayload(null)}
     >

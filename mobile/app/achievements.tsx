@@ -14,17 +14,27 @@ import { CheckCircle2, Flame, Lock, Sparkles, Trophy } from 'lucide-react-native
 import { api } from '@/src/api';
 import { UnarFox } from '@/src/components/UnarFox';
 import { useTheme } from '@/src/context/ThemeContext';
+import { playSound } from '@/src/services/sounds';
 import type { ThemePalette } from '@/src/theme/colors';
 
 export default function AchievementsScreen() {
   const { palette: colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const playedLevelRef = React.useRef(false);
   const statsQuery = useQuery({
     queryKey: ['student-watch-stats'],
     queryFn: () => api.learning.getStudentWatchStats(),
   });
 
   const stats = statsQuery.data;
+
+  React.useEffect(() => {
+    if (!playedLevelRef.current && stats && (stats.totalXp ?? 0) > 0) {
+      playedLevelRef.current = true;
+      playSound('level_up');
+    }
+  }, [stats]);
+
   const levels = stats?.levels || [];
   const badges = stats?.achievements || [];
   const earnedCount = badges.filter((b) => b.isEarned || b.unlocked).length;

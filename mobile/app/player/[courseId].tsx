@@ -57,6 +57,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import { usePlaybackSessionLock } from '@/src/hooks/usePlaybackSessionLock';
+import { playSound } from '@/src/services/sounds';
 import {
   canDownloadLessonVideo,
   formatBytes,
@@ -1091,7 +1092,10 @@ export default function CoursePlayerScreen() {
         currentSeconds || lesson.lastWatchedPositionSeconds || 0,
         !lesson.isCompleted
       ),
-    onSuccess: () => {
+    onSuccess: (_, lesson) => {
+      if (!lesson.isCompleted) {
+        playSound('complete');
+      }
       queryClient.invalidateQueries({ queryKey: ['course-learn', courseId] });
       queryClient.invalidateQueries({ queryKey: ['my-courses'] });
     },

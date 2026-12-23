@@ -68,6 +68,25 @@ export function setBiometricLockEnabled(enabled: boolean): Promise<void> {
   return writeBool(BIOMETRIC_LOCK_KEY, enabled);
 }
 
+const FACE_ID_LOCK_KEY = 'unarai_pref_face_id_lock';
+const FINGERPRINT_LOCK_KEY = 'unarai_pref_fingerprint_lock';
+
+export function getFaceIdLockEnabled(): Promise<boolean> {
+  return readBool(FACE_ID_LOCK_KEY, false);
+}
+
+export function setFaceIdLockEnabled(enabled: boolean): Promise<void> {
+  return writeBool(FACE_ID_LOCK_KEY, enabled);
+}
+
+export function getFingerprintLockEnabled(): Promise<boolean> {
+  return readBool(FINGERPRINT_LOCK_KEY, false);
+}
+
+export function setFingerprintLockEnabled(enabled: boolean): Promise<void> {
+  return writeBool(FINGERPRINT_LOCK_KEY, enabled);
+}
+
 const BIOMETRIC_CREDS_KEY = 'unarai_biometric_creds';
 
 export interface BiometricCredentials {

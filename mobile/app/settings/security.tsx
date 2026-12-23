@@ -11,17 +11,15 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import * as LocalAuthentication from 'expo-local-authentication';
 import {
   Fingerprint,
   KeyRound,
-  Laptop,
   Lock,
-  LogOut,
   ScanFace,
   ShieldCheck,
   Smartphone,
-  Trash2,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
@@ -37,38 +35,15 @@ import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import {
   clearBiometricCredentials,
-  getBiometricLockEnabled,
+  getFaceIdLockEnabled,
+  getFingerprintLockEnabled,
   setBiometricLockEnabled,
+  setFaceIdLockEnabled,
+  setFingerprintLockEnabled,
 } from '@/src/services/preferences';
 
-type DeviceItem = {
-  id: string;
-  deviceId?: string;
-  deviceName?: string;
-  browser?: string;
-  osName?: string;
-  deviceType?: string;
-  lastIpAddress?: string;
-  firstSeenAt?: string;
-  lastActiveAt?: string;
-  isCurrentDevice?: boolean;
-};
-
-function formatDeviceTime(iso?: string): string {
-  if (!iso) return '';
-  try {
-    return new Date(iso).toLocaleString('ka-GE', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
-
 export default function SecuritySettingsScreen() {
+  const router = useRouter();
   const { user, refreshProfile } = useAuth();
   const { palette, triggerHaptic } = useTheme();
 
@@ -87,46 +62,99 @@ export default function SecuritySettingsScreen() {
   const [twoFaDisablePassword, setTwoFaDisablePassword] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
 
-  const [biometricLock, setBiometricLockState] = useState(false);
-  const [hasFaceId, setHasFaceId] = useState(false);
-  const [devices, setDevices] = useState<DeviceItem[]>([]);
+  const [faceIdLock, setFaceIdLockState] = useState(false);
+  const [fingerprintLock, setFingerprintLockState] = useState(false);
   const [devicesCount, setDevicesCount] = useState<number | null>(null);
   const [maxDevices, setMaxDevices] = useState(4);
-  const [devicesLoading, setDevicesLoading] = useState(true);
-  const [revokingId, setRevokingId] = useState<string | null>(null);
-  const [loggingOutAll, setLoggingOutAll] = useState(false);
   const [sheet, setSheet] = useState<'password' | 'twoFa' | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    getBiometricLockEnabled().then((v) => mounted && setBiometricLockState(v)).catch(() => {});
-    if (Platform.OS !== 'web') {
-      LocalAuthentication.supportedAuthenticationTypesAsync()
-        .then((types) => {
-          if (mounted) {
-            setHasFaceId(
-              types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)
-            );
-          }
-        })
-        .catch(() => {});
-    }
+    getFaceIdLockEnabled().then((v) => mounted && setFaceIdLockState(v)).catch(() => {});
+    getFingerprintLockEnabled()
+      .then((v) => mounted && setFingerprintLockState(v))
+      .catch(() => {});
     api.users
       .getDevices()
       .then((overview) => {
         if (!mounted) return;
-        setDevices(overview.devices);
         setDevicesCount(overview.activeCount);
         setMaxDevices(overview.maxDevices || 4);
       })
-      .catch(() => {})
-      .finally(() => {
-        if (mounted) setDevicesLoading(false);
-      });
+      .catch(() => {});
     return () => {
       mounted = false;
     };
   }, []);
+
+  const syncLegacyBiometricFlag = (nextFace: boolean, nextFp: boolean) => {
+    const anyOn = Boolean(nextFace || nextFp);
+    setBiometricLockEnabled(anyOn).catch(() => {});
+    if (!anyOn) {
+      clearBiometricCredentials().catch(() => {});
+    }
+  };
+
+  const handleToggleFaceId = async (val: boolean) => {
+    if (val && Platform.OS !== 'web') {
+      const [hasHw, enrolled, types] = await Promise.all([
+        LocalAuthentication.hasHardwareAsync(),
+        LocalAuthentication.isEnrolledAsync(),
+        LocalAuthentication.supportedAuthenticationTypesAsync(),
+      ]);
+      const supportsFace = types.includes(
+        LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION
+      );
+      if (!hasHw || !enrolled || !supportsFace) {
+        appAlert(
+          'სახის სკანირება მიუწვდომელია',
+          'დარწმუნდი, რომ შენს ტელეფონში სახის სკანირება (Face ID / Face Unlock) დაყენებულია სისტემურ პარამეტრებში.'
+        );
+        return;
+      }
+      const auth = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'დაადასტურე სახის სკანირების ჩართვა',
+        cancelLabel: 'გაუქმება',
+        fallbackLabel: 'ტელეფონის კოდი',
+        disableDeviceFallback: false,
+        // Android Class 2 Face Unlock requires 'weak'
+        ...(Platform.OS === 'android' ? { biometricsSecurityLevel: 'weak' } : {}),
+      });
+      if (!auth.success) return;
+    }
+    triggerHaptic('light');
+    setFaceIdLockState(val);
+    setFaceIdLockEnabled(val).catch(() => {});
+    syncLegacyBiometricFlag(val, fingerprintLock);
+  };
+
+  const handleToggleFingerprint = async (val: boolean) => {
+    if (val && Platform.OS !== 'web') {
+      const [hasHw, enrolled] = await Promise.all([
+        LocalAuthentication.hasHardwareAsync(),
+        LocalAuthentication.isEnrolledAsync(),
+      ]);
+      if (!hasHw || !enrolled) {
+        appAlert(
+          'ბიომეტრია მიუწვდომელია',
+          'ჯერ დააყენე თითის ანაბეჭდი ტელეფონის სისტემურ პარამეტრებში.'
+        );
+        return;
+      }
+      const auth = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'დაადასტურე თითის ანაბეჭდით დაცვის ჩართვა',
+        cancelLabel: 'გაუქმება',
+        fallbackLabel: 'ტელეფონის კოდი',
+        disableDeviceFallback: false,
+        ...(Platform.OS === 'android' ? { biometricsSecurityLevel: 'strong' } : {}),
+      });
+      if (!auth.success) return;
+    }
+    triggerHaptic('light');
+    setFingerprintLockState(val);
+    setFingerprintLockEnabled(val).catch(() => {});
+    syncLegacyBiometricFlag(faceIdLock, val);
+  };
 
   const handleSavePassword = async () => {
     if (!currentPassword) {
@@ -265,77 +293,6 @@ export default function SecuritySettingsScreen() {
     }
   };
 
-  const handleRevokeDevice = (device: DeviceItem) => {
-    appAlert(
-      'მოწყობილობის გათიშვა',
-      `ნამდვილად გინდა "${device.deviceName || 'ამ მოწყობილობის'}" გათიშვა?`,
-      [
-        { text: 'გაუქმება', style: 'cancel' },
-        {
-          text: 'გათიშვა',
-          style: 'destructive',
-          onPress: async () => {
-            setRevokingId(device.id);
-            try {
-              const updated = await api.users.revokeDevice(device.id);
-              setDevices(updated.devices);
-              setDevicesCount(updated.activeCount);
-              setMaxDevices(updated.maxDevices || 4);
-              triggerHaptic('success');
-            } catch (err) {
-              appAlert(
-                'შეცდომა',
-                err instanceof Error ? err.message : 'მოწყობილობის გათიშვა ვერ მოხერხდა.'
-              );
-            } finally {
-              setRevokingId(null);
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const handleLogoutAllDevices = () => {
-    appAlert(
-      'ყველა მოწყობილობიდან გასვლა',
-      'ყველა სხვა აქტიური სესია გაუქმდება. ამ მოწყობილობაზე დარჩები ავტორიზებული.',
-      [
-        { text: 'გაუქმება', style: 'cancel' },
-        {
-          text: 'გასვლა ყველაგან',
-          style: 'destructive',
-          onPress: async () => {
-            setLoggingOutAll(true);
-            try {
-              const res = await api.users.logoutAllDevices();
-              const updated = await api.users.getDevices().catch(() => null);
-              if (updated) {
-                setDevices(updated.devices);
-                setDevicesCount(updated.activeCount);
-              } else {
-                setDevices((prev) => prev.filter((d) => d.isCurrentDevice));
-                setDevicesCount(1);
-              }
-              triggerHaptic('success');
-              appAlert(
-                'წარმატებით შესრულდა',
-                res?.message || 'ყველა სხვა მოწყობილობა გამოვიდა ანგარიშიდან.'
-              );
-            } catch (err) {
-              appAlert(
-                'შეცდომა',
-                err instanceof Error ? err.message : 'სესიების გაუქმება ვერ მოხერხდა.'
-              );
-            } finally {
-              setLoggingOutAll(false);
-            }
-          },
-        },
-      ]
-    );
-  };
-
   return (
     <View style={[settingsStyles.root, { backgroundColor: palette.surface }]}>
       <ScrollView contentContainerStyle={settingsStyles.scroll}>
@@ -361,48 +318,39 @@ export default function SecuritySettingsScreen() {
           <SettingsDivider />
           <View style={settingsStyles.row}>
             <View style={[settingsStyles.rowIcon, { backgroundColor: palette.violetLight }]}>
-              {hasFaceId ? (
-                <ScanFace size={18} color={palette.violet} />
-              ) : (
-                <Fingerprint size={18} color={palette.violet} />
-              )}
+              <ScanFace size={18} color={palette.violet} />
             </View>
             <View style={settingsStyles.rowBody}>
               <Text style={[settingsStyles.rowTitle, { color: palette.textPrimary }]}>
-                სახის სკანირება / ბიომეტრია
+                სახის სკანირება (Face ID)
               </Text>
               <Text style={[settingsStyles.rowSub, { color: palette.textMuted }]}>
-                Face ID ან თითის ანაბეჭდი შესვლისას
+                აპის გახსნა სახის სკანერით
               </Text>
             </View>
             <Switch
-              value={biometricLock}
-              onValueChange={async (val) => {
-                if (val && Platform.OS !== 'web') {
-                  const hasHw = await LocalAuthentication.hasHardwareAsync();
-                  const enrolled = await LocalAuthentication.isEnrolledAsync();
-                  if (!hasHw || !enrolled) {
-                    appAlert(
-                      'ბიომეტრია მიუწვდომელია',
-                      'ჯერ დააყენე სახის სკანირება (Face ID) ან თითის ანაბეჭდი ტელეფონის პარამეტრებში.'
-                    );
-                    return;
-                  }
-                  const auth = await LocalAuthentication.authenticateAsync({
-                    promptMessage: hasFaceId
-                      ? 'დაადასტურე სახის სკანირებით დაცვის ჩართვა'
-                      : 'დაადასტურე ბიომეტრიული დაცვის ჩართვა',
-                    cancelLabel: 'გაუქმება',
-                  });
-                  if (!auth.success) return;
-                }
-                triggerHaptic('light');
-                setBiometricLockState(val);
-                setBiometricLockEnabled(val).catch(() => {});
-                if (!val) {
-                  clearBiometricCredentials().catch(() => {});
-                }
-              }}
+              value={faceIdLock}
+              onValueChange={handleToggleFaceId}
+              trackColor={{ false: palette.border, true: palette.violet }}
+              thumbColor={palette.white}
+            />
+          </View>
+          <SettingsDivider />
+          <View style={settingsStyles.row}>
+            <View style={[settingsStyles.rowIcon, { backgroundColor: palette.violetLight }]}>
+              <Fingerprint size={18} color={palette.violet} />
+            </View>
+            <View style={settingsStyles.rowBody}>
+              <Text style={[settingsStyles.rowTitle, { color: palette.textPrimary }]}>
+                თითის ანაბეჭდი / ბიომეტრია
+              </Text>
+              <Text style={[settingsStyles.rowSub, { color: palette.textMuted }]}>
+                აპის გახსნა თითის ანაბეჭდით
+              </Text>
+            </View>
+            <Switch
+              value={fingerprintLock}
+              onValueChange={handleToggleFingerprint}
               trackColor={{ false: palette.border, true: palette.violet }}
               thumbColor={palette.white}
             />
@@ -410,144 +358,16 @@ export default function SecuritySettingsScreen() {
         </SettingsGroupCard>
 
         <SettingsGroupCard>
-          <View style={settingsStyles.row}>
-            <View style={[settingsStyles.rowIcon, { backgroundColor: palette.violetLight }]}>
-              <Smartphone size={18} color={palette.violet} />
-            </View>
-            <View style={settingsStyles.rowBody}>
-              <Text style={[settingsStyles.rowTitle, { color: palette.textPrimary }]}>
-                აქტიური სესიები
-              </Text>
-              <Text style={[settingsStyles.rowSub, { color: palette.textMuted }]}>
-                {devicesLoading
-                  ? 'იტვირთება...'
-                  : `დაკავშირებულია ${devicesCount ?? devices.length} / ${maxDevices} მოწყობილობა`}
-              </Text>
-            </View>
-            {devicesLoading && (
-              <ActivityIndicator size="small" color={palette.violet} />
-            )}
-          </View>
-
-          {devices.map((device) => {
-            const isMobile =
-              (device.deviceType || '').toLowerCase().includes('mobile') ||
-              (device.deviceType || '').toLowerCase().includes('phone') ||
-              (device.osName || '').toLowerCase().includes('android') ||
-              (device.osName || '').toLowerCase().includes('ios');
-            const label =
-              device.deviceName ||
-              [device.browser, device.osName].filter(Boolean).join(' • ') ||
-              'უცნობი მოწყობილობა';
-            const meta = [
-              device.osName && device.browser
-                ? `${device.browser} • ${device.osName}`
-                : device.osName || device.browser || '',
-              device.lastActiveAt ? formatDeviceTime(device.lastActiveAt) : '',
-            ]
-              .filter(Boolean)
-              .join(' • ');
-
-            return (
-              <React.Fragment key={device.id}>
-                <SettingsDivider />
-                <View style={settingsStyles.row}>
-                  <View
-                    style={[
-                      settingsStyles.rowIcon,
-                      {
-                        backgroundColor: device.isCurrentDevice
-                          ? palette.emeraldBg
-                          : palette.surface,
-                      },
-                    ]}
-                  >
-                    {isMobile ? (
-                      <Smartphone
-                        size={17}
-                        color={device.isCurrentDevice ? palette.emerald : palette.textSecondary}
-                      />
-                    ) : (
-                      <Laptop
-                        size={17}
-                        color={device.isCurrentDevice ? palette.emerald : palette.textSecondary}
-                      />
-                    )}
-                  </View>
-                  <View style={settingsStyles.rowBody}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <Text
-                        style={[settingsStyles.rowTitle, { color: palette.textPrimary, fontSize: 13.5 }]}
-                        numberOfLines={1}
-                      >
-                        {label}
-                      </Text>
-                      {device.isCurrentDevice && (
-                        <View
-                          style={{
-                            backgroundColor: palette.emeraldBg,
-                            paddingHorizontal: 7,
-                            paddingVertical: 2,
-                            borderRadius: 999,
-                          }}
-                        >
-                          <Text style={{ fontSize: 10, fontWeight: '800', color: palette.emerald }}>
-                            ეს მოწყობილობა
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                    {meta ? (
-                      <Text
-                        style={[settingsStyles.rowSub, { color: palette.textMuted, fontSize: 11.5 }]}
-                        numberOfLines={1}
-                      >
-                        {meta}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {!device.isCurrentDevice && (
-                    <Pressable
-                      onPress={() => handleRevokeDevice(device)}
-                      disabled={revokingId === device.id}
-                      hitSlop={8}
-                      style={{
-                        padding: 8,
-                        borderRadius: 10,
-                        backgroundColor: palette.dangerBg,
-                      }}
-                    >
-                      {revokingId === device.id ? (
-                        <ActivityIndicator size="small" color={palette.danger} />
-                      ) : (
-                        <Trash2 size={15} color={palette.danger} />
-                      )}
-                    </Pressable>
-                  )}
-                </View>
-              </React.Fragment>
-            );
-          })}
-
-          <SettingsDivider />
-          <Pressable
-            style={({ pressed }) => [settingsStyles.row, pressed && { opacity: 0.78 }]}
-            onPress={handleLogoutAllDevices}
-            disabled={loggingOutAll}
-          >
-            <View style={[settingsStyles.rowIcon, { backgroundColor: palette.dangerBg }]}>
-              <LogOut size={18} color={palette.danger} />
-            </View>
-            <View style={settingsStyles.rowBody}>
-              <Text style={[settingsStyles.rowTitle, { color: palette.danger }]}>
-                ყველა მოწყობილობიდან გასვლა
-              </Text>
-              <Text style={[settingsStyles.rowSub, { color: palette.textMuted }]}>
-                გააუქმე სხვა სესიები უსაფრთხოებისთვის
-              </Text>
-            </View>
-            {loggingOutAll && <ActivityIndicator size="small" color={palette.danger} />}
-          </Pressable>
+          <SettingsNavRow
+            icon={<Smartphone size={18} color={palette.violet} />}
+            title="აქტიური სესიები"
+            subtitle={
+              devicesCount !== null
+                ? `დაკავშირებულია ${devicesCount} / ${maxDevices} მოწყობილობა`
+                : 'იხილე და მართე დაკავშირებული მოწყობილობები'
+            }
+            onPress={() => router.push('/settings/sessions' as never)}
+          />
         </SettingsGroupCard>
       </ScrollView>
 

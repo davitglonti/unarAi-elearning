@@ -22,6 +22,7 @@ import {
 import { api } from '@/src/api';
 import { UnarFox } from '@/src/components/UnarFox';
 import { useTheme } from '@/src/context/ThemeContext';
+import { playSound } from '@/src/services/sounds';
 import type { ThemePalette } from '@/src/theme/colors';
 
 export default function FlashcardsReviewScreen() {
@@ -146,7 +147,7 @@ export default function FlashcardsReviewScreen() {
           <Pressable
             style={[styles.card, flipped && styles.cardFlipped]}
             onPress={() => {
-              triggerHaptic('light');
+              playSound('flip');
               setFlipped((prev) => !prev);
             }}
           >

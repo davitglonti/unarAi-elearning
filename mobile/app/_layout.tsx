@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -100,6 +100,18 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 function ThemedRootStack() {
   const { isDark, palette, reducedMotion } = useTheme();
   const { isLoading } = useAuth();
+  const startupPlayedRef = useRef(false);
+
+  useEffect(() => {
+    if (startupPlayedRef.current) return;
+    startupPlayedRef.current = true;
+    import('@/src/services/sounds')
+      .then(async (m) => {
+        await m.initSoundService();
+        m.playSound('startup');
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <View style={{ flex: 1 }}>
@@ -170,6 +182,13 @@ function ThemedRootStack() {
             name="settings/security"
             options={{
               title: 'უსაფრთხოება',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="settings/sessions"
+            options={{
+              title: 'აქტიური სესიები',
               headerBackTitle: 'უკან',
             }}
           />

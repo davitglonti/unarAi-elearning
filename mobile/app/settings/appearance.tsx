@@ -13,7 +13,7 @@ import {
   Sparkles,
   Sun,
   Type,
-  Vibrate,
+  Volume2,
 } from 'lucide-react-native';
 
 import {
@@ -43,7 +43,6 @@ export default function AppearanceSettingsScreen() {
     palette,
     isDark,
     textSize,
-    textScale,
     setTextSize,
     hapticsEnabled,
     setHaptics,
@@ -147,39 +146,19 @@ export default function AppearanceSettingsScreen() {
               );
             })}
           </View>
-          <View
-            style={[
-              styles.previewBox,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
-            <Text style={[styles.previewLabel, { color: palette.violet }]}>
-              წინასწარი ნახვა
-            </Text>
-            <Text
-              style={{
-                color: palette.textPrimary,
-                fontSize: Math.round(14 * textScale),
-                lineHeight: Math.round(20 * textScale),
-                fontWeight: '600',
-              }}
-            >
-              ასე გამოჩნდება კონსპექტები და ფლეშქარდების ტექსტი.
-            </Text>
-          </View>
 
           <SettingsDivider />
 
           <View style={settingsStyles.row}>
             <View style={[settingsStyles.rowIcon, { backgroundColor: palette.violetLight }]}>
-              <Vibrate size={18} color={palette.violet} />
+              <Volume2 size={18} color={palette.violet} />
             </View>
             <View style={settingsStyles.rowBody}>
               <Text style={[settingsStyles.rowTitle, { color: palette.textPrimary }]}>
-                ვიბრაცია (Haptic Feedback)
+                ხმები და ვიბრაცია
               </Text>
               <Text style={[settingsStyles.rowSub, { color: palette.textMuted }]}>
-                ფლეშქარდის გადაბრუნებაზე, ქვიზსა და ღილაკებზე
+                აპის გახსნის, ღილაკების, ფლეშქარდისა და ქვიზის ხმები
               </Text>
             </View>
             <Switch
@@ -201,7 +180,7 @@ export default function AppearanceSettingsScreen() {
                 შემცირებული ანიმაციები
               </Text>
               <Text style={[settingsStyles.rowSub, { color: palette.textMuted }]}>
-                გამორთავს ეკრანის გადასვლის ანიმაციებს
+                ითიშება აპლიკაციის ყველა ანიმაცია და გადასვლა
               </Text>
             </View>
             <Switch
@@ -257,19 +236,5 @@ const styles = StyleSheet.create({
   sizeText: {
     fontSize: 13.5,
     fontWeight: '700',
-  },
-  previewBox: {
-    marginHorizontal: 14,
-    marginBottom: 14,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 4,
-  },
-  previewLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
 });
