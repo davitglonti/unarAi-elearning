@@ -449,11 +449,10 @@ public partial class AuthService : IAuthService
         var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
 
-        if (user == null)
+        if (user == null || user.IsDeleted)
         {
-            // Anti-enumeration: Silent return ensures attackers cannot harvest valid email addresses
             _logger.LogInformation("[AuthService] Password reset requested for non-existent email: {Email}", normalizedEmail);
-            return;
+            throw new KeyNotFoundException("მოცემული ელფოსტა რეგისტრირებული არ არის.");
         }
 
         // Generate cryptographically secure 32-byte random token

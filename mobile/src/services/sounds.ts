@@ -3,7 +3,6 @@ import { createVideoPlayer, type VideoPlayer } from 'expo-video';
 import { getHapticsEnabled } from './preferences';
 
 export type SoundEffect =
-  | 'startup'
   | 'tap'
   | 'flip'
   | 'correct'
@@ -12,7 +11,6 @@ export type SoundEffect =
   | 'level_up';
 
 const SOUND_SOURCES: Record<SoundEffect, number> = {
-  startup: require('../../assets/sounds/unarai_startup.wav'),
   tap: require('../../assets/sounds/unarai_tap.wav'),
   flip: require('../../assets/sounds/unarai_flip.wav'),
   correct: require('../../assets/sounds/unarai_correct.wav'),
@@ -22,7 +20,6 @@ const SOUND_SOURCES: Record<SoundEffect, number> = {
 };
 
 const SOUND_VOLUMES: Record<SoundEffect, number> = {
-  startup: 0.75,
   tap: 0.55,
   flip: 0.65,
   correct: 0.8,
@@ -82,7 +79,6 @@ export async function initSoundService(): Promise<void> {
 
   // Warm up the most frequently used players so the first tap plays instantaneously
   try {
-    getOrCreatePlayer('startup');
     getOrCreatePlayer('tap');
     getOrCreatePlayer('flip');
     getOrCreatePlayer('correct');

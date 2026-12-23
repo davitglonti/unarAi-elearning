@@ -106,10 +106,7 @@ function ThemedRootStack() {
     if (startupPlayedRef.current) return;
     startupPlayedRef.current = true;
     import('@/src/services/sounds')
-      .then(async (m) => {
-        await m.initSoundService();
-        setTimeout(() => m.playSound('startup'), 200);
-      })
+      .then((m) => m.initSoundService())
       .catch(() => {});
   }, []);
 

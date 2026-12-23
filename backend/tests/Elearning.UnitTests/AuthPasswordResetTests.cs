@@ -46,7 +46,7 @@ public class AuthPasswordResetTests
     }
 
     [Fact]
-    public async Task ForgotPasswordAsync_NonExistentEmail_DoesNotThrowAndDoesNotSendEmail()
+    public async Task ForgotPasswordAsync_NonExistentEmail_ThrowsNotFoundAndDoesNotSendEmail()
     {
         // Arrange
         var dto = new ForgotPasswordDto { Email = "nonexistent@example.com" };
@@ -54,8 +54,9 @@ public class AuthPasswordResetTests
         // Act
         var act = async () => await _authService.ForgotPasswordAsync(dto);
 
-        // Assert - Anti-enumeration: must complete without exception
-        await act.Should().NotThrowAsync();
+        // Assert
+        await act.Should().ThrowAsync<KeyNotFoundException>()
+            .WithMessage("მოცემული ელფოსტა რეგისტრირებული არ არის.");
         _emailServiceMock.Verify(e => e.SendPasswordResetEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 

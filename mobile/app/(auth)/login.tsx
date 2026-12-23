@@ -234,13 +234,18 @@ export default function LoginScreen() {
     }
     setSubmitting(true);
     try {
-      const res = await api.auth.forgotPassword(resetEmail);
+      const res = await api.auth.forgotPassword(resetEmail.trim());
       setResetSent(true);
       setNotice(
-        res?.message || 'თუ ელფოსტა რეგისტრირებულია, აღდგენის ბმული გაგზავნილია.'
+        res?.message || 'აღდგენის ბმული გამოგზავნილია მეილზე.'
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'მოთხოვნა ვერ გაიგზავნა.');
+      setResetSent(false);
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'მოცემული ელფოსტა რეგისტრირებული არ არის.'
+      );
     } finally {
       setSubmitting(false);
     }

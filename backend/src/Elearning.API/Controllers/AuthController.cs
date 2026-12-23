@@ -140,14 +140,22 @@ public class AuthController : BaseApiController
     }
 
     /// <summary>
-    /// Request a password reset email. Anti-enumeration: returns 200 OK regardless of user existence.
+    /// Request a password reset email. Returns 404 if the email is not registered.
     /// </summary>
     [HttpPost("forgot-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
-        await _authService.ForgotPasswordAsync(dto);
-        return Ok(new { message = "თუ ელ-ფოსტა რეგისტრირებულია, აღდგენის ბმული გაგზავნილია." });
+        try
+        {
+            await _authService.ForgotPasswordAsync(dto);
+            return Ok(new { message = "აღდგენის ბმული გამოგზავნილია მეილზე." });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     /// <summary>
