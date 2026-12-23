@@ -579,6 +579,27 @@ export const usersApi = {
     await clearStoredSession();
     return res;
   },
+
+  async getDevices(): Promise<
+    { id: string; deviceName?: string; deviceType?: string; lastActiveAt?: string; isCurrentDevice?: boolean }[]
+  > {
+    const res = await request<
+      { id: string; deviceName?: string; deviceType?: string; lastActiveAt?: string; isCurrentDevice?: boolean }[]
+    >('/users/devices');
+    return Array.isArray(res) ? res : [];
+  },
+
+  async logoutAllDevices(): Promise<{ success?: boolean; message?: string; newToken?: string }> {
+    const res = await request<{ success?: boolean; message?: string; newToken?: string }>(
+      '/users/logout-all',
+      { method: 'POST' }
+    );
+    if (res?.newToken) {
+      const existingUser = await import('./httpClient').then((m) => m.getStoredUserJson());
+      await setStoredSession(res.newToken, existingUser || '{}');
+    }
+    return res;
+  },
 };
 
 export const notificationsApi = {

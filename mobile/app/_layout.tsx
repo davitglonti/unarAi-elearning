@@ -145,9 +145,44 @@ function ThemedRootStack() {
             }}
           />
           <Stack.Screen
-            name="settings"
+            name="settings/index"
             options={{
               title: 'პროფილის პარამეტრები',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="settings/learning"
+            options={{
+              title: 'სწავლა',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="settings/notifications"
+            options={{
+              title: 'შეტყობინებები',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="settings/security"
+            options={{
+              title: 'უსაფრთხოება',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="settings/appearance"
+            options={{
+              title: 'ინტერფეისი',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="settings/privacy"
+            options={{
+              title: 'კონფიდენციალურობა და დახმარება',
               headerBackTitle: 'უკან',
             }}
           />

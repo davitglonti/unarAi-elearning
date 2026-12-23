@@ -113,3 +113,92 @@ export async function clearBiometricCredentials(): Promise<void> {
     // ignore storage errors
   }
 }
+
+async function readString(key: string, fallback: string): Promise<string> {
+  try {
+    const raw =
+      Platform.OS === 'web'
+        ? typeof localStorage !== 'undefined'
+          ? localStorage.getItem(key)
+          : null
+        : await SecureStore.getItemAsync(key);
+    return raw && raw.length > 0 ? raw : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function writeString(key: string, value: string): Promise<void> {
+  try {
+    if (Platform.OS === 'web') {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, value);
+      }
+      return;
+    }
+    await SecureStore.setItemAsync(key, value);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const VIDEO_QUALITY_KEY = 'unarai_pref_video_quality';
+const REMINDER_TIME_KEY = 'unarai_pref_reminder_time';
+const FLASHCARD_REMINDER_KEY = 'unarai_pref_flashcard_reminder';
+const TEXT_SIZE_KEY = 'unarai_pref_text_size';
+const HAPTICS_ENABLED_KEY = 'unarai_pref_haptics';
+const REDUCED_MOTION_KEY = 'unarai_pref_reduced_motion';
+
+export type VideoQualityPref = 'auto' | '720p' | '1080p';
+export type TextSizePref = 'standard' | 'large';
+
+export async function getVideoQualityPref(): Promise<VideoQualityPref> {
+  const val = await readString(VIDEO_QUALITY_KEY, 'auto');
+  return val === '720p' || val === '1080p' ? val : 'auto';
+}
+
+export function setVideoQualityPref(quality: VideoQualityPref): Promise<void> {
+  return writeString(VIDEO_QUALITY_KEY, quality);
+}
+
+export async function getDailyReminderTime(): Promise<string> {
+  const val = await readString(REMINDER_TIME_KEY, '20:00');
+  return /^\d{2}:\d{2}$/.test(val) ? val : '20:00';
+}
+
+export function setDailyReminderTime(timeHHMM: string): Promise<void> {
+  return writeString(REMINDER_TIME_KEY, timeHHMM);
+}
+
+export function getFlashcardReminderEnabled(): Promise<boolean> {
+  return readBool(FLASHCARD_REMINDER_KEY, false);
+}
+
+export function setFlashcardReminderEnabled(enabled: boolean): Promise<void> {
+  return writeBool(FLASHCARD_REMINDER_KEY, enabled);
+}
+
+export async function getTextSizePref(): Promise<TextSizePref> {
+  const val = await readString(TEXT_SIZE_KEY, 'standard');
+  return val === 'large' ? 'large' : 'standard';
+}
+
+export function setTextSizePref(size: TextSizePref): Promise<void> {
+  return writeString(TEXT_SIZE_KEY, size);
+}
+
+export function getHapticsEnabled(): Promise<boolean> {
+  return readBool(HAPTICS_ENABLED_KEY, true);
+}
+
+export function setHapticsEnabled(enabled: boolean): Promise<void> {
+  return writeBool(HAPTICS_ENABLED_KEY, enabled);
+}
+
+export function getReducedMotionEnabled(): Promise<boolean> {
+  return readBool(REDUCED_MOTION_KEY, false);
+}
+
+export function setReducedMotionEnabled(enabled: boolean): Promise<void> {
+  return writeBool(REDUCED_MOTION_KEY, enabled);
+}

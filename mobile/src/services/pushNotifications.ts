@@ -75,9 +75,13 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
 }
 
 /**
- * Schedules or cancels a local daily 20:00 study reminder notification.
+ * Schedules or cancels a local daily study reminder notification at a chosen time (default 20:00).
  */
-export async function syncDailyStudyReminderAsync(enabled: boolean): Promise<boolean> {
+export async function syncDailyStudyReminderAsync(
+  enabled: boolean,
+  hour = 20,
+  minute = 0
+): Promise<boolean> {
   if (Platform.OS === 'web') return false;
 
   try {
@@ -105,8 +109,52 @@ export async function syncDailyStudyReminderAsync(enabled: boolean): Promise<boo
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: 20,
-        minute: 0,
+        hour: Math.max(0, Math.min(23, Math.floor(hour))),
+        minute: Math.max(0, Math.min(59, Math.floor(minute))),
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Schedules or cancels a local daily flashcards & streak reminder notification.
+ */
+export async function syncFlashcardsReminderAsync(
+  enabled: boolean,
+  hour = 19,
+  minute = 0
+): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+
+  try {
+    const existing = await Notifications.getAllScheduledNotificationsAsync();
+    for (const item of existing) {
+      if (
+        (item.content?.data as { kind?: string } | undefined)?.kind === 'flashcards-streak'
+      ) {
+        await Notifications.cancelScheduledNotificationAsync(item.identifier).catch(() => {});
+      }
+    }
+
+    if (!enabled) return false;
+
+    const granted = await requestNotificationPermissionAsync();
+    if (!granted) return false;
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'დღის ფლეშქარდები და სტრიქი გელოდება 🧠🔥',
+        body: 'დაუთმე 5 წუთი ჭკვიან გამეორებას და არ დაკარგო სტრიქი!',
+        sound: 'default',
+        data: { kind: 'flashcards-streak', targetPage: 'home' },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour: Math.max(0, Math.min(23, Math.floor(hour))),
+        minute: Math.max(0, Math.min(59, Math.floor(minute))),
       },
     });
     return true;
