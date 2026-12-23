@@ -214,7 +214,7 @@ export default function SettingsHubScreen() {
           <SettingsNavRow
             icon={<Palette size={18} color={palette.violet} />}
             title="ინტერფეისი"
-            subtitle="თემა, ტექსტის ზომა, ვიბრაცია და ანიმაციები"
+            subtitle="თემა, ტექსტის ზომა, ხმები და ანიმაციები"
             onPress={() => router.push('/settings/appearance' as never)}
           />
           <SettingsDivider />

@@ -54,11 +54,14 @@ export function SettingsNavRow({
   danger?: boolean;
   rightText?: string;
 }) {
-  const { palette } = useTheme();
+  const { palette, triggerHaptic } = useTheme();
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.78 }]}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic('light');
+        onPress();
+      }}
     >
       <View
         style={[
@@ -151,14 +154,17 @@ export function SettingsSheetOption<T extends string | number>({
   onPress: () => void;
   value?: T;
 }) {
-  const { palette, isDark } = useTheme();
+  const { palette, isDark, triggerHaptic } = useTheme();
   return (
     <Pressable
       style={[
         styles.sheetOptionRow,
         active && { backgroundColor: palette.violetLight },
       ]}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic('light');
+        onPress();
+      }}
     >
       <Text
         style={[

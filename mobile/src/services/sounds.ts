@@ -22,18 +22,53 @@ const SOUND_SOURCES: Record<SoundEffect, number> = {
 };
 
 const SOUND_VOLUMES: Record<SoundEffect, number> = {
-  startup: 0.55,
-  tap: 0.35,
-  flip: 0.45,
-  correct: 0.6,
-  wrong: 0.5,
-  complete: 0.65,
-  level_up: 0.7,
+  startup: 0.75,
+  tap: 0.55,
+  flip: 0.65,
+  correct: 0.8,
+  wrong: 0.7,
+  complete: 0.85,
+  level_up: 0.9,
 };
 
 let soundEnabledCache = true;
 let initialized = false;
-const activePlayers = new Set<VideoPlayer>();
+const playerPool = new Map<SoundEffect, VideoPlayer>();
+const lastPlayedAt = new Map<SoundEffect, number>();
+
+function configurePlayer(player: VideoPlayer, effect: SoundEffect): void {
+  player.loop = false;
+  player.muted = false;
+  player.volume = SOUND_VOLUMES[effect] ?? 0.7;
+  // Prevent short UI sounds from hijacking audio focus or stopping lesson video
+  try {
+    (player as unknown as { audioMixingMode?: string }).audioMixingMode = 'mixWithOthers';
+  } catch {
+    // ignore if unsupported on older native runtime
+  }
+  try {
+    (player as unknown as { staysActiveInBackground?: boolean }).staysActiveInBackground = false;
+  } catch {
+    // ignore
+  }
+}
+
+function getOrCreatePlayer(effect: SoundEffect): VideoPlayer | null {
+  const existing = playerPool.get(effect);
+  if (existing) return existing;
+
+  const source = SOUND_SOURCES[effect];
+  if (!source) return null;
+
+  try {
+    const player = createVideoPlayer(source);
+    configurePlayer(player, effect);
+    playerPool.set(effect, player);
+    return player;
+  } catch {
+    return null;
+  }
+}
 
 export async function initSoundService(): Promise<void> {
   if (initialized) return;
@@ -43,6 +78,20 @@ export async function initSoundService(): Promise<void> {
   } catch {
     soundEnabledCache = true;
   }
+  if (Platform.OS === 'web') return;
+
+  // Warm up the most frequently used players so the first tap plays instantaneously
+  try {
+    getOrCreatePlayer('startup');
+    getOrCreatePlayer('tap');
+    getOrCreatePlayer('flip');
+    getOrCreatePlayer('correct');
+    getOrCreatePlayer('wrong');
+    getOrCreatePlayer('complete');
+    getOrCreatePlayer('level_up');
+  } catch {
+    // ignore preload errors
+  }
 }
 
 export function setSoundEffectsEnabledCache(enabled: boolean): void {
@@ -50,45 +99,51 @@ export function setSoundEffectsEnabledCache(enabled: boolean): void {
 }
 
 /**
- * Plays a short bundled UnarAi WAV sound effect using expo-video's lightweight
- * imperative player (works over OTA with no extra native module required).
+ * Plays a short bundled UnarAi WAV sound effect using a preloaded, reusable
+ * expo-video player pool with mixWithOthers audio focus so sounds work reliably
+ * on both iOS and Android without leaking ExoPlayer/AVPlayer instances.
  */
 export function playSound(effect: SoundEffect, ignoreToggle = false): void {
   if (Platform.OS === 'web') return;
   if (!ignoreToggle && !soundEnabledCache) return;
 
+  // Tiny debounce for ultra-rapid double-taps
+  const now = Date.now();
+  const prev = lastPlayedAt.get(effect) ?? 0;
+  const minGapMs = effect === 'tap' ? 45 : 120;
+  if (now - prev < minGapMs) return;
+  lastPlayedAt.set(effect, now);
+
   try {
-    const source = SOUND_SOURCES[effect];
-    if (!source) return;
+    const player = getOrCreatePlayer(effect);
+    if (!player) return;
 
-    const player = createVideoPlayer(source);
-    player.loop = false;
-    player.volume = SOUND_VOLUMES[effect] ?? 0.55;
-    player.muted = false;
-    activePlayers.add(player);
+    configurePlayer(player, effect);
 
-    const cleanup = () => {
-      if (!activePlayers.has(player)) return;
-      activePlayers.delete(player);
-      try {
-        sub.remove();
-      } catch {
-        // ignore
-      }
-      try {
-        player.release();
-      } catch {
-        // ignore
-      }
+    const anyPlayer = player as unknown as {
+      replay?: () => void;
+      currentTime?: number;
+      play: () => void;
     };
 
-    const sub = player.addListener('playToEnd', cleanup);
-    // Safety cleanup in case playToEnd doesn't fire on some devices
-    const maxMs = effect === 'startup' ? 4000 : effect === 'complete' || effect === 'level_up' ? 3500 : 1800;
-    setTimeout(cleanup, maxMs);
-
-    player.play();
+    if (typeof anyPlayer.replay === 'function') {
+      anyPlayer.replay();
+    } else {
+      try {
+        anyPlayer.currentTime = 0;
+      } catch {
+        // ignore if source not yet seekable on very first call
+      }
+      anyPlayer.play();
+    }
   } catch {
-    // Never interrupt UX if audio playback fails
+    // If the pooled player got invalidated by the OS, recreate once on next tap
+    try {
+      const dead = playerPool.get(effect);
+      playerPool.delete(effect);
+      dead?.release();
+    } catch {
+      // ignore cleanup errors
+    }
   }
 }

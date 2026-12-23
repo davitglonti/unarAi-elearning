@@ -11,6 +11,7 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { UnarAvatarFrame } from '@/src/components/UnarAvatarFrame';
 import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
+import { playSound } from '@/src/services/sounds';
 
 const VISIBLE_TABS = new Set(['index', 'explore', 'profile']);
 
@@ -39,7 +40,10 @@ function HeaderRightActions() {
   return (
     <View style={styles.headerActions}>
       <Pressable
-        onPress={() => router.push('/notifications' as never)}
+        onPress={() => {
+          playSound('tap');
+          router.push('/notifications' as never);
+        }}
         style={[
           styles.bellBtn,
           { backgroundColor: palette.mutedBg, borderColor: palette.border },
@@ -57,7 +61,10 @@ function HeaderRightActions() {
       </Pressable>
 
       <Pressable
-        onPress={() => router.push('/achievements' as never)}
+        onPress={() => {
+          playSound('tap');
+          router.push('/achievements' as never);
+        }}
         style={{ paddingVertical: 4 }}
         hitSlop={8}
       >
@@ -133,6 +140,7 @@ function FloatingPillTabBar({ state, descriptors, navigation }: CustomTabBarProp
 
           const onPress = () => {
             if (isFocused) return;
+            playSound('tap');
             try {
               const event = navigation?.emit?.({
                 type: 'tabPress',

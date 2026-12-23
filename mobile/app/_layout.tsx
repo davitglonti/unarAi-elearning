@@ -108,7 +108,7 @@ function ThemedRootStack() {
     import('@/src/services/sounds')
       .then(async (m) => {
         await m.initSoundService();
-        m.playSound('startup');
+        setTimeout(() => m.playSound('startup'), 200);
       })
       .catch(() => {});
   }, []);
