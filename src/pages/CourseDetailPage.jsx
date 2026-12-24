@@ -31,6 +31,7 @@ export default function CourseDetailPage({
   const proPricing = useMemo(() => getProPlanPricing(settings), [settings]);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [startingCourse, setStartingCourse] = useState(false);
+  const [enrollError, setEnrollError] = useState('');
   const [copiedShare, setCopiedShare] = useState(false);
   const [expandedSections, setExpandedSections] = useState({});
 
@@ -177,6 +178,7 @@ export default function CourseDetailPage({
   const formattedDuration = formatDurationKa(totalMinutes);
   const levelLabel = LEVEL_LABELS_KA[courseData.level] || courseData.level || 'ყველა დონე';
   const numericPrice = parseNumericPrice(courseData.price);
+  const isFreeCourse = numericPrice <= 0;
   const numericOldPrice = courseData.oldPrice
     ? parseNumericPrice(courseData.oldPrice)
     : numericPrice > 0
@@ -194,14 +196,17 @@ export default function CourseDetailPage({
   );
 
   const handleStartClassroom = async (targetLesson = null) => {
+    setEnrollError('');
+    const effectiveUser = currentUser || api.auth.getCurrentUser();
+
     if (
-      currentUser &&
+      effectiveUser &&
       courseId &&
       isGuidValue(String(courseId)) &&
       !isStartedInMyCourses &&
       !isAuthor &&
       !isAdmin &&
-      isEnrolled
+      (isEnrolled || isFreeCourse)
     ) {
       setStartingCourse(true);
       try {
@@ -210,6 +215,11 @@ export default function CourseDetailPage({
         window.dispatchEvent(new CustomEvent('unarai-course-enrolled', { detail: { courseId } }));
       } catch (err) {
         console.warn('Could not register course start:', err?.message);
+        if (isFreeCourse && !isEnrolled) {
+          setEnrollError(err?.message || 'უფასო კურსზე ჩარიცხვა ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან.');
+          setStartingCourse(false);
+          return;
+        }
       } finally {
         setStartingCourse(false);
       }
@@ -232,6 +242,17 @@ export default function CourseDetailPage({
   };
 
   const handleBuyNow = () => {
+    if (isFreeCourse) {
+      const effectiveUser = currentUser || api.auth.getCurrentUser();
+      if (!effectiveUser) {
+        setActivePage('login');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      handleStartClassroom();
+      return;
+    }
+
     setActivePage('checkout', { ...courseData, price: numericPrice });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -363,6 +384,7 @@ export default function CourseDetailPage({
             hasOrgAccess={hasOrgAccess}
             isStartedInMyCourses={isStartedInMyCourses}
             startingCourse={startingCourse}
+            enrollError={enrollError}
             onStartClassroom={handleStartClassroom}
             currentUser={currentUser}
             numericPrice={numericPrice}

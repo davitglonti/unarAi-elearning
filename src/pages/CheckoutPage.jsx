@@ -36,8 +36,15 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
   };
 
   const courseId = course.id || course.courseId;
-  const rawPrice = course.price !== undefined ? parseFloat(String(course.price).replace(/[^0-9.]/g, '')) || 99 : 99;
+  const rawPrice = (() => {
+    if (course.price === undefined || course.price === null || String(course.price).trim() === '') return 99;
+    const cleaned = String(course.price).replace(/[^0-9.]/g, '');
+    if (cleaned === '') return 0; // e.g., localized "უფასო"
+    const parsed = parseFloat(cleaned);
+    return Number.isFinite(parsed) ? parsed : 99;
+  })();
   const basePrice = Math.max(0, rawPrice);
+  const isFreeCourse = basePrice <= 0;
   const discountAmount = discountPercent > 0 ? Math.round((basePrice * discountPercent) / 100) : 0;
   const totalDue = Math.max(0, basePrice - discountAmount);
 
@@ -122,6 +129,72 @@ export default function CheckoutPage({ setActivePage, selectedCourse, currentUse
       setProcessing(false);
     }
   };
+
+  const handleEnrollFreeCourse = async () => {
+    setErrorMessage('');
+    const effectiveUser = currentUser || api.auth.getCurrentUser();
+    if (!effectiveUser) {
+      setActivePage('login');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setProcessing(true);
+    try {
+      await api.enrollments.enroll(courseId);
+      window.dispatchEvent(new CustomEvent('unarai-course-enrolled', { detail: { courseId } }));
+      setActivePage('course-player', course);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setErrorMessage(err.message || 'უფასო კურსზე ჩარიცხვა ვერ მოხერხდა.');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  if (isFreeCourse && !successOrder) {
+    return (
+      <div className="pt-36 pb-28 bg-[#FAFAFB] min-h-[80vh] flex items-center justify-center font-poppins px-4">
+        <div className="max-w-md w-full bg-white rounded-[28px] p-8 sm:p-10 text-center shadow-xl border border-[#E2E8F0] space-y-6">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+            <BookOpen className="w-8 h-8 text-[#006C49]" />
+          </div>
+          <div className="space-y-2">
+            <span className="px-3 py-1 rounded-full bg-emerald-50 text-[#006C49] text-xs font-bold uppercase tracking-wider">
+              სრულად უფასო კურსი
+            </span>
+            <h2 className="font-poppins font-black text-2xl text-unar-navy tracking-tight">
+              {course.title}
+            </h2>
+            <p className="text-unar-gray text-xs sm:text-sm leading-relaxed">
+              ეს კურსი გადახდის გარეშეა ხელმისაწვდომი ყველა რეგისტრირებული მომხმარებლისთვის.
+            </p>
+          </div>
+          {errorMessage && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+              {errorMessage}
+            </div>
+          )}
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              disabled={processing}
+              onClick={handleEnrollFreeCourse}
+              className="w-full py-3.5 rounded-full bg-[#006C49] hover:bg-[#00553A] text-white font-bold text-sm transition-all shadow-lg disabled:opacity-60 cursor-pointer"
+            >
+              {processing ? 'იხსნება...' : 'უფასოდ დაწყება'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('course-detail', course)}
+              className="w-full py-3 rounded-full bg-gray-100 text-unar-navy font-semibold text-xs hover:bg-gray-200 transition-colors cursor-pointer"
+            >
+              კურსის გვერდზე დაბრუნება
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (successOrder) {
     return (

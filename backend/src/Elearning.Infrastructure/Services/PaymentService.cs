@@ -45,6 +45,9 @@ public class PaymentService : IPaymentService
         if (alreadyEnrolled)
             throw new InvalidOperationException("You are already enrolled in this course.");
 
+        if (course.Price <= 0)
+            throw new InvalidOperationException("ეს კურსი სრულად უფასოა — გადახდა არ არის საჭირო. გამოიყენეთ პირდაპირი ჩარიცხვა.");
+
         var amount = course.Price;
 
         // Apply promo code discount via IPromoCodeService

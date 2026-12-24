@@ -122,7 +122,13 @@ export function AdminCoursesTab({
                 </td>
 
                 <td className="py-3.5 px-4 font-poppins font-black text-unar-navy">
-                  ₾{Number(course.price).toFixed(2)}
+                  {Number(course.price) <= 0 ? (
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                      უფასო
+                    </span>
+                  ) : (
+                    `₾${Number(course.price).toFixed(2)}`
+                  )}
                 </td>
 
                 <td className="py-3.5 px-4">

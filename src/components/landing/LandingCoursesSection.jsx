@@ -62,7 +62,8 @@ export function LandingCoursesSection({
         {/* Course Cards Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {coursesToRender.map((course, idx) => {
-            const rawBadge = String(course.badge || course.categoryName || 'პოპულარული').trim();
+            const isFreeCourse = Number(course.price || 0) === 0;
+            const rawBadge = isFreeCourse ? 'უფასო' : String(course.badge || course.categoryName || 'პოპულარული').trim();
             const cleanBadge = rawBadge.toLowerCase().includes('ui/ux')
               ? 'UI/UX დიზაინი'
               : rawBadge;
@@ -131,10 +132,12 @@ export function LandingCoursesSection({
                     <div className="mt-4 pt-4 border-t border-[#E2E8F0] flex items-center justify-between">
                       <div>
                         <span className="text-[11px] text-[#006C49] font-semibold block">
-                          {hasB2B ? 'B2B წვდომით უფასო' : hasPro ? 'PRO წვდომით უფასო' : 'გამოწერით უფასო'}
+                          {isFreeCourse
+                            ? 'ყველა რეგისტრირებულისთვის'
+                            : (hasB2B ? 'B2B წვდომით უფასო' : hasPro ? 'PRO წვდომით უფასო' : 'გამოწერით უფასო')}
                         </span>
-                        <span className="text-lg font-bold text-[#0B0719]">
-                          {Number(course.price || 0) === 0 ? 'უფასო' : `${course.price} ₾`}
+                        <span className={`text-lg font-bold ${isFreeCourse ? 'text-[#006C49]' : 'text-[#0B0719]'}`}>
+                          {isFreeCourse ? 'უფასო' : `${course.price} ₾`}
                         </span>
                       </div>
                       <button

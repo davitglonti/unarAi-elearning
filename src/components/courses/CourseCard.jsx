@@ -20,6 +20,7 @@ export default function CourseCard({
   onToggleWishlist
 }) {
   const hasAccess = Boolean(c.hasAccess || isSubscribed || isStarted);
+  const isFree = Boolean(c.isFree || Number(c.numericPrice) === 0 || c.price === 'უფასო');
 
   return (
     <div
@@ -119,6 +120,11 @@ export default function CourseCard({
                     {isSubscribed ? 'Pro წვდომა' : hasOrgAccess ? 'B2B წვდომა' : 'წვდომა გახსნილია'}
                   </span>
                 </span>
+              ) : isFree ? (
+                <>
+                  <span className="text-[11px] text-[#006C49] font-semibold block">ყველა რეგისტრირებულისთვის</span>
+                  <span className="text-lg font-bold text-[#006C49]">უფასო</span>
+                </>
               ) : (
                 <>
                   <span className="text-[11px] text-[#006C49] font-semibold block">გამოწერით უფასო</span>

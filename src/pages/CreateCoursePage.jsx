@@ -56,9 +56,23 @@ export default function CreateCoursePage({ currentUser, courseToEdit, setActiveP
   const [description, setDescription] = useState(courseToEdit?.description || initialDraft?.description || '');
   const [categoryId, setCategoryId] = useState(courseToEdit?.categoryId || initialDraft?.categoryId || '');
   const [level, setLevel] = useState(courseToEdit?.level || initialDraft?.level || 'Beginner');
-  const [price, setPrice] = useState(
-    courseToEdit?.price ? String(courseToEdit.price).replace('$', '') : (initialDraft?.price || '99')
-  );
+  const [price, setPrice] = useState(() => {
+    if (
+      courseToEdit?.price !== undefined &&
+      courseToEdit?.price !== null &&
+      String(courseToEdit.price).trim() !== ''
+    ) {
+      return String(courseToEdit.price).replace('$', '');
+    }
+    if (
+      initialDraft?.price !== undefined &&
+      initialDraft?.price !== null &&
+      String(initialDraft.price).trim() !== ''
+    ) {
+      return String(initialDraft.price);
+    }
+    return '99';
+  });
   const [thumbnailUrl, setThumbnailUrl] = useState(
     courseToEdit?.thumbnailUrl || initialDraft?.thumbnailUrl || '/assets/explore_row_1.webp'
   );

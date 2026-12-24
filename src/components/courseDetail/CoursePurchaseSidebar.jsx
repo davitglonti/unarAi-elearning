@@ -17,6 +17,7 @@ export default function CoursePurchaseSidebar({
   hasOrgAccess,
   isStartedInMyCourses,
   startingCourse,
+  enrollError,
   onStartClassroom,
   currentUser,
   numericPrice,
@@ -157,91 +158,134 @@ export default function CoursePurchaseSidebar({
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Option 1: Buy Course Individually (Consistent GEL currency) */}
-            <div className="space-y-3.5">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
-                  <span className="font-poppins font-extrabold text-3xl sm:text-4xl text-[#0B0719] tracking-tight whitespace-nowrap">
-                    {formatGelPrice(numericPrice)}
-                  </span>
-                  {discountPct > 0 && (
-                    <>
-                      <span className="text-base sm:text-lg text-zinc-400 line-through whitespace-nowrap">
-                        {formatGelPrice(numericOldPrice)}
-                      </span>
-                      <span className="text-[11px] font-extrabold text-[#006C49] bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-full whitespace-nowrap">
-                        -{discountPct}% ფასდაკლება
-                      </span>
-                    </>
-                  )}
+            {numericPrice <= 0 ? (
+              <div className="space-y-3.5">
+                <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-poppins font-extrabold text-3xl text-[#006C49] tracking-tight">
+                      უფასო
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-white text-[#006C49] border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider">
+                      სრული წვდომა
+                    </span>
+                  </div>
+                  <p className="text-xs text-emerald-900 leading-relaxed font-medium">
+                    {currentUser
+                      ? 'ყველა რეგისტრირებული მომხმარებლისთვის უფასოა. დაიწყეთ სწავლა ერთი კლიკით.'
+                      : 'კურსი სრულად უფასოა — სანახავად გაიარეთ ავტორიზაცია ან რეგისტრაცია.'}
+                  </p>
                 </div>
-                <p className="text-xs text-[#52525B] font-medium">
-                  მომენტალური გახსნა • სამუდამო წვდომა კურსზე
-                </p>
+
+                {enrollError && (
+                  <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                    {enrollError}
+                  </p>
+                )}
+
+                <button
+                  disabled={startingCourse}
+                  onClick={onBuyNow}
+                  className="w-full py-3.5 sm:py-4 rounded-2xl bg-[#006C49] hover:bg-[#00553A] text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-emerald-900/15 hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                >
+                  <span>
+                    {startingCourse
+                      ? 'იხსნება...'
+                      : currentUser
+                        ? 'უფასოდ დაწყება'
+                        : 'შესვლა და უფასოდ დაწყება'}
+                  </span>
+                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
               </div>
+            ) : (
+              <>
+                {/* Option 1: Buy Course Individually (Consistent GEL currency) */}
+                <div className="space-y-3.5">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
+                      <span className="font-poppins font-extrabold text-3xl sm:text-4xl text-[#0B0719] tracking-tight whitespace-nowrap">
+                        {formatGelPrice(numericPrice)}
+                      </span>
+                      {discountPct > 0 && (
+                        <>
+                          <span className="text-base sm:text-lg text-zinc-400 line-through whitespace-nowrap">
+                            {formatGelPrice(numericOldPrice)}
+                          </span>
+                          <span className="text-[11px] font-extrabold text-[#006C49] bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-full whitespace-nowrap">
+                            -{discountPct}% ფასდაკლება
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#52525B] font-medium">
+                      მომენტალური გახსნა • სამუდამო წვდომა კურსზე
+                    </p>
+                  </div>
 
-              <button
-                onClick={onBuyNow}
-                className="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-[#6C2BFF] to-[#7C3AED] hover:from-[#5218E5] hover:to-[#6C2BFF] text-white font-bold text-sm sm:text-base transition-all shadow-[0_12px_26px_-6px_rgba(108,43,255,0.45)] hover:shadow-[0_14px_30px_-6px_rgba(108,43,255,0.58)] hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{numericPrice > 0 ? 'კურსის შეძენა' : 'უფასოდ დაწყება'}</span>
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
-            </div>
-
-            {/* Divider */}
-            <div className="relative flex items-center justify-center py-0.5">
-              <div className="border-t border-[#E4E4E7] w-full" />
-              <span className="bg-white px-3 text-[11px] text-zinc-400 uppercase font-bold tracking-widest">
-                ან
-              </span>
-              <div className="border-t border-[#E4E4E7] w-full" />
-            </div>
-
-            {/* Option 2: All-Access Membership Subscription (UnarAi Pro VIP Card) */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B0719] via-[#150E32] to-[#231252] p-4 sm:p-5 text-white border border-[#6C2BFF]/40 shadow-[0_16px_32px_-12px_rgba(11,7,25,0.55)] space-y-3.5 group">
-              {/* Ambient Violet Glow */}
-              <div className="pointer-events-none -top-10 -right-10 absolute w-36 h-36 rounded-full bg-[#6C2BFF]/35 blur-2xl group-hover:bg-[#A855F7]/40 transition-colors" />
-
-              <div className="relative flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gradient-to-r from-[#6C2BFF] to-[#A855F7] text-[10px] font-black uppercase tracking-wider text-white shadow-sm">
-                    <Sparkles className="w-3 h-3" />
-                    PRO
-                  </span>
-                  <span className="text-xs font-extrabold tracking-wide uppercase text-white">
-                    UnarAi Pro გამოწერა
-                  </span>
+                  <button
+                    onClick={onBuyNow}
+                    className="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-[#6C2BFF] to-[#7C3AED] hover:from-[#5218E5] hover:to-[#6C2BFF] text-white font-bold text-sm sm:text-base transition-all shadow-[0_12px_26px_-6px_rgba(108,43,255,0.45)] hover:shadow-[0_14px_30px_-6px_rgba(108,43,255,0.58)] hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>კურსის შეძენა</span>
+                    <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </button>
                 </div>
-                <span className="text-[11px] font-extrabold text-white bg-white/12 backdrop-blur-sm px-2.5 py-1 rounded-full border border-white/15 whitespace-nowrap">
-                  {proPricing.formattedPerMonth}
-                </span>
-              </div>
 
-              <div className="relative flex items-center gap-3">
-                <UnarFox
-                  variant="mentor"
-                  size={112}
-                  className="shrink-0 -ml-2 max-sm:!w-[84px] max-sm:!h-[84px]"
-                />
-                <p className="text-xs text-[#D4CEE6] leading-relaxed">
-                  გახსენით <span className="font-bold text-white">ულიმიტო წვდომა</span> ყველა კურსზე, AI სტუდიასა და ოფიციალურ სერტიფიკატებზე.
-                </p>
-              </div>
+                {/* Divider */}
+                <div className="relative flex items-center justify-center py-0.5">
+                  <div className="border-t border-[#E4E4E7] w-full" />
+                  <span className="bg-white px-3 text-[11px] text-zinc-400 uppercase font-bold tracking-widest">
+                    ან
+                  </span>
+                  <div className="border-t border-[#E4E4E7] w-full" />
+                </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setActivePage('membership');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="relative w-full py-3 rounded-xl bg-white hover:bg-[#F3EEFF] text-[#0B0719] font-extrabold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Zap className="w-4 h-4 text-[#6C2BFF] fill-[#6C2BFF]" />
-                <span>გამოწერით დაწყება (ყველა კურსი)</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+                {/* Option 2: All-Access Membership Subscription (UnarAi Pro VIP Card) */}
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B0719] via-[#150E32] to-[#231252] p-4 sm:p-5 text-white border border-[#6C2BFF]/40 shadow-[0_16px_32px_-12px_rgba(11,7,25,0.55)] space-y-3.5 group">
+                  {/* Ambient Violet Glow */}
+                  <div className="pointer-events-none -top-10 -right-10 absolute w-36 h-36 rounded-full bg-[#6C2BFF]/35 blur-2xl group-hover:bg-[#A855F7]/40 transition-colors" />
+
+                  <div className="relative flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gradient-to-r from-[#6C2BFF] to-[#A855F7] text-[10px] font-black uppercase tracking-wider text-white shadow-sm">
+                        <Sparkles className="w-3 h-3" />
+                        PRO
+                      </span>
+                      <span className="text-xs font-extrabold tracking-wide uppercase text-white">
+                        UnarAi Pro გამოწერა
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-extrabold text-white bg-white/12 backdrop-blur-sm px-2.5 py-1 rounded-full border border-white/15 whitespace-nowrap">
+                      {proPricing.formattedPerMonth}
+                    </span>
+                  </div>
+
+                  <div className="relative flex items-center gap-3">
+                    <UnarFox
+                      variant="mentor"
+                      size={112}
+                      className="shrink-0 -ml-2 max-sm:!w-[84px] max-sm:!h-[84px]"
+                    />
+                    <p className="text-xs text-[#D4CEE6] leading-relaxed">
+                      გახსენით <span className="font-bold text-white">ულიმიტო წვდომა</span> ყველა კურსზე, AI სტუდიასა და ოფიციალურ სერტიფიკატებზე.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePage('membership');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="relative w-full py-3 rounded-xl bg-white hover:bg-[#F3EEFF] text-[#0B0719] font-extrabold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Zap className="w-4 h-4 text-[#6C2BFF] fill-[#6C2BFF]" />
+                    <span>გამოწერით დაწყება (ყველა კურსი)</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -275,7 +319,11 @@ export default function CoursePurchaseSidebar({
               <span className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200/70 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#006C49]" />
               </span>
-              <span className="font-medium text-[#0B0719]">თანხის დაბრუნების 14-დღიანი გარანტია</span>
+              <span className="font-medium text-[#0B0719]">
+                {numericPrice <= 0
+                  ? 'უფასო წვდომა ყველა რეგისტრირებულისთვის'
+                  : 'თანხის დაბრუნების 14-დღიანი გარანტია'}
+              </span>
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
-import React from 'react';
-import { 
-  FileText, Unlock, Lock, Image as ImageIcon, Loader2, UploadCloud 
+import React, { useRef } from 'react';
+import {
+  FileText, Unlock, Lock, Image as ImageIcon, Loader2, UploadCloud, Gift, Coins
 } from 'lucide-react';
 
 export const PRESET_THUMBNAILS = [
@@ -31,6 +31,25 @@ export function CourseMetadataForm({
   handleArtworkUpload,
   validationErrors = {},
 }) {
+  const lastPaidPriceRef = useRef(
+    Number(price) > 0 ? String(price) : '99'
+  );
+  const parsedPrice = String(price ?? '').trim() === '' ? NaN : Number(price);
+  const isFreeCourse = !Number.isNaN(parsedPrice) && parsedPrice === 0;
+
+  const handleSelectFreeMode = () => {
+    if (Number(price) > 0) {
+      lastPaidPriceRef.current = String(price);
+    }
+    setPrice('0');
+  };
+
+  const handleSelectPaidMode = () => {
+    if (isFreeCourse || String(price ?? '').trim() === '') {
+      setPrice(lastPaidPriceRef.current || '99');
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Basic Info Card (7 cols) */}
@@ -98,46 +117,132 @@ export function CourseMetadataForm({
           </select>
         </div>
 
-        {/* Level & Price */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
-              სირთულის დონე <span className="text-red-500">*</span>
+        {/* Level */}
+        <div className="space-y-1">
+          <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
+            სირთულის დონე <span className="text-red-500">*</span>
+          </label>
+          <select
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+            required
+            className={`w-full px-3 py-3 rounded-xl border focus:border-unar-teal outline-none text-xs font-medium transition-all bg-white ${
+              validationErrors.level ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
+            }`}
+          >
+            <option value="Beginner">დამწყები</option>
+            <option value="Intermediate">საშუალო</option>
+            <option value="Advanced">პროფესიონალი</option>
+            <option value="AllLevels">ყველა დონე</option>
+          </select>
+        </div>
+
+        {/* Course Pricing Mode: Paid vs Completely Free */}
+        <div className="pt-3 border-t border-[#E2E8F0] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider flex items-center gap-1.5">
+              {isFreeCourse ? (
+                <Gift className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <Coins className="w-3.5 h-3.5 text-[#7C3AED]" />
+              )}
+              <span>კურსის ღირებულება <span className="text-red-500">*</span></span>
             </label>
-            <select
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              required
-              className={`w-full px-3 py-3 rounded-xl border focus:border-unar-teal outline-none text-xs font-medium transition-all bg-white ${
-                validationErrors.level ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
-              }`}
-            >
-              <option value="Beginner">დამწყები</option>
-              <option value="Intermediate">საშუალო</option>
-              <option value="Advanced">პროფესიონალი</option>
-              <option value="AllLevels">ყველა დონე</option>
-            </select>
+            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full transition-all ${
+              isFreeCourse
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-[#F4F4F6] text-[#6D28D9] border border-[#C7C4D8]/60'
+            }`}>
+              {isFreeCourse ? 'სრულად უფასო' : `ფასიანი • ₾${Number.isFinite(parsedPrice) ? parsedPrice : 0}`}
+            </span>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-unar-navy uppercase tracking-wider">
-              ფასი (₾ GEL) <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-xs">₾</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div
+              onClick={handleSelectPaidMode}
+              className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex items-start gap-3 text-left ${
+                !isFreeCourse
+                  ? 'bg-[#F4F4F6]/80 border-[#7C3AED] ring-2 ring-[#7C3AED]/15 shadow-xs'
+                  : 'bg-white border-[#E2E8F0] hover:border-gray-300'
+              }`}
+            >
               <input
-                type="number"
-                min="0"
-                step="5"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                required
-                className={`w-full pl-8 pr-3 py-3 rounded-xl border focus:border-unar-teal outline-none text-xs font-bold text-unar-navy transition-all ${
-                  validationErrors.price ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
-                }`}
+                type="radio"
+                name="coursePricingMode"
+                checked={!isFreeCourse}
+                onChange={handleSelectPaidMode}
+                className="mt-0.5 text-[#7C3AED] focus:ring-[#7C3AED] cursor-pointer shrink-0"
               />
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 font-bold text-xs text-unar-navy">
+                  <Coins className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+                  <span>ფასიანი კურსი</span>
+                </div>
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  ერთჯერადი შეძენით ან Pro/B2B გამოწერით.
+                </p>
+              </div>
+            </div>
+
+            <div
+              onClick={handleSelectFreeMode}
+              className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex items-start gap-3 text-left ${
+                isFreeCourse
+                  ? 'bg-emerald-50/80 border-emerald-400 ring-2 ring-emerald-500/15 shadow-xs'
+                  : 'bg-white border-[#E2E8F0] hover:border-gray-300'
+              }`}
+            >
+              <input
+                type="radio"
+                name="coursePricingMode"
+                checked={isFreeCourse}
+                onChange={handleSelectFreeMode}
+                className="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+              />
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 font-bold text-xs text-unar-navy">
+                  <Gift className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>სრულად უფასო</span>
+                </div>
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  ხელმისაწვდომია ყველა რეგისტრირებული მომხმარებლისთვის.
+                </p>
+              </div>
             </div>
           </div>
+
+          {isFreeCourse ? (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-xs text-emerald-900 flex items-start gap-2.5">
+              <Gift className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <p className="leading-relaxed font-medium">
+                ეს კურსი გამოქვეყნდება <strong>უფასო</strong> სტატუსით. ნებისმიერ რეგისტრირებულ მომხმარებელს შეეძლება ერთი კლიკით ჩარიცხვა და ყველა ლექციის ყურება გადახდისა და Pro გამოწერის გარეშე.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-unar-gray uppercase tracking-wider">
+                ფასი (₾ GEL) <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-xs">₾</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={price}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (Number(next) > 0) lastPaidPriceRef.current = next;
+                    setPrice(next);
+                  }}
+                  required
+                  className={`w-full pl-8 pr-3 py-3 rounded-xl border focus:border-unar-teal outline-none text-xs font-bold text-unar-navy transition-all ${
+                    validationErrors.price ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-200' : 'border-[#E2E8F0]'
+                  }`}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Course Access Mode */}

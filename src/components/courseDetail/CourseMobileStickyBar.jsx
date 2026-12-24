@@ -41,7 +41,7 @@ export default function CourseMobileStickyBar({
         <>
           <div className="min-w-0">
             <div className="flex items-baseline gap-2">
-              <span className="font-poppins font-bold text-lg text-[#7C3AED]">
+              <span className={`font-poppins font-bold text-lg ${numericPrice <= 0 ? 'text-[#006C49]' : 'text-[#7C3AED]'}`}>
                 {formatGelPrice(numericPrice)}
               </span>
               {discountPct > 0 && (
@@ -50,14 +50,25 @@ export default function CourseMobileStickyBar({
                 </span>
               )}
             </div>
-            <p className="text-[10px] text-[#464555] truncate">14-დღიანი დაბრუნების გარანტია</p>
+            <p className="text-[10px] text-[#464555] truncate">
+              {numericPrice <= 0 ? 'ყველა რეგისტრირებულისთვის' : '14-დღიანი დაბრუნების გარანტია'}
+            </p>
           </div>
           <button
             type="button"
+            disabled={startingCourse}
             onClick={onBuyNow}
-            className="px-5 py-2.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-sm cursor-pointer"
+            className={`px-5 py-2.5 rounded-full text-white text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-sm cursor-pointer disabled:opacity-60 ${
+              numericPrice <= 0 ? 'bg-[#006C49] hover:bg-[#00553A]' : 'bg-[#7C3AED] hover:bg-[#6D28D9]'
+            }`}
           >
-            <span>{numericPrice > 0 ? 'კურსის შეძენა' : 'უფასოდ დაწყება'}</span>
+            <span>
+              {startingCourse
+                ? 'იხსნება...'
+                : numericPrice > 0
+                  ? 'კურსის შეძენა'
+                  : 'უფასოდ დაწყება'}
+            </span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </>

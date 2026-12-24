@@ -97,7 +97,9 @@ export function CourseReviewModal({
               </div>
               <div>
                 <span className="text-slate-400 font-medium block text-[11px]">საფასური</span>
-                <p className="font-black text-unar-teal mt-0.5">₾{reviewModalCourse.price}</p>
+                <p className={`font-black mt-0.5 ${Number(reviewModalCourse.price) <= 0 ? 'text-emerald-600' : 'text-unar-teal'}`}>
+                  {Number(reviewModalCourse.price) <= 0 ? 'უფასო' : `₾${reviewModalCourse.price}`}
+                </p>
               </div>
               <div>
                 <span className="text-slate-400 font-medium block text-[11px]">მოცულობა</span>

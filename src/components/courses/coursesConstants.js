@@ -161,7 +161,8 @@ export function mapApiCourseToCard(c, idx) {
       : c.thumbnailUrl,
     isPopular: Boolean(c.isPopular),
     hasAccess: Boolean(c.hasAccess),
-    badge: c.isPopular ? 'ბესტსელერი' : (c.price > 400 ? 'ახალი კურსი' : 'რჩეული')
+    isFree: Number(c.price || 0) === 0,
+    badge: Number(c.price || 0) === 0 ? 'უფასო' : (c.isPopular ? 'ბესტსელერი' : (c.price > 400 ? 'ახალი კურსი' : 'რჩეული'))
   };
 }
 
