@@ -55,6 +55,9 @@ export interface AuthResponse {
   requiresEmailVerification?: boolean;
   requiresTwoFactor?: boolean;
   twoFactorToken?: string | null;
+  requiresDeletionRestore?: boolean;
+  restoreToken?: string | null;
+  deletionScheduledFor?: string | null;
   message?: string | null;
 }
 

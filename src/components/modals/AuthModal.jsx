@@ -13,7 +13,8 @@ import {
   ArrowLeft,
   Sparkles,
   GraduationCap,
-  Gift
+  Gift,
+  ShieldCheck
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { isDisposableEmail, DISPOSABLE_EMAIL_ERROR } from '../../utils/emailValidation';
@@ -45,6 +46,9 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [twoFactorToken, setTwoFactorToken] = useState('');
+  const [restoreToken, setRestoreToken] = useState('');
+  const [restoreScheduledFor, setRestoreScheduledFor] = useState('');
+  const [restoringAccount, setRestoringAccount] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [twoFactorLoading, setTwoFactorLoading] = useState(false);
 
@@ -114,6 +118,14 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
         ...(storedReferralCode ? { referralCode: storedReferralCode } : {}),
       });
 
+      if (res?.requiresDeletionRestore && res?.restoreToken) {
+        setRestoreToken(res.restoreToken);
+        setRestoreScheduledFor(res.deletionScheduledFor || null);
+        setError('');
+        setSuccessMsg('');
+        return;
+      }
+
       if (res?.requiresTwoFactor && res?.twoFactorToken) {
         setTwoFactorToken(res.twoFactorToken);
         setTwoFactorCode('');
@@ -144,7 +156,7 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
 
   // Render Google GIS Button inside modal using shared singleton initializer
   useEffect(() => {
-    if (!googleClientId || !isOpen || mode === 'forgot-password' || verificationSentEmail || twoFactorToken) return;
+    if (!googleClientId || !isOpen || mode === 'forgot-password' || verificationSentEmail || twoFactorToken || restoreToken) return;
     return mountGoogleButton({
       container: googleBtnContainerRef.current,
       clientId: googleClientId,
@@ -155,7 +167,30 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
       maxWidth: 340,
       onCredential: (res) => googleCallbackRef.current?.(res),
     });
-  }, [googleClientId, isOpen, mode, verificationSentEmail, twoFactorToken]);
+  }, [googleClientId, isOpen, mode, verificationSentEmail, twoFactorToken, restoreToken]);
+
+  const handleRestoreAccount = async () => {
+    if (!restoreToken || restoringAccount) return;
+    setError('');
+    setSuccessMsg('');
+    setRestoringAccount(true);
+    try {
+      const res = await api.auth.restoreAccount({ restoreToken });
+      setRestoreToken('');
+      setRestoreScheduledFor(null);
+      setSubmitted(true);
+      if (onAuthSuccess) {
+        setTimeout(() => {
+          onAuthSuccess(res.user);
+          onClose();
+        }, 400);
+      }
+    } catch (err) {
+      setError(err?.message || 'ანგარიშის აღდგენა ვერ მოხერხდა.');
+    } finally {
+      setRestoringAccount(false);
+    }
+  };
 
   const handleTwoFactorSubmit = async (e) => {
     e.preventDefault();
@@ -218,6 +253,11 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
       if (mode === 'login') {
         setNeedsVerificationLogin(false);
         const res = await api.auth.login(form.email.trim(), form.password);
+        if (res?.requiresDeletionRestore && res?.restoreToken) {
+          setRestoreToken(res.restoreToken);
+          setRestoreScheduledFor(res.deletionScheduledFor || null);
+          return;
+        }
         if (res?.requiresTwoFactor && res?.twoFactorToken) {
           setTwoFactorToken(res.twoFactorToken);
           setTwoFactorCode('');
@@ -319,7 +359,57 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSucces
 
         {/* Right Side Form */}
         <div className="w-full md:w-7/12 px-6 pb-6 pt-12 sm:p-8 sm:pt-12 flex flex-col justify-center max-h-[85vh] overflow-y-auto">
-          {twoFactorToken ? (
+          {restoreToken ? (
+            <div className="space-y-4">
+              <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2">
+                <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 mx-auto flex items-center justify-center mb-1 shadow-sm">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <h4 className="font-poppins font-bold text-base sm:text-lg text-[#0B0719]">
+                  თქვენი ანგარიში წაშლაზეა დაგეგმილი — გსურთ აღდგენა?
+                </h4>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  ერთი დაჭერით დაგიბრუნდებათ ყველა კურსი, პროგრესი, სერტიფიკატი და ფლეშქარდი.
+                  {restoreScheduledFor ? (
+                    <>
+                      <br />
+                      <span className="font-semibold text-amber-800">
+                        საბოლოო წაშლის თარიღი: {new Date(restoreScheduledFor).toLocaleDateString('ka-GE')}
+                      </span>
+                    </>
+                  ) : null}
+                </p>
+              </div>
+              {error && (
+                <div className="p-3 rounded-2xl bg-red-50/90 border border-red-200/90 text-red-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+                  <span>{error}</span>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleRestoreAccount}
+                disabled={restoringAccount}
+                className="w-full py-3 rounded-2xl text-white font-bold text-sm bg-[#6C2BFF] hover:bg-[#5218E5] transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {restoringAccount ? 'აღდგენა...' : 'ანგარიშის აღდგენა'}
+              </button>
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRestoreToken('');
+                    setRestoreScheduledFor(null);
+                    setError('');
+                    setSuccessMsg('');
+                  }}
+                  className="text-xs font-semibold text-[#6C2BFF] hover:underline cursor-pointer"
+                >
+                  გაუქმება
+                </button>
+              </div>
+            </div>
+          ) : twoFactorToken ? (
             <form onSubmit={handleTwoFactorSubmit} className="space-y-4">
               <div className="text-center space-y-1.5">
                 <div className="w-12 h-12 rounded-2xl bg-[#F5F2FF] text-[#6C2BFF] mx-auto flex items-center justify-center mb-2 shadow-sm">

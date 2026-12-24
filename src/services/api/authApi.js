@@ -96,6 +96,23 @@ export const authApi = {
     return result;
   },
 
+  async restoreAccount({ restoreToken, inviteToken } = {}) {
+    const cleanInvite = inviteToken?.trim() || undefined;
+    const result = await request('/auth/restore-account', {
+      method: 'POST',
+      body: JSON.stringify({
+        restoreToken,
+        ...(cleanInvite ? { inviteToken: cleanInvite } : {}),
+      }),
+    });
+    if (result.token) {
+      localStorage.setItem('unarai_token', result.token);
+      localStorage.setItem('unarai_user', JSON.stringify(result.user));
+      notifyAuthChanged();
+    }
+    return result;
+  },
+
   async setupTwoFactor() {
     return await request('/auth/2fa/setup', { method: 'POST' });
   },

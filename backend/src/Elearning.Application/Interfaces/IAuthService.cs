@@ -28,4 +28,6 @@ public interface IAuthService
     Task<SessionRevokeResponseDto> LogoutAllDevicesAsync(Guid userId, string? keepDeviceId = null, string? ipAddress = null, string? userAgent = null);
     Task<object> ExportUserDataAsync(Guid userId);
     Task DeleteAccountAsync(Guid userId, DeleteAccountDto dto);
+    Task<AuthResponseDto> RestoreAccountAsync(RestoreAccountRequestDto dto, string? deviceId = null, string? userAgent = null, string? ipAddress = null);
+    Task<int> PurgeExpiredDeletedAccountsAsync(CancellationToken ct = default);
 }

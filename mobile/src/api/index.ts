@@ -91,6 +91,17 @@ export const authApi = {
     return result;
   },
 
+  async restoreAccount(restoreToken: string): Promise<AuthResponse> {
+    const result = await request<AuthResponse>('/auth/restore-account', {
+      method: 'POST',
+      body: JSON.stringify({ restoreToken }),
+    });
+    if (result.token && result.user) {
+      await setStoredSession(result.token, JSON.stringify(result.user));
+    }
+    return result;
+  },
+
   async setupTwoFactor(): Promise<TwoFactorSetupResponse> {
     return request<TwoFactorSetupResponse>('/auth/2fa/setup', { method: 'POST' });
   },

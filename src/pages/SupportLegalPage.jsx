@@ -213,24 +213,27 @@ export default function SupportLegalPage({ pageType = 'faq', setActivePage }) {
 
         {activeMeta.id === 'delete-account' && (
           <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E2E8F0] shadow-xs space-y-6 text-xs sm:text-sm text-[#464555] leading-relaxed">
-            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-bold">მნიშვნელოვანი გაფრთხილება</p>
+                <p className="font-bold">7-დღიანი აღდგენის ვადა (Grace Period)</p>
                 <p className="text-xs sm:text-sm">
-                  ანგარიშის წაშლა შეუქცევადი პროცესია. წაშლის შემდეგ გაუქმდება წვდომა კურსებზე, აქტიურ გამოწერებზე და პირად პროფილზე.
+                  „ანგარიშის წაშლაზე“ დაჭერისას ანგარიში იმ წამსვე არ ნადგურდება — ის <strong>ითიშება</strong> (გამოდის ყველა მოწყობილობიდან და სხვა მომხმარებლებისთვის ქრება) და გეგზავნებათ წერილი, რომ საბოლოოდ წაიშლება <strong>7 დღეში</strong>. ამ 7 დღეში ხელახლა შესვლით შეგიძლიათ ანგარიშის სრულად აღდგენა ერთი დაჭერით.
                 </p>
               </div>
             </div>
 
             <div className="space-y-3">
-              <h2 className="text-base font-bold text-[#0B0719]">1. როგორ წავშალო ანგარიში</h2>
+              <h2 className="text-base font-bold text-[#0B0719]">1. როგორ წავშალო ან აღვადგინო ანგარიში</h2>
               <ol className="list-decimal list-inside space-y-2">
                 <li>
-                  <strong>მობილური აპლიკაციიდან:</strong> გახსენით UnarAi → <strong>პროფილი</strong> → <strong>პროფილის პარამეტრები</strong> → <strong>უსაფრთხოება</strong> → <strong>„ანგარიშის წაშლა“</strong>, შეიყვანეთ დასადასტურებლად თქვენი ელ-ფოსტა (და სურვილისამებრ პაროლი) და დაადასტურეთ წაშლა.
+                  <strong>მობილური აპლიკაციიდან:</strong> გახსენით UnarAi → <strong>პროფილი</strong> → <strong>პარამეტრები</strong> → <strong>კონფიდენციალურობა და დახმარება</strong> → <strong>„ანგარიშის წაშლა“</strong>, შეიყვანეთ დასადასტურებლად თქვენი ელ-ფოსტა (და სურვილისამებრ პაროლი) და დაადასტურეთ.
                 </li>
                 <li>
-                  <strong>ვებ-პლატფორმიდან:</strong> შედით ანგარიშში <strong>unarai.com</strong>-ზე → <strong>პარამეტრები</strong> → <strong>უსაფრთხოება</strong> → <strong>„ანგარიშის წაშლა“</strong>.
+                  <strong>ვებ-პლატფორმიდან / კომპიუტერის აპიდან:</strong> შედით ანგარიშში <strong>unarai.com</strong>-ზე → <strong>პარამეტრები</strong> → <strong>უსაფრთხოება</strong> → <strong>„ანგარიშის წაშლა“</strong>.
+                </li>
+                <li>
+                  <strong>ანგარიშის აღდგენა (7 დღის განმავლობაში):</strong> უბრალოდ შედით იგივე ელ-ფოსტით ვებზე, კომპიუტერის ან მობილურის აპლიკაციაში — ეკრანზე გამოვა ფანჯარა <em>„თქვენი ანგარიში წაშლაზეა დაგეგმილი — გსურთ აღდგენა?“</em>. ერთი დაჭერით დაგიბრუნდებათ კურსები, პროგრესი, სერტიფიკატები და ფლეშქარდები.
                 </li>
                 <li>
                   <strong>ელ-ფოსტით მოთხოვნა (აპის გარეშე):</strong> თუ ანგარიშზე წვდომა აღარ გაქვთ, მოგვწერეთ რეგისტრირებული ელ-ფოსტიდან მისამართზე{' '}
@@ -243,10 +246,10 @@ export default function SupportLegalPage({ pageType = 'faq', setActivePage }) {
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-base font-bold text-[#0B0719]">2. რა მონაცემები იშლება და ანონიმიზდება</h2>
+              <h2 className="text-base font-bold text-[#0B0719]">2. რა მონაცემები იშლება და ანონიმიზდება 7 დღის შემდეგ</h2>
               <ul className="list-disc list-inside space-y-1.5">
                 <li>პირადი იდენტიფიცირებადი მონაცემები: სახელი და გვარი, ელ-ფოსტა, პროფილის ფოტო, ბიო, განათლება, გამოცდილება და ვებგვერდი.</li>
-                <li>შენახული გადახდის მეთოდები (ბარათის ტოკენები) და აქტიური სესიები / ავტორიზაციის ტოკენები.</li>
+                <li>შენახული გადახდის მეთოდები (ბარათის ტოკენები), Push ტოკენები და აქტიური სესიები / ავტორიზაციის ტოკენები.</li>
                 <li>აქტიური გამოწერები (Pro / AI) და კორპორატიული (B2B) გუნდის წევრობა.</li>
               </ul>
             </div>
@@ -261,8 +264,9 @@ export default function SupportLegalPage({ pageType = 'faq', setActivePage }) {
             <div className="space-y-2">
               <h2 className="text-base font-bold text-[#0B0719]">4. წაშლის ვადები</h2>
               <ul className="list-disc list-inside space-y-1.5">
-                <li><strong>აპლიკაციიდან / ვებიდან წაშლა:</strong> ანგარიშის დეაქტივაცია, სესიების გაუქმება და პირადი მონაცემების ანონიმიზაცია ხდება <strong>მყისიერად</strong>.</li>
-                <li><strong>ელ-ფოსტით მოთხოვნა:</strong> მუშავდება ვერიფიკაციის შემდეგ მაქსიმუმ <strong>7 სამუშაო დღეში</strong>.</li>
+                <li><strong>დეაქტივაცია და ყველა მოწყობილობიდან გასვლა:</strong> ხდება <strong>მყისიერად</strong>, პარალელურად იგზავნება შეტყობინების ელ-ფოსტა.</li>
+                <li><strong>აღდგენის ვადა:</strong> <strong>7 კალენდარული დღე</strong> წაშლის მოთხოვნის მომენტიდან.</li>
+                <li><strong>ავტომატური სამუდამო წაშლა:</strong> <strong>7 დღის გასვლის შემდეგ</strong> სისტემა ავტომატურად და შეუქცევადად ანონიმიზებს/შლის მონაცემებს.</li>
                 <li><strong>სარეზერვო ასლები (Backups):</strong> სისტემური სარეზერვო ასლებიდან მონაცემები ავტომატურად იშლება მაქსიმუმ <strong>30 დღეში</strong>.</li>
               </ul>
             </div>

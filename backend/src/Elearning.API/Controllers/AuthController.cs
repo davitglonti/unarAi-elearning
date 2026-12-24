@@ -159,6 +159,32 @@ public class AuthController : BaseApiController
     }
 
     /// <summary>
+    /// Restores a deactivated account within its 7-day deletion grace period using a signed restore token.
+    /// </summary>
+    [HttpPost("restore-account")]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RestoreAccount([FromBody] RestoreAccountRequestDto dto)
+    {
+        try
+        {
+            var (deviceId, userAgent, ipAddress) = Elearning.API.Security.HttpRequestContextHelper.Extract(HttpContext);
+            var response = await _authService.RestoreAccountAsync(dto, deviceId, userAgent, ipAddress);
+            Elearning.API.Security.AuthCookieHelper.AppendAuthCookie(Response, Request, response.Token);
+            return Ok(response);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Reset password using a valid, unexpired one-time cryptographic token.
     /// </summary>
     [HttpPost("reset-password")]

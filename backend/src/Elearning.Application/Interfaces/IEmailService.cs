@@ -34,4 +34,9 @@ public interface IEmailService
     /// Sends an administrator platform announcement email to a user.
     /// </summary>
     Task SendBroadcastEmailAsync(string toEmail, string recipientName, string subject, string messageBody);
+
+    /// <summary>
+    /// Notifies a user that their account has been deactivated and scheduled for permanent deletion after a 7-day grace period.
+    /// </summary>
+    Task SendAccountDeletionScheduledEmailAsync(string toEmail, string recipientName, DateTime permanentDeletionDateUtc);
 }

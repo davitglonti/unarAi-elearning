@@ -61,7 +61,18 @@ public class AuthResponseDto
     public bool RequiresEmailVerification { get; set; } = false;
     public bool RequiresTwoFactor { get; set; } = false;
     public string? TwoFactorToken { get; set; }
+    public bool RequiresDeletionRestore { get; set; } = false;
+    public string? RestoreToken { get; set; }
+    public DateTime? DeletionScheduledFor { get; set; }
     public string? Message { get; set; }
+}
+
+public class RestoreAccountRequestDto
+{
+    [Required(ErrorMessage = "აღდგენის ტოკენი სავალდებულოა.")]
+    public string RestoreToken { get; set; } = string.Empty;
+
+    public string? InviteToken { get; set; }
 }
 
 public class TwoFactorSetupResponseDto

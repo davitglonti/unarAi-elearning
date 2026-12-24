@@ -66,7 +66,7 @@ function GoogleLogoIcon() {
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { login, register, googleLogin, verifyTwoFactorLogin } = useAuth();
+  const { login, register, googleLogin, verifyTwoFactorLogin, restoreAccount } = useAuth();
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -78,6 +78,9 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [restoreToken, setRestoreToken] = useState<string | null>(null);
+  const [restoreScheduledFor, setRestoreScheduledFor] = useState<string | null>(null);
+  const [restoringAccount, setRestoringAccount] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetSent, setResetSent] = useState(false);
@@ -159,7 +162,12 @@ export default function LoginScreen() {
           ? await login(email, password)
           : await register(fullName, email, password);
 
-      if (res.requiresTwoFactor && res.twoFactorToken) {
+      if (res.requiresDeletionRestore && res.restoreToken) {
+        setRestoreToken(res.restoreToken);
+        setRestoreScheduledFor(res.deletionScheduledFor || null);
+        setError(null);
+        setNotice(null);
+      } else if (res.requiresTwoFactor && res.twoFactorToken) {
         setTwoFactorToken(res.twoFactorToken);
         setTwoFactorCode('');
         setNotice(
@@ -207,7 +215,12 @@ export default function LoginScreen() {
         return;
       }
       const res = await login(creds.email, creds.password);
-      if (res.requiresTwoFactor && res.twoFactorToken) {
+      if (res.requiresDeletionRestore && res.restoreToken) {
+        setRestoreToken(res.restoreToken);
+        setRestoreScheduledFor(res.deletionScheduledFor || null);
+        setError(null);
+        setNotice(null);
+      } else if (res.requiresTwoFactor && res.twoFactorToken) {
         setTwoFactorToken(res.twoFactorToken);
         setTwoFactorCode('');
         setNotice(
@@ -294,6 +307,24 @@ export default function LoginScreen() {
     }
   };
 
+  const handleRestoreAccount = async () => {
+    if (!restoreToken || restoringAccount) return;
+    setError(null);
+    setNotice(null);
+    setRestoringAccount(true);
+    try {
+      await restoreAccount(restoreToken);
+      setRestoreToken(null);
+      setRestoreScheduledFor(null);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'ანგარიშის აღდგენა ვერ მოხერხდა.';
+      setError(message);
+    } finally {
+      setRestoringAccount(false);
+    }
+  };
+
   const handleGoogleAuth = async () => {
     Keyboard.dismiss();
     setError(null);
@@ -303,7 +334,12 @@ export default function LoginScreen() {
       const idToken = await signInWithGoogleNative();
       if (!idToken) return;
       const res = await googleLogin(idToken);
-      if (res.requiresTwoFactor && res.twoFactorToken) {
+      if (res.requiresDeletionRestore && res.restoreToken) {
+        setRestoreToken(res.restoreToken);
+        setRestoreScheduledFor(res.deletionScheduledFor || null);
+        setError(null);
+        setNotice(null);
+      } else if (res.requiresTwoFactor && res.twoFactorToken) {
         setTwoFactorToken(res.twoFactorToken);
         setTwoFactorCode('');
         setNotice(
@@ -393,7 +429,69 @@ export default function LoginScreen() {
         {/* Elevated Auth Card */}
         <View style={styles.cardContainer}>
           <View style={styles.card}>
-            {twoFactorToken ? (
+            {restoreToken ? (
+              <View style={{ gap: 14 }}>
+                <View style={styles.twoFaHeader}>
+                  <View style={[styles.twoFaIconBox, { backgroundColor: '#FEF3C7' }]}>
+                    <ShieldCheck size={24} color="#B45309" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.twoFaTitle}>
+                      თქვენი ანგარიში წაშლაზეა დაგეგმილი — გსურთ აღდგენა?
+                    </Text>
+                    <Text style={styles.twoFaSub}>
+                      ერთი დაჭერით დაგიბრუნდებათ ყველა კურსი, პროგრესი, სერტიფიკატი და ფლეშქარდი.
+                      {restoreScheduledFor
+                        ? `\nსაბოლოო წაშლის თარიღი: ${new Date(restoreScheduledFor).toLocaleDateString('ka-GE')}`
+                        : ''}
+                    </Text>
+                  </View>
+                </View>
+
+                {error && (
+                  <View style={styles.errorBox}>
+                    <Text style={styles.errorText}>{error}</Text>
+                  </View>
+                )}
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.submitWrap,
+                    (pressed || restoringAccount) && { opacity: 0.9 },
+                  ]}
+                  onPress={handleRestoreAccount}
+                  disabled={restoringAccount}
+                >
+                  <LinearGradient
+                    colors={[colors.violet, colors.violetDeep]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.submitBtn}
+                  >
+                    {restoringAccount ? (
+                      <ActivityIndicator color={colors.white} />
+                    ) : (
+                      <>
+                        <Text style={styles.submitText}>ანგარიშის აღდგენა</Text>
+                        <ArrowRight size={18} color={colors.white} />
+                      </>
+                    )}
+                  </LinearGradient>
+                </Pressable>
+
+                <Pressable
+                  style={styles.backToLoginBtn}
+                  onPress={() => {
+                    setRestoreToken(null);
+                    setRestoreScheduledFor(null);
+                    setError(null);
+                    setNotice(null);
+                  }}
+                >
+                  <Text style={styles.backToLoginText}>გაუქმება</Text>
+                </Pressable>
+              </View>
+            ) : twoFactorToken ? (
               <View style={{ gap: 14 }}>
                 <View style={styles.twoFaHeader}>
                   <View style={styles.twoFaIconBox}>

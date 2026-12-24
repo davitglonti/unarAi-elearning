@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Elearning.Application.DTOs;
@@ -5,12 +7,14 @@ using Elearning.Application.Interfaces;
 using Elearning.Domain.Entities;
 using Elearning.Domain.Enums;
 using Elearning.Infrastructure.Data;
+using Elearning.Infrastructure.Security;
 using Google.Apis.Auth;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Elearning.Infrastructure.Services;
 
@@ -200,6 +204,76 @@ public partial class AuthService
         };
     }
 
+    private const string AccountRestorePurpose = "account-restore";
+    private const int AccountDeletionGraceDays = 7;
+
+    private string GenerateAccountRestoreToken(User user)
+    {
+        var issuer = _configuration["Jwt:Issuer"] ?? "UnarAi-LMS";
+        var key = GetTwoFactorChallengeSigningKey();
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new Claim("purpose", AccountRestorePurpose),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
+            new Claim(JwtTokenValidationHelper.TokenVersionClaimType, user.TokenVersion.ToString())
+        };
+
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity(claims),
+            Expires = DateTime.UtcNow.AddMinutes(10),
+            Issuer = issuer,
+            Audience = _configuration["Jwt:Audience"] ?? issuer,
+            SigningCredentials = creds
+        };
+
+        var handler = new JwtSecurityTokenHandler();
+        return handler.WriteToken(handler.CreateToken(descriptor));
+    }
+
+    private Guid ValidateAccountRestoreToken(string restoreToken, out int tokenVersion)
+    {
+        tokenVersion = -1;
+        var issuer = _configuration["Jwt:Issuer"] ?? "UnarAi-LMS";
+        var key = GetTwoFactorChallengeSigningKey();
+        var handler = new JwtSecurityTokenHandler();
+
+        var principal = handler.ValidateToken(restoreToken, new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = key,
+            ValidateIssuer = true,
+            ValidIssuer = issuer,
+            ValidateAudience = true,
+            ValidAudience = _configuration["Jwt:Audience"] ?? issuer,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        }, out _);
+
+        var purpose = principal.FindFirst("purpose")?.Value;
+        if (!string.Equals(purpose, AccountRestorePurpose, StringComparison.Ordinal))
+            throw new UnauthorizedAccessException("აღდგენის ტოკენი არასწორია.");
+
+        var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(userIdStr, out var userId))
+            throw new UnauthorizedAccessException("აღდგენის ტოკენი არასწორია.");
+
+        var tvStr = principal.FindFirst(JwtTokenValidationHelper.TokenVersionClaimType)?.Value;
+        int.TryParse(tvStr, out tokenVersion);
+        return userId;
+    }
+
+    private static bool IsWithinDeletionGracePeriod(User user)
+    {
+        return user.IsDeleted
+            && user.DeletedAt.HasValue
+            && !user.Email.EndsWith("@deleted.unarai.local", StringComparison.OrdinalIgnoreCase)
+            && DateTime.UtcNow <= user.DeletedAt.Value.AddDays(AccountDeletionGraceDays);
+    }
+
     public async Task DeleteAccountAsync(Guid userId, DeleteAccountDto dto)
     {
         var user = await _context.Users.FindAsync(userId);
@@ -226,48 +300,149 @@ public partial class AuthService
             }
         }
 
-        // Remove saved payment methods
-        var methods = await _context.UserPaymentMethods
-            .Where(pm => pm.UserId == user.Id)
+        // Revoke all active sessions & devices immediately so user is logged out everywhere
+        var now = DateTime.UtcNow;
+        var purgeAt = now.AddDays(AccountDeletionGraceDays);
+        var originalEmail = user.Email;
+        var originalName = user.FullName;
+
+        var activeDevices = await _context.UserDevices
+            .Where(d => d.UserId == user.Id && !d.IsRevoked)
             .ToListAsync();
-        if (methods.Count > 0)
+        foreach (var device in activeDevices)
         {
-            _context.UserPaymentMethods.RemoveRange(methods);
+            device.IsRevoked = true;
+            device.RevokedAt = now;
         }
 
-        // Detach organization seat memberships cleanly
-        var orgMemberships = await _context.OrganizationMembers
-            .Where(m => m.UserId == user.Id)
-            .ToListAsync();
-        foreach (var member in orgMemberships)
-        {
-            member.Status = OrganizationMemberStatus.Revoked;
-            member.ConsumesSeat = false;
-            member.UserId = null;
-        }
-
-        // Revoke active subscriptions and anonymize PII while retaining financial audit integrity
-        user.IsSubscribed = false;
-        user.SubscriptionPlan = "None";
-        user.SubscriptionExpiresAt = null;
-        user.HasAiSubscription = false;
-        user.AiSubscriptionPlan = "None";
-        user.AiSubscriptionExpiresAt = null;
         user.TokenVersion++;
-        user.FullName = "Deleted User";
-        user.Email = $"deleted-{user.Id:N}@deleted.unarai.local";
-        user.AvatarUrl = null;
-        user.Headline = null;
-        user.Bio = null;
-        user.Education = null;
-        user.Experience = null;
-        user.Website = null;
-        user.ReferralCode = null;
-        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"));
-        user.PasswordResetTokenHash = null;
-        user.EmailVerificationTokenHash = null;
+        user.ExpoPushToken = null;
+        user.IsDeleted = true;
+        user.DeletedAt = now;
+        user.UpdatedAt = now;
 
-        _context.Users.Remove(user);
         await _context.SaveChangesAsync();
+
+        try
+        {
+            await _emailService.SendAccountDeletionScheduledEmailAsync(originalEmail, originalName, purgeAt);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[AuthService] Failed to send 7-day account deletion email to {Email}", originalEmail);
+        }
+    }
+
+    public async Task<AuthResponseDto> RestoreAccountAsync(
+        RestoreAccountRequestDto dto,
+        string? deviceId = null,
+        string? userAgent = null,
+        string? ipAddress = null)
+    {
+        if (string.IsNullOrWhiteSpace(dto?.RestoreToken))
+            throw new UnauthorizedAccessException("აღდგენის ტოკენი სავალდებულოა.");
+
+        Guid userId;
+        int tokenVersion;
+        try
+        {
+            userId = ValidateAccountRestoreToken(dto.RestoreToken.Trim(), out tokenVersion);
+        }
+        catch
+        {
+            throw new UnauthorizedAccessException("აღდგენის ბმული ვადაგასულია. გთხოვთ თავიდან შეხვიდეთ ანგარიშში.");
+        }
+
+        var user = await _context.Users
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.Id == userId);
+
+        if (user == null || user.Email.EndsWith("@deleted.unarai.local", StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException("ანგარიში აღარ არსებობს ან უკვე სამუდამოდ წაიშალა.");
+
+        if (user.TokenVersion != tokenVersion)
+            throw new UnauthorizedAccessException("აღდგენის ტოკენი გაუქმებულია. გთხოვთ თავიდან სცადოთ შესვლა.");
+
+        if (!IsWithinDeletionGracePeriod(user) && user.IsDeleted)
+            throw new InvalidOperationException("7-დღიანი აღდგენის ვადა ამოიწურა.");
+
+        user.IsDeleted = false;
+        user.DeletedAt = null;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        await _deviceSecurityService.EnsureDeviceAllowedAndBindAsync(user, deviceId, userAgent, ipAddress, "RESTORE");
+        await EnsureUserReferralCodeAsync(user);
+        await LinkPendingOrganizationInvitesAsync(user, dto.InviteToken);
+
+        var token = _tokenService.GenerateToken(user);
+        return new AuthResponseDto
+        {
+            Token = token,
+            User = await MapToProfileAsync(user),
+            Message = "თქვენი ანგარიში წარმატებით აღდგა!"
+        };
+    }
+
+    public async Task<int> PurgeExpiredDeletedAccountsAsync(CancellationToken ct = default)
+    {
+        var cutoff = DateTime.UtcNow.AddDays(-AccountDeletionGraceDays);
+        var expiredUsers = await _context.Users
+            .IgnoreQueryFilters()
+            .Where(u => u.IsDeleted
+                && u.DeletedAt.HasValue
+                && u.DeletedAt.Value <= cutoff
+                && !u.Email.EndsWith("@deleted.unarai.local"))
+            .ToListAsync(ct);
+
+        if (expiredUsers.Count == 0)
+            return 0;
+
+        foreach (var user in expiredUsers)
+        {
+            var methods = await _context.UserPaymentMethods
+                .Where(pm => pm.UserId == user.Id)
+                .ToListAsync(ct);
+            if (methods.Count > 0)
+            {
+                _context.UserPaymentMethods.RemoveRange(methods);
+            }
+
+            var orgMemberships = await _context.OrganizationMembers
+                .Where(m => m.UserId == user.Id)
+                .ToListAsync(ct);
+            foreach (var member in orgMemberships)
+            {
+                member.Status = OrganizationMemberStatus.Revoked;
+                member.ConsumesSeat = false;
+                member.UserId = null;
+            }
+
+            // Permanently anonymize PII while retaining financial audit integrity
+            user.IsSubscribed = false;
+            user.SubscriptionPlan = "None";
+            user.SubscriptionExpiresAt = null;
+            user.HasAiSubscription = false;
+            user.AiSubscriptionPlan = "None";
+            user.AiSubscriptionExpiresAt = null;
+            user.TokenVersion++;
+            user.FullName = "Deleted User";
+            user.Email = $"deleted-{user.Id:N}@deleted.unarai.local";
+            user.AvatarUrl = null;
+            user.Headline = null;
+            user.Bio = null;
+            user.Education = null;
+            user.Experience = null;
+            user.Website = null;
+            user.ReferralCode = null;
+            user.ExpoPushToken = null;
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"));
+            user.PasswordResetTokenHash = null;
+            user.EmailVerificationTokenHash = null;
+            user.UpdatedAt = DateTime.UtcNow;
+        }
+
+        await _context.SaveChangesAsync(ct);
+        return expiredUsers.Count;
     }
 }

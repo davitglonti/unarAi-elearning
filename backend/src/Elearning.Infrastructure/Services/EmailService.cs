@@ -97,6 +97,52 @@ public class EmailService : IEmailService
             expiryNote: "7 days from generation");
     }
 
+    public async Task SendAccountDeletionScheduledEmailAsync(string toEmail, string recipientName, DateTime permanentDeletionDateUtc)
+    {
+        var frontendUrl = ResolveFrontendUrl();
+        var loginUrl = $"{frontendUrl.TrimEnd('/')}/login";
+        var safeRecipientName = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(recipientName) ? "მომხმარებელო" : recipientName);
+        var formattedDate = permanentDeletionDateUtc.ToUniversalTime().ToString("dd.MM.yyyy HH:mm 'UTC'");
+        var subject = "თქვენი ანგარიში წაშლაზეა დაგეგმილი (7 დღე) - UnarAi";
+        var htmlBody = $@"
+<!DOCTYPE html>
+<html lang=""ka"">
+<head><meta charset=""UTF-8"" /></head>
+<body style=""font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background:#f8fafc; color:#0b0719; padding:24px;"">
+  <div style=""max-width:560px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:28px;"">
+    <h2 style=""margin:0 0 12px; color:#0b0719;"">ანგარიშის წაშლის მოთხოვნა მიღებულია</h2>
+    <p style=""font-size:14px; line-height:1.6; color:#334155;"">
+      გამარჯობა, <strong>{safeRecipientName}</strong>!
+    </p>
+    <p style=""font-size:14px; line-height:1.6; color:#334155;"">
+      თქვენი UnarAi ანგარიში დროებით გათიშულია, გამოვიდა ყველა მოწყობილობიდან და სხვა მომხმარებლებისთვის დამალულია.
+      თქვენი მონაცემები საბოლოოდ და შეუქცევადად წაიშლება <strong>7 დღეში ({WebUtility.HtmlEncode(formattedDate)})</strong>.
+    </p>
+    <div style=""margin:18px 0; padding:14px 16px; border-radius:12px; background:#f5f2ff; border:1px solid #ddd6fe; font-size:13.5px; color:#3b0764; line-height:1.55;"">
+      <strong>გადაიფიქრეთ?</strong> თუ ამ 7 დღის განმავლობაში კვლავ შეხვალთ თქვენი ელ-ფოსტით ვებზე ან მობილურ აპლიკაციაში,
+      ერთი დაჭერით შეძლებთ ანგარიშის, კურსების, პროგრესის, სერტიფიკატებისა და ფლეშქარდების სრულად აღდგენას.
+    </div>
+    <a href=""{loginUrl}"" style=""display:inline-block; background:#6c2bff; color:#ffffff; text-decoration:none; font-weight:700; font-size:14px; padding:12px 22px; border-radius:10px;"">
+      ანგარიშში შესვლა / აღდგენა
+    </a>
+    <p style=""margin-top:20px; font-size:12px; color:#64748b;"">
+      თუ ეს მოთხოვნა თქვენ არ გაგიგზავნიათ, გთხოვთ შეხვიდეთ ანგარიშზე დაუყოვნებლივ და შეცვალოთ პაროლი, ან მოგვწეროთ: support@unarai.ge
+    </p>
+  </div>
+</body>
+</html>";
+
+        await SendTransactionalEmailAsync(
+            emailKind: "account deletion scheduled",
+            toEmail: toEmail,
+            recipientLabel: recipientName,
+            subject: subject,
+            htmlBody: htmlBody,
+            actionUrl: loginUrl,
+            actionLabel: "Restore Account Link",
+            expiryNote: "7 days grace period");
+    }
+
     public async Task SendEmailVerificationAsync(string toEmail, string verificationToken, string recipientName)
     {
         var frontendUrl = ResolveFrontendUrl();

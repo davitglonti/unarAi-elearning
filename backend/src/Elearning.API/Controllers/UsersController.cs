@@ -291,7 +291,12 @@ public class UsersController : BaseApiController
         try
         {
             await _authService.DeleteAccountAsync(CurrentUserId.Value, dto);
-            return Ok(new { success = true, message = "თქვენი ანგარიში წარმატებით წაიშალა." });
+            return Ok(new
+            {
+                success = true,
+                deletionScheduledFor = DateTime.UtcNow.AddDays(7),
+                message = "თქვენი ანგარიში გათიშულია და საბოლოოდ წაიშლება 7 დღეში. ამ პერიოდში შესვლისას შეგიძლიათ მისი აღდგენა."
+            });
         }
         catch (KeyNotFoundException ex)
         {

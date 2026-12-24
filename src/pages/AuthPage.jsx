@@ -78,6 +78,9 @@ export default function AuthPage({
   const [resendingVerification, setResendingVerification] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [twoFactorToken, setTwoFactorToken] = useState('');
+  const [restoreToken, setRestoreToken] = useState('');
+  const [restoreScheduledFor, setRestoreScheduledFor] = useState('');
+  const [restoringAccount, setRestoringAccount] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [twoFactorLoading, setTwoFactorLoading] = useState(false);
 
@@ -177,6 +180,14 @@ export default function AuthPage({
         ...(storedReferralCode ? { referralCode: storedReferralCode } : {}),
       });
 
+      if (res?.requiresDeletionRestore && res?.restoreToken) {
+        setRestoreToken(res.restoreToken);
+        setRestoreScheduledFor(res.deletionScheduledFor || null);
+        setError('');
+        setSuccessMsg('');
+        return;
+      }
+
       if (res?.requiresTwoFactor && res?.twoFactorToken) {
         setTwoFactorToken(res.twoFactorToken);
         setTwoFactorCode('');
@@ -205,7 +216,7 @@ export default function AuthPage({
 
   // Initialize and Render Official Google Identity Services Button via shared singleton
   useEffect(() => {
-    if (!googleClientId || mode === 'forgot-password' || verificationSentEmail || twoFactorToken) return;
+    if (!googleClientId || mode === 'forgot-password' || verificationSentEmail || twoFactorToken || restoreToken) return;
     return mountGoogleButton({
       container: googleBtnContainerRef.current,
       clientId: googleClientId,
@@ -217,7 +228,29 @@ export default function AuthPage({
       maxWidth: 360,
       onCredential: (res) => googleCallbackRef.current?.(res),
     });
-  }, [googleClientId, mode, inviteToken, verificationSentEmail, twoFactorToken, isDark]);
+  }, [googleClientId, mode, inviteToken, verificationSentEmail, twoFactorToken, restoreToken, isDark]);
+
+  const handleRestoreAccount = async () => {
+    if (!restoreToken || restoringAccount) return;
+    setError('');
+    setSuccessMsg('');
+    setRestoringAccount(true);
+    try {
+      const activeInviteToken = (inviteToken || '').trim() || undefined;
+      const res = await api.auth.restoreAccount({
+        restoreToken,
+        ...(activeInviteToken ? { inviteToken: activeInviteToken } : {}),
+      });
+      setRestoreToken('');
+      setRestoreScheduledFor(null);
+      setSuccessMsg('ანგარიში წარმატებით აღდგა!');
+      if (onAuthSuccess) onAuthSuccess(res.user);
+    } catch (err) {
+      setError(err?.message || 'ანგარიშის აღდგენა ვერ მოხერხდა.');
+    } finally {
+      setRestoringAccount(false);
+    }
+  };
 
   const handleTwoFactorSubmit = async (e) => {
     e.preventDefault();
@@ -264,6 +297,11 @@ export default function AuthPage({
           password,
           activeInviteToken ? { inviteToken: activeInviteToken } : {}
         );
+        if (res?.requiresDeletionRestore && res?.restoreToken) {
+          setRestoreToken(res.restoreToken);
+          setRestoreScheduledFor(res.deletionScheduledFor || null);
+          return;
+        }
         if (res?.requiresTwoFactor && res?.twoFactorToken) {
           setTwoFactorToken(res.twoFactorToken);
           setTwoFactorCode('');
@@ -544,8 +582,54 @@ export default function AuthPage({
           </div>
         )}
 
-        {/* Two-Factor Authentication Verification Step */}
-        {twoFactorToken ? (
+        {/* Account Deletion Grace Period Restore Step */}
+        {restoreToken ? (
+          <div className="space-y-4 pt-2 animate-in fade-in">
+            <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2">
+              <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 mx-auto flex items-center justify-center mb-1">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h4 className="font-bold text-sm sm:text-base text-[#0B0719]">
+                თქვენი ანგარიში წაშლაზეა დაგეგმილი — გსურთ აღდგენა?
+              </h4>
+              <p className="text-xs text-[#52525B] leading-relaxed">
+                ერთი დაჭერით დაგიბრუნდებათ ყველა კურსი, პროგრესი, სერტიფიკატი და ფლეშქარდი.
+                {restoreScheduledFor ? (
+                  <>
+                    <br />
+                    <span className="font-semibold text-amber-800">
+                      საბოლოო წაშლის თარიღი: {new Date(restoreScheduledFor).toLocaleDateString('ka-GE')}
+                    </span>
+                  </>
+                ) : null}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleRestoreAccount}
+              disabled={restoringAccount}
+              className="w-full h-11 rounded-xl bg-[#6C2BFF] hover:bg-[#5218E5] text-white font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {restoringAccount ? 'აღდგენა...' : 'ანგარიშის აღდგენა'}
+            </button>
+
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setRestoreToken('');
+                  setRestoreScheduledFor(null);
+                  setError('');
+                  setSuccessMsg('');
+                }}
+                className="text-xs font-semibold text-[#7C3AED] hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                გაუქმება
+              </button>
+            </div>
+          </div>
+        ) : twoFactorToken ? (
           <form onSubmit={handleTwoFactorSubmit} className="space-y-4 pt-2 animate-in fade-in">
             <div className="p-4 rounded-2xl bg-[#F4F4F6] border border-[#E2E8F0] text-center space-y-1.5">
               <div className="w-11 h-11 rounded-2xl bg-[#7C3AED]/15 text-[#7C3AED] mx-auto flex items-center justify-center mb-2">

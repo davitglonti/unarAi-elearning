@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IInstructorMediaAnalysisQueue, InstructorMediaAnalysisQueue>();
         services.AddScoped<IInstructorMediaService, InstructorMediaService>();
         services.AddHostedService<InstructorMediaAnalysisWorker>();
+        services.AddHostedService<AccountDeletionPurgeWorker>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IWatchTimeService, WatchTimeService>();
         services.AddScoped<ICourseAccessService, CourseAccessService>();

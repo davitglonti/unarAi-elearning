@@ -207,10 +207,27 @@ public partial class AuthService : IAuthService
 
     public async Task<AuthResponseDto> LoginAsync(LoginDto dto, string? deviceId = null, string? userAgent = null, string? ipAddress = null)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.ToLower());
-        if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+        var user = await _context.Users
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.ToLower());
+        if (user == null || user.Email.EndsWith("@deleted.unarai.local", StringComparison.OrdinalIgnoreCase) || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
         {
             throw new UnauthorizedAccessException("Invalid email address or password.");
+        }
+
+        if (user.IsDeleted)
+        {
+            if (!IsWithinDeletionGracePeriod(user))
+            {
+                throw new UnauthorizedAccessException("Invalid email address or password.");
+            }
+            return new AuthResponseDto
+            {
+                RequiresDeletionRestore = true,
+                RestoreToken = GenerateAccountRestoreToken(user),
+                DeletionScheduledFor = user.DeletedAt!.Value.AddDays(AccountDeletionGraceDays),
+                Message = "თქვენი ანგარიში წაშლაზეა დაგეგმილი — გსურთ აღდგენა?"
+            };
         }
 
         var requireVerification = IsEmailVerificationRequired();
@@ -344,8 +361,25 @@ public partial class AuthService : IAuthService
             verifiedAvatar = payload.Picture;
         }
 
-        // 3. Find existing user or register new user
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == verifiedEmail);
+        // 3. Find existing user (including soft-deleted within 7-day grace period) or register new user
+        var user = await _context.Users
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.Email.ToLower() == verifiedEmail && !u.Email.EndsWith("@deleted.unarai.local"));
+
+        if (user != null && user.IsDeleted)
+        {
+            if (IsWithinDeletionGracePeriod(user))
+            {
+                return new AuthResponseDto
+                {
+                    RequiresDeletionRestore = true,
+                    RestoreToken = GenerateAccountRestoreToken(user),
+                    DeletionScheduledFor = user.DeletedAt!.Value.AddDays(AccountDeletionGraceDays),
+                    Message = "თქვენი ანგარიში წაშლაზეა დაგეგმილი — გსურთ აღდგენა?"
+                };
+            }
+            user = null;
+        }
 
         if (user == null)
         {

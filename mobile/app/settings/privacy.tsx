@@ -54,16 +54,16 @@ export default function PrivacySettingsScreen() {
 
     appAlert(
       'ანგარიშის წაშლა',
-      'დარწმუნებული ხარ? ეს მოქმედება შეუქცევადია — შენი პირადი მონაცემები წაიშლება და წვდომა გაუქმდება.',
+      'თქვენი ანგარიში დაუყოვნებლივ გაითიშება და გახდება უხილავი სხვებისთვის, ხოლო საბოლოო წაშლა 7 დღის შემდეგ მოხდება. ამ 7 დღეში ნებისმიერ დროს შეგიძლიათ თავიდან შეხვიდეთ და ერთი დაჭერით აღადგინოთ ყველა მონაცემი.',
       [
         { text: 'გაუქმება', style: 'cancel' },
         {
-          text: 'დიახ, წაშალე',
+          text: 'წაშლის დაგეგმვა',
           style: 'destructive',
           onPress: async () => {
             setDeletingAccount(true);
             try {
-              await api.users.deleteAccount({
+              const res = await api.users.deleteAccount({
                 confirmEmail: trimmedEmail,
                 currentPassword: deletePassword || undefined,
                 reason: 'mobile_app_deletion',
@@ -73,6 +73,11 @@ export default function PrivacySettingsScreen() {
               setDeletePassword('');
               await clearBiometricCredentials();
               await logout();
+              appAlert(
+                'წაშლა დაგეგმილია',
+                res?.message ||
+                  'თქვენი ანგარიში გაითიშა და 7 დღეში სამუდამოდ წაიშლება. აღსადგენად ამ 7 დღის განმავლობაში თავიდან შედით.'
+              );
             } catch (err) {
               appAlert(
                 'შეცდომა',
@@ -123,7 +128,7 @@ export default function PrivacySettingsScreen() {
           <SettingsNavRow
             icon={<Trash2 size={18} color={palette.danger} />}
             title="ანგარიშის წაშლა"
-            subtitle="პირადი მონაცემების შეუქცევადი წაშლა"
+            subtitle="7-დღიანი საშეღავათო პერიოდი და აღდგენის შესაძლებლობა"
             danger
             onPress={() => {
               setDeleteConfirmEmail('');
@@ -145,7 +150,7 @@ export default function PrivacySettingsScreen() {
         onClose={() => setDeleteSheetOpen(false)}
         title="ანგარიშის წაშლა"
         titleColor={palette.danger}
-        subtitle="ეს მოქმედება შეუქცევადია. წაიშლება შენი პირადი მონაცემები და გაუქმდება წვდომა."
+        subtitle="ანგარიში იმ წამსვე არ ნადგურდება — ის გაითიშება და გამოვა ყველა მოწყობილობიდან, ხოლო 7 დღის შემდეგ სამუდამოდ წაიშლება. ამ 7 დღეში თავიდან შესვლით შეძლებთ ერთი დაჭერით აღდგენას (კურსები, პროგრესი, სერტიფიკატები, ფლეშქარდები)."
       >
         <View style={{ gap: 12 }}>
           <View style={settingsStyles.field}>

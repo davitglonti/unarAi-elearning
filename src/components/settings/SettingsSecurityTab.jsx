@@ -453,7 +453,7 @@ export default function SettingsSecurityTab({
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5 text-rose-700">
                 <AlertTriangle className="w-5 h-5 shrink-0" />
-                <h3 className="text-base font-bold">ექაუნთის სამუდამოდ წაშლა</h3>
+                <h3 className="text-base font-bold">ანგარიშის წაშლა (7-დღიანი ვადა)</h3>
               </div>
               <button
                 type="button"
@@ -462,6 +462,10 @@ export default function SettingsSecurityTab({
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11.5px] text-amber-950 leading-relaxed">
+              ანგარიში ახლა <strong>გაითიშება</strong> (გამოხვალთ ყველა მოწყობილობიდან) და საბოლოოდ წაიშლება <strong>7 დღეში</strong>. ამ 7 დღის განმავლობაში ხელახლა შესვლით შეგიძლიათ მისი ერთი დაჭერით აღდგენა (კურსები, პროგრესი, სერტიფიკატები და ფლეშქარდები შეინახება).
             </div>
 
             <p className="text-xs text-[#464555] leading-relaxed">

@@ -24,6 +24,7 @@ interface AuthContextValue {
   register: (fullName: string, email: string, password: string) => Promise<AuthResponse>;
   googleLogin: (idToken: string) => Promise<AuthResponse>;
   verifyTwoFactorLogin: (twoFactorToken: string, code: string) => Promise<AuthResponse>;
+  restoreAccount: (restoreToken: string) => Promise<AuthResponse>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -153,6 +154,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [queryClient, syncBiometricsForAccount]
   );
 
+  const restoreAccount = useCallback(
+    async (restoreToken: string) => {
+      queryClient.clear();
+      const res = await api.auth.restoreAccount(restoreToken);
+      if (res.token && res.user) {
+        await syncBiometricsForAccount(res.user.email, false);
+        setToken(res.token);
+        setUser(res.user);
+      }
+      return res;
+    },
+    [queryClient, syncBiometricsForAccount]
+  );
+
   const logout = useCallback(async () => {
     await api.notifications.unregisterPushToken().catch(() => {});
     await api.auth.logout();
@@ -181,10 +196,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       googleLogin,
       verifyTwoFactorLogin,
+      restoreAccount,
       logout,
       refreshProfile,
     }),
-    [user, token, isLoading, login, register, googleLogin, verifyTwoFactorLogin, logout, refreshProfile]
+    [user, token, isLoading, login, register, googleLogin, verifyTwoFactorLogin, restoreAccount, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
