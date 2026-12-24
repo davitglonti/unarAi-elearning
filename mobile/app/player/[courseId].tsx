@@ -29,6 +29,7 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  Crown,
   Download,
   Hand,
   HelpCircle,
@@ -1066,6 +1067,8 @@ export default function CoursePlayerScreen() {
   const [aiModalVisible, setAiModalVisible] = useState(false);
   const [aiModalTimestamp, setAiModalTimestamp] = useState(0);
   const [isExamActive, setIsExamActive] = useState(false);
+  const [proDownloadSheetOpen, setProDownloadSheetOpen] = useState(false);
+  const hasProAccess = Boolean(user?.isSubscribed || user?.hasActiveOrganizationAccess);
   const [aiInput, setAiInput] = useState('');
   const [aiHistory, setAiHistory] = useState<AiChatMessage[]>([]);
 
@@ -1294,6 +1297,11 @@ export default function CoursePlayerScreen() {
 
       if (typeof activeProgress[lesson.id] === 'number') {
         cancelDownload(lesson.id).catch(() => {});
+        return;
+      }
+
+      if (!hasProAccess) {
+        setProDownloadSheetOpen(true);
         return;
       }
 
@@ -1776,6 +1784,10 @@ export default function CoursePlayerScreen() {
                         return;
                       }
                       if (allDone) return;
+                      if (!hasProAccess) {
+                        setProDownloadSheetOpen(true);
+                        return;
+                      }
                       downloadCourse(
                         courseId,
                         downloadableLessons.map((l) => ({
@@ -2077,6 +2089,137 @@ export default function CoursePlayerScreen() {
           )}
         </>
       )}
+
+      {/* UnarAi Pro Offline Download Gate Bottom Sheet (Reader App safe — no prices/checkout) */}
+      <Modal
+        visible={proDownloadSheetOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setProDownloadSheetOpen(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            justifyContent: 'flex-end',
+            backgroundColor: 'rgba(11, 7, 25, 0.72)',
+          }}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setProDownloadSheetOpen(false)}
+          />
+          <View
+            style={{
+              backgroundColor: palette.card,
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+              borderTopWidth: 1,
+              borderColor: palette.border,
+              paddingHorizontal: 24,
+              paddingTop: 12,
+              paddingBottom: 34,
+              alignItems: 'center',
+              gap: 14,
+            }}
+          >
+            <View
+              style={{
+                width: 40,
+                height: 4,
+                borderRadius: 999,
+                backgroundColor: palette.border,
+                marginBottom: 4,
+              }}
+            />
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <Crown size={16} color="#F59E0B" />
+              <Text
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: '800',
+                  color: palette.textPrimary,
+                }}
+              >
+                UnarAi Pro
+              </Text>
+            </View>
+
+            <LinearGradient
+              colors={['#6C2BFF', '#A855F7', '#6FFBBE']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                width: 112,
+                height: 112,
+                borderRadius: 24,
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginVertical: 4,
+              }}
+            >
+              <Download size={44} color="#FFFFFF" strokeWidth={2.4} />
+            </LinearGradient>
+
+            <Text
+              style={{
+                fontSize: 20,
+                fontWeight: '900',
+                color: palette.textPrimary,
+                textAlign: 'center',
+                lineHeight: 27,
+              }}
+            >
+              გსურს ლექციების ოფლაინ ჩამოტვირთვა?
+            </Text>
+
+            <Text
+              style={{
+                fontSize: 13.5,
+                color: palette.textSecondary,
+                textAlign: 'center',
+                lineHeight: 20,
+                paddingHorizontal: 6,
+              }}
+            >
+              ჩამოტვირთე ვიდეოები და კონსპექტები უინტერნეტოდ საყურებლად და
+              დაზოგე მობილური ინტერნეტი UnarAi Pro-სთან ერთად.
+            </Text>
+
+            <Pressable
+              onPress={() => setProDownloadSheetOpen(false)}
+              style={({ pressed }) => [
+                {
+                  width: '100%',
+                  backgroundColor: '#6FFBBE',
+                  paddingVertical: 14,
+                  borderRadius: 999,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginTop: 6,
+                },
+                pressed && { opacity: 0.88 },
+              ]}
+            >
+              <Text
+                style={{
+                  color: '#0B0719',
+                  fontSize: 15,
+                  fontWeight: '900',
+                }}
+              >
+                გასაგებია
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }

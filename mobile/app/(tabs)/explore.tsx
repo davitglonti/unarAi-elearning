@@ -92,6 +92,7 @@ export default function ExploreScreen() {
   const [minRating, setMinRating] = useState<number>(0);
   const [duration, setDuration] = useState('');
   const [popularOnly, setPopularOnly] = useState(false);
+  const [freeOnly, setFreeOnly] = useState(false);
   const [sortBy, setSortBy] = useState('popular');
 
   // Modals
@@ -141,6 +142,10 @@ export default function ExploreScreen() {
   });
 
   const courses = coursesQuery.data || [];
+  const displayedCourses = useMemo(
+    () => (freeOnly ? courses.filter((c) => c.price === 0) : courses),
+    [courses, freeOnly]
+  );
   const tracks = tracksQuery.data || [];
 
   const categories = useMemo(() => {
@@ -163,11 +168,19 @@ export default function ExploreScreen() {
     setMinRating(0);
     setDuration('');
     setPopularOnly(false);
+    setFreeOnly(false);
     setSortBy('popular');
   };
 
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; onRemove: () => void }[] = [];
+    if (freeOnly) {
+      chips.push({
+        key: 'free',
+        label: 'უფასო',
+        onRemove: () => setFreeOnly(false),
+      });
+    }
     if (selectedCategory !== 'All') {
       chips.push({
         key: 'category',
@@ -206,6 +219,7 @@ export default function ExploreScreen() {
     }
     return chips;
   }, [
+    freeOnly,
     selectedCategory,
     selectedLevel,
     minRating,
@@ -388,12 +402,12 @@ export default function ExploreScreen() {
         </Pressable>
 
         <Text style={styles.resultCountText}>
-          {coursesQuery.isLoading ? '...' : `${courses.length} კურსი`}
+          {coursesQuery.isLoading ? '...' : `${displayedCourses.length} კურსი`}
         </Text>
       </View>
 
       <FlatList
-        data={courses}
+        data={displayedCourses}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
@@ -498,17 +512,28 @@ export default function ExploreScreen() {
                 <Pressable
                   style={[
                     styles.catChip,
-                    selectedCategory === 'All' && styles.catChipActive,
+                    selectedCategory === 'All' && !freeOnly && styles.catChipActive,
                   ]}
-                  onPress={() => setSelectedCategory('All')}
+                  onPress={() => {
+                    setSelectedCategory('All');
+                    setFreeOnly(false);
+                  }}
                 >
                   <Text
                     style={[
                       styles.catText,
-                      selectedCategory === 'All' && styles.catTextActive,
+                      selectedCategory === 'All' && !freeOnly && styles.catTextActive,
                     ]}
                   >
                     ყველა
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.catChip, freeOnly && styles.catChipActive]}
+                  onPress={() => setFreeOnly((prev) => !prev)}
+                >
+                  <Text style={[styles.catText, freeOnly && styles.catTextActive]}>
+                    უფასო
                   </Text>
                 </Pressable>
                 {categories.map((cat) => {
@@ -638,10 +663,26 @@ export default function ExploreScreen() {
                     <Text
                       style={[
                         styles.sheetOptionText,
-                        selectedCategory === 'All' && styles.sheetOptionTextActive,
+                        selectedCategory === 'All' && !freeOnly && styles.sheetOptionTextActive,
                       ]}
                     >
                       ყველა კატეგორია
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={[
+                      styles.sheetOptionChip,
+                      freeOnly && styles.sheetOptionChipActive,
+                    ]}
+                    onPress={() => setFreeOnly((prev) => !prev)}
+                  >
+                    <Text
+                      style={[
+                        styles.sheetOptionText,
+                        freeOnly && styles.sheetOptionTextActive,
+                      ]}
+                    >
+                      უფასო
                     </Text>
                   </Pressable>
                   {categories.map((cat) => {
@@ -800,7 +841,7 @@ export default function ExploreScreen() {
                 <Text style={styles.applyBtnText}>
                   {coursesQuery.isFetching
                     ? 'იტვირთება...'
-                    : `შედეგების ნახვა (${courses.length})`}
+                    : `შედეგების ნახვა (${displayedCourses.length})`}
                 </Text>
               </Pressable>
             </View>
