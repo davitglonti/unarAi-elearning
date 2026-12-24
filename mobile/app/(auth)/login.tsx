@@ -486,106 +486,97 @@ export default function LoginScreen() {
                   </View>
                 </View>
 
-                <View style={styles.field}>
-                  <Text style={styles.label}>ელფოსტა</Text>
-                  <View style={styles.inputRow}>
-                    <Mail size={18} color={colors.textMuted} />
-                    <TextInput
-                      style={styles.input}
-                      value={resetEmail}
-                      onChangeText={setResetEmail}
-                      placeholder="student@unarai.com"
-                      placeholderTextColor={colors.textMuted}
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      returnKeyType="done"
-                      onSubmitEditing={handleForgotSubmit}
-                    />
-                  </View>
-                </View>
+                {resetSent ? (
+                  <>
+                    <View style={styles.noticeBox}>
+                      <Text style={styles.noticeText}>
+                        {notice || 'აღდგენის ბმული გამოგზავნილია მეილზე.'}
+                      </Text>
+                    </View>
 
-                {resetSent && (
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.submitWrap,
+                        pressed && { opacity: 0.9 },
+                      ]}
+                      onPress={() => {
+                        setForgotMode(false);
+                        setResetSent(false);
+                        setError(null);
+                        setNotice(null);
+                      }}
+                    >
+                      <LinearGradient
+                        colors={[colors.violet, colors.violetDeep]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.submitBtn}
+                      >
+                        <Text style={styles.submitText}>ავტორიზაციაზე დაბრუნება</Text>
+                      </LinearGradient>
+                    </Pressable>
+                  </>
+                ) : (
                   <>
                     <View style={styles.field}>
-                      <Text style={styles.label}>აღდგენის ტოკენი (მეილიდან, სურვილისამებრ)</Text>
+                      <Text style={styles.label}>ელფოსტა</Text>
                       <View style={styles.inputRow}>
-                        <Lock size={18} color={colors.textMuted} />
+                        <Mail size={18} color={colors.textMuted} />
                         <TextInput
                           style={styles.input}
-                          value={resetToken}
-                          onChangeText={setResetToken}
-                          placeholder="ჩასვი ტოკენი"
+                          value={resetEmail}
+                          onChangeText={setResetEmail}
+                          placeholder="student@unarai.com"
                           placeholderTextColor={colors.textMuted}
                           autoCapitalize="none"
+                          keyboardType="email-address"
+                          returnKeyType="done"
+                          onSubmitEditing={handleForgotSubmit}
                         />
                       </View>
                     </View>
-                    <View style={styles.field}>
-                      <Text style={styles.label}>ახალი პაროლი</Text>
-                      <View style={styles.inputRow}>
-                        <Lock size={18} color={colors.textMuted} />
-                        <TextInput
-                          style={styles.input}
-                          value={resetNewPass}
-                          onChangeText={setResetNewPass}
-                          placeholder="მინიმუმ 6 სიმბოლო"
-                          placeholderTextColor={colors.textMuted}
-                          secureTextEntry
-                        />
+
+                    {error && (
+                      <View style={styles.errorBox}>
+                        <Text style={styles.errorText}>{error}</Text>
                       </View>
-                    </View>
+                    )}
+
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.submitWrap,
+                        (pressed || submitting) && { opacity: 0.9 },
+                      ]}
+                      onPress={handleForgotSubmit}
+                      disabled={submitting}
+                    >
+                      <LinearGradient
+                        colors={[colors.violet, colors.violetDeep]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.submitBtn}
+                      >
+                        {submitting ? (
+                          <ActivityIndicator color={colors.white} />
+                        ) : (
+                          <Text style={styles.submitText}>აღდგენის ბმულის გაგზავნა</Text>
+                        )}
+                      </LinearGradient>
+                    </Pressable>
+
+                    <Pressable
+                      style={styles.backToLoginBtn}
+                      onPress={() => {
+                        setForgotMode(false);
+                        setResetSent(false);
+                        setError(null);
+                        setNotice(null);
+                      }}
+                    >
+                      <Text style={styles.backToLoginText}>შესვლაზე დაბრუნება</Text>
+                    </Pressable>
                   </>
                 )}
-
-                {error && (
-                  <View style={styles.errorBox}>
-                    <Text style={styles.errorText}>{error}</Text>
-                  </View>
-                )}
-
-                {notice && (
-                  <View style={styles.noticeBox}>
-                    <Text style={styles.noticeText}>{notice}</Text>
-                  </View>
-                )}
-
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.submitWrap,
-                    (pressed || submitting) && { opacity: 0.9 },
-                  ]}
-                  onPress={resetSent && resetToken.trim() ? handleConfirmReset : handleForgotSubmit}
-                  disabled={submitting}
-                >
-                  <LinearGradient
-                    colors={[colors.violet, colors.violetDeep]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.submitBtn}
-                  >
-                    {submitting ? (
-                      <ActivityIndicator color={colors.white} />
-                    ) : (
-                      <Text style={styles.submitText}>
-                        {resetSent && resetToken.trim()
-                          ? 'პაროლის შეცვლა'
-                          : 'აღდგენის ბმულის გაგზავნა'}
-                      </Text>
-                    )}
-                  </LinearGradient>
-                </Pressable>
-
-                <Pressable
-                  style={styles.backToLoginBtn}
-                  onPress={() => {
-                    setForgotMode(false);
-                    setResetSent(false);
-                    setError(null);
-                    setNotice(null);
-                  }}
-                >
-                  <Text style={styles.backToLoginText}>შესვლაზე დაბრუნება</Text>
-                </Pressable>
               </View>
             ) : (
             <>

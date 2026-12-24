@@ -9,6 +9,12 @@ import {
   resolveBackendUrl,
 } from '../api/httpClient';
 
+export interface OfflineResource {
+  title: string;
+  url: string;
+  type?: string;
+}
+
 export interface DownloadedLesson {
   lessonId: string;
   courseId: string;
@@ -19,6 +25,10 @@ export interface DownloadedLesson {
   sizeBytes: number;
   downloadedAt: string;
   userId: string;
+  /** Securely cached lesson summary/notes for offline reading */
+  contentText?: string | null;
+  /** Securely cached lesson resources list */
+  resources?: OfflineResource[];
   /** ISO timestamp when PRO subscription expires (if known), enforced even offline */
   expiresAt?: string | null;
   /** Last time server confirmed user still has access to this course */

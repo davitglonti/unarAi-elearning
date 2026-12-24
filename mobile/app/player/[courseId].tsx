@@ -630,12 +630,56 @@ function NativeLessonVideoBox({
     return () => clearInterval(interval);
   }, [player, courseId, lessonId, fallbackDurationMinutes, onTimeTick, backgroundAudioEnabled]);
 
+  const [surfaceWidth, setSurfaceWidth] = useState(320);
+  const [seekHint, setSeekHint] = useState<{ side: 'left' | 'right'; sec: number } | null>(null);
+  const lastTapRef = useRef<{ time: number; side: 'left' | 'right' } | null>(null);
+  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seekHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+      if (seekHintTimerRef.current) clearTimeout(seekHintTimerRef.current);
+    };
+  }, []);
+
   const handleToggleOverlay = () => {
     const next = !showOverlay;
     setShowOverlay(next);
     if (next && isPlaying) {
       scheduleAutoHide(true);
     }
+  };
+
+  const handleVideoSurfacePress = (locationX: number) => {
+    const now = Date.now();
+    const width = surfaceWidth > 0 ? surfaceWidth : 320;
+    const side: 'left' | 'right' = locationX < width / 2 ? 'left' : 'right';
+    const prev = lastTapRef.current;
+
+    if (prev && prev.side === side && now - prev.time < 280) {
+      if (singleTapTimerRef.current) {
+        clearTimeout(singleTapTimerRef.current);
+        singleTapTimerRef.current = null;
+      }
+      lastTapRef.current = null;
+      const delta = side === 'right' ? 10 : -10;
+      handleSeekBy(delta);
+      setSeekHint((curr) => ({
+        side,
+        sec: curr && curr.side === side ? curr.sec + 10 : 10,
+      }));
+      if (seekHintTimerRef.current) clearTimeout(seekHintTimerRef.current);
+      seekHintTimerRef.current = setTimeout(() => setSeekHint(null), 650);
+      return;
+    }
+
+    lastTapRef.current = { time: now, side };
+    if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+    singleTapTimerRef.current = setTimeout(() => {
+      handleToggleOverlay();
+      lastTapRef.current = null;
+    }, 240);
   };
 
   const handleTogglePlay = () => {
@@ -722,7 +766,42 @@ function NativeLessonVideoBox({
   const pct = durSec > 0 ? Math.min(100, Math.max(0, (nowSec / durSec) * 100)) : 0;
 
   const renderOverlay = (fullscreenMode: boolean) => (
-    <Pressable style={StyleSheet.absoluteFill} onPress={handleToggleOverlay}>
+    <Pressable
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => setSurfaceWidth(e.nativeEvent.layout.width || 320)}
+      onPress={(e) => handleVideoSurfacePress(e.nativeEvent.locationX)}
+    >
+      {seekHint && (
+        <View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              top: '36%',
+              zIndex: 20,
+              backgroundColor: 'rgba(11,7,25,0.82)',
+              borderWidth: 1,
+              borderColor: 'rgba(111,251,190,0.4)',
+              borderRadius: 999,
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+            },
+            seekHint.side === 'left' ? { left: 26 } : { right: 26 },
+          ]}
+        >
+          {seekHint.side === 'left' ? (
+            <RotateCcw size={16} color="#6FFBBE" />
+          ) : (
+            <RotateCw size={16} color="#6FFBBE" />
+          )}
+          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>
+            {seekHint.side === 'left' ? `-${seekHint.sec} წმ` : `+${seekHint.sec} წმ`}
+          </Text>
+        </View>
+      )}
       {showOverlay && (
         <View
           style={[
@@ -1226,6 +1305,14 @@ export default function CoursePlayerScreen() {
         lessonTitle: lesson.title,
         durationMinutes: lesson.durationMinutes || 0,
         videoUrl: lesson.videoUrl,
+        contentText: lesson.contentText ?? null,
+        resources: Array.isArray(lesson.resources)
+          ? lesson.resources.map((r) => ({
+              title: r.title || 'რესურსი',
+              url: r.url || '',
+              type: r.type,
+            }))
+          : [],
       }).catch((err) => {
         appAlert(
           'ჩამოტვირთვა ვერ მოხერხდა',
@@ -1372,7 +1459,59 @@ export default function CoursePlayerScreen() {
               </Text>
             </View>
           </View>
-          <ScrollView style={styles.bodyScroll} contentContainerStyle={{ padding: 14 }}>
+          <ScrollView style={styles.bodyScroll} contentContainerStyle={{ padding: 14, gap: 12 }}>
+            {activeOfflineFallback.contentText ? (
+              <View
+                style={{
+                  backgroundColor: palette.card,
+                  borderColor: palette.border,
+                  borderWidth: 1,
+                  borderRadius: 16,
+                  padding: 14,
+                  gap: 6,
+                }}
+              >
+                <Text style={[styles.sectionTitle, { color: palette.violet, marginBottom: 0 }]}>
+                  ოფლაინ კონსპექტი
+                </Text>
+                <Text
+                  style={{
+                    color: palette.textPrimary,
+                    fontSize: 13.5,
+                    lineHeight: 21,
+                  }}
+                >
+                  {activeOfflineFallback.contentText}
+                </Text>
+              </View>
+            ) : null}
+
+            {Array.isArray(activeOfflineFallback.resources) &&
+            activeOfflineFallback.resources.length > 0 ? (
+              <View
+                style={{
+                  backgroundColor: palette.card,
+                  borderColor: palette.border,
+                  borderWidth: 1,
+                  borderRadius: 16,
+                  padding: 14,
+                  gap: 6,
+                }}
+              >
+                <Text style={[styles.sectionTitle, { color: palette.violet, marginBottom: 0 }]}>
+                  დამატებითი მასალები ({activeOfflineFallback.resources.length})
+                </Text>
+                {activeOfflineFallback.resources.map((res, rIdx) => (
+                  <Text
+                    key={`${res.title}-${rIdx}`}
+                    style={{ color: palette.textSecondary, fontSize: 13 }}
+                  >
+                    • {res.title}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+
             <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>
               ჩამოტვირთული გაკვეთილები ({courseOfflineDownloads.length})
             </Text>
@@ -1646,6 +1785,14 @@ export default function CoursePlayerScreen() {
                           lessonTitle: l.title,
                           durationMinutes: l.durationMinutes || 0,
                           videoUrl: l.videoUrl || '',
+                          contentText: l.contentText ?? null,
+                          resources: Array.isArray(l.resources)
+                            ? l.resources.map((r) => ({
+                                title: r.title || 'რესურსი',
+                                url: r.url || '',
+                                type: r.type,
+                              }))
+                            : [],
                         }))
                       ).catch((err) => {
                         appAlert(

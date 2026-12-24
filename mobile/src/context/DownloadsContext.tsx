@@ -25,6 +25,7 @@ import {
   saveDownloadIndex,
   wipeAllOfflineDownloads,
   type DownloadedLesson,
+  type OfflineResource,
 } from '../services/offlineDownloads';
 
 export interface StartDownloadParams {
@@ -34,6 +35,8 @@ export interface StartDownloadParams {
   lessonTitle: string;
   durationMinutes: number;
   videoUrl: string;
+  contentText?: string | null;
+  resources?: OfflineResource[];
 }
 
 interface DownloadsContextValue {
@@ -306,6 +309,8 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
           durationMinutes: params.durationMinutes,
           localUri: saved.localUri,
           sizeBytes: saved.sizeBytes,
+          contentText: params.contentText ?? null,
+          resources: Array.isArray(params.resources) ? params.resources : [],
           downloadedAt: nowIso,
           lastVerifiedAt: nowIso,
           expiresAt: user.subscriptionExpiresAt ?? null,

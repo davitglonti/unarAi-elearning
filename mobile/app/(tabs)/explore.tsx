@@ -233,7 +233,7 @@ export default function ExploreScreen() {
 
   const renderItem = ({ item }: { item: CourseItem }) => {
     const thumb = resolveBackendUrl(item.thumbnailUrl);
-    const isFree = item.price === 0 || item.isOpenAccess;
+    const isFree = item.price === 0;
     const durationLabel = formatDurationShort(item.totalDurationMinutes);
 
     return (
