@@ -647,7 +647,7 @@ export default function MatchGameScreen() {
 
 function createStyles(palette: ThemePalette, isDark: boolean) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: palette.bg },
+    container: { flex: 1, backgroundColor: palette.surface },
     content: { padding: 16, paddingBottom: 40, gap: 14 },
     hero: { borderRadius: 20, padding: 18, gap: 8 },
     heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -682,11 +682,11 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       gap: 14,
     },
     introHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    introTitle: { color: palette.text, fontWeight: '800' },
+    introTitle: { color: palette.textPrimary, fontWeight: '800' },
     ruleList: { gap: 10 },
     ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     ruleText: { flex: 1, color: palette.textSecondary, fontSize: 13, lineHeight: 19 },
-    catLabel: { color: palette.text, fontSize: 13, fontWeight: '700', marginTop: 4 },
+    catLabel: { color: palette.textPrimary, fontSize: 13, fontWeight: '700', marginTop: 4 },
     catRow: { gap: 8, paddingVertical: 2 },
     catChip: {
       paddingHorizontal: 12,
@@ -748,7 +748,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       borderRadius: 999,
     },
     streakActive: { backgroundColor: 'rgba(245,158,11,0.15)' },
-    hudVal: { color: palette.text, fontSize: 14, fontWeight: '800' },
+    hudVal: { color: palette.textPrimary, fontSize: 14, fontWeight: '800' },
     progressText: { color: palette.textMuted, fontSize: 13, fontWeight: '700' },
     timerTrack: {
       height: 6,
@@ -797,7 +797,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       backgroundColor: isDark ? 'rgba(239,68,68,0.18)' : '#FEF2F2',
     },
     cardBadge: { color: palette.textMuted, fontSize: 10, fontWeight: '700' },
-    cardText: { color: palette.text, fontWeight: '700', lineHeight: 17 },
+    cardText: { color: palette.textPrimary, fontWeight: '700', lineHeight: 17 },
     cardTextMatched: { color: palette.emerald },
     cardCheck: { position: 'absolute', top: 7, right: 7 },
     resultCard: {
@@ -816,7 +816,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    resultTitle: { color: palette.text, fontSize: 22, fontWeight: '800' },
+    resultTitle: { color: palette.textPrimary, fontSize: 22, fontWeight: '800' },
     resultSub: { color: palette.textSecondary, fontSize: 13.5, textAlign: 'center' },
     resultStats: { flexDirection: 'row', gap: 10, width: '100%', marginVertical: 4 },
     resultStatBox: {
@@ -829,7 +829,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       borderWidth: 1,
       borderColor: palette.border,
     },
-    resultStatVal: { color: palette.text, fontSize: 18, fontWeight: '800' },
+    resultStatVal: { color: palette.textPrimary, fontSize: 18, fontWeight: '800' },
     resultStatLbl: { color: palette.textMuted, fontSize: 11, fontWeight: '600' },
     resultActions: { width: '100%', gap: 10, marginTop: 4 },
   });

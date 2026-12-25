@@ -598,7 +598,7 @@ export default function OrderStepsScreen() {
 
 function createStyles(palette: ThemePalette, isDark: boolean) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: palette.bg },
+    container: { flex: 1, backgroundColor: palette.surface },
     content: { padding: 16, paddingBottom: 40, gap: 14 },
     hero: { borderRadius: 20, padding: 18, gap: 8 },
     heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -633,11 +633,11 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       gap: 14,
     },
     introHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    introTitle: { color: palette.text, fontWeight: '800' },
+    introTitle: { color: palette.textPrimary, fontWeight: '800' },
     ruleList: { gap: 10 },
     ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     ruleText: { flex: 1, color: palette.textSecondary, fontSize: 13, lineHeight: 19 },
-    catLabel: { color: palette.text, fontSize: 13, fontWeight: '700', marginTop: 4 },
+    catLabel: { color: palette.textPrimary, fontSize: 13, fontWeight: '700', marginTop: 4 },
     catRow: { gap: 8, paddingVertical: 2 },
     catChip: {
       paddingHorizontal: 12,
@@ -706,7 +706,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
     streakActive: { backgroundColor: 'rgba(245,158,11,0.15)' },
     hudChipText: { color: palette.textMuted, fontSize: 12.5, fontWeight: '800' },
     scoreText: { color: palette.textSecondary, fontSize: 12.5, fontWeight: '700' },
-    questionTitle: { color: palette.text, fontWeight: '800', lineHeight: 22 },
+    questionTitle: { color: palette.textPrimary, fontWeight: '800', lineHeight: 22 },
     slotsSection: { gap: 8 },
     sectionLabel: { color: palette.textMuted, fontSize: 11.5, fontWeight: '700' },
     slotsList: { gap: 8 },
@@ -743,7 +743,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       justifyContent: 'center',
     },
     slotNumText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-    slotText: { flex: 1, color: palette.text, fontSize: 13.5, fontWeight: '600' },
+    slotText: { flex: 1, color: palette.textPrimary, fontSize: 13.5, fontWeight: '600' },
     poolList: { gap: 8 },
     poolChip: {
       paddingVertical: 11,
@@ -754,7 +754,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#FFFFFF',
     },
     poolChipUsed: { opacity: 0.35 },
-    poolChipText: { color: palette.text, fontSize: 13.5, fontWeight: '600' },
+    poolChipText: { color: palette.textPrimary, fontSize: 13.5, fontWeight: '600' },
     poolChipTextUsed: { color: palette.textMuted },
     feedbackBox: { borderRadius: 14, padding: 14, gap: 6, borderWidth: 1 },
     feedbackRight: {
@@ -768,7 +768,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
     feedbackHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     feedbackTitle: { fontSize: 14, fontWeight: '800' },
     deltaText: { fontSize: 12.5, fontWeight: '800' },
-    correctOrderText: { color: palette.text, fontSize: 13, lineHeight: 20, fontWeight: '600' },
+    correctOrderText: { color: palette.textPrimary, fontSize: 13, lineHeight: 20, fontWeight: '600' },
     explanationText: { color: palette.textSecondary, fontSize: 12.5, lineHeight: 18 },
     resultCard: {
       backgroundColor: palette.surface,
@@ -786,7 +786,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    resultTitle: { color: palette.text, fontSize: 20, fontWeight: '800', textAlign: 'center' },
+    resultTitle: { color: palette.textPrimary, fontSize: 20, fontWeight: '800', textAlign: 'center' },
     resultSub: { color: palette.textSecondary, fontSize: 13.5 },
     resultStats: { flexDirection: 'row', gap: 10, width: '100%', marginVertical: 4 },
     resultStatBox: {
@@ -799,7 +799,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       borderWidth: 1,
       borderColor: palette.border,
     },
-    resultStatVal: { color: palette.text, fontSize: 18, fontWeight: '800' },
+    resultStatVal: { color: palette.textPrimary, fontSize: 18, fontWeight: '800' },
     resultStatLbl: { color: palette.textMuted, fontSize: 11, fontWeight: '600' },
     resultActions: { width: '100%', gap: 10, marginTop: 4 },
   });
