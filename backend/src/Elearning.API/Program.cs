@@ -590,6 +590,7 @@ using (var scope = app.Services.CreateScope())
         await SeedData.InitializeAsync(dbContext, config, env);
         await SeedData.EnrichInstructorProfilesAsync(dbContext);
         await SeedData.EnrichModuleQuizzesAsync(dbContext);
+        await GeneralQuizQuestionSeeder.SeedAsync(dbContext);
         if (env.IsDevelopment())
         {
             await SeedData.SeedPromoCodesAsync(dbContext);

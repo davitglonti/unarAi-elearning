@@ -530,3 +530,22 @@ export interface NotificationListResponse {
   unreadCount: number;
   items: NotificationItem[];
 }
+
+export interface BlitzQuestionItem {
+  id: string;
+  category: string;
+  difficulty: string;
+  badge: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface BlitzQuestionsResponse {
+  questions: BlitzQuestionItem[];
+  totalInPool: number;
+  remainingUnseen: number;
+  poolReset: boolean;
+}
+

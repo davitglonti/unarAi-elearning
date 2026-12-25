@@ -39,6 +39,7 @@ public class ElearningDbContext : DbContext
     public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
     public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
     public DbSet<QuizSession> QuizSessions => Set<QuizSession>();
+    public DbSet<GeneralQuizQuestion> GeneralQuizQuestions => Set<GeneralQuizQuestion>();
     public DbSet<StudentFlashcard> StudentFlashcards => Set<StudentFlashcard>();
     public DbSet<StudentSkillSnapshot> StudentSkillSnapshots => Set<StudentSkillSnapshot>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();

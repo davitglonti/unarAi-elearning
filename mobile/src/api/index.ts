@@ -7,6 +7,7 @@ import type {
   AiChatMessage,
   AiChatResponse,
   AuthResponse,
+  BlitzQuestionsResponse,
   BlogLikesSummary,
   CareerTrackDetail,
   CareerTrackSummary,
@@ -807,6 +808,25 @@ export const blogApi = {
   },
 };
 
+export const gamesApi = {
+  async getBlitzQuestions(params: {
+    count?: number;
+    category?: string;
+    difficulty?: string;
+    excludeIds?: string[];
+  } = {}): Promise<BlitzQuestionsResponse> {
+    const query = new URLSearchParams();
+    if (params.count) query.set('count', String(params.count));
+    if (params.category) query.set('category', params.category);
+    if (params.difficulty) query.set('difficulty', params.difficulty);
+    if (params.excludeIds && params.excludeIds.length > 0) {
+      query.set('excludeIds', params.excludeIds.slice(-120).join(','));
+    }
+    const qs = query.toString();
+    return request<BlitzQuestionsResponse>(`/games/blitz/questions${qs ? `?${qs}` : ''}`);
+  },
+};
+
 export const api = {
   auth: authApi,
   users: usersApi,
@@ -820,4 +840,5 @@ export const api = {
   certificates: certificatesApi,
   tracks: tracksApi,
   blog: blogApi,
+  games: gamesApi,
 };
