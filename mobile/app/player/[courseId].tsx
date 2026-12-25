@@ -27,6 +27,7 @@ import {
   BookOpenCheck,
   Bot,
   CheckCircle2,
+  ChevronDown,
   Circle,
   Clock,
   Crown,
@@ -46,6 +47,7 @@ import {
   Settings2,
   StickyNote,
   WifiOff,
+  X,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
@@ -76,6 +78,10 @@ import { StudyMaterialsTab } from '@/src/components/player/StudyMaterialsTab';
 import { UnarFox } from '@/src/components/UnarFox';
 import { colors } from '@/src/theme/colors';
 import type { AiChatMessage, LessonLearn } from '@/src/types/api';
+import {
+  findActiveTimestampIndex,
+  parseTimestampToSeconds,
+} from '@/src/utils/timestamps';
 
 type PlayerTab = 'lessons' | 'quiz' | 'study' | 'flashcards' | 'notes' | 'ai';
 
@@ -327,6 +333,8 @@ function NativeLessonVideoBox({
   isOffline,
   backgroundAudioEnabled = true,
   forcePause = false,
+  seekRequest = null,
+  chapterMarkers = [],
   onTimeTick,
   onOpenAiExplain,
 }: {
@@ -343,6 +351,8 @@ function NativeLessonVideoBox({
   isOffline?: boolean;
   backgroundAudioEnabled?: boolean;
   forcePause?: boolean;
+  seekRequest?: { seconds: number; nonce: number } | null;
+  chapterMarkers?: number[];
   onTimeTick: (seconds: number) => void;
   onOpenAiExplain: (pausedAtSeconds: number) => void;
 }) {
@@ -393,6 +403,26 @@ function NativeLessonVideoBox({
   const [nowSec, setNowSec] = useState(initialPositionSeconds || 0);
   const [durSec, setDurSec] = useState(Math.max(0, (fallbackDurationMinutes || 0) * 60));
   const [isPlaying, setIsPlaying] = useState(false);
+
+  // Jump immediately when a chapter/key moment timestamp is tapped
+  useEffect(() => {
+    if (!seekRequest) return;
+    const target =
+      durSec > 0
+        ? Math.max(0, Math.min(durSec, seekRequest.seconds))
+        : Math.max(0, seekRequest.seconds);
+    try {
+      player.currentTime = target;
+      if (!forcePause) {
+        player.play();
+      }
+    } catch {
+      // ignore if player is not yet ready
+    }
+    setNowSec(target);
+    onTimeTick(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seekRequest?.nonce]);
 
   useEffect(() => {
     player.staysActiveInBackground = backgroundAudioEnabled;
@@ -876,6 +906,19 @@ function NativeLessonVideoBox({
                   end={{ x: 1, y: 0 }}
                   style={[styles.seekFill, { width: `${pct}%` }]}
                 />
+                {durSec > 0 &&
+                  chapterMarkers.map((sec, mIdx) => {
+                    const markerPct = Math.max(0, Math.min(100, (sec / durSec) * 100));
+                    return (
+                      <View
+                        key={`cm-${mIdx}-${sec}`}
+                        style={[
+                          styles.chapterDot,
+                          { left: `${markerPct}%` },
+                        ]}
+                      />
+                    );
+                  })}
                 <View style={[styles.seekThumb, { left: `${pct}%` }]} />
               </View>
             </Pressable>
@@ -1166,6 +1209,51 @@ export default function CoursePlayerScreen() {
     }
     return allLessons.find((l) => !l.isCompleted) || allLessons[0];
   }, [allLessons, selectedLessonId, isLessonUnlocked]);
+
+  const [chaptersSheetOpen, setChaptersSheetOpen] = useState(false);
+  const [seekRequest, setSeekRequest] = useState<{ seconds: number; nonce: number } | null>(null);
+
+  // Fetch lesson key timestamps once so chapter bar & seek dots appear even before opening Study tab
+  const lessonChaptersQuery = useQuery({
+    queryKey: ['lesson-key-timestamps', activeLesson?.id],
+    queryFn: () => api.ai.getLessonAnalysis(activeLesson!.id),
+    enabled: Boolean(activeLesson?.id),
+    staleTime: 5 * 60 * 1000,
+    retry: 0,
+  });
+
+  const parsedChapters = useMemo(() => {
+    const raw = lessonChaptersQuery.data?.keyTimestamps || [];
+    return raw
+      .map((ts) => ({
+        timestamp: ts.timestamp,
+        title: ts.title,
+        note: ts.note,
+        seconds: parseTimestampToSeconds(ts.timestamp),
+      }))
+      .filter((ts): ts is { timestamp: string; title: string; note?: string; seconds: number } => ts.seconds !== null);
+  }, [lessonChaptersQuery.data?.keyTimestamps]);
+
+  const chapterMarkers = useMemo(
+    () => parsedChapters.map((c) => c.seconds),
+    [parsedChapters]
+  );
+
+  const activeChapterIdx = useMemo(
+    () => findActiveTimestampIndex(parsedChapters, currentSeconds),
+    [parsedChapters, currentSeconds]
+  );
+
+  const activeChapter =
+    activeChapterIdx >= 0 ? parsedChapters[activeChapterIdx] : parsedChapters[0] || null;
+
+  const handleSeekToTimestamp = useCallback((seconds: number) => {
+    const safe = Math.max(0, Math.floor(seconds));
+    playSound('tap');
+    setSeekRequest({ seconds: safe, nonce: Date.now() });
+    setCurrentSeconds(safe);
+    setChaptersSheetOpen(false);
+  }, []);
 
   const completeMutation = useMutation({
     mutationFn: (lesson: LessonLearn) =>
@@ -1652,6 +1740,8 @@ export default function CoursePlayerScreen() {
                 isOffline={Boolean(activeLocalUri)}
                 backgroundAudioEnabled={backgroundAudioEnabled}
                 forcePause={isExamActive || playbackLock.isBlocked}
+                seekRequest={seekRequest}
+                chapterMarkers={chapterMarkers}
                 onTimeTick={setCurrentSeconds}
                 onOpenAiExplain={handleOpenAiExplain}
               />
@@ -1714,6 +1804,40 @@ export default function CoursePlayerScreen() {
                 </Text>
               </Pressable>
             </View>
+          )}
+
+          {activeLesson && parsedChapters.length > 0 && activeChapter && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.chapterBar,
+                {
+                  backgroundColor: palette.violetLight,
+                  borderBottomColor: palette.border,
+                },
+                pressed && { opacity: 0.82 },
+              ]}
+              onPress={() => {
+                playSound('tap');
+                setChaptersSheetOpen(true);
+              }}
+            >
+              <View style={[styles.chapterBarBadge, { backgroundColor: palette.violet }]}>
+                <Clock size={11} color="#FFFFFF" />
+                <Text style={styles.chapterBarTime}>{activeChapter.timestamp}</Text>
+              </View>
+              <Text
+                style={[styles.chapterBarTitle, { color: palette.textPrimary }]}
+                numberOfLines={1}
+              >
+                {activeChapter.title}
+              </Text>
+              <View style={styles.chapterBarRight}>
+                <Text style={[styles.chapterBarCount, { color: palette.violet }]}>
+                  {activeChapterIdx >= 0 ? activeChapterIdx + 1 : 1}/{parsedChapters.length}
+                </Text>
+                <ChevronDown size={15} color={palette.violet} />
+              </View>
+            </Pressable>
           )}
 
           {/* Scrollable 5-Tab Study Studio Bar */}
@@ -1981,6 +2105,8 @@ export default function CoursePlayerScreen() {
               key={activeLesson.id}
               lessonId={activeLesson.id}
               contentText={activeLesson.contentText}
+              currentTimeSeconds={currentSeconds}
+              onSeek={handleSeekToTimestamp}
             />
           )}
 
@@ -2089,6 +2215,128 @@ export default function CoursePlayerScreen() {
           )}
         </>
       )}
+
+      {/* Video Key Moments / Chapters Bottom Sheet */}
+      <Modal
+        visible={chaptersSheetOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setChaptersSheetOpen(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            justifyContent: 'flex-end',
+            backgroundColor: 'rgba(11, 7, 25, 0.65)',
+          }}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setChaptersSheetOpen(false)}
+          />
+          <View
+            style={[
+              styles.chapterSheet,
+              {
+                backgroundColor: palette.card,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.chapterSheetHandle,
+                { backgroundColor: palette.border },
+              ]}
+            />
+            <View style={styles.chapterSheetHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Clock size={18} color={palette.violet} />
+                <Text
+                  style={[
+                    styles.chapterSheetTitle,
+                    { color: palette.textPrimary },
+                  ]}
+                >
+                  მნიშვნელოვანი მომენტები ({parsedChapters.length})
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setChaptersSheetOpen(false)}
+                hitSlop={10}
+                style={[styles.chapterSheetClose, { backgroundColor: palette.mutedBg }]}
+              >
+                <X size={16} color={palette.textSecondary} />
+              </Pressable>
+            </View>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingBottom: 24 }}
+            >
+              {parsedChapters.map((ch, idx) => {
+                const isActive = idx === activeChapterIdx;
+                return (
+                  <Pressable
+                    key={`sheet-ch-${idx}-${ch.seconds}`}
+                    onPress={() => handleSeekToTimestamp(ch.seconds)}
+                    style={({ pressed }) => [
+                      styles.chapterSheetRow,
+                      {
+                        borderColor: isActive ? palette.violet : palette.border,
+                        backgroundColor: isActive ? palette.violetLight : palette.surface,
+                      },
+                      pressed && { opacity: 0.8 },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.chapterSheetBadge,
+                        {
+                          backgroundColor: isActive ? palette.violet : palette.violetLight,
+                        },
+                      ]}
+                    >
+                      <Play
+                        size={10}
+                        color={isActive ? '#FFFFFF' : palette.violet}
+                        fill={isActive ? '#FFFFFF' : palette.violet}
+                      />
+                      <Text
+                        style={[
+                          styles.chapterSheetBadgeText,
+                          { color: isActive ? '#FFFFFF' : palette.violet },
+                        ]}
+                      >
+                        {ch.timestamp}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text
+                        style={[
+                          styles.chapterSheetRowTitle,
+                          { color: isActive ? palette.violet : palette.textPrimary },
+                        ]}
+                      >
+                        {ch.title}
+                      </Text>
+                      {ch.note ? (
+                        <Text
+                          style={[
+                            styles.chapterSheetRowNote,
+                            { color: palette.textSecondary },
+                          ]}
+                        >
+                          {ch.note}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* UnarAi Pro Offline Download Gate Bottom Sheet (Reader App safe — no prices/checkout) */}
       <Modal
@@ -2390,6 +2638,114 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: '#6FFBBE',
     marginLeft: -6,
+  },
+  chapterDot: {
+    position: 'absolute',
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(11,7,25,0.6)',
+    marginLeft: -3,
+  },
+  chapterBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+  },
+  chapterBarBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+  },
+  chapterBarTime: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  chapterBarTitle: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  chapterBarRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  chapterBarCount: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  chapterSheet: {
+    maxHeight: '68%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 16,
+    gap: 12,
+  },
+  chapterSheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 999,
+    alignSelf: 'center',
+  },
+  chapterSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  chapterSheetTitle: {
+    fontSize: 15.5,
+    fontWeight: '800',
+  },
+  chapterSheetClose: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chapterSheetRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: 11,
+    borderRadius: 13,
+    borderWidth: 1,
+  },
+  chapterSheetBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  chapterSheetBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  chapterSheetRowTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  chapterSheetRowNote: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   bottomControlsRow: {
     flexDirection: 'row',

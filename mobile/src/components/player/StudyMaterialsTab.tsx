@@ -17,6 +17,7 @@ import {
   Code2,
   Layers,
   Lightbulb,
+  Play,
   RotateCw,
   Sparkles,
   XCircle,
@@ -32,15 +33,23 @@ import type {
   LessonCheatSheet,
   LessonStudyMaterials,
 } from '@/src/types/api';
+import {
+  findActiveTimestampIndex,
+  parseTimestampToSeconds,
+} from '@/src/utils/timestamps';
 
 interface StudyMaterialsTabProps {
   lessonId: string;
   contentText?: string | null;
+  currentTimeSeconds?: number;
+  onSeek?: (seconds: number) => void;
 }
 
 export function StudyMaterialsTab({
   lessonId,
   contentText,
+  currentTimeSeconds = 0,
+  onSeek,
 }: StudyMaterialsTabProps) {
   const queryClient = useQueryClient();
   const { palette: colors } = useTheme();
@@ -134,8 +143,75 @@ export function StudyMaterialsTab({
     );
   }
 
+  const parsedTimestamps = timestamps.map((ts) => ({
+    ...ts,
+    seconds: parseTimestampToSeconds(ts.timestamp),
+  }));
+  const activeTimestampIdx = findActiveTimestampIndex(parsedTimestamps, currentTimeSeconds);
+
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
+      {/* 0. Key Video Timestamps (Top for quick navigation + live seek) */}
+      {parsedTimestamps.length > 0 && (
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Clock size={17} color={colors.violet} />
+            <Text style={styles.cardTitle}>
+              მნიშვნელოვანი მომენტები ({parsedTimestamps.length})
+            </Text>
+          </View>
+          {parsedTimestamps.map((ts, idx) => {
+            const isActive = idx === activeTimestampIdx;
+            const canSeek = ts.seconds !== null && Boolean(onSeek);
+            return (
+              <Pressable
+                key={idx}
+                disabled={!canSeek}
+                onPress={() => {
+                  if (ts.seconds !== null && onSeek) {
+                    onSeek(ts.seconds);
+                  }
+                }}
+                style={({ pressed }) => [
+                  styles.tsRow,
+                  isActive && styles.tsRowActive,
+                  pressed && canSeek && { opacity: 0.8 },
+                ]}
+              >
+                <View style={[styles.tsBadge, isActive && styles.tsBadgeActive]}>
+                  {canSeek && (
+                    <Play
+                      size={10}
+                      color={isActive ? colors.white : colors.violet}
+                      fill={isActive ? colors.white : colors.violet}
+                    />
+                  )}
+                  <Text
+                    style={[
+                      styles.tsBadgeText,
+                      isActive && { color: colors.white },
+                    ]}
+                  >
+                    {ts.timestamp}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      styles.tsTitle,
+                      isActive && { color: colors.violet },
+                    ]}
+                  >
+                    {ts.title}
+                  </Text>
+                  {ts.note ? <Text style={styles.tsNote}>{ts.note}</Text> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
       {/* 1. Lesson Summary / Content Text */}
       {(analysis?.summary || contentText) && (
         <View style={styles.card}>
@@ -305,29 +381,6 @@ export function StudyMaterialsTab({
           ))}
         </View>
       )}
-
-      {/* 6. Key Video Timestamps */}
-      {timestamps.length > 0 && (
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Clock size={17} color={colors.violet} />
-            <Text style={styles.cardTitle}>მნიშვნელოვანი მომენტები</Text>
-          </View>
-          {timestamps.map((ts, idx) => (
-            <View key={idx} style={styles.tsRow}>
-              <View style={styles.tsBadge}>
-                <Text style={styles.tsBadgeText}>{ts.timestamp}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.tsTitle}>{ts.title}</Text>
-                {ts.note ? <Text style={styles.tsNote}>{ts.note}</Text> : null}
-              </View>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {/* Key Timestamps */}
     </ScrollView>
   );
 }
@@ -474,12 +527,30 @@ const createStyles = (colors: ThemePalette) =>
     gap: 3,
   },
   termTitle: { fontSize: 13.5, fontWeight: '800', color: colors.violet },
-  tsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  tsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  tsRowActive: {
+    backgroundColor: colors.violetLight,
+    borderColor: colors.violet,
+  },
   tsBadge: {
     backgroundColor: colors.violetLight,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  tsBadgeActive: {
+    backgroundColor: colors.violet,
   },
   tsBadgeText: { fontSize: 11.5, fontWeight: '800', color: colors.violet },
   tsTitle: { fontSize: 13.5, fontWeight: '700', color: colors.textPrimary },
