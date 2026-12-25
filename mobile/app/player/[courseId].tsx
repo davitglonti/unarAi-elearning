@@ -11,6 +11,7 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -28,6 +29,8 @@ import {
   Bot,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
+  ChevronUp,
   Circle,
   Clock,
   Crown,
@@ -44,7 +47,9 @@ import {
   RotateCcw,
   RotateCw,
   Send,
+  Settings,
   Settings2,
+  SlidersHorizontal,
   StickyNote,
   WifiOff,
   X,
@@ -335,6 +340,8 @@ function NativeLessonVideoBox({
   forcePause = false,
   seekRequest = null,
   chapterMarkers = [],
+  activeChapterTitle,
+  onOpenChapters,
   onTimeTick,
   onOpenAiExplain,
 }: {
@@ -353,6 +360,8 @@ function NativeLessonVideoBox({
   forcePause?: boolean;
   seekRequest?: { seconds: number; nonce: number } | null;
   chapterMarkers?: number[];
+  activeChapterTitle?: string | null;
+  onOpenChapters?: () => void;
   onTimeTick: (seconds: number) => void;
   onOpenAiExplain: (pausedAtSeconds: number) => void;
 }) {
@@ -363,6 +372,8 @@ function NativeLessonVideoBox({
 
   const [quality, setQuality] = useState<QualityOption>('Auto');
   const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [chaptersEnabled, setChaptersEnabled] = useState(true);
+  const [settingsSubmenu, setSettingsSubmenu] = useState<'main' | 'quality' | 'speed'>('main');
   const [fsAiOpen, setFsAiOpen] = useState(false);
   const [fsAiTs, setFsAiTs] = useState(0);
   const resumePosRef = useRef(initialPositionSeconds || 0);
@@ -742,10 +753,11 @@ function NativeLessonVideoBox({
     scheduleAutoHide(isPlaying);
   };
 
-  const handleCycleSpeed = () => {
-    const nextIdx = (speedIdx + 1) % SPEEDS.length;
+  const handleSelectSpeed = (nextIdx: number) => {
     setSpeedIdx(nextIdx);
     player.playbackRate = SPEEDS[nextIdx];
+    setSettingsSubmenu('main');
+    setShowQualityMenu(false);
     scheduleAutoHide(isPlaying);
   };
 
@@ -899,58 +911,96 @@ function NativeLessonVideoBox({
               onLayout={onBarLayout}
               onPress={(e) => handleSeekBarPress(e.nativeEvent.locationX)}
             >
-              <View style={styles.seekTrack}>
-                <LinearGradient
-                  colors={['#00C896', '#7C3AED']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={[styles.seekFill, { width: `${pct}%` }]}
-                />
-                {durSec > 0 &&
-                  chapterMarkers.map((sec, mIdx) => {
-                    const markerPct = Math.max(0, Math.min(100, (sec / durSec) * 100));
-                    return (
-                      <View
-                        key={`cm-${mIdx}-${sec}`}
-                        style={[
-                          styles.chapterDot,
-                          { left: `${markerPct}%` },
-                        ]}
-                      />
-                    );
-                  })}
-                <View style={[styles.seekThumb, { left: `${pct}%` }]} />
-              </View>
+              {chaptersEnabled && durSec > 0 && chapterMarkers.length > 1 ? (
+                <View style={styles.segmentedTrackRow}>
+                  {(() => {
+                    const sorted = Array.from(
+                      new Set([
+                        0,
+                        ...chapterMarkers.filter((s) => s > 0 && s < durSec),
+                        durSec,
+                      ])
+                    ).sort((a, b) => a - b);
+                    const segs: { start: number; end: number }[] = [];
+                    for (let i = 0; i < sorted.length - 1; i++) {
+                      if (sorted[i + 1] > sorted[i]) {
+                        segs.push({ start: sorted[i], end: sorted[i + 1] });
+                      }
+                    }
+                    return segs.map((seg, sIdx) => {
+                      const len = seg.end - seg.start;
+                      const segPct =
+                        nowSec >= seg.end
+                          ? 100
+                          : nowSec <= seg.start
+                            ? 0
+                            : ((nowSec - seg.start) / len) * 100;
+                      return (
+                        <View
+                          key={`seg-${sIdx}`}
+                          style={[styles.seekSegment, { flex: Math.max(0.5, len) }]}
+                        >
+                          <LinearGradient
+                            colors={['#00C896', '#7C3AED']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={[styles.seekFill, { width: `${segPct}%` }]}
+                          />
+                        </View>
+                      );
+                    });
+                  })()}
+                  <View style={[styles.seekThumb, { left: `${pct}%` }]} />
+                </View>
+              ) : (
+                <View style={styles.seekTrack}>
+                  <LinearGradient
+                    colors={['#00C896', '#7C3AED']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[styles.seekFill, { width: `${pct}%` }]}
+                  />
+                  {chaptersEnabled &&
+                    durSec > 0 &&
+                    chapterMarkers.map((sec, mIdx) => {
+                      const markerPct = Math.max(0, Math.min(100, (sec / durSec) * 100));
+                      return (
+                        <View
+                          key={`cm-${mIdx}-${sec}`}
+                          style={[
+                            styles.chapterDot,
+                            { left: `${markerPct}%` },
+                          ]}
+                        />
+                      );
+                    })}
+                  <View style={[styles.seekThumb, { left: `${pct}%` }]} />
+                </View>
+              )}
             </Pressable>
 
             <View style={styles.bottomControlsRow}>
-              <Text style={styles.timeText}>
-                {formatPlayerClock(nowSec)} /{' '}
-                {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
-              </Text>
+              <View style={styles.leftControlsGroup}>
+                <Text style={styles.timeText}>
+                  {formatPlayerClock(nowSec)} /{' '}
+                  {durSec > 0 ? formatPlayerClock(durSec) : '--:--'}
+                </Text>
+                {activeChapterTitle && onOpenChapters ? (
+                  <Pressable
+                    onPress={onOpenChapters}
+                    style={styles.inlineChapterBtn}
+                    hitSlop={6}
+                  >
+                    <Text style={styles.inlineChapterDot}>•</Text>
+                    <Text style={styles.inlineChapterText} numberOfLines={1}>
+                      {activeChapterTitle}
+                    </Text>
+                    <ChevronRight size={12} color="rgba(255,255,255,0.72)" />
+                  </Pressable>
+                ) : null}
+              </View>
 
               <View style={styles.controlsRight}>
-                <Pressable
-                  style={styles.speedPill}
-                  onPress={() => setShowQualityMenu((prev) => !prev)}
-                  hitSlop={6}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Settings2 size={11} color="#6FFBBE" />
-                    <Text style={styles.speedText}>
-                      {isOffline ? 'HD' : quality}
-                    </Text>
-                  </View>
-                </Pressable>
-
-                <Pressable
-                  style={styles.speedPill}
-                  onPress={handleCycleSpeed}
-                  hitSlop={6}
-                >
-                  <Text style={styles.speedText}>{SPEEDS[speedIdx]}x</Text>
-                </Pressable>
-
                 <Pressable onPress={handleAiHandRaise} style={styles.aiExplainWrap}>
                   <LinearGradient
                     colors={['rgba(124,58,237,0.95)', 'rgba(82,24,229,0.95)']}
@@ -961,6 +1011,23 @@ function NativeLessonVideoBox({
                     <Hand size={12} color="#FFFFFF" />
                     <Text style={styles.aiExplainText}>AI ახსნა</Text>
                   </LinearGradient>
+                </Pressable>
+
+                <Pressable
+                  style={[
+                    styles.gearBtn,
+                    showQualityMenu && styles.gearBtnActive,
+                  ]}
+                  onPress={() => {
+                    setSettingsSubmenu('main');
+                    setShowQualityMenu((prev) => !prev);
+                  }}
+                  hitSlop={6}
+                >
+                  <Settings
+                    size={15}
+                    color={showQualityMenu ? '#0B0719' : '#FFFFFF'}
+                  />
                 </Pressable>
 
                 <Pressable
@@ -979,29 +1046,137 @@ function NativeLessonVideoBox({
           </LinearGradient>
           {showQualityMenu && (
             <View style={styles.qualityMenu}>
-              <Text style={styles.qualityMenuTitle}>ვიდეოს ხარისხი</Text>
-              {(isOffline ? (['Auto'] as const) : QUALITY_OPTIONS).map((q) => {
-                const active = quality === q;
-                return (
-                  <Pressable
-                    key={q}
-                    style={[
-                      styles.qualityMenuItem,
-                      active && styles.qualityMenuItemActive,
-                    ]}
-                    onPress={() => handleSelectQuality(q)}
-                  >
-                    <Text
-                      style={[
-                        styles.qualityMenuText,
-                        active && { color: '#6FFBBE', fontWeight: '800' },
-                      ]}
-                    >
-                      {isOffline ? 'ოფლაინ HD (ჩამოტვირთული)' : q === 'Auto' ? 'Auto (სტანდარტული)' : q}
+              {settingsSubmenu === 'main' && (
+                <>
+                  <View style={styles.settingsHeaderRow}>
+                    <Text style={styles.qualityMenuTitle}>ვიდეოს პარამეტრები</Text>
+                    <Text style={styles.settingsMetaText}>
+                      {(isOffline ? 'HD' : quality).toUpperCase()} • {SPEEDS[speedIdx]}X
                     </Text>
+                  </View>
+
+                  <View style={styles.settingsDivider} />
+
+                  <View style={styles.settingsRow}>
+                    <View style={styles.settingsRowLeft}>
+                      <SlidersHorizontal size={14} color="#C4B5FD" />
+                      <Text style={styles.settingsRowLabel}>თავებად დაყოფა</Text>
+                    </View>
+                    <Switch
+                      value={chaptersEnabled}
+                      onValueChange={(v) => setChaptersEnabled(v)}
+                      trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#7C3AED' }}
+                      thumbColor="#FFFFFF"
+                      style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
+                    />
+                  </View>
+
+                  <Pressable
+                    style={styles.settingsRow}
+                    onPress={() => setSettingsSubmenu('quality')}
+                  >
+                    <View style={styles.settingsRowLeft}>
+                      <Settings2 size={14} color="#A78BFA" />
+                      <Text style={styles.settingsRowLabel}>ხარისხი</Text>
+                    </View>
+                    <View style={styles.settingsRowRight}>
+                      <Text style={styles.settingsRowValue}>
+                        {(isOffline ? 'HD' : quality).toUpperCase()}
+                      </Text>
+                      <ChevronRight size={14} color="rgba(255,255,255,0.6)" />
+                    </View>
                   </Pressable>
-                );
-              })}
+
+                  <Pressable
+                    style={styles.settingsRow}
+                    onPress={() => setSettingsSubmenu('speed')}
+                  >
+                    <View style={styles.settingsRowLeft}>
+                      <Clock size={14} color="#A78BFA" />
+                      <Text style={styles.settingsRowLabel}>სიჩქარე</Text>
+                    </View>
+                    <View style={styles.settingsRowRight}>
+                      <Text style={styles.settingsRowValue}>
+                        {SPEEDS[speedIdx] === 1 ? '1x (ჩვეულ.)' : `${SPEEDS[speedIdx]}x`}
+                      </Text>
+                      <ChevronRight size={14} color="rgba(255,255,255,0.6)" />
+                    </View>
+                  </Pressable>
+                </>
+              )}
+
+              {settingsSubmenu === 'quality' && (
+                <>
+                  <Pressable
+                    style={styles.settingsBackRow}
+                    onPress={() => setSettingsSubmenu('main')}
+                  >
+                    <Text style={styles.qualityMenuTitle}>‹ ვიდეოს ხარისხი</Text>
+                  </Pressable>
+                  {(isOffline ? (['Auto'] as const) : QUALITY_OPTIONS).map((q) => {
+                    const active = quality === q;
+                    return (
+                      <Pressable
+                        key={q}
+                        style={[
+                          styles.qualityMenuItem,
+                          active && styles.qualityMenuItemActive,
+                        ]}
+                        onPress={() => {
+                          setSettingsSubmenu('main');
+                          handleSelectQuality(q);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.qualityMenuText,
+                            active && { color: '#6FFBBE', fontWeight: '800' },
+                          ]}
+                        >
+                          {isOffline
+                            ? 'ოფლაინ HD'
+                            : q === 'Auto'
+                              ? 'Auto (სტანდარტული)'
+                              : q}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </>
+              )}
+
+              {settingsSubmenu === 'speed' && (
+                <>
+                  <Pressable
+                    style={styles.settingsBackRow}
+                    onPress={() => setSettingsSubmenu('main')}
+                  >
+                    <Text style={styles.qualityMenuTitle}>‹ დაკვრის სიჩქარე</Text>
+                  </Pressable>
+                  {SPEEDS.map((s, sIdx) => {
+                    const active = speedIdx === sIdx;
+                    return (
+                      <Pressable
+                        key={`spd-${s}`}
+                        style={[
+                          styles.qualityMenuItem,
+                          active && styles.qualityMenuItemActive,
+                        ]}
+                        onPress={() => handleSelectSpeed(sIdx)}
+                      >
+                        <Text
+                          style={[
+                            styles.qualityMenuText,
+                            active && { color: '#6FFBBE', fontWeight: '800' },
+                          ]}
+                        >
+                          {s === 1 ? '1x (ჩვეულ.)' : `${s}x`}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </>
+              )}
             </View>
           )}
         </View>
@@ -1211,6 +1386,7 @@ export default function CoursePlayerScreen() {
   }, [allLessons, selectedLessonId, isLessonUnlocked]);
 
   const [chaptersSheetOpen, setChaptersSheetOpen] = useState(false);
+  const [momentsExpanded, setMomentsExpanded] = useState(true);
   const [seekRequest, setSeekRequest] = useState<{ seconds: number; nonce: number } | null>(null);
 
   // Fetch lesson key timestamps once so chapter bar & seek dots appear even before opening Study tab
@@ -1742,6 +1918,11 @@ export default function CoursePlayerScreen() {
                 forcePause={isExamActive || playbackLock.isBlocked}
                 seekRequest={seekRequest}
                 chapterMarkers={chapterMarkers}
+                activeChapterTitle={activeChapter?.title || null}
+                onOpenChapters={() => {
+                  playSound('tap');
+                  setChaptersSheetOpen(true);
+                }}
                 onTimeTick={setCurrentSeconds}
                 onOpenAiExplain={handleOpenAiExplain}
               />
@@ -1987,102 +2168,240 @@ export default function CoursePlayerScreen() {
                         : null;
                     const downloadable = unlocked && canDownloadLessonVideo(lesson.videoUrl);
                     return (
-                      <Pressable
-                        key={lesson.id}
-                        style={[
-                          styles.lessonRow,
-                          {
-                            backgroundColor: isSelected
-                              ? palette.violetLight
-                              : palette.card,
-                            borderColor: isSelected ? palette.violet : palette.border,
-                            opacity: unlocked ? 1 : 0.6,
-                          },
-                        ]}
-                        onPress={() => {
-                          if (!unlocked) {
-                            appAlert(
-                              'გაკვეთილი ჩაკეტილია',
-                              'ამ გაკვეთილის გასახსნელად ჯერ დაასრულე წინა ლექცია.'
-                            );
-                            return;
-                          }
-                          setSelectedLessonId(lesson.id);
-                          setCurrentSeconds(lesson.lastWatchedPositionSeconds || 0);
-                        }}
-                      >
-                        {lesson.isCompleted ? (
-                          <CheckCircle2 size={18} color={palette.emerald} />
-                        ) : !unlocked ? (
-                          <Lock size={17} color={palette.amber} />
-                        ) : (
-                          <Circle
-                            size={18}
-                            color={isSelected ? palette.violet : palette.textMuted}
-                          />
-                        )}
-                        <View style={{ flex: 1 }}>
-                          <Text
+                      <View key={lesson.id} style={isSelected && parsedChapters.length > 0 ? styles.activeLessonGroup : undefined}>
+                        <Pressable
+                          style={[
+                            styles.lessonRow,
+                            {
+                              backgroundColor: isSelected
+                                ? palette.violet
+                                : palette.card,
+                              borderColor: isSelected ? palette.violet : palette.border,
+                              opacity: unlocked ? 1 : 0.6,
+                            },
+                            isSelected && parsedChapters.length > 0 && {
+                              borderBottomLeftRadius: 0,
+                              borderBottomRightRadius: 0,
+                              borderBottomWidth: 0,
+                            },
+                          ]}
+                          onPress={() => {
+                            if (!unlocked) {
+                              appAlert(
+                                'გაკვეთილი ჩაკეტილია',
+                                'ამ გაკვეთილის გასახსნელად ჯერ დაასრულე წინა ლექცია.'
+                              );
+                              return;
+                            }
+                            setSelectedLessonId(lesson.id);
+                            setCurrentSeconds(lesson.lastWatchedPositionSeconds || 0);
+                          }}
+                        >
+                          {isSelected ? (
+                            <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
+                          ) : lesson.isCompleted ? (
+                            <CheckCircle2 size={18} color={palette.emerald} />
+                          ) : !unlocked ? (
+                            <Lock size={17} color={palette.amber} />
+                          ) : (
+                            <Circle size={18} color={palette.textMuted} />
+                          )}
+                          <View style={{ flex: 1 }}>
+                            <Text
+                              style={[
+                                styles.lessonRowTitle,
+                                {
+                                  color: !unlocked
+                                    ? palette.textMuted
+                                    : isSelected
+                                      ? '#FFFFFF'
+                                      : palette.textPrimary,
+                                },
+                                isSelected && { fontWeight: '800' },
+                              ]}
+                            >
+                              {lesson.title}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.lessonRowSub,
+                                {
+                                  color: isSelected
+                                    ? 'rgba(255,255,255,0.82)'
+                                    : palette.textMuted,
+                                },
+                              ]}
+                            >
+                              {lesson.durationMinutes} წთ
+                              {lesson.hasQuiz ? ' • ტესტი' : ''}
+                              {!unlocked
+                                ? ' • ჩაკეტილია'
+                                : downloaded
+                                  ? ` • ოფლაინ (${formatBytes(downloaded.sizeBytes)})`
+                                  : ''}
+                            </Text>
+                          </View>
+                          {downloadable && (
+                            <Pressable
+                              style={[
+                                styles.rowDownloadBtn,
+                                {
+                                  backgroundColor: isSelected
+                                    ? 'rgba(255,255,255,0.2)'
+                                    : downloaded
+                                      ? palette.emeraldBg
+                                      : pct !== null
+                                        ? palette.violetLight
+                                        : palette.surface,
+                                  borderColor: isSelected
+                                    ? 'rgba(255,255,255,0.35)'
+                                    : downloaded
+                                      ? palette.emerald
+                                      : palette.border,
+                                },
+                              ]}
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                handleDownloadAction(lesson);
+                              }}
+                              hitSlop={6}
+                            >
+                              {pct !== null ? (
+                                <Text
+                                  style={[
+                                    styles.rowDownloadPct,
+                                    { color: isSelected ? '#FFFFFF' : palette.violet },
+                                  ]}
+                                >
+                                  {pct}%
+                                </Text>
+                              ) : downloaded ? (
+                                <CheckCircle2
+                                  size={15}
+                                  color={isSelected ? '#FFFFFF' : palette.emerald}
+                                />
+                              ) : (
+                                <Download
+                                  size={15}
+                                  color={isSelected ? '#FFFFFF' : palette.textSecondary}
+                                />
+                              )}
+                            </Pressable>
+                          )}
+                        </Pressable>
+
+                        {/* Website-style inline მთავარი მომენტები accordion under active lesson */}
+                        {isSelected && parsedChapters.length > 0 && (
+                          <View
                             style={[
-                              styles.lessonRowTitle,
+                              styles.inlineMomentsCard,
                               {
-                                color: !unlocked
-                                  ? palette.textMuted
-                                  : isSelected
-                                    ? palette.violet
-                                    : palette.textPrimary,
+                                backgroundColor: palette.violetLight,
+                                borderColor: palette.violet,
                               },
-                              isSelected && { fontWeight: '700' },
                             ]}
                           >
-                            {lesson.title}
-                          </Text>
-                          <Text style={[styles.lessonRowSub, { color: palette.textMuted }]}>
-                            {lesson.durationMinutes} წთ
-                            {lesson.hasQuiz ? ' • ტესტი' : ''}
-                            {!unlocked
-                              ? ' • ჩაკეტილია'
-                              : downloaded
-                                ? ` • ოფლაინ (${formatBytes(downloaded.sizeBytes)})`
-                                : ''}
-                          </Text>
-                        </View>
-                        {downloadable && (
-                          <Pressable
-                            style={[
-                              styles.rowDownloadBtn,
-                              {
-                                backgroundColor: downloaded
-                                  ? palette.emeraldBg
-                                  : pct !== null
-                                    ? palette.violetLight
-                                    : palette.surface,
-                                borderColor: downloaded ? palette.emerald : palette.border,
-                              },
-                            ]}
-                            onPress={(e) => {
-                              e.stopPropagation();
-                              handleDownloadAction(lesson);
-                            }}
-                            hitSlop={6}
-                          >
-                            {pct !== null ? (
-                              <Text
-                                style={[
-                                  styles.rowDownloadPct,
-                                  { color: palette.violet },
-                                ]}
-                              >
-                                {pct}%
-                              </Text>
-                            ) : downloaded ? (
-                              <CheckCircle2 size={15} color={palette.emerald} />
-                            ) : (
-                              <Download size={15} color={palette.textSecondary} />
+                            <Pressable
+                              style={styles.inlineMomentsHeader}
+                              onPress={() => {
+                                playSound('tap');
+                                setMomentsExpanded((prev) => !prev);
+                              }}
+                            >
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Clock size={14} color={palette.violet} />
+                                <Text
+                                  style={[
+                                    styles.inlineMomentsTitle,
+                                    { color: palette.violet },
+                                  ]}
+                                >
+                                  მთავარი მომენტები ({parsedChapters.length})
+                                </Text>
+                              </View>
+                              {momentsExpanded ? (
+                                <ChevronUp size={16} color={palette.violet} />
+                              ) : (
+                                <ChevronDown size={16} color={palette.violet} />
+                              )}
+                            </Pressable>
+
+                            {momentsExpanded && (
+                              <View style={styles.inlineMomentsList}>
+                                {parsedChapters.map((ch, mIdx) => {
+                                  const isActiveMoment = mIdx === activeChapterIdx;
+                                  return (
+                                    <Pressable
+                                      key={`inline-m-${mIdx}-${ch.seconds}`}
+                                      onPress={() => handleSeekToTimestamp(ch.seconds)}
+                                      style={({ pressed }) => [
+                                        styles.inlineMomentRow,
+                                        {
+                                          backgroundColor: palette.card,
+                                          borderColor: isActiveMoment
+                                            ? palette.violet
+                                            : palette.border,
+                                        },
+                                        pressed && { opacity: 0.85 },
+                                      ]}
+                                    >
+                                      <View style={styles.inlineMomentTop}>
+                                        <View
+                                          style={[
+                                            styles.inlineMomentBadge,
+                                            {
+                                              backgroundColor: isActiveMoment
+                                                ? palette.violet
+                                                : palette.violetLight,
+                                            },
+                                          ]}
+                                        >
+                                          <Text
+                                            style={[
+                                              styles.inlineMomentBadgeText,
+                                              {
+                                                color: isActiveMoment
+                                                  ? '#FFFFFF'
+                                                  : palette.violet,
+                                              },
+                                            ]}
+                                          >
+                                            {ch.timestamp}
+                                          </Text>
+                                        </View>
+                                        <Text
+                                          style={[
+                                            styles.inlineMomentRowTitle,
+                                            {
+                                              color: isActiveMoment
+                                                ? palette.violet
+                                                : palette.textPrimary,
+                                            },
+                                          ]}
+                                          numberOfLines={2}
+                                        >
+                                          {ch.title}
+                                        </Text>
+                                      </View>
+                                      {ch.note ? (
+                                        <Text
+                                          style={[
+                                            styles.inlineMomentRowNote,
+                                            { color: palette.textSecondary },
+                                          ]}
+                                          numberOfLines={3}
+                                        >
+                                          {ch.note}
+                                        </Text>
+                                      ) : null}
+                                    </Pressable>
+                                  );
+                                })}
+                              </View>
                             )}
-                          </Pressable>
+                          </View>
                         )}
-                      </Pressable>
+                      </View>
                     );
                   })}
                 </View>
@@ -2747,19 +3066,69 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
+  segmentedTrackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    height: 4,
+    position: 'relative',
+  },
+  seekSegment: {
+    height: 4,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+    overflow: 'hidden',
+  },
   bottomControlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  leftControlsGroup: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minWidth: 0,
+  },
+  inlineChapterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  inlineChapterDot: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  inlineChapterText: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 11.5,
+    fontWeight: '700',
+    flexShrink: 1,
   },
   controlsRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
+  },
+  gearBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gearBtnActive: {
+    backgroundColor: '#FFFFFF',
   },
   timeText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -2772,24 +3141,72 @@ const styles = StyleSheet.create({
   speedText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
   qualityMenu: {
     position: 'absolute',
-    right: 14,
-    bottom: 58,
-    minWidth: 160,
+    right: 12,
+    bottom: 54,
+    width: 230,
     backgroundColor: 'rgba(13, 9, 28, 0.96)',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(168, 85, 247, 0.35)',
-    padding: 6,
+    padding: 10,
     zIndex: 40,
-    gap: 2,
+    gap: 4,
+  },
+  settingsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    paddingHorizontal: 4,
+    paddingBottom: 2,
+  },
+  settingsMetaText: {
+    color: '#A78BFA',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  settingsDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    marginVertical: 2,
+  },
+  settingsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  settingsRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  settingsRowLabel: {
+    color: '#F1F5F9',
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  settingsRowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  settingsRowValue: {
+    color: 'rgba(255,255,255,0.72)',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  settingsBackRow: {
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    marginBottom: 2,
   },
   qualityMenuTitle: {
-    color: '#94A3B8',
-    fontSize: 10.5,
+    color: '#CBD5E1',
+    fontSize: 11,
     fontWeight: '800',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    textTransform: 'uppercase',
   },
   qualityMenuItem: {
     paddingHorizontal: 10,
@@ -2803,6 +3220,62 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '600',
+  },
+  activeLessonGroup: {
+    borderRadius: 13,
+    overflow: 'hidden',
+  },
+  inlineMomentsCard: {
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderBottomLeftRadius: 13,
+    borderBottomRightRadius: 13,
+    padding: 10,
+    gap: 8,
+  },
+  inlineMomentsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+  },
+  inlineMomentsTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+  },
+  inlineMomentsList: {
+    gap: 7,
+  },
+  inlineMomentRow: {
+    borderRadius: 11,
+    borderWidth: 1,
+    padding: 10,
+    gap: 4,
+  },
+  inlineMomentTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  inlineMomentBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  inlineMomentBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  inlineMomentRowTitle: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  inlineMomentRowNote: {
+    fontSize: 11.5,
+    lineHeight: 16,
   },
   fsBtn: {
     width: 28,
