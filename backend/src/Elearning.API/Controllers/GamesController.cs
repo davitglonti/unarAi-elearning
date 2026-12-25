@@ -770,7 +770,7 @@ public class GamesController : BaseApiController
 
         var hasOrgAccess = await _context.OrganizationMembers
             .AsNoTracking()
-            .AnyAsync(m => m.UserId == userId && m.IsActive);
+            .AnyAsync(m => m.UserId == userId && m.Status == Domain.Enums.OrganizationMemberStatus.Active && m.RevokedAt == null);
 
         return hasOrgAccess;
     }
