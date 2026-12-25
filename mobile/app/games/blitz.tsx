@@ -46,6 +46,18 @@ interface PlayableQuestion {
   source: 'db' | 'lesson' | 'domain';
 }
 
+const BLITZ_CATEGORIES: { key: string; label: string }[] = [
+  { key: 'all', label: 'ყველა' },
+  { key: 'flags', label: 'დროშები 🏳️' },
+  { key: 'georgia_history', label: 'საქ. ისტორია' },
+  { key: 'geography', label: 'გეოგრაფია' },
+  { key: 'general', label: 'ზოგადი' },
+  { key: 'science', label: 'მეცნიერება' },
+  { key: 'logic', label: 'ლოგიკა' },
+  { key: 'ai', label: 'AI' },
+  { key: 'programming', label: 'IT / კოდი' },
+];
+
 export default function LightningBlitzScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ courseId?: string }>();
@@ -58,6 +70,7 @@ export default function LightningBlitzScreen() {
   );
 
   const [mode, setMode] = useState<'speed' | 'endless'>('speed');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [queue, setQueue] = useState<PlayableQuestion[]>([]);
   const [totalInDbPool, setTotalInDbPool] = useState<number>(0);
   const [isFetchingBatch, setIsFetchingBatch] = useState<boolean>(false);
@@ -82,16 +95,17 @@ export default function LightningBlitzScreen() {
   const [lastBonusToast, setLastBonusToast] = useState<string | null>(null);
 
   const fetchMoreQuestions = useCallback(
-    async (replace = false) => {
+    async (replace = false, categoryOverride?: string) => {
       if (fetchingRef.current) return;
       fetchingRef.current = true;
       setIsFetchingBatch(true);
       try {
         const excludeList = replace ? [] : Array.from(seenIdsRef.current);
+        const cat = categoryOverride ?? selectedCategory;
         const res = await api.games.getBlitzQuestions({
           count: BATCH_SIZE,
-          category: gameData.domain || 'general',
-          difficulty: gameData.difficulty || 'beginner',
+          category: cat === 'all' ? 'all' : cat,
+          difficulty: cat === 'all' ? undefined : gameData.difficulty || 'beginner',
           excludeIds: excludeList,
         });
 
@@ -148,7 +162,7 @@ export default function LightningBlitzScreen() {
         setInitialLoaded(true);
       }
     },
-    [gameData.difficulty, gameData.domain, gameData.quizQuestions]
+    [gameData.difficulty, gameData.quizQuestions, selectedCategory]
   );
 
   useEffect(() => {
@@ -249,13 +263,17 @@ export default function LightningBlitzScreen() {
     }, isCorrect ? 650 : 1200);
   };
 
-  const resetSession = (nextMode: 'speed' | 'endless' = mode) => {
+  const resetSession = (
+    nextMode: 'speed' | 'endless' = mode,
+    nextCategory: string = selectedCategory
+  ) => {
     if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
     playSound('tap');
     recordedRef.current = false;
     startedAtRef.current = Date.now();
     seenIdsRef.current.clear();
     setMode(nextMode);
+    setSelectedCategory(nextCategory);
     setIdx(0);
     setSelectedOpt(null);
     setTimeLeft(SPEED_ROUND_SECONDS);
@@ -266,7 +284,7 @@ export default function LightningBlitzScreen() {
     setScore(0);
     setLastBonusToast(null);
     setStatus('playing');
-    fetchMoreQuestions(true);
+    fetchMoreQuestions(true, nextCategory);
   };
 
   const elapsedSeconds = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
@@ -389,6 +407,36 @@ export default function LightningBlitzScreen() {
           </Text>
         </Pressable>
       </View>
+
+      {/* Category Filter Chips */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.catRow}
+      >
+        {BLITZ_CATEGORIES.map((cat) => {
+          const active = selectedCategory === cat.key;
+          return (
+            <Pressable
+              key={cat.key}
+              style={[
+                styles.catChip,
+                active && styles.catChipActive,
+              ]}
+              onPress={() => resetSession(mode, cat.key)}
+            >
+              <Text
+                style={[
+                  styles.catChipText,
+                  active && styles.catChipTextActive,
+                ]}
+              >
+                {cat.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       {status === 'done' ? (
         <View style={styles.resultCard}>
@@ -723,4 +771,25 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
     secondaryBtnText: { color: palette.violet, fontSize: 13.5, fontWeight: '800' },
     ghostBtn: { alignItems: 'center', paddingVertical: 10 },
     ghostBtnText: { color: palette.textSecondary, fontSize: 13, fontWeight: '700' },
+    catRow: { gap: 8, paddingVertical: 2, paddingRight: 6 },
+    catChip: {
+      paddingHorizontal: 13,
+      paddingVertical: 8,
+      borderRadius: 999,
+      backgroundColor: palette.card,
+      borderWidth: 1,
+      borderColor: palette.border,
+    },
+    catChipActive: {
+      backgroundColor: palette.violet,
+      borderColor: palette.violet,
+    },
+    catChipText: {
+      fontSize: 12.5,
+      fontWeight: '700',
+      color: palette.textSecondary,
+    },
+    catChipTextActive: {
+      color: staticColors.white,
+    },
   });

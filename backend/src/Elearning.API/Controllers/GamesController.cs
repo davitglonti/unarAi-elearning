@@ -52,9 +52,11 @@ public class GamesController : BaseApiController
         [FromQuery] string? excludeIds = null)
     {
         var safeCount = Math.Clamp(count, 1, 40);
-        var normalizedCategory = string.IsNullOrWhiteSpace(category)
-            ? null
-            : category.Trim().ToLowerInvariant();
+        var normalizedCategory =
+            string.IsNullOrWhiteSpace(category) ||
+            string.Equals(category.Trim(), "all", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : category.Trim().ToLowerInvariant();
         var normalizedDifficulty = string.IsNullOrWhiteSpace(difficulty)
             ? null
             : difficulty.Trim().ToLowerInvariant();
@@ -94,13 +96,14 @@ public class GamesController : BaseApiController
             poolReset = true;
         }
 
-        // Prioritize matching category & difficulty first, then mix in general/other categories
+        // Prioritize matching category & difficulty first, then mix in general/trivia/other categories
         var rng = Random.Shared;
         var ranked = unseen
             .Select(q =>
             {
                 var catMatch = normalizedCategory != null && q.Category == normalizedCategory;
-                var generalMatch = q.Category == "general" || q.Category == "logic" || q.Category == "science" || q.Category == "history";
+                var generalMatch =
+                    q.Category is "general" or "flags" or "georgia_history" or "geography" or "logic" or "science" or "history";
                 var diffMatch = normalizedDifficulty != null && q.Difficulty == normalizedDifficulty;
 
                 var tier = (catMatch && diffMatch) ? 0
