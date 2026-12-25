@@ -30,7 +30,7 @@ import {
 import { api } from '@/src/api';
 import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
-import { DOMAIN_QUIZ_BANK } from '@/src/data/domainGameBank';
+import { BLITZ_LOCAL_BANK } from '@/src/data/blitzFallbackBank';
 import { recordGameCompletion } from '@/src/services/gameProgress';
 import { playSound } from '@/src/services/sounds';
 import { colors as staticColors, type ThemePalette } from '@/src/theme/colors';
@@ -104,28 +104,62 @@ export default function LightningBlitzScreen() {
     text: string;
   } | null>(null);
 
-  const localFallback = useMemo<PlayableQuestion[]>(
-    () =>
-      DOMAIN_QUIZ_BANK.general.map((q, i) => ({
-        id: `local-${q.id}-${i}`,
+  const drawLocalBatch = useCallback((cat: string, count: number): PlayableQuestion[] => {
+    const filtered =
+      cat === 'all'
+        ? BLITZ_LOCAL_BANK
+        : BLITZ_LOCAL_BANK.filter((q) => q.category === cat);
+    const pool = filtered.length > 0 ? filtered : BLITZ_LOCAL_BANK;
+
+    let unseen = pool.filter((q) => !seenIdsRef.current.has(q.id));
+    if (unseen.length === 0) {
+      for (const item of pool) seenIdsRef.current.delete(item.id);
+      unseen = [...pool];
+    }
+
+    // Fisher-Yates shuffle
+    const shuffled = [...unseen];
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = shuffled[i];
+      shuffled[i] = shuffled[j];
+      shuffled[j] = tmp;
+    }
+
+    const picked = shuffled.slice(0, Math.min(count, shuffled.length));
+    return picked.map((q) => {
+      seenIdsRef.current.add(q.id);
+      const opts = q.options.map((text, optIdx) => ({
+        text,
+        ok: optIdx === q.correctIndex,
+      }));
+      for (let i = opts.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = opts[i];
+        opts[i] = opts[j];
+        opts[j] = tmp;
+      }
+      const correctIdx = Math.max(0, opts.findIndex((o) => o.ok));
+      return {
+        id: `${q.id}-${Math.random().toString(36).slice(2, 7)}`,
         badge: q.badge,
         question: q.question,
-        options: q.options,
-        correctIndex: q.correctIndex,
+        options: opts.map((o) => o.text),
+        correctIndex: correctIdx,
         explanation: q.explanation,
         source: 'fallback',
-      })),
-    []
-  );
+      };
+    });
+  }, []);
 
   const fetchMoreQuestions = useCallback(
     async (replace = false, categoryOverride?: string) => {
       if (fetchingRef.current) return;
       fetchingRef.current = true;
       setIsFetchingBatch(true);
+      const cat = categoryOverride ?? selectedCategory;
       try {
         const excludeList = replace ? [] : Array.from(seenIdsRef.current);
-        const cat = categoryOverride ?? selectedCategory;
         const res = await api.games.getBlitzQuestions({
           count: BATCH_SIZE,
           category: cat,
@@ -135,10 +169,10 @@ export default function LightningBlitzScreen() {
         if (res.poolReset) {
           seenIdsRef.current.clear();
         }
-        setTotalInDbPool(res.totalInPool || 0);
 
         if (Array.isArray(res.questions) && res.questions.length > 0) {
           setUsingDb(true);
+          setTotalInDbPool(res.totalInPool || BLITZ_LOCAL_BANK.length);
           const mapped: PlayableQuestion[] = res.questions.map((q) => ({
             id: q.id,
             badge: q.badge || 'ზოგადი',
@@ -152,19 +186,21 @@ export default function LightningBlitzScreen() {
           setQueue((prev) => (replace ? mapped : [...prev, ...mapped]));
         } else {
           setUsingDb(false);
-          setQueue((prev) => (replace ? localFallback : [...prev, ...localFallback]));
+          setTotalInDbPool(BLITZ_LOCAL_BANK.length);
+          const batch = drawLocalBatch(cat, BATCH_SIZE);
+          setQueue((prev) => (replace ? batch : [...prev, ...batch]));
         }
       } catch {
         setUsingDb(false);
-        if (replace || queue.length === 0) {
-          setQueue(localFallback);
-        }
+        setTotalInDbPool(BLITZ_LOCAL_BANK.length);
+        const batch = drawLocalBatch(cat, BATCH_SIZE);
+        setQueue((prev) => (replace ? batch : [...prev, ...batch]));
       } finally {
         fetchingRef.current = false;
         setIsFetchingBatch(false);
       }
     },
-    [localFallback, queue.length, selectedCategory]
+    [drawLocalBatch, selectedCategory]
   );
 
   // Preload pool size & first batch while user reads the rules (timer stays paused!)
