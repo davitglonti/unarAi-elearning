@@ -14,6 +14,7 @@ import {
 import { appAlert } from '@/src/components/AppAlertModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as SecureStore from 'expo-secure-store';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -42,10 +43,56 @@ import type { QuizQuestion, QuizSessionDto, QuizSubmitResult } from '@/src/types
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const MAX_STRIKES = 3;
 
+function cooldownKey(lessonId: string): string {
+  return `unarai_quiz_cooldown_v1_${lessonId}`;
+}
+
+async function readStoredUnlockMs(lessonId: string): Promise<number> {
+  try {
+    const raw =
+      Platform.OS === 'web'
+        ? typeof localStorage !== 'undefined'
+          ? localStorage.getItem(cooldownKey(lessonId))
+          : null
+        : await SecureStore.getItemAsync(cooldownKey(lessonId));
+    const parsed = raw ? Number(raw) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function writeStoredUnlockMs(lessonId: string, unlockMs: number | null): Promise<void> {
+  try {
+    const key = cooldownKey(lessonId);
+    if (Platform.OS === 'web') {
+      if (typeof localStorage !== 'undefined') {
+        if (unlockMs && unlockMs > Date.now()) {
+          localStorage.setItem(key, String(unlockMs));
+        } else {
+          localStorage.removeItem(key);
+        }
+      }
+      return;
+    }
+    if (unlockMs && unlockMs > Date.now()) {
+      await SecureStore.setItemAsync(key, String(unlockMs));
+    } else {
+      await SecureStore.deleteItemAsync(key);
+    }
+  } catch {
+    // ignore storage failures
+  }
+}
+
 function formatTimer(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec));
-  const mins = Math.floor(s / 60);
+  const hours = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
   const secs = s % 60;
+  if (hours > 0) {
+    return `${hours}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
@@ -77,12 +124,42 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
   const [strikeCount, setStrikeCount] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [cooldownSec, setCooldownSec] = useState<number>(0);
+  const [cooldownUnlockAtMs, setCooldownUnlockAtMs] = useState<number | null>(null);
   const [result, setResult] = useState<QuizSubmitResult | null>(null);
 
   const answersRef = useRef(answers);
   const strikeRef = useRef(strikeCount);
   const currentIndexRef = useRef(currentIndex);
   const submittingRef = useRef(false);
+
+  const applyCooldownSeconds = useCallback(
+    (seconds: number) => {
+      const safe = Math.max(0, Math.ceil(Number(seconds) || 0));
+      if (safe > 0) {
+        const unlockMs = Date.now() + safe * 1000;
+        setCooldownUnlockAtMs(unlockMs);
+        setCooldownSec(safe);
+        writeStoredUnlockMs(lessonId, unlockMs);
+      } else {
+        setCooldownUnlockAtMs(null);
+        setCooldownSec(0);
+        writeStoredUnlockMs(lessonId, null);
+      }
+    },
+    [lessonId]
+  );
+
+  // Reset exam state cleanly when switching lessons
+  useEffect(() => {
+    setExamOpen(false);
+    setSession(null);
+    setCurrentIndex(0);
+    setAnswers({});
+    setStrikeCount(0);
+    setRemainingSeconds(null);
+    setResult(null);
+    submittingRef.current = false;
+  }, [lessonId]);
 
   useEffect(() => {
     answersRef.current = answers;
@@ -102,28 +179,59 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
 
   const quiz = quizQuery.data;
 
-  // Sync DB cooldown timer
+  // Sync DB cooldown timer (server value wins, persisted locally against app restarts/backgrounding)
   useEffect(() => {
-    if (quiz?.remainingCooldownSeconds && quiz.remainingCooldownSeconds > 0) {
-      setCooldownSec(quiz.remainingCooldownSeconds);
-    } else {
-      setCooldownSec(0);
-    }
-  }, [quiz?.remainingCooldownSeconds]);
-
-  useEffect(() => {
-    if (cooldownSec <= 0) return;
-    const t = setInterval(() => {
-      setCooldownSec((prev) => {
-        if (prev <= 1) {
-          queryClient.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] });
-          return 0;
+    let active = true;
+    const syncCooldown = async () => {
+      const serverSec = Number(quiz?.remainingCooldownSeconds || 0);
+      const storedUnlockMs = await readStoredUnlockMs(lessonId);
+      const storedSec =
+        storedUnlockMs > Date.now()
+          ? Math.ceil((storedUnlockMs - Date.now()) / 1000)
+          : 0;
+      if (!active) return;
+      const effectiveSec = Math.max(serverSec, storedSec);
+      if (effectiveSec > 0) {
+        const unlockMs = Date.now() + effectiveSec * 1000;
+        setCooldownUnlockAtMs(unlockMs);
+        setCooldownSec(effectiveSec);
+        if (serverSec > 0) {
+          writeStoredUnlockMs(lessonId, unlockMs);
         }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [cooldownSec, queryClient, lessonId]);
+      } else {
+        setCooldownUnlockAtMs(null);
+        setCooldownSec(0);
+        writeStoredUnlockMs(lessonId, null);
+      }
+    };
+    syncCooldown();
+    return () => {
+      active = false;
+    };
+  }, [lessonId, quiz?.remainingCooldownSeconds]);
+
+  // Timestamp-based cooldown countdown (never drifts when backgrounded)
+  useEffect(() => {
+    if (!cooldownUnlockAtMs) return;
+    const update = () => {
+      const rem = Math.max(0, Math.ceil((cooldownUnlockAtMs - Date.now()) / 1000));
+      setCooldownSec(rem);
+      if (rem <= 0) {
+        setCooldownUnlockAtMs(null);
+        writeStoredUnlockMs(lessonId, null);
+        queryClient.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] });
+      }
+    };
+    update();
+    const t = setInterval(update, 1000);
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') update();
+    });
+    return () => {
+      clearInterval(t);
+      appSub.remove();
+    };
+  }, [cooldownUnlockAtMs, queryClient, lessonId]);
 
   const submitMutation = useMutation({
     mutationFn: (opts?: { isTimedOut?: boolean; strikes?: number }) => {
@@ -138,12 +246,16 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
       setResult(res);
       setSession(null);
       setRemainingSeconds(null);
-      if (res.remainingCooldownSeconds && res.remainingCooldownSeconds > 0) {
-        setCooldownSec(res.remainingCooldownSeconds);
-      }
       if (res.passed) {
+        applyCooldownSeconds(0);
         playSound('correct');
       } else {
+        const cd = Number(res.remainingCooldownSeconds || 0);
+        if (res.isInCooldown && cd > 0) {
+          applyCooldownSeconds(cd);
+        } else {
+          applyCooldownSeconds(0);
+        }
         playSound('wrong');
       }
       if (res.passed || res.lessonCompleted) {
@@ -155,10 +267,10 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
     onError: (err) => {
       submittingRef.current = false;
       if (err instanceof ApiError && err.status === 429) {
-        const rem = (err.data as { remainingSeconds?: number; retryAfter?: number })
-          ?.remainingSeconds;
-        if (typeof rem === 'number' && rem > 0) {
-          setCooldownSec(rem);
+        const data = err.data as { remainingSeconds?: number; retryAfter?: number } | undefined;
+        const rem = Number(data?.remainingSeconds ?? data?.retryAfter ?? 0);
+        if (rem > 0) {
+          applyCooldownSeconds(rem);
         }
         setExamOpen(false);
         queryClient.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] });
@@ -199,10 +311,10 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
     },
     onError: (err) => {
       if (err instanceof ApiError && err.status === 429) {
-        const rem = (err.data as { remainingSeconds?: number; retryAfter?: number })
-          ?.remainingSeconds;
-        if (typeof rem === 'number' && rem > 0) {
-          setCooldownSec(rem);
+        const data = err.data as { remainingSeconds?: number; retryAfter?: number } | undefined;
+        const rem = Number(data?.remainingSeconds ?? data?.retryAfter ?? 0);
+        if (rem > 0) {
+          applyCooldownSeconds(rem);
         }
         queryClient.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] });
       }
@@ -649,6 +761,42 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
                 />
               </View>
 
+              {/* Clickable Question Navigator (shows answered vs unanswered) */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.qNavRow}
+              >
+                {activeQuestions.map((q, qIdx) => {
+                  const isAnswered = Boolean(answers[q.id]);
+                  const isCurrent = qIdx === safeIndex;
+                  return (
+                    <Pressable
+                      key={`qnav-${q.id}`}
+                      onPress={() => {
+                        setCurrentIndex(qIdx);
+                        persistProgress(answers, qIdx);
+                      }}
+                      style={[
+                        styles.qNavPill,
+                        isAnswered && styles.qNavPillAnswered,
+                        isCurrent && styles.qNavPillCurrent,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.qNavPillText,
+                          isAnswered && styles.qNavPillTextAnswered,
+                          isCurrent && styles.qNavPillTextCurrent,
+                        ]}
+                      >
+                        {qIdx + 1}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
               {strikeCount > 0 && (
                 <View style={styles.strikeBanner}>
                   <AlertTriangle size={14} color={colors.danger} />
@@ -746,20 +894,28 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
                   <Pressable
                     style={[
                       styles.navBtn,
-                      styles.submitBtn,
+                      answeredCount < totalCount ? styles.submitBtnLocked : styles.submitBtn,
                       submitMutation.isPending && { opacity: 0.7 },
                     ]}
                     disabled={submitMutation.isPending}
                     onPress={() => {
                       if (answeredCount < totalCount) {
+                        const firstUnansweredIdx = activeQuestions.findIndex(
+                          (q) => !answers[q.id]
+                        );
+                        const missingCount = totalCount - answeredCount;
                         appAlert(
-                          'შეუვსებელი კითხვები',
-                          `გაეცი პასუხი ${answeredCount}/${totalCount} კითხვას. მაინც დავასრულოთ ტესტი?`,
+                          'ყველა კითხვა სავალდებულოა',
+                          `პასუხი გაცემული გაქვს ${answeredCount}/${totalCount} კითხვაზე. დარჩენილია ${missingCount} შეუვსებელი კითხვა — ტესტის დასასრულებლად უპასუხე ყველა კითხვას.`,
                           [
-                            { text: 'დაბრუნება', style: 'cancel' },
                             {
-                              text: 'დასრულება',
-                              onPress: () => triggerAutoSubmit(false, strikeRef.current),
+                              text: 'შეუვსებელზე გადასვლა',
+                              onPress: () => {
+                                if (firstUnansweredIdx >= 0) {
+                                  setCurrentIndex(firstUnansweredIdx);
+                                  persistProgress(answers, firstUnansweredIdx);
+                                }
+                              },
                             },
                           ]
                         );
@@ -772,7 +928,9 @@ export function QuizTab({ courseId, lessonId, onExamStateChange }: QuizTabProps)
                       <ActivityIndicator color={colors.white} size="small" />
                     ) : (
                       <Text style={[styles.navText, { color: colors.white }]}>
-                        ტესტის დასრულება
+                        {answeredCount < totalCount
+                          ? `დასრულება (${answeredCount}/${totalCount})`
+                          : 'ტესტის დასრულება'}
                       </Text>
                     )}
                   </Pressable>
@@ -992,6 +1150,29 @@ const createStyles = (colors: ThemePalette) =>
     },
     nextBtn: { backgroundColor: colors.violet, borderColor: colors.violet },
     submitBtn: { backgroundColor: colors.emerald, borderColor: colors.emerald },
+    submitBtnLocked: { backgroundColor: colors.textMuted, borderColor: colors.textMuted },
+    qNavRow: { flexDirection: 'row', gap: 7, paddingVertical: 2 },
+    qNavPill: {
+      width: 30,
+      height: 30,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    qNavPillAnswered: {
+      backgroundColor: colors.emeraldBg,
+      borderColor: colors.emerald,
+    },
+    qNavPillCurrent: {
+      backgroundColor: colors.violet,
+      borderColor: colors.violet,
+    },
+    qNavPillText: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
+    qNavPillTextAnswered: { color: colors.emerald, fontWeight: '800' },
+    qNavPillTextCurrent: { color: colors.white, fontWeight: '800' },
     navBtnDisabled: { opacity: 0.45 },
     navText: { fontSize: 14, fontWeight: '800', color: colors.textPrimary },
     resultHero: {
