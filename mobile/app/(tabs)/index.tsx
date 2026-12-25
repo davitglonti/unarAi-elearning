@@ -1,11 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -17,10 +20,12 @@ import {
   Clock,
   Compass,
   Crown,
+  Gift,
   Lightbulb,
   Newspaper,
   Play,
   Sparkles,
+  User as UserIcon,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
@@ -32,33 +37,70 @@ import { playSound } from '@/src/services/sounds';
 import { colors } from '@/src/theme/colors';
 import type { CareerTrackSummary, CourseItem, MyCourse } from '@/src/types/api';
 
-const DAILY_TIPS: { title: string; body: string }[] = [
+interface DailyTipSlide {
+  badge: string;
+  title: string;
+  body: string;
+  gradient: [string, string, string];
+  accent: string;
+}
+
+const DAILY_TIPS: DailyTipSlide[] = [
   {
+    badge: 'დღის რჩევა',
     title: '20-წუთიანი ფოკუსის წესი',
     body: 'ყოველდღე თუნდაც 1 მოკლე ლექციის ყურება და 5 ფლეშქარდის გამეორება უფრო ეფექტურია, ვიდრე კვირაში ერთხელ 3 საათი.',
+    gradient: ['#150D2E', '#0B0719', '#2A135E'],
+    accent: '#FCD34D',
   },
   {
+    badge: 'პროდუქტიულობა',
     title: 'ისწავლე გზაში ფონური აუდიოთი',
     body: 'ჩართე ფონური აუდიო რეჟიმი და მოუსმინე ლექციებს სეირნობის ან ტრანსპორტში მგზავრობისას.',
+    gradient: ['#0B1726', '#0A0F1F', '#1B3A5C'],
+    accent: '#6FFBBE',
   },
   {
+    badge: 'მეხსიერება',
     title: 'გადახედე კონსპექტებს ძილის წინ',
-    body: 'ტვინი ახალ ინფორმაციას საუკეთესოდ ძილის დროს ამაგრებს — 5 წუთიანი გამეორება მეხსიერებას აორმაგებს.',
+    body: 'ტვინი ახალ ინფორმაციას საუკეთესოდ ძილის დროს ამაგრებს — 5-წუთიანი გამეორება შედეგს აორმაგებს.',
+    gradient: ['#1B102E', '#0E071B', '#4C1D95'],
+    accent: '#C4B5FD',
   },
   {
+    badge: 'სწავლის მეთოდი',
     title: 'გამოიყენე აქტიური გახსენება',
-    body: 'სანამ ლექციას ხელახლა ჩართავ, ეცადე 1 წინადადებით გაიხსენო მისი მთავარი იდეა.',
+    body: 'სანამ ლექციას ხელახლა ჩართავ, ეცადე 1 წინადადებით გაიხსენო მისი მთავარი იდეა და პრაქტიკული დასკვნა.',
+    gradient: ['#0C1D1A', '#071412', '#134E4A'],
+    accent: '#5EEAD4',
   },
   {
-    title: 'დაყავი დიდი მიზანი პატარა ნაბიჯებად',
-    body: 'კარიერული ტრეკი გაჩვენებს ზუსტ თანმიმდევრობას — მიჰყევი ეტაპობრივად და არ გადახტე.',
+    badge: 'კარიერა',
+    title: 'დაყავი დიდი მიზანი ნაბიჯებად',
+    body: 'კარიერული ტრეკი გაჩვენებს ზუსტ თანმიმდევრობას — მიჰყევი ეტაპობრივად და აღნიშნე ყოველი დასრულებული მოდული.',
+    gradient: ['#231120', '#120813', '#581C87'],
+    accent: '#F9A8D4',
   },
 ];
+
+interface InstructorPreview {
+  id: string;
+  name: string;
+  avatar?: string | null;
+  coursesCount: number;
+  specialty: string;
+}
 
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const { palette } = useTheme();
+  const { palette, reducedMotion } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+
+  const slideWidth = Math.max(280, windowWidth - 32);
+  const carouselRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [activeTipIndex, setActiveTipIndex] = useState(0);
+  const userInteractingRef = useRef(false);
 
   const coursesQuery = useQuery({
     queryKey: ['my-courses'],
@@ -78,6 +120,7 @@ export default function HomeScreen() {
   });
 
   const courses = coursesQuery.data || [];
+  const allCatalogCourses = recommendedQuery.data || [];
   const tracks = (tracksQuery.data || []).slice(0, 4);
   const hasProAccess = Boolean(user?.isSubscribed || user?.hasActiveOrganizationAccess);
 
@@ -88,19 +131,89 @@ export default function HomeScreen() {
     return inProgress || courses.find((c) => !c.isCompleted) || null;
   }, [courses]);
 
+  const quickCategories = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const c of allCatalogCourses) {
+      const name = (c.categoryName || '').trim();
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        list.push(name);
+      }
+      if (list.length >= 6) break;
+    }
+    return list;
+  }, [allCatalogCourses]);
+
   const recommendedCourses = useMemo(() => {
     const enrolledIds = new Set(courses.map((c) => c.courseId));
-    const list = recommendedQuery.data || [];
-    const filtered = list.filter((c) => !enrolledIds.has(c.id));
-    return (filtered.length > 0 ? filtered : list).slice(0, 6);
-  }, [courses, recommendedQuery.data]);
+    const filtered = allCatalogCourses.filter((c) => !enrolledIds.has(c.id));
+    return (filtered.length > 0 ? filtered : allCatalogCourses).slice(0, 6);
+  }, [courses, allCatalogCourses]);
 
-  const dailyTip = useMemo(() => {
-    const day = new Date().getDate();
-    return DAILY_TIPS[day % DAILY_TIPS.length];
-  }, []);
+  const freeCourses = useMemo(
+    () => allCatalogCourses.filter((c) => c.price === 0).slice(0, 6),
+    [allCatalogCourses]
+  );
+
+  const topInstructors = useMemo<InstructorPreview[]>(() => {
+    const map = new Map<string, InstructorPreview>();
+    for (const c of allCatalogCourses) {
+      if (!c.instructorId || !c.instructorName) continue;
+      const existing = map.get(c.instructorId);
+      if (existing) {
+        existing.coursesCount += 1;
+      } else {
+        map.set(c.instructorId, {
+          id: c.instructorId,
+          name: c.instructorName,
+          avatar: c.instructorAvatar,
+          coursesCount: 1,
+          specialty: c.categoryName || 'ინსტრუქტორი',
+        });
+      }
+    }
+    return Array.from(map.values())
+      .sort((a, b) => b.coursesCount - a.coursesCount)
+      .slice(0, 6);
+  }, [allCatalogCourses]);
 
   const featuredPosts = useMemo(() => BLOG_POSTS.slice(0, 4), []);
+
+  // Gentle auto-advance for the Daily Tips carousel (paused during drag or reducedMotion)
+  useEffect(() => {
+    if (reducedMotion || DAILY_TIPS.length <= 1) return;
+    const timer = setInterval(() => {
+      if (userInteractingRef.current) return;
+      setActiveTipIndex((prev) => {
+        const next = (prev + 1) % DAILY_TIPS.length;
+        carouselRef.current?.scrollTo({
+          x: next * slideWidth,
+          animated: true,
+        });
+        return next;
+      });
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [reducedMotion, slideWidth]);
+
+  const handleTipScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = e.nativeEvent.contentOffset.x;
+    const nextIdx = Math.round(offsetX / slideWidth);
+    if (nextIdx >= 0 && nextIdx < DAILY_TIPS.length) {
+      setActiveTipIndex(nextIdx);
+    }
+    userInteractingRef.current = false;
+  };
+
+  const goToTip = (index: number) => {
+    playSound('tap');
+    setActiveTipIndex(index);
+    carouselRef.current?.scrollTo({
+      x: index * slideWidth,
+      animated: !reducedMotion,
+    });
+  };
 
   const onRefresh = () => {
     coursesQuery.refetch();
@@ -136,11 +249,27 @@ export default function HomeScreen() {
     } as never);
   };
 
+  const openInstructor = (instructor: InstructorPreview) => {
+    playSound('tap');
+    router.push({
+      pathname: '/instructor/[id]',
+      params: { id: instructor.id, name: instructor.name },
+    } as never);
+  };
+
   const openBlogPost = (post: BlogPost) => {
     playSound('tap');
     router.push({
       pathname: '/blog/[slug]',
       params: { slug: post.slug, title: post.title },
+    } as never);
+  };
+
+  const openExploreCategory = (params?: { category?: string; free?: string }) => {
+    playSound('tap');
+    router.push({
+      pathname: '/(tabs)/explore',
+      ...(params ? { params } : {}),
     } as never);
   };
 
@@ -210,23 +339,104 @@ export default function HomeScreen() {
           </Pressable>
         )}
 
-        {/* Daily Learning Tip Card */}
-        <LinearGradient
-          colors={['#150D2E', '#0B0719', '#2A135E']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.tipCard}
-        >
-          <View style={styles.tipTop}>
-            <View style={styles.tipBadge}>
-              <Lightbulb size={13} color="#FCD34D" />
-              <Text style={styles.tipBadgeText}>დღის რჩევა</Text>
-            </View>
-            <Sparkles size={15} color="#6FFBBE" />
+        {/* Quick Category Chips */}
+        {(quickCategories.length > 0 || freeCourses.length > 0) && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipsRail}
+          >
+            <Pressable
+              style={({ pressed }) => [
+                styles.catChip,
+                { backgroundColor: palette.emeraldBg, borderColor: 'rgba(16,185,129,0.28)' },
+                pressed && { opacity: 0.85 },
+              ]}
+              onPress={() => openExploreCategory({ free: '1' })}
+            >
+              <Gift size={13} color={palette.emerald} />
+              <Text style={[styles.catChipText, { color: palette.emerald }]}>
+                უფასო
+              </Text>
+            </Pressable>
+            {quickCategories.map((cat) => (
+              <Pressable
+                key={cat}
+                style={({ pressed }) => [
+                  styles.catChip,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                  pressed && { opacity: 0.85 },
+                ]}
+                onPress={() => openExploreCategory({ category: cat })}
+              >
+                <Text style={[styles.catChipText, { color: palette.textPrimary }]}>
+                  {cat}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+
+        {/* Swipeable Daily Learning Tips Carousel */}
+        <View style={styles.carouselWrap}>
+          <ScrollView
+            ref={carouselRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={slideWidth}
+            snapToAlignment="center"
+            onScrollBeginDrag={() => {
+              userInteractingRef.current = true;
+            }}
+            onMomentumScrollEnd={handleTipScrollEnd}
+            onScrollEndDrag={handleTipScrollEnd}
+          >
+            {DAILY_TIPS.map((tip, idx) => (
+              <LinearGradient
+                key={tip.title}
+                colors={tip.gradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[styles.tipCard, { width: slideWidth }]}
+              >
+                <View style={styles.tipTop}>
+                  <View style={styles.tipBadge}>
+                    <Lightbulb size={13} color={tip.accent} />
+                    <Text style={[styles.tipBadgeText, { color: tip.accent }]}>
+                      {tip.badge}
+                    </Text>
+                  </View>
+                  <Text style={styles.tipCounter}>
+                    {idx + 1} / {DAILY_TIPS.length}
+                  </Text>
+                </View>
+                <Text style={styles.tipTitle}>{tip.title}</Text>
+                <Text style={styles.tipBody}>{tip.body}</Text>
+              </LinearGradient>
+            ))}
+          </ScrollView>
+
+          <View style={styles.dotsRow}>
+            {DAILY_TIPS.map((tip, idx) => {
+              const active = idx === activeTipIndex;
+              return (
+                <Pressable
+                  key={tip.title}
+                  onPress={() => goToTip(idx)}
+                  hitSlop={8}
+                  style={[
+                    styles.dot,
+                    active
+                      ? [styles.dotActive, { backgroundColor: palette.violet }]
+                      : { backgroundColor: palette.border },
+                  ]}
+                />
+              );
+            })}
           </View>
-          <Text style={styles.tipTitle}>{dailyTip.title}</Text>
-          <Text style={styles.tipBody}>{dailyTip.body}</Text>
-        </LinearGradient>
+        </View>
 
         {/* Recommended Courses (Reader App safe — no prices) */}
         {recommendedCourses.length > 0 && (
@@ -237,10 +447,7 @@ export default function HomeScreen() {
               </Text>
               <Pressable
                 style={styles.sectionLink}
-                onPress={() => {
-                  playSound('tap');
-                  router.push('/(tabs)/explore' as never);
-                }}
+                onPress={() => openExploreCategory()}
               >
                 <Text style={[styles.sectionLinkText, { color: palette.violet }]}>
                   ყველა
@@ -313,6 +520,83 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* Free Courses Rail (great for onboarding & non-Pro users) */}
+        {freeCourses.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionHeaderLeft}>
+                <Gift size={16} color={palette.emerald} />
+                <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+                  უფასო კურსები
+                </Text>
+              </View>
+              <Pressable
+                style={styles.sectionLink}
+                onPress={() => openExploreCategory({ free: '1' })}
+              >
+                <Text style={[styles.sectionLinkText, { color: palette.emerald }]}>
+                  ყველა
+                </Text>
+                <ChevronRight size={14} color={palette.emerald} />
+              </Pressable>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalRail}
+            >
+              {freeCourses.map((course) => {
+                const thumb = resolveBackendUrl(course.thumbnailUrl);
+                return (
+                  <Pressable
+                    key={`free-${course.id}`}
+                    style={({ pressed }) => [
+                      styles.miniCard,
+                      { backgroundColor: palette.card, borderColor: palette.border },
+                      pressed && { opacity: 0.9 },
+                    ]}
+                    onPress={() => openCourseDetails(course)}
+                  >
+                    <View style={styles.miniThumbWrap}>
+                      {thumb ? (
+                        <Image
+                          source={{ uri: thumb }}
+                          style={styles.miniThumb}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <LinearGradient
+                          colors={['#064E3B', '#10B981']}
+                          style={[styles.miniThumb, styles.thumbPlaceholder]}
+                        >
+                          <Gift size={20} color={colors.white} />
+                        </LinearGradient>
+                      )}
+                      <View style={styles.freeTag}>
+                        <Text style={styles.freeTagText}>უფასო</Text>
+                      </View>
+                    </View>
+                    <View style={styles.miniBody}>
+                      <Text
+                        style={[styles.miniTitle, { color: palette.textPrimary }]}
+                        numberOfLines={2}
+                      >
+                        {course.title}
+                      </Text>
+                      <Text
+                        style={[styles.miniMeta, { color: palette.textMuted }]}
+                        numberOfLines={1}
+                      >
+                        {course.instructorName || course.level || 'UnarAi'}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+
         {/* Career Tracks Rail */}
         {tracks.length > 0 && (
           <View style={styles.section}>
@@ -322,10 +606,7 @@ export default function HomeScreen() {
               </Text>
               <Pressable
                 style={styles.sectionLink}
-                onPress={() => {
-                  playSound('tap');
-                  router.push('/(tabs)/explore' as never);
-                }}
+                onPress={() => openExploreCategory()}
               >
                 <Compass size={13} color={palette.violet} />
                 <Text style={[styles.sectionLinkText, { color: palette.violet }]}>
@@ -348,7 +629,12 @@ export default function HomeScreen() {
                   ]}
                   onPress={() => openTrack(track)}
                 >
-                  <View style={[styles.trackLevelPill, { backgroundColor: palette.violetLight }]}>
+                  <View
+                    style={[
+                      styles.trackLevelPill,
+                      { backgroundColor: palette.violetLight },
+                    ]}
+                  >
                     <Text style={[styles.trackLevelText, { color: palette.violet }]}>
                       {track.level || 'ტრეკი'}
                     </Text>
@@ -371,10 +657,71 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* Top Instructors Rail */}
+        {topInstructors.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+                ინსტრუქტორები
+              </Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalRail}
+            >
+              {topInstructors.map((inst) => {
+                const avatarUri = resolveBackendUrl(inst.avatar);
+                return (
+                  <Pressable
+                    key={inst.id}
+                    style={({ pressed }) => [
+                      styles.instructorCard,
+                      { backgroundColor: palette.card, borderColor: palette.border },
+                      pressed && { opacity: 0.9 },
+                    ]}
+                    onPress={() => openInstructor(inst)}
+                  >
+                    {avatarUri ? (
+                      <Image
+                        source={{ uri: avatarUri }}
+                        style={styles.instructorAvatar}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View
+                        style={[
+                          styles.instructorAvatar,
+                          styles.instructorAvatarFallback,
+                          { backgroundColor: palette.violetLight },
+                        ]}
+                      >
+                        <UserIcon size={22} color={palette.violet} />
+                      </View>
+                    )}
+                    <Text
+                      style={[styles.instructorName, { color: palette.textPrimary }]}
+                      numberOfLines={1}
+                    >
+                      {inst.name}
+                    </Text>
+                    <Text
+                      style={[styles.instructorMeta, { color: palette.textMuted }]}
+                      numberOfLines={1}
+                    >
+                      {inst.coursesCount} კურსი
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+
         {/* Blog & Study Tips Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <View style={styles.blogHeaderLeft}>
+            <View style={styles.sectionHeaderLeft}>
               <Newspaper size={17} color={palette.violet} />
               <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
                 ბლოგი და სტატიები
@@ -495,10 +842,7 @@ export default function HomeScreen() {
             </View>
             <Pressable
               style={styles.proBenefitsBtn}
-              onPress={() => {
-                playSound('tap');
-                router.push('/(tabs)/explore' as never);
-              }}
+              onPress={() => openExploreCategory()}
             >
               <Text style={styles.proBenefitsBtnText}>
                 საჩვენებელი ლექციების ნახვა
@@ -519,7 +863,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   greetingSub: {
     fontSize: 12,
@@ -550,7 +894,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   quickResumeIcon: {
     width: 36,
@@ -568,13 +912,29 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
   },
+  chipsRail: { gap: 8, paddingBottom: 14, paddingRight: 6 },
+  catChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  catChipText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  carouselWrap: { marginBottom: 18 },
   tipCard: {
     borderRadius: 22,
     padding: 16,
-    marginBottom: 18,
     borderWidth: 1,
     borderColor: 'rgba(168,85,247,0.28)',
     gap: 6,
+    minHeight: 138,
+    justifyContent: 'center',
   },
   tipTop: {
     flexDirection: 'row',
@@ -586,25 +946,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(245,158,11,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.1)',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
   },
   tipBadgeText: {
-    color: '#FCD34D',
     fontSize: 11,
     fontWeight: '800',
   },
+  tipCounter: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
   tipTitle: {
     color: colors.white,
-    fontSize: 16,
+    fontSize: 16.5,
     fontWeight: '800',
   },
   tipBody: {
-    color: 'rgba(255,255,255,0.78)',
+    color: 'rgba(255,255,255,0.82)',
     fontSize: 13,
     lineHeight: 19,
+  },
+  dotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 10,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 999,
+  },
+  dotActive: {
+    width: 20,
+    height: 6,
+    borderRadius: 999,
   },
   section: { marginBottom: 20 },
   sectionHeader: {
@@ -613,7 +994,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 10,
   },
-  blogHeaderLeft: {
+  sectionHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
@@ -673,6 +1054,33 @@ const styles = StyleSheet.create({
   trackLevelText: { fontSize: 11, fontWeight: '800' },
   trackTitle: { fontSize: 14.5, fontWeight: '800', lineHeight: 20, minHeight: 40 },
   trackMeta: { fontSize: 12, fontWeight: '600' },
+  instructorCard: {
+    width: 124,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 12,
+    alignItems: 'center',
+    gap: 6,
+  },
+  instructorAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    marginBottom: 2,
+  },
+  instructorAvatarFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  instructorName: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  instructorMeta: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
   blogList: { gap: 10 },
   blogCard: {
     flexDirection: 'row',

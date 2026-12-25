@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -95,9 +95,21 @@ export default function ExploreScreen() {
   const [freeOnly, setFreeOnly] = useState(false);
   const [sortBy, setSortBy] = useState('popular');
 
+  const params = useLocalSearchParams<{ category?: string; free?: string }>();
+
   // Modals
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [sortModalOpen, setSortModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (params.free === '1') {
+      setFreeOnly(true);
+      setSelectedCategory('All');
+    } else if (params.category && typeof params.category === 'string') {
+      setSelectedCategory(params.category);
+      setFreeOnly(false);
+    }
+  }, [params.category, params.free]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
