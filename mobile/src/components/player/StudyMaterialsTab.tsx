@@ -13,11 +13,9 @@ import {
   BookOpen,
   BookOpenCheck,
   CheckCircle2,
-  Clock,
   Code2,
   Layers,
   Lightbulb,
-  Play,
   RotateCw,
   Sparkles,
   XCircle,
@@ -33,23 +31,15 @@ import type {
   LessonCheatSheet,
   LessonStudyMaterials,
 } from '@/src/types/api';
-import {
-  findActiveTimestampIndex,
-  parseTimestampToSeconds,
-} from '@/src/utils/timestamps';
 
 interface StudyMaterialsTabProps {
   lessonId: string;
   contentText?: string | null;
-  currentTimeSeconds?: number;
-  onSeek?: (seconds: number) => void;
 }
 
 export function StudyMaterialsTab({
   lessonId,
   contentText,
-  currentTimeSeconds = 0,
-  onSeek,
 }: StudyMaterialsTabProps) {
   const queryClient = useQueryClient();
   const { palette: colors } = useTheme();
@@ -115,7 +105,6 @@ export function StudyMaterialsTab({
   const keyTerms = studyMaterials?.keyTerms || [];
   const keyItems = cheatSheet?.keyItems || [];
   const quickRules = cheatSheet?.quickRules || [];
-  const timestamps = analysis?.keyTimestamps || [];
 
   const hasAnything = Boolean(
     contentText ||
@@ -127,7 +116,6 @@ export function StudyMaterialsTab({
       keyTerms.length ||
       keyItems.length ||
       quickRules.length ||
-      timestamps.length ||
       flashcards.length
   );
 
@@ -143,75 +131,8 @@ export function StudyMaterialsTab({
     );
   }
 
-  const parsedTimestamps = timestamps.map((ts) => ({
-    ...ts,
-    seconds: parseTimestampToSeconds(ts.timestamp),
-  }));
-  const activeTimestampIdx = findActiveTimestampIndex(parsedTimestamps, currentTimeSeconds);
-
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
-      {/* 0. Key Video Timestamps (Top for quick navigation + live seek) */}
-      {parsedTimestamps.length > 0 && (
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Clock size={17} color={colors.violet} />
-            <Text style={styles.cardTitle}>
-              მნიშვნელოვანი მომენტები ({parsedTimestamps.length})
-            </Text>
-          </View>
-          {parsedTimestamps.map((ts, idx) => {
-            const isActive = idx === activeTimestampIdx;
-            const canSeek = ts.seconds !== null && Boolean(onSeek);
-            return (
-              <Pressable
-                key={idx}
-                disabled={!canSeek}
-                onPress={() => {
-                  if (ts.seconds !== null && onSeek) {
-                    onSeek(ts.seconds);
-                  }
-                }}
-                style={({ pressed }) => [
-                  styles.tsRow,
-                  isActive && styles.tsRowActive,
-                  pressed && canSeek && { opacity: 0.8 },
-                ]}
-              >
-                <View style={[styles.tsBadge, isActive && styles.tsBadgeActive]}>
-                  {canSeek && (
-                    <Play
-                      size={10}
-                      color={isActive ? colors.white : colors.violet}
-                      fill={isActive ? colors.white : colors.violet}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      styles.tsBadgeText,
-                      isActive && { color: colors.white },
-                    ]}
-                  >
-                    {ts.timestamp}
-                  </Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={[
-                      styles.tsTitle,
-                      isActive && { color: colors.violet },
-                    ]}
-                  >
-                    {ts.title}
-                  </Text>
-                  {ts.note ? <Text style={styles.tsNote}>{ts.note}</Text> : null}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-
       {/* 1. Lesson Summary / Content Text */}
       {(analysis?.summary || contentText) && (
         <View style={styles.card}>

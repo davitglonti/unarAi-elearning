@@ -1259,7 +1259,7 @@ export default function CoursePlayerScreen() {
     thumbnailUrl?: string;
   }>();
   const { token, user } = useAuth();
-  const { palette } = useTheme();
+  const { palette, isDark } = useTheme();
   const {
     downloads,
     activeProgress,
@@ -1987,40 +1987,6 @@ export default function CoursePlayerScreen() {
             </View>
           )}
 
-          {activeLesson && parsedChapters.length > 0 && activeChapter && (
-            <Pressable
-              style={({ pressed }) => [
-                styles.chapterBar,
-                {
-                  backgroundColor: palette.violetLight,
-                  borderBottomColor: palette.border,
-                },
-                pressed && { opacity: 0.82 },
-              ]}
-              onPress={() => {
-                playSound('tap');
-                setChaptersSheetOpen(true);
-              }}
-            >
-              <View style={[styles.chapterBarBadge, { backgroundColor: palette.violet }]}>
-                <Clock size={11} color="#FFFFFF" />
-                <Text style={styles.chapterBarTime}>{activeChapter.timestamp}</Text>
-              </View>
-              <Text
-                style={[styles.chapterBarTitle, { color: palette.textPrimary }]}
-                numberOfLines={1}
-              >
-                {activeChapter.title}
-              </Text>
-              <View style={styles.chapterBarRight}>
-                <Text style={[styles.chapterBarCount, { color: palette.violet }]}>
-                  {activeChapterIdx >= 0 ? activeChapterIdx + 1 : 1}/{parsedChapters.length}
-                </Text>
-                <ChevronDown size={15} color={palette.violet} />
-              </View>
-            </Pressable>
-          )}
-
           {/* Scrollable 5-Tab Study Studio Bar */}
           <View
             style={[
@@ -2174,9 +2140,15 @@ export default function CoursePlayerScreen() {
                             styles.lessonRow,
                             {
                               backgroundColor: isSelected
-                                ? palette.violet
+                                ? isDark
+                                  ? '#2A1E4D'
+                                  : palette.violet
                                 : palette.card,
-                              borderColor: isSelected ? palette.violet : palette.border,
+                              borderColor: isSelected
+                                ? isDark
+                                  ? 'rgba(167, 139, 250, 0.35)'
+                                  : palette.violet
+                                : palette.border,
                               opacity: unlocked ? 1 : 0.6,
                             },
                             isSelected && parsedChapters.length > 0 && {
@@ -2198,7 +2170,11 @@ export default function CoursePlayerScreen() {
                           }}
                         >
                           {isSelected ? (
-                            <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
+                            <Play
+                              size={16}
+                              color={isDark ? '#C4B5FD' : '#FFFFFF'}
+                              fill={isDark ? '#C4B5FD' : '#FFFFFF'}
+                            />
                           ) : lesson.isCompleted ? (
                             <CheckCircle2 size={18} color={palette.emerald} />
                           ) : !unlocked ? (
@@ -2217,7 +2193,7 @@ export default function CoursePlayerScreen() {
                                       ? '#FFFFFF'
                                       : palette.textPrimary,
                                 },
-                                isSelected && { fontWeight: '800' },
+                                isSelected && { fontWeight: '700' },
                               ]}
                             >
                               {lesson.title}
@@ -2227,7 +2203,9 @@ export default function CoursePlayerScreen() {
                                 styles.lessonRowSub,
                                 {
                                   color: isSelected
-                                    ? 'rgba(255,255,255,0.82)'
+                                    ? isDark
+                                      ? 'rgba(196, 181, 253, 0.78)'
+                                      : 'rgba(255,255,255,0.82)'
                                     : palette.textMuted,
                                 },
                               ]}
@@ -2247,14 +2225,18 @@ export default function CoursePlayerScreen() {
                                 styles.rowDownloadBtn,
                                 {
                                   backgroundColor: isSelected
-                                    ? 'rgba(255,255,255,0.2)'
+                                    ? isDark
+                                      ? 'rgba(167, 139, 250, 0.14)'
+                                      : 'rgba(255,255,255,0.2)'
                                     : downloaded
                                       ? palette.emeraldBg
                                       : pct !== null
                                         ? palette.violetLight
                                         : palette.surface,
                                   borderColor: isSelected
-                                    ? 'rgba(255,255,255,0.35)'
+                                    ? isDark
+                                      ? 'rgba(167, 139, 250, 0.3)'
+                                      : 'rgba(255,255,255,0.35)'
                                     : downloaded
                                       ? palette.emerald
                                       : palette.border,
@@ -2270,7 +2252,7 @@ export default function CoursePlayerScreen() {
                                 <Text
                                   style={[
                                     styles.rowDownloadPct,
-                                    { color: isSelected ? '#FFFFFF' : palette.violet },
+                                    { color: isSelected ? '#E9D5FF' : palette.violet },
                                   ]}
                                 >
                                   {pct}%
@@ -2278,12 +2260,12 @@ export default function CoursePlayerScreen() {
                               ) : downloaded ? (
                                 <CheckCircle2
                                   size={15}
-                                  color={isSelected ? '#FFFFFF' : palette.emerald}
+                                  color={isSelected ? '#6EE7B7' : palette.emerald}
                                 />
                               ) : (
                                 <Download
                                   size={15}
-                                  color={isSelected ? '#FFFFFF' : palette.textSecondary}
+                                  color={isSelected ? '#DDD6FE' : palette.textSecondary}
                                 />
                               )}
                             </Pressable>
@@ -2296,8 +2278,12 @@ export default function CoursePlayerScreen() {
                             style={[
                               styles.inlineMomentsCard,
                               {
-                                backgroundColor: palette.violetLight,
-                                borderColor: palette.violet,
+                                backgroundColor: isDark
+                                  ? 'rgba(255, 255, 255, 0.03)'
+                                  : '#F8F7FC',
+                                borderColor: isDark
+                                  ? 'rgba(167, 139, 250, 0.22)'
+                                  : '#DDD6FE',
                               },
                             ]}
                           >
@@ -2309,20 +2295,29 @@ export default function CoursePlayerScreen() {
                               }}
                             >
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                <Clock size={14} color={palette.violet} />
+                                <Clock
+                                  size={14}
+                                  color={isDark ? '#C4B5FD' : palette.violet}
+                                />
                                 <Text
                                   style={[
                                     styles.inlineMomentsTitle,
-                                    { color: palette.violet },
+                                    { color: isDark ? '#DDD6FE' : palette.violet },
                                   ]}
                                 >
                                   მთავარი მომენტები ({parsedChapters.length})
                                 </Text>
                               </View>
                               {momentsExpanded ? (
-                                <ChevronUp size={16} color={palette.violet} />
+                                <ChevronUp
+                                  size={16}
+                                  color={isDark ? '#C4B5FD' : palette.violet}
+                                />
                               ) : (
-                                <ChevronDown size={16} color={palette.violet} />
+                                <ChevronDown
+                                  size={16}
+                                  color={isDark ? '#C4B5FD' : palette.violet}
+                                />
                               )}
                             </Pressable>
 
@@ -2337,9 +2332,15 @@ export default function CoursePlayerScreen() {
                                       style={({ pressed }) => [
                                         styles.inlineMomentRow,
                                         {
-                                          backgroundColor: palette.card,
+                                          backgroundColor: isActiveMoment
+                                            ? isDark
+                                              ? 'rgba(139, 92, 246, 0.14)'
+                                              : palette.violetLight
+                                            : palette.card,
                                           borderColor: isActiveMoment
-                                            ? palette.violet
+                                            ? isDark
+                                              ? 'rgba(167, 139, 250, 0.45)'
+                                              : palette.violet
                                             : palette.border,
                                         },
                                         pressed && { opacity: 0.85 },
@@ -2351,8 +2352,12 @@ export default function CoursePlayerScreen() {
                                             styles.inlineMomentBadge,
                                             {
                                               backgroundColor: isActiveMoment
-                                                ? palette.violet
-                                                : palette.violetLight,
+                                                ? isDark
+                                                  ? '#5B21B6'
+                                                  : palette.violet
+                                                : isDark
+                                                  ? 'rgba(167, 139, 250, 0.14)'
+                                                  : palette.violetLight,
                                             },
                                           ]}
                                         >
@@ -2362,7 +2367,9 @@ export default function CoursePlayerScreen() {
                                               {
                                                 color: isActiveMoment
                                                   ? '#FFFFFF'
-                                                  : palette.violet,
+                                                  : isDark
+                                                    ? '#C4B5FD'
+                                                    : palette.violet,
                                               },
                                             ]}
                                           >
@@ -2374,7 +2381,9 @@ export default function CoursePlayerScreen() {
                                             styles.inlineMomentRowTitle,
                                             {
                                               color: isActiveMoment
-                                                ? palette.violet
+                                                ? isDark
+                                                  ? '#EDE9FE'
+                                                  : palette.violet
                                                 : palette.textPrimary,
                                             },
                                           ]}
@@ -2424,8 +2433,6 @@ export default function CoursePlayerScreen() {
               key={activeLesson.id}
               lessonId={activeLesson.id}
               contentText={activeLesson.contentText}
-              currentTimeSeconds={currentSeconds}
-              onSeek={handleSeekToTimestamp}
             />
           )}
 
