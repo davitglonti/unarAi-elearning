@@ -1,6 +1,7 @@
 import React, { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
+  Linking,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -13,17 +14,23 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as WebBrowser from 'expo-web-browser';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Briefcase,
   CheckCircle2,
   ChevronRight,
   Clock,
   Compass,
   Crown,
+  ExternalLink,
+  FileText,
   Gift,
   Lightbulb,
+  Mic,
   Newspaper,
   Play,
+  ShieldCheck,
   Sparkles,
   User as UserIcon,
 } from 'lucide-react-native';
@@ -657,6 +664,74 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* UnarHire Career AI Studio Showcase */}
+        <LinearGradient
+          colors={['#0B0719', '#141033', '#0D2E2A']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.unarHireCard}
+        >
+          <View style={styles.unarHireHeader}>
+            <View style={styles.unarHireBadge}>
+              <Briefcase size={12} color="#C4B5FD" />
+              <Text style={styles.unarHireBadgeText}>UNARHIRE • AI სტუდია</Text>
+            </View>
+            <View style={styles.unarHireWebPill}>
+              <Text style={styles.unarHireWebPillText}>ვებზე</Text>
+            </View>
+          </View>
+
+          <Text style={styles.unarHireTitle}>
+            სწავლიდან რეალურ დასაქმებამდე
+          </Text>
+          <Text style={styles.unarHireSub}>
+            ატვირთე CV, გაიარე ცოცხალი ხმოვანი ტექნიკური გასაუბრება AI ინტერვიუერთან და მიიღე ვერიფიცირებული UnarPass პროფილი.
+          </Text>
+
+          <View style={styles.unarHireFeatures}>
+            <View style={styles.unarHireFeatureRow}>
+              <View style={styles.unarHireIconBox}>
+                <Mic size={14} color="#C4B5FD" />
+              </View>
+              <Text style={styles.unarHireFeatureText}>
+                ცოცხალი AI ხმოვანი გასაუბრება (ქართ. / ინგ.)
+              </Text>
+            </View>
+            <View style={styles.unarHireFeatureRow}>
+              <View style={styles.unarHireIconBox}>
+                <ShieldCheck size={14} color="#6FFBBE" />
+              </View>
+              <Text style={styles.unarHireFeatureText}>
+                Readiness Scorecard & ვერიფიცირებული UnarPass
+              </Text>
+            </View>
+            <View style={styles.unarHireFeatureRow}>
+              <View style={styles.unarHireIconBox}>
+                <FileText size={14} color="#FCD34D" />
+              </View>
+              <Text style={styles.unarHireFeatureText}>
+                AI CV ანალიზი და პარტნიორი ვაკანსიები
+              </Text>
+            </View>
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.unarHireBtn,
+              pressed && { opacity: 0.9 },
+            ]}
+            onPress={() => {
+              playSound('tap');
+              WebBrowser.openBrowserAsync('https://unarai.com/unarhire').catch(() => {
+                Linking.openURL('https://unarai.com/unarhire').catch(() => {});
+              });
+            }}
+          >
+            <Text style={styles.unarHireBtnText}>გაიგე მეტი UnarHire-ზე</Text>
+            <ExternalLink size={14} color={colors.white} />
+          </Pressable>
+        </LinearGradient>
+
         {/* Top Instructors Rail */}
         {topInstructors.length > 0 && (
           <View style={styles.section}>
@@ -1163,6 +1238,91 @@ const styles = StyleSheet.create({
   },
   proBenefitsBtnText: {
     color: colors.obsidian,
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  unarHireCard: {
+    borderRadius: 22,
+    padding: 16,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(111,251,190,0.22)',
+    gap: 10,
+  },
+  unarHireHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  unarHireBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(124,58,237,0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(196,181,253,0.35)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  unarHireBadgeText: {
+    color: '#DDD6FE',
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  unarHireWebPill: {
+    backgroundColor: 'rgba(111,251,190,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(111,251,190,0.3)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  unarHireWebPillText: {
+    color: '#6FFBBE',
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  unarHireTitle: {
+    color: colors.white,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  unarHireSub: {
+    color: 'rgba(255,255,255,0.78)',
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  unarHireFeatures: { gap: 8, marginTop: 2 },
+  unarHireFeatureRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  unarHireIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unarHireFeatureText: {
+    flex: 1,
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  unarHireBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#6C2BFF',
+    paddingVertical: 11,
+    borderRadius: 12,
+    marginTop: 4,
+  },
+  unarHireBtnText: {
+    color: colors.white,
     fontSize: 13.5,
     fontWeight: '800',
   },
