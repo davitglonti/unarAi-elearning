@@ -232,6 +232,13 @@ function ThemedRootStack() {
             }}
           />
           <Stack.Screen
+            name="match-game"
+            options={{
+              title: 'ტერმინების დაწყვილება',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
             name="instructor/[id]"
             options={{
               title: 'ინსტრუქტორი',

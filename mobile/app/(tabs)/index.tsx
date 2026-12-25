@@ -25,6 +25,7 @@ import {
   Crown,
   ExternalLink,
   FileText,
+  Gamepad2,
   Gift,
   Lightbulb,
   Mic,
@@ -444,6 +445,45 @@ export default function HomeScreen() {
             })}
           </View>
         </View>
+
+        {/* 60-Second Mini-Game Challenge Card */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.miniGameBanner,
+            { backgroundColor: palette.card, borderColor: palette.border },
+            pressed && { opacity: 0.9 },
+          ]}
+          onPress={() => {
+            playSound('tap');
+            router.push('/match-game' as never);
+          }}
+        >
+          <LinearGradient
+            colors={['#065F46', '#10B981']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.miniGameIcon}
+          >
+            <Gamepad2 size={18} color={colors.white} />
+          </LinearGradient>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.miniGameBadge, { color: palette.emerald }]}>
+              60-წამიანი გამოწვევა • უფასო
+            </Text>
+            <Text
+              style={[styles.miniGameTitle, { color: palette.textPrimary }]}
+              numberOfLines={1}
+            >
+              ტერმინების დაწყვილება
+            </Text>
+          </View>
+          <View style={[styles.miniGameCta, { backgroundColor: palette.emeraldBg }]}>
+            <Text style={[styles.miniGameCtaText, { color: palette.emerald }]}>
+              თამაში
+            </Text>
+            <ChevronRight size={14} color={palette.emerald} />
+          </View>
+        </Pressable>
 
         {/* Recommended Courses (Reader App safe — no prices) */}
         {recommendedCourses.length > 0 && (
@@ -1324,6 +1364,43 @@ const styles = StyleSheet.create({
   unarHireBtnText: {
     color: colors.white,
     fontSize: 13.5,
+    fontWeight: '800',
+  },
+  miniGameBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 18,
+  },
+  miniGameIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniGameBadge: {
+    fontSize: 11,
+    fontWeight: '800',
+    marginBottom: 1,
+  },
+  miniGameTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+  },
+  miniGameCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 11,
+  },
+  miniGameCtaText: {
+    fontSize: 12.5,
     fontWeight: '800',
   },
 });

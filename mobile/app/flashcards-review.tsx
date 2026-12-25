@@ -13,7 +13,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
+  ChevronRight,
   Flame,
+  Gamepad2,
   Layers,
   RotateCw,
   Sparkles,
@@ -108,6 +110,29 @@ export default function FlashcardsReviewScreen() {
           </View>
         </View>
       </LinearGradient>
+
+      {/* 60-Second Match Game Mode */}
+      <Pressable
+        style={({ pressed }) => [
+          styles.matchBanner,
+          pressed && { opacity: 0.9 },
+        ]}
+        onPress={() => {
+          playSound('tap');
+          router.push('/match-game' as never);
+        }}
+      >
+        <View style={styles.matchIconBox}>
+          <Gamepad2 size={18} color={colors.emerald} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.matchTitle}>ტერმინების დაწყვილება (60 წმ)</Text>
+          <Text style={styles.matchSub}>
+            ითამაშე დროზე შენი ბარათებით ან AI კითხვებით
+          </Text>
+        </View>
+        <ChevronRight size={18} color={colors.textMuted} />
+      </Pressable>
 
       {dueQuery.isLoading ? (
         <View style={styles.center}>
@@ -385,4 +410,32 @@ const createStyles = (colors: ThemePalette) =>
     },
     rateTitle: { fontSize: 13.5, fontWeight: '900' },
     rateSub: { fontSize: 10.5, color: colors.textMuted, textAlign: 'center' },
+    matchBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: colors.card,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 12,
+    },
+    matchIconBox: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
+      backgroundColor: colors.emeraldBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    matchTitle: {
+      fontSize: 13.5,
+      fontWeight: '800',
+      color: colors.textPrimary,
+    },
+    matchSub: {
+      fontSize: 11.5,
+      color: colors.textMuted,
+      marginTop: 1,
+    },
   });

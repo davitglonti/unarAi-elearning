@@ -6,6 +6,7 @@ import {
   LandingFaqSection,
 } from '../components/landing/LandingShowcaseSections';
 import { LandingAiStudioSection } from '../components/landing/LandingAiStudioSection';
+import LandingMiniGameSection from '../components/landing/LandingMiniGameSection';
 import LandingUnarHireSection from '../components/landing/LandingUnarHireSection';
 import LandingTracksAndCertSection from '../components/landing/LandingTracksAndCertSection';
 import { LandingHeroSection } from '../components/landing/LandingHeroSection';
@@ -218,6 +219,13 @@ export default function LandingPage({
           }
         }}
         onExploreCourses={() => handleOpenCourses('')}
+      />
+
+      {/* SECTION 4A: NO-SIGNUP 30S INTERACTIVE MINI-GAMES */}
+      <LandingMiniGameSection
+        isLoggedIn={isLoggedIn}
+        onOpenAuth={() => openAuthModal('register')}
+        onOpenCourses={() => handleOpenCourses('')}
       />
 
       {/* SECTION 4B: UNARHIRE CAREER & AI VOICE INTERVIEW SHOWCASE */}
