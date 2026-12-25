@@ -9,7 +9,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Elearning.Infrastructure.Migrations
+namespace Elearning.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ElearningDbContext))]
     [Migration("20261225120000_AddGeneralQuizQuestions")]
