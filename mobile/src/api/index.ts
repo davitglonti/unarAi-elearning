@@ -18,6 +18,7 @@ import type {
   CourseReview,
   DailyFlashcardsResponse,
   FlashcardItem,
+  GameSummaryResponse,
   InstructorPublicProfile,
   LessonAiAnalysis,
   LessonCheatSheet,
@@ -31,7 +32,9 @@ import type {
   QuizDto,
   QuizSessionDto,
   QuizSubmitResult,
+  StartGameAttemptResponse,
   StudentWatchStats,
+  SubmitGameScoreRequest,
   TwoFactorConfirmResponse,
   TwoFactorSetupResponse,
   UpdateProfileRequest,
@@ -860,6 +863,26 @@ export const gamesApi = {
     }
     const qs = query.toString();
     return request<OrderChallengesResponse>(`/games/order/challenges${qs ? `?${qs}` : ''}`);
+  },
+
+  async getSummary(gameType: 'blitz' | 'match' | 'order'): Promise<GameSummaryResponse> {
+    return request<GameSummaryResponse>(`/games/${gameType}/summary`);
+  },
+
+  async startAttempt(gameType: 'blitz' | 'match' | 'order'): Promise<StartGameAttemptResponse> {
+    return request<StartGameAttemptResponse>(`/games/${gameType}/attempts/start`, {
+      method: 'POST',
+    });
+  },
+
+  async submitScore(
+    gameType: 'blitz' | 'match' | 'order',
+    payload: SubmitGameScoreRequest
+  ): Promise<GameSummaryResponse> {
+    return request<GameSummaryResponse>(`/games/${gameType}/scores`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 };
 

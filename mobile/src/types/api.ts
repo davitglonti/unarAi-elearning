@@ -582,4 +582,50 @@ export interface OrderChallengesResponse {
   poolReset: boolean;
 }
 
+export interface BestScoreEntry {
+  score: number;
+  bestStreak: number;
+  playedAt: string;
+  isMine: boolean;
+  playerName?: string | null;
+}
+
+export interface GameSummaryResponse {
+  gameType: 'blitz' | 'match' | 'order';
+  dayKey: string;
+  dailyLimit: number;
+  isPro: boolean;
+  attemptsUsedToday: number;
+  attemptsRemainingToday: number | null;
+  allTimeBest: BestScoreEntry | null;
+  weeklyBest: BestScoreEntry | null;
+  monthlyBest: BestScoreEntry | null;
+  myAllTimeBest: number;
+  myWeeklyBest: number;
+  myMonthlyBest: number;
+  isNewAllTimeBest?: boolean;
+  isNewWeeklyBest?: boolean;
+  isNewMonthlyBest?: boolean;
+}
+
+export interface StartGameAttemptResponse {
+  attemptId: string;
+  dayKey: string;
+  dailyLimit: number;
+  isPro: boolean;
+  attemptsUsedToday: number;
+  attemptsRemainingToday: number | null;
+}
+
+export interface SubmitGameScoreRequest {
+  attemptId?: string | null;
+  category?: string;
+  score: number;
+  bestStreak: number;
+  correctCount: number;
+  answeredCount: number;
+  durationSeconds: number;
+}
+
+
 

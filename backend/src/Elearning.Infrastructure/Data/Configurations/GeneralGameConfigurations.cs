@@ -38,3 +38,23 @@ internal sealed class GeneralOrderChallengeConfiguration : IEntityTypeConfigurat
         entity.HasIndex(c => c.Title).IsUnique();
     }
 }
+
+internal sealed class GameScoreRecordConfiguration : IEntityTypeConfiguration<GameScoreRecord>
+{
+    public void Configure(EntityTypeBuilder<GameScoreRecord> entity)
+    {
+        entity.ToTable("GameScoreRecords");
+        entity.Property(r => r.GameType).IsRequired().HasMaxLength(32);
+        entity.Property(r => r.Category).IsRequired().HasMaxLength(64);
+        entity.Property(r => r.DayKey).IsRequired().HasMaxLength(16);
+
+        entity.HasOne(r => r.User)
+            .WithMany()
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasIndex(r => new { r.GameType, r.UserId, r.DayKey });
+        entity.HasIndex(r => new { r.GameType, r.IsCompleted, r.PlayedAt });
+        entity.HasIndex(r => new { r.GameType, r.IsCompleted, r.Score });
+    }
+}

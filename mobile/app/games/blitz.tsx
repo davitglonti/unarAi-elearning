@@ -13,11 +13,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   AlertTriangle,
   BookOpen,
+  Calendar,
   CheckCircle2,
   Clock,
+  Crown,
   Database,
   Flame,
-  Infinity as InfinityIcon,
+  Lock,
   Play,
   RotateCcw,
   Share2,
@@ -32,6 +34,12 @@ import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import { BLITZ_LOCAL_BANK } from '@/src/data/blitzFallbackBank';
 import { recordGameCompletion } from '@/src/services/gameProgress';
+import {
+  consumeLocalAttempt,
+  getLocalGameSummary,
+  recordLocalScore,
+} from '@/src/services/gameStatsLocal';
+import type { GameSummaryResponse } from '@/src/types/api';
 import { playSound } from '@/src/services/sounds';
 import { colors as staticColors, type ThemePalette } from '@/src/theme/colors';
 
@@ -40,6 +48,7 @@ const BATCH_SIZE = 15;
 const PREFETCH_THRESHOLD = 5;
 const BASE_POINTS = 10;
 const WRONG_PENALTY = 5;
+const FREE_DAILY_LIMIT = 3;
 
 function pointsForStreak(streak: number): number {
   return BASE_POINTS + Math.min(Math.max(streak - 1, 0), 4) * 5;
@@ -74,8 +83,8 @@ export default function LightningBlitzScreen() {
   const styles = useMemo(() => createStyles(palette, isDark), [palette, isDark]);
 
   const activeCourseId = typeof params.courseId === 'string' ? params.courseId : null;
+  const hasProAccess = Boolean(user?.isSubscribed || user?.hasActiveOrganizationAccess);
 
-  const [mode, setMode] = useState<'speed' | 'endless'>('speed');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [status, setStatus] = useState<'intro' | 'playing' | 'done'>('intro');
 
@@ -84,11 +93,17 @@ export default function LightningBlitzScreen() {
   const [isFetchingBatch, setIsFetchingBatch] = useState<boolean>(false);
   const [usingDb, setUsingDb] = useState<boolean>(true);
 
+  const [summary, setSummary] = useState<GameSummaryResponse | null>(null);
+  const [isStartingAttempt, setIsStartingAttempt] = useState<boolean>(false);
+  const [limitNotice, setLimitNotice] = useState<string | null>(null);
+  const [newRecordBanner, setNewRecordBanner] = useState<string | null>(null);
+
   const seenIdsRef = useRef<Set<string>>(new Set());
   const fetchingRef = useRef<boolean>(false);
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recordedRef = useRef<boolean>(false);
   const startedAtRef = useRef<number>(Date.now());
+  const activeAttemptIdRef = useRef<string | null>(null);
 
   const [idx, setIdx] = useState(0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
@@ -104,6 +119,32 @@ export default function LightningBlitzScreen() {
     text: string;
   } | null>(null);
 
+  const loadSummary = useCallback(async () => {
+    try {
+      const remote = await api.games.getSummary('blitz');
+      if (remote && typeof remote.dailyLimit === 'number') {
+        setSummary(remote);
+        return;
+      }
+    } catch {
+      // Fallback seamlessly to local mirror
+    }
+    const local = await getLocalGameSummary('blitz', user?.id, hasProAccess);
+    setSummary(local);
+  }, [hasProAccess, user?.id]);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
+
+  const effectiveIsPro = summary?.isPro ?? hasProAccess;
+  const attemptsUsedToday = summary?.attemptsUsedToday ?? 0;
+  const dailyLimit = summary?.dailyLimit ?? FREE_DAILY_LIMIT;
+  const attemptsRemaining = effectiveIsPro
+    ? null
+    : Math.max(0, summary?.attemptsRemainingToday ?? dailyLimit - attemptsUsedToday);
+  const isLimitReached = !effectiveIsPro && attemptsRemaining !== null && attemptsRemaining <= 0;
+
   const drawLocalBatch = useCallback((cat: string, count: number): PlayableQuestion[] => {
     const filtered =
       cat === 'all'
@@ -117,7 +158,6 @@ export default function LightningBlitzScreen() {
       unseen = [...pool];
     }
 
-    // Fisher-Yates shuffle
     const shuffled = [...unseen];
     for (let i = shuffled.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -203,13 +243,12 @@ export default function LightningBlitzScreen() {
     [drawLocalBatch, selectedCategory]
   );
 
-  // Preload pool size & first batch while user reads the rules (timer stays paused!)
+  // Preload pool size & first batch while user reads rules (timer stays paused)
   useEffect(() => {
     fetchMoreQuestions(true, 'all');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Automatically prefetch more questions before the player reaches the end of the queue
   useEffect(() => {
     if (status !== 'playing') return;
     if (queue.length - idx <= PREFETCH_THRESHOLD) {
@@ -224,14 +263,15 @@ export default function LightningBlitzScreen() {
   }, []);
 
   const finishGame = useCallback(
-    (finalScore: number, finalCorrect: number, finalAnswered: number) => {
+    (finalScore: number, finalCorrect: number, finalAnswered: number, finalBestCombo: number) => {
       if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
       setStatus('done');
       if (recordedRef.current) return;
       recordedRef.current = true;
       const elapsed = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
-      const xp = Math.max(10, finalCorrect * 10 + (bestCombo >= 3 ? 25 : 0));
+      const xp = Math.max(10, finalCorrect * 10 + (finalBestCombo >= 3 ? 25 : 0));
       playSound(finalCorrect >= 3 ? 'complete' : 'wrong');
+
       recordGameCompletion(user?.id, {
         game: 'quiz',
         score: finalScore,
@@ -240,32 +280,161 @@ export default function LightningBlitzScreen() {
         earnedXp: xp,
         courseId: activeCourseId,
       }).catch(() => {});
+
+      const submit = async () => {
+        if (user?.id) {
+          try {
+            const updated = await api.games.submitScore('blitz', {
+              attemptId: activeAttemptIdRef.current,
+              category: selectedCategory,
+              score: finalScore,
+              bestStreak: finalBestCombo,
+              correctCount: finalCorrect,
+              answeredCount: finalAnswered,
+              durationSeconds: elapsed,
+            });
+            if (updated) {
+              setSummary(updated);
+              if (updated.isNewAllTimeBest) {
+                setNewRecordBanner('🏆 ახალი საერთო პირადი რეკორდი!');
+              } else if (updated.isNewMonthlyBest) {
+                setNewRecordBanner('🔥 ახალი თვის პირადი რეკორდი!');
+              } else if (updated.isNewWeeklyBest) {
+                setNewRecordBanner('✨ ახალი კვირის პირადი რეკორდი!');
+              }
+              return;
+            }
+          } catch {
+            // Fallback to local save
+          }
+        }
+        const localUpdated = await recordLocalScore('blitz', user?.id, hasProAccess, finalScore);
+        setSummary(localUpdated);
+        if (localUpdated.isNewAllTimeBest) {
+          setNewRecordBanner('🏆 ახალი საერთო პირადი რეკორდი!');
+        } else if (localUpdated.isNewMonthlyBest) {
+          setNewRecordBanner('🔥 ახალი თვის პირადი რეკორდი!');
+        } else if (localUpdated.isNewWeeklyBest) {
+          setNewRecordBanner('✨ ახალი კვირის პირადი რეკორდი!');
+        }
+      };
+      submit();
     },
-    [activeCourseId, bestCombo, user?.id]
+    [activeCourseId, hasProAccess, selectedCategory, user?.id]
   );
 
   useEffect(() => {
-    if (status !== 'playing' || mode !== 'speed' || queue.length === 0) return;
+    if (status !== 'playing' || queue.length === 0) return;
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          finishGame(score, correctCount, answeredCount);
+          finishGame(score, correctCount, answeredCount, bestCombo);
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [answeredCount, correctCount, finishGame, mode, queue.length, score, status]);
+  }, [answeredCount, bestCombo, correctCount, finishGame, queue.length, score, status]);
 
-  const startGame = (nextMode: 'speed' | 'endless' = mode, nextCategory: string = selectedCategory) => {
+  const startGame = async (nextCategory: string = selectedCategory) => {
+    if (isStartingAttempt) return;
+    setLimitNotice(null);
+    setNewRecordBanner(null);
+
+    if (isLimitReached) {
+      playSound('wrong');
+      setLimitNotice(
+        `დღევანდელი ${dailyLimit} უფასო მცდელობა ამოიწურა. სცადე ხვალ ან გამოიყენე Pro სტატუსი ულიმიტო თამაშისთვის.`
+      );
+      return;
+    }
+
+    setIsStartingAttempt(true);
+    let startedOnServer = false;
+    activeAttemptIdRef.current = null;
+
+    if (user?.id) {
+      try {
+        const res = await api.games.startAttempt('blitz');
+        activeAttemptIdRef.current = res.attemptId;
+        startedOnServer = true;
+        setSummary((prev) =>
+          prev
+            ? {
+                ...prev,
+                isPro: res.isPro,
+                attemptsUsedToday: res.attemptsUsedToday,
+                attemptsRemainingToday: res.attemptsRemainingToday,
+                dailyLimit: res.dailyLimit,
+              }
+            : null
+        );
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : '';
+        const statusCode =
+          typeof err === 'object' && err !== null && 'status' in err
+            ? Number((err as { status?: number }).status)
+            : 0;
+        if (statusCode === 429 || msg.includes('უფასო მცდელობა ამოიწურა')) {
+          setIsStartingAttempt(false);
+          playSound('wrong');
+          setLimitNotice(
+            msg ||
+              `დღევანდელი ${dailyLimit} უფასო მცდელობა ამოიწურა. სცადე ხვალ ან Pro სტატუსით ულიმიტოდ.`
+          );
+          setSummary((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  attemptsUsedToday: dailyLimit,
+                  attemptsRemainingToday: 0,
+                }
+              : prev
+          );
+          return;
+        }
+      }
+    }
+
+    if (!startedOnServer) {
+      const localAttempt = await consumeLocalAttempt('blitz', user?.id, hasProAccess);
+      if (!localAttempt.allowed) {
+        setIsStartingAttempt(false);
+        playSound('wrong');
+        setLimitNotice(
+          `დღევანდელი ${dailyLimit} უფასო მცდელობა ამოიწურა. სცადე ხვალ ან Pro სტატუსით ულიმიტოდ.`
+        );
+        setSummary((prev) =>
+          prev
+            ? {
+                ...prev,
+                attemptsUsedToday: localAttempt.attemptsUsedToday,
+                attemptsRemainingToday: 0,
+              }
+            : prev
+        );
+        return;
+      }
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              attemptsUsedToday: localAttempt.attemptsUsedToday,
+              attemptsRemainingToday: localAttempt.attemptsRemainingToday,
+            }
+          : prev
+      );
+    }
+
+    setIsStartingAttempt(false);
+
     if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
     playSound('tap');
     recordedRef.current = false;
     startedAtRef.current = Date.now();
     seenIdsRef.current.clear();
-    setMode(nextMode);
     setSelectedCategory(nextCategory);
     setIdx(0);
     setSelectedOpt(null);
@@ -301,7 +470,7 @@ export default function LightningBlitzScreen() {
       const nextCombo = combo + 1;
       const gained = pointsForStreak(nextCombo);
       const nextScore = score + gained;
-      const gotTimeBonus = mode === 'speed' && nextCombo >= 3 && nextCombo % 3 === 0;
+      const gotTimeBonus = nextCombo >= 3 && nextCombo % 3 === 0;
 
       setCombo(nextCombo);
       if (nextCombo > bestCombo) setBestCombo(nextCombo);
@@ -361,15 +530,98 @@ export default function LightningBlitzScreen() {
 
   const handleShare = async () => {
     playSound('tap');
-    const label = mode === 'endless' ? 'უსასრულო ბლიცი' : 'სწრაფი ბლიცი (45 წმ)';
     const catObj = BLITZ_CATEGORIES.find((c) => c.key === selectedCategory);
-    const msg = `UnarAi · ${label}\nკატეგორია: ${catObj?.label || 'ყველა'}\nშედეგი: ${score} ქულა • ${correctCount}/${answeredCount} სწორი (${accuracy}%)\nსაუკეთესო სტრიკი: 🔥 x${bestCombo}\nhttps://unarai.com`;
+    const msg = `UnarAi · სწრაფი ბლიცი (45 წმ)\nკატეგორია: ${catObj?.label || 'ყველა'}\nშედეგი: ${score} ქულა • ${correctCount}/${answeredCount} სწორი (${accuracy}%)\nსაუკეთესო სტრიკი: 🔥 x${bestCombo}\nhttps://unarai.com`;
     try {
       await Share.share({ message: msg });
     } catch {
       // dismissed
     }
   };
+
+  const renderBestScoresCard = () => {
+    const allVal = summary?.allTimeBest?.score ?? summary?.myAllTimeBest ?? 0;
+    const weekVal = summary?.weeklyBest?.score ?? summary?.myWeeklyBest ?? 0;
+    const monthVal = summary?.monthlyBest?.score ?? summary?.myMonthlyBest ?? 0;
+
+    return (
+      <View style={styles.bestCard}>
+        <View style={styles.bestHeader}>
+          <Trophy size={15} color={palette.amber} />
+          <Text style={styles.bestTitle}>საუკეთესო შედეგები</Text>
+        </View>
+        <View style={styles.bestRow}>
+          <View style={styles.bestBox}>
+            <Text style={styles.bestLabel}>საერთო</Text>
+            <Text style={styles.bestVal}>{allVal}</Text>
+            {summary?.allTimeBest?.playerName && !summary.allTimeBest.isMine ? (
+              <Text style={styles.bestHolder} numberOfLines={1}>
+                {summary.allTimeBest.playerName}
+              </Text>
+            ) : allVal > 0 ? (
+              <Text style={styles.bestHolderMine}>შენი</Text>
+            ) : (
+              <Text style={styles.bestHolder}>—</Text>
+            )}
+          </View>
+          <View style={styles.bestBox}>
+            <Text style={styles.bestLabel}>კვირის</Text>
+            <Text style={[styles.bestVal, { color: palette.violet }]}>{weekVal}</Text>
+            {summary?.weeklyBest?.playerName && !summary.weeklyBest.isMine ? (
+              <Text style={styles.bestHolder} numberOfLines={1}>
+                {summary.weeklyBest.playerName}
+              </Text>
+            ) : weekVal > 0 ? (
+              <Text style={styles.bestHolderMine}>შენი</Text>
+            ) : (
+              <Text style={styles.bestHolder}>—</Text>
+            )}
+          </View>
+          <View style={styles.bestBox}>
+            <Text style={styles.bestLabel}>თვის</Text>
+            <Text style={[styles.bestVal, { color: palette.emerald }]}>{monthVal}</Text>
+            {summary?.monthlyBest?.playerName && !summary.monthlyBest.isMine ? (
+              <Text style={styles.bestHolder} numberOfLines={1}>
+                {summary.monthlyBest.playerName}
+              </Text>
+            ) : monthVal > 0 ? (
+              <Text style={styles.bestHolderMine}>შენი</Text>
+            ) : (
+              <Text style={styles.bestHolder}>—</Text>
+            )}
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  const renderAttemptsBanner = () => (
+    <View
+      style={[
+        styles.attemptsBanner,
+        effectiveIsPro
+          ? styles.attemptsBannerPro
+          : isLimitReached
+            ? styles.attemptsBannerEmpty
+            : styles.attemptsBannerFree,
+      ]}
+    >
+      {effectiveIsPro ? (
+        <Crown size={15} color={palette.amber} />
+      ) : isLimitReached ? (
+        <Lock size={15} color={palette.danger} />
+      ) : (
+        <Calendar size={15} color={palette.violet} />
+      )}
+      <Text style={styles.attemptsText}>
+        {effectiveIsPro
+          ? 'Pro სტატუსი • ულიმიტო მცდელობები'
+          : isLimitReached
+            ? `დღევანდელი ${dailyLimit}/${dailyLimit} მცდელობა ამოიწურა • განახლდება ხვალ`
+            : `დარჩენილი მცდელობები დღეს: ${attemptsRemaining}/${dailyLimit}`}
+      </Text>
+    </View>
+  );
 
   return (
     <ScrollView
@@ -387,24 +639,15 @@ export default function LightningBlitzScreen() {
         <View style={styles.heroTop}>
           <View style={styles.heroBadge}>
             <Zap size={13} color="#C4B5FD" />
-            <Text style={styles.heroBadgeText}>
-              {mode === 'endless' ? 'უსასრულო ბლიცი' : 'სწრაფი ბლიცი'}
-            </Text>
+            <Text style={styles.heroBadgeText}>45 წმ ბლიცი</Text>
           </View>
           {status === 'playing' ? (
-            mode === 'speed' ? (
-              <View style={styles.timerPill}>
-                <Clock size={13} color={timerColor} />
-                <Text style={[styles.timerText, { color: timerColor }]}>
-                  {timeLeft} წმ
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.timerPill}>
-                <InfinityIcon size={14} color="#6FFBBE" />
-                <Text style={[styles.timerText, { color: '#6FFBBE' }]}>∞</Text>
-              </View>
-            )
+            <View style={styles.timerPill}>
+              <Clock size={13} color={timerColor} />
+              <Text style={[styles.timerText, { color: timerColor }]}>
+                {timeLeft} წმ
+              </Text>
+            </View>
           ) : usingDb && totalInDbPool > 0 ? (
             <View style={styles.timerPill}>
               <Database size={12} color="#6FFBBE" />
@@ -451,57 +694,16 @@ export default function LightningBlitzScreen() {
           </View>
         ) : (
           <Text style={styles.heroSub}>
-            დროშები, საქართველოს ისტორია, გეოგრაფია, მეცნიერება და ლოგიკა — ბაზიდან ამოუწურავად
+            დროშები, საქართველოს ისტორია, გეოგრაფია, მეცნიერება და ლოგიკა — 45-წამიანი გამოწვევა
           </Text>
         )}
       </LinearGradient>
 
       {/* INTRO / RULES SCREEN */}
       {status === 'intro' && (
-        <View style={{ gap: 13 }}>
-          {/* Mode Picker */}
-          <View style={styles.modeRow}>
-            <Pressable
-              style={[styles.modeBtn, mode === 'speed' && styles.modeBtnActive]}
-              onPress={() => {
-                playSound('tap');
-                setMode('speed');
-              }}
-            >
-              <Clock
-                size={15}
-                color={mode === 'speed' ? staticColors.white : palette.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.modeBtnText,
-                  mode === 'speed' && styles.modeBtnTextActive,
-                ]}
-              >
-                45 წმ ბლიცი
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[styles.modeBtn, mode === 'endless' && styles.modeBtnActive]}
-              onPress={() => {
-                playSound('tap');
-                setMode('endless');
-              }}
-            >
-              <InfinityIcon
-                size={16}
-                color={mode === 'endless' ? staticColors.white : palette.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.modeBtnText,
-                  mode === 'endless' && styles.modeBtnTextActive,
-                ]}
-              >
-                უსასრულო (∞)
-              </Text>
-            </Pressable>
-          </View>
+        <View style={{ gap: 12 }}>
+          {renderAttemptsBanner()}
+          {renderBestScoresCard()}
 
           {/* Category Picker */}
           <View style={{ gap: 7 }}>
@@ -565,8 +767,8 @@ export default function LightningBlitzScreen() {
                 <Clock size={16} color={palette.violet} />
               </View>
               <Text style={styles.ruleText}>
-                <Text style={styles.ruleBold}>დროის ბონუსი:</Text> 45-წამიან რეჟიმში
-                ყოველ მე-3 ზედიზედ სწორ პასუხზე გემატება <Text style={styles.ruleBold}>+4 წამი</Text>.
+                <Text style={styles.ruleBold}>დროის ბონუსი:</Text> ყოველ მე-3 ზედიზედ
+                სწორ პასუხზე გემატება <Text style={styles.ruleBold}>+4 წამი</Text>.
               </Text>
             </View>
 
@@ -586,22 +788,41 @@ export default function LightningBlitzScreen() {
             </View>
           </View>
 
+          {limitNotice ? (
+            <View style={styles.limitNoticeBox}>
+              <Text style={styles.limitNoticeText}>{limitNotice}</Text>
+            </View>
+          ) : null}
+
           {/* Primary Start Button */}
           <Pressable
             style={({ pressed }) => [
               styles.startBtn,
-              pressed && { opacity: 0.92 },
+              isLimitReached && { opacity: 0.55 },
+              pressed && !isLimitReached && { opacity: 0.92 },
             ]}
-            onPress={() => startGame(mode, selectedCategory)}
+            disabled={isStartingAttempt}
+            onPress={() => startGame(selectedCategory)}
           >
             <LinearGradient
-              colors={['#6C2BFF', '#4F46E5']}
+              colors={isLimitReached ? ['#475569', '#334155'] : ['#6C2BFF', '#4F46E5']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.startBtnInner}
             >
-              <Play size={18} color={staticColors.white} fill={staticColors.white} />
-              <Text style={styles.startBtnText}>თამაშის დაწყება</Text>
+              {isStartingAttempt ? (
+                <ActivityIndicator color={staticColors.white} />
+              ) : isLimitReached ? (
+                <>
+                  <Lock size={17} color={staticColors.white} />
+                  <Text style={styles.startBtnText}>დღეს ამოიწურა (3/3)</Text>
+                </>
+              ) : (
+                <>
+                  <Play size={18} color={staticColors.white} fill={staticColors.white} />
+                  <Text style={styles.startBtnText}>თამაშის დაწყება</Text>
+                </>
+              )}
             </LinearGradient>
           </Pressable>
         </View>
@@ -609,68 +830,87 @@ export default function LightningBlitzScreen() {
 
       {/* RESULT SCREEN */}
       {status === 'done' && (
-        <View style={styles.resultCard}>
-          <View style={[styles.resultIconBox, { backgroundColor: palette.violetLight }]}>
-            <Trophy size={30} color={palette.violet} />
-          </View>
-          <Text style={styles.resultTitle}>
-            {mode === 'endless' ? 'სესია დასრულდა!' : 'დრო ამოიწურა!'}
-          </Text>
-          <Text style={styles.resultSub}>
-            {correctCount} სწორი • {wrongCount} შეცდომა • სიზუსტე {accuracy}%
-          </Text>
+        <View style={{ gap: 12 }}>
+          <View style={styles.resultCard}>
+            <View style={[styles.resultIconBox, { backgroundColor: palette.violetLight }]}>
+              <Trophy size={30} color={palette.violet} />
+            </View>
+            <Text style={styles.resultTitle}>დრო ამოიწურა!</Text>
+            {newRecordBanner ? (
+              <View style={styles.newRecordPill}>
+                <Text style={styles.newRecordText}>{newRecordBanner}</Text>
+              </View>
+            ) : null}
+            <Text style={styles.resultSub}>
+              {correctCount} სწორი • {wrongCount} შეცდომა • სიზუსტე {accuracy}%
+            </Text>
 
-          <View style={styles.metricsRow}>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricVal}>{score}</Text>
-              <Text style={styles.metricLabel}>ქულა</Text>
+            <View style={styles.metricsRow}>
+              <View style={styles.metricBox}>
+                <Text style={styles.metricVal}>{score}</Text>
+                <Text style={styles.metricLabel}>ქულა</Text>
+              </View>
+              <View style={styles.metricBox}>
+                <Text style={[styles.metricVal, { color: palette.amber }]}>
+                  🔥 x{bestCombo}
+                </Text>
+                <Text style={styles.metricLabel}>საუკ. სტრიკი</Text>
+              </View>
+              <View style={styles.metricBox}>
+                <Text style={styles.metricVal}>{elapsedSeconds} წმ</Text>
+                <Text style={styles.metricLabel}>დრო</Text>
+              </View>
             </View>
-            <View style={styles.metricBox}>
-              <Text style={[styles.metricVal, { color: palette.amber }]}>
-                🔥 x{bestCombo}
-              </Text>
-              <Text style={styles.metricLabel}>საუკ. სტრიკი</Text>
-            </View>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricVal}>{elapsedSeconds} წმ</Text>
-              <Text style={styles.metricLabel}>დრო</Text>
+
+            <View style={styles.resultActions}>
+              <Pressable
+                style={[styles.primaryBtn, isLimitReached && { opacity: 0.55 }]}
+                disabled={isStartingAttempt}
+                onPress={() => startGame(selectedCategory)}
+              >
+                {isLimitReached ? (
+                  <>
+                    <Lock size={15} color={staticColors.white} />
+                    <Text style={styles.primaryBtnText}>მცდელობები ამოიწურა (3/3)</Text>
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw size={16} color={staticColors.white} />
+                    <Text style={styles.primaryBtnText}>თავიდან თამაში</Text>
+                  </>
+                )}
+              </Pressable>
+              <Pressable
+                style={styles.secondaryBtn}
+                onPress={() => {
+                  playSound('tap');
+                  setStatus('intro');
+                  loadSummary();
+                }}
+              >
+                <BookOpen size={16} color={palette.violet} />
+                <Text style={styles.secondaryBtnText}>წესები და კატეგორია</Text>
+              </Pressable>
+              <Pressable style={styles.ghostBtn} onPress={handleShare}>
+                <Share2 size={15} color={palette.violet} />
+                <Text style={[styles.ghostBtnText, { color: palette.violet }]}>
+                  შედეგის გაზიარება
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.ghostBtn}
+                onPress={() => {
+                  playSound('tap');
+                  router.back();
+                }}
+              >
+                <Text style={styles.ghostBtnText}>სხვა თამაშებზე დაბრუნება</Text>
+              </Pressable>
             </View>
           </View>
 
-          <View style={styles.resultActions}>
-            <Pressable
-              style={styles.primaryBtn}
-              onPress={() => startGame(mode, selectedCategory)}
-            >
-              <RotateCcw size={16} color={staticColors.white} />
-              <Text style={styles.primaryBtnText}>თავიდან თამაში</Text>
-            </Pressable>
-            <Pressable
-              style={styles.secondaryBtn}
-              onPress={() => {
-                playSound('tap');
-                setStatus('intro');
-              }}
-            >
-              <BookOpen size={16} color={palette.violet} />
-              <Text style={styles.secondaryBtnText}>წესები და კატეგორია</Text>
-            </Pressable>
-            <Pressable style={styles.ghostBtn} onPress={handleShare}>
-              <Share2 size={15} color={palette.violet} />
-              <Text style={[styles.ghostBtnText, { color: palette.violet }]}>
-                შედეგის გაზიარება
-              </Text>
-            </Pressable>
-            <Pressable
-              style={styles.ghostBtn}
-              onPress={() => {
-                playSound('tap');
-                router.back();
-              }}
-            >
-              <Text style={styles.ghostBtnText}>სხვა თამაშებზე დაბრუნება</Text>
-            </Pressable>
-          </View>
+          {renderAttemptsBanner()}
+          {renderBestScoresCard()}
         </View>
       )}
 
@@ -780,15 +1020,6 @@ export default function LightningBlitzScreen() {
                 <Text style={styles.explainText}>{current.explanation}</Text>
               </View>
             ) : null}
-
-            {mode === 'endless' && answeredCount > 0 && (
-              <Pressable
-                style={styles.finishBtn}
-                onPress={() => finishGame(score, correctCount, answeredCount)}
-              >
-                <Text style={styles.finishBtnText}>დასრულება და შედეგის ნახვა</Text>
-              </Pressable>
-            )}
           </View>
         ) : (
           <View style={styles.center}>
@@ -869,31 +1100,65 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       borderColor: 'rgba(253,224,71,0.55)',
     },
     statPillText: { color: staticColors.white, fontSize: 11.5, fontWeight: '700' },
+    attemptsBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 13,
+      paddingVertical: 10,
+      borderRadius: 14,
+      borderWidth: 1,
+    },
+    attemptsBannerPro: {
+      backgroundColor: isDark ? 'rgba(245,158,11,0.14)' : palette.amberBg,
+      borderColor: 'rgba(245,158,11,0.35)',
+    },
+    attemptsBannerFree: {
+      backgroundColor: isDark ? 'rgba(108,43,255,0.14)' : palette.violetLight,
+      borderColor: isDark ? 'rgba(168,85,247,0.32)' : 'rgba(108,43,255,0.22)',
+    },
+    attemptsBannerEmpty: {
+      backgroundColor: isDark ? 'rgba(220,38,38,0.15)' : palette.dangerBg,
+      borderColor: 'rgba(220,38,38,0.35)',
+    },
+    attemptsText: {
+      flex: 1,
+      fontSize: 12.5,
+      fontWeight: '700',
+      color: palette.textPrimary,
+    },
+    bestCard: {
+      backgroundColor: palette.card,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: palette.border,
+      padding: 13,
+      gap: 10,
+    },
+    bestHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    bestTitle: { fontSize: 13, fontWeight: '800', color: palette.textPrimary },
+    bestRow: { flexDirection: 'row', gap: 8 },
+    bestBox: {
+      flex: 1,
+      backgroundColor: palette.surface,
+      borderRadius: 13,
+      borderWidth: 1,
+      borderColor: palette.border,
+      paddingVertical: 9,
+      paddingHorizontal: 6,
+      alignItems: 'center',
+      gap: 2,
+    },
+    bestLabel: { fontSize: 11, fontWeight: '700', color: palette.textMuted },
+    bestVal: { fontSize: 19, fontWeight: '900', color: palette.textPrimary },
+    bestHolder: { fontSize: 10, fontWeight: '600', color: palette.textMuted },
+    bestHolderMine: { fontSize: 10, fontWeight: '700', color: palette.emerald },
     sectionLabel: {
       fontSize: 12.5,
       fontWeight: '800',
       color: palette.textSecondary,
       paddingHorizontal: 2,
     },
-    modeRow: { flexDirection: 'row', gap: 8 },
-    modeBtn: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-      paddingVertical: 11,
-      borderRadius: 14,
-      backgroundColor: palette.card,
-      borderWidth: 1,
-      borderColor: palette.border,
-    },
-    modeBtnActive: {
-      backgroundColor: palette.violet,
-      borderColor: palette.violet,
-    },
-    modeBtnText: { fontSize: 13, fontWeight: '800', color: palette.textSecondary },
-    modeBtnTextActive: { color: staticColors.white },
     catRow: { gap: 8, paddingVertical: 2, paddingRight: 6 },
     catChip: {
       paddingHorizontal: 13,
@@ -935,6 +1200,20 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       fontWeight: '500',
     },
     ruleBold: { fontWeight: '800', color: palette.textPrimary },
+    limitNoticeBox: {
+      backgroundColor: isDark ? 'rgba(220,38,38,0.16)' : palette.dangerBg,
+      borderRadius: 13,
+      padding: 11,
+      borderWidth: 1,
+      borderColor: 'rgba(220,38,38,0.35)',
+    },
+    limitNoticeText: {
+      fontSize: 12.5,
+      fontWeight: '700',
+      color: isDark ? '#FECACA' : '#991B1B',
+      textAlign: 'center',
+      lineHeight: 18,
+    },
     startBtn: { borderRadius: 16, overflow: 'hidden', marginTop: 2 },
     startBtnInner: {
       flexDirection: 'row',
@@ -1010,13 +1289,6 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       color: isDark ? '#FDE68A' : '#78350F',
       lineHeight: 18,
     },
-    finishBtn: {
-      alignItems: 'center',
-      paddingVertical: 11,
-      borderRadius: 12,
-      backgroundColor: isDark ? 'rgba(124,58,237,0.15)' : palette.violetLight,
-    },
-    finishBtnText: { fontSize: 13, fontWeight: '800', color: palette.violet },
     resultCard: {
       backgroundColor: palette.card,
       borderRadius: 24,
@@ -1039,6 +1311,19 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       fontWeight: '800',
       color: palette.textPrimary,
       textAlign: 'center',
+    },
+    newRecordPill: {
+      backgroundColor: isDark ? 'rgba(245,158,11,0.2)' : palette.amberBg,
+      borderColor: 'rgba(245,158,11,0.4)',
+      borderWidth: 1,
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+    },
+    newRecordText: {
+      fontSize: 12.5,
+      fontWeight: '800',
+      color: isDark ? '#FDE047' : '#92400E',
     },
     resultSub: { fontSize: 13.5, fontWeight: '600', color: palette.textSecondary },
     metricsRow: { flexDirection: 'row', gap: 10, width: '100%', marginVertical: 6 },
@@ -1071,7 +1356,7 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 7,
-      backgroundColor: palette.violetLight,
+      backgroundColor: isDark ? 'rgba(108,43,255,0.18)' : palette.violetLight,
       paddingVertical: 12,
       borderRadius: 14,
     },
