@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, BookOpen, Compass, User } from 'lucide-react-native';
+import { Bell, BookOpen, Compass, Home } from 'lucide-react-native';
 
 import { api } from '@/src/api';
 import { resolveBackendUrl } from '@/src/api/httpClient';
@@ -13,7 +13,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import { playSound } from '@/src/services/sounds';
 
-const VISIBLE_TABS = new Set(['index', 'explore', 'profile']);
+const VISIBLE_TABS = new Set(['index', 'explore', 'my-courses']);
 
 function HeaderRightActions() {
   const router = useRouter();
@@ -61,9 +61,10 @@ function HeaderRightActions() {
       </Pressable>
 
       <Pressable
+        accessibilityLabel="პროფილი და პარამეტრები"
         onPress={() => {
           playSound('tap');
-          router.push('/achievements' as never);
+          router.push('/profile' as never);
         }}
         style={{ paddingVertical: 4 }}
         hitSlop={8}
@@ -156,8 +157,8 @@ function FloatingPillTabBar({ state, descriptors, navigation }: CustomTabBarProp
               router.navigate('/(tabs)' as never);
             } else if (route.name === 'explore') {
               router.navigate('/(tabs)/explore' as never);
-            } else if (route.name === 'profile') {
-              router.navigate('/(tabs)/profile' as never);
+            } else if (route.name === 'my-courses') {
+              router.navigate('/(tabs)/my-courses' as never);
             } else if (navigation?.navigate) {
               navigation.navigate(route.name, route.params);
             }
@@ -165,12 +166,12 @@ function FloatingPillTabBar({ state, descriptors, navigation }: CustomTabBarProp
 
           const renderIcon = () => {
             if (route.name === 'index') {
-              return <BookOpen size={22} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
+              return <Home size={22} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
             }
             if (route.name === 'explore') {
               return <Compass size={22} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
             }
-            return <User size={22} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
+            return <BookOpen size={22} color={tint} strokeWidth={isFocused ? 2.4 : 2} />;
           };
 
           return (
@@ -230,9 +231,9 @@ export default function TabLayout() {
         headerRight: () => <HeaderRightActions />,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'სწავლა' }} />
+      <Tabs.Screen name="index" options={{ title: 'მთავარი' }} />
       <Tabs.Screen name="explore" options={{ title: 'კატალოგი' }} />
-      <Tabs.Screen name="profile" options={{ title: 'პროფილი' }} />
+      <Tabs.Screen name="my-courses" options={{ title: 'ჩემი კურსები' }} />
     </Tabs>
   );
 }

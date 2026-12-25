@@ -127,6 +127,13 @@ function ThemedRootStack() {
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
+            name="profile"
+            options={{
+              title: 'პროფილი და პარამეტრები',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
             name="course/[id]"
             options={{
               title: 'კურსის დეტალები',
