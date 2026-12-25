@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -9,22 +9,28 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import {
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronRight,
+  Clock,
   Crown,
   Download,
+  Flame,
   Play,
+  Sparkles,
   Trophy,
   WifiOff,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
 import { isOfflineError, resolveBackendUrl } from '@/src/api/httpClient';
+import { DailyGoalBento } from '@/src/components/DailyGoalBento';
+import { WatchTimeModal } from '@/src/components/WatchTimeModal';
 import { useDownloads } from '@/src/context/DownloadsContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import { formatBytes } from '@/src/services/offlineDownloads';
@@ -34,11 +40,20 @@ import type { MyCourse } from '@/src/types/api';
 
 type LibraryFilter = 'all' | 'in-progress' | 'completed' | 'offline';
 
+function formatMinutes(totalSeconds?: number): string {
+  const mins = Math.floor((totalSeconds || 0) / 60);
+  if (mins < 60) return `${mins} წთ`;
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? `${hrs} სთ ${rem} წთ` : `${hrs} სთ`;
+}
+
 export default function MyCoursesLibraryScreen() {
   const router = useRouter();
   const { downloads, totalBytes } = useDownloads();
   const { isDark, palette } = useTheme();
   const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [watchTimeModalOpen, setWatchTimeModalOpen] = useState(false);
 
   const coursesQuery = useQuery({
     queryKey: ['my-courses'],
@@ -50,8 +65,30 @@ export default function MyCoursesLibraryScreen() {
     queryFn: () => api.learning.getStudentWatchStats(),
   });
 
+  const dueFlashcardsQuery = useQuery({
+    queryKey: ['daily-flashcards-summary'],
+    queryFn: () => api.ai.getDueFlashcards(10),
+    retry: 0,
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      statsQuery.refetch();
+      dueFlashcardsQuery.refetch();
+    }, [statsQuery.refetch, dueFlashcardsQuery.refetch])
+  );
+
   const courses = coursesQuery.data || [];
-  const level = statsQuery.data?.levelNumber ?? 1;
+  const stats = statsQuery.data;
+  const level = stats?.levelNumber ?? 1;
+  const dueFlashcardsCount = dueFlashcardsQuery.data?.dueTodayCount ?? 0;
+
+  const continueCourse = useMemo(() => {
+    const inProgress = courses.find(
+      (c) => !c.isCompleted && (c.progressPercentage || 0) > 0
+    );
+    return inProgress || courses.find((c) => !c.isCompleted) || courses[0] || null;
+  }, [courses]);
 
   const offlineCourseIds = useMemo(() => {
     const set = new Set<string>();
@@ -81,6 +118,7 @@ export default function MyCoursesLibraryScreen() {
   const onRefresh = () => {
     coursesQuery.refetch();
     statsQuery.refetch();
+    dueFlashcardsQuery.refetch();
   };
 
   const openPlayer = (course: MyCourse) => {
@@ -201,6 +239,7 @@ export default function MyCoursesLibraryScreen() {
         keyExtractor={(item) => item.courseId}
         renderItem={renderCourse}
         contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={coursesQuery.isRefetching}
@@ -211,11 +250,156 @@ export default function MyCoursesLibraryScreen() {
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             <Text style={[styles.kicker, { color: palette.violet }]}>
-              ჩემი ბიბლიოთეკა
+              სტუდენტის კაბინეტი
             </Text>
             <Text style={[styles.pageTitle, { color: palette.textPrimary }]}>
               ჩემი კურსები
             </Text>
+
+            {/* Signature Continue Learning Hero Banner */}
+            {continueCourse && (
+              <LinearGradient
+                colors={['#0F172A', '#0B0719', '#25145B']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.banner}
+              >
+                <View style={styles.bannerTop}>
+                  <View style={styles.bannerTag}>
+                    <Sparkles size={11} color="#6FFBBE" />
+                    <Text style={styles.bannerTagText}>სწავლის გაგრძელება</Text>
+                  </View>
+                  <Text style={styles.bannerPct}>
+                    {continueCourse.progressPercentage || 0}%
+                  </Text>
+                </View>
+
+                <Text style={styles.bannerTitle} numberOfLines={2}>
+                  {continueCourse.title}
+                </Text>
+                <Text style={styles.bannerSub} numberOfLines={1}>
+                  {continueCourse.instructorName} •{' '}
+                  {continueCourse.completedLessonsCount}/{continueCourse.totalLessonsCount}{' '}
+                  ლექცია
+                </Text>
+
+                <View style={styles.bannerBarTrack}>
+                  <LinearGradient
+                    colors={['#00C896', '#6C2BFF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[
+                      styles.bannerBarFill,
+                      {
+                        width: `${Math.max(6, continueCourse.progressPercentage || 0)}%`,
+                      },
+                    ]}
+                  />
+                </View>
+
+                <Pressable
+                  style={styles.bannerCta}
+                  onPress={() => openPlayer(continueCourse)}
+                >
+                  <Play size={15} color={colors.obsidian} fill={colors.obsidian} />
+                  <Text style={styles.bannerCtaText}>ლექციის გაგრძელება</Text>
+                </Pressable>
+              </LinearGradient>
+            )}
+
+            {/* 3 Personal Stat Cards */}
+            <View style={styles.statsRow}>
+              <Pressable
+                onPress={() => {
+                  playSound('tap');
+                  router.push('/achievements' as never);
+                }}
+                style={({ pressed }) => [
+                  styles.statCard,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <View style={[styles.statIcon, { backgroundColor: palette.amberBg }]}>
+                  <Flame size={16} color={palette.amber} />
+                </View>
+                <Text style={[styles.statValue, { color: palette.textPrimary }]}>
+                  {stats?.currentStreakDays ?? 0} დღე
+                </Text>
+                <View style={styles.statLinkRow}>
+                  <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                    სტრიქი
+                  </Text>
+                  <ChevronRight size={11} color={palette.amber} />
+                </View>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  playSound('tap');
+                  setWatchTimeModalOpen(true);
+                }}
+                style={({ pressed }) => [
+                  styles.statCard,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <View style={[styles.statIcon, { backgroundColor: palette.violetLight }]}>
+                  <Clock size={16} color={palette.violet} />
+                </View>
+                <Text style={[styles.statValue, { color: palette.textPrimary }]}>
+                  {formatMinutes(
+                    stats?.totalWatchSeconds ?? stats?.totalWatchedSeconds ?? 0
+                  )}
+                </Text>
+                <View style={styles.statLinkRow}>
+                  <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                    ნანახი დრო
+                  </Text>
+                  <ChevronRight size={11} color={palette.violet} />
+                </View>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  playSound('tap');
+                  setFilter('completed');
+                }}
+                style={({ pressed }) => [
+                  styles.statCard,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <View style={[styles.statIcon, { backgroundColor: palette.emeraldBg }]}>
+                  <Award size={16} color={palette.emerald} />
+                </View>
+                <Text style={[styles.statValue, { color: palette.textPrimary }]}>
+                  {completedCoursesCount}/{courses.length}
+                </Text>
+                <View style={styles.statLinkRow}>
+                  <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                    დასრულ.
+                  </Text>
+                  <ChevronRight size={11} color={palette.emerald} />
+                </View>
+              </Pressable>
+            </View>
+
+            {/* Daily Goal Ring + UnarFox AI Flashcards Bento */}
+            <DailyGoalBento
+              stats={stats}
+              dueFlashcardsCount={dueFlashcardsCount}
+              onPressDailyGoal={() => {
+                playSound('tap');
+                setWatchTimeModalOpen(true);
+              }}
+              onPressFlashcards={() => {
+                playSound('tap');
+                router.push('/flashcards-review' as never);
+              }}
+            />
 
             {/* Quick Library Shortcuts */}
             <View style={styles.shortcutsRow}>
@@ -230,20 +414,12 @@ export default function MyCoursesLibraryScreen() {
                   router.push('/downloads' as never);
                 }}
               >
-                <View style={[styles.shortcutIcon, { backgroundColor: palette.emeraldBg }]}>
-                  <Download size={16} color={palette.emerald} />
-                </View>
+                <Download size={15} color={palette.emerald} />
                 <Text
-                  style={[styles.shortcutValue, { color: palette.textPrimary }]}
+                  style={[styles.shortcutText, { color: palette.textPrimary }]}
                   numberOfLines={1}
                 >
-                  {downloads.length} ვიდეო
-                </Text>
-                <Text
-                  style={[styles.shortcutLabel, { color: palette.textMuted }]}
-                  numberOfLines={1}
-                >
-                  ოფლაინი
+                  ოფლაინი ({downloads.length})
                 </Text>
               </Pressable>
 
@@ -258,17 +434,9 @@ export default function MyCoursesLibraryScreen() {
                   router.push('/certificates' as never);
                 }}
               >
-                <View style={[styles.shortcutIcon, { backgroundColor: palette.violetLight }]}>
-                  <Award size={16} color={palette.violet} />
-                </View>
+                <Award size={15} color={palette.violet} />
                 <Text
-                  style={[styles.shortcutValue, { color: palette.textPrimary }]}
-                  numberOfLines={1}
-                >
-                  {completedCoursesCount}
-                </Text>
-                <Text
-                  style={[styles.shortcutLabel, { color: palette.textMuted }]}
+                  style={[styles.shortcutText, { color: palette.textPrimary }]}
                   numberOfLines={1}
                 >
                   სერტიფ.
@@ -286,20 +454,12 @@ export default function MyCoursesLibraryScreen() {
                   router.push('/achievements' as never);
                 }}
               >
-                <View style={[styles.shortcutIcon, { backgroundColor: palette.amberBg }]}>
-                  <Trophy size={16} color={palette.amber} />
-                </View>
+                <Trophy size={15} color={palette.amber} />
                 <Text
-                  style={[styles.shortcutValue, { color: palette.textPrimary }]}
+                  style={[styles.shortcutText, { color: palette.textPrimary }]}
                   numberOfLines={1}
                 >
                   Lvl {level}
-                </Text>
-                <Text
-                  style={[styles.shortcutLabel, { color: palette.textMuted }]}
-                  numberOfLines={1}
-                >
-                  მიღწევები
                 </Text>
               </Pressable>
             </View>
@@ -492,6 +652,12 @@ export default function MyCoursesLibraryScreen() {
           )
         }
       />
+
+      <WatchTimeModal
+        visible={watchTimeModalOpen}
+        onClose={() => setWatchTimeModalOpen(false)}
+        stats={stats}
+      />
     </View>
   );
 }
@@ -512,14 +678,85 @@ const styles = StyleSheet.create({
     marginTop: 2,
     marginBottom: 14,
   },
-  shortcutsRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  shortcutCard: {
+  banner: {
+    borderRadius: 24,
+    padding: 18,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    shadowColor: '#0B0719',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    elevation: 6,
+  },
+  bannerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  bannerTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  bannerTagText: {
+    color: colors.white,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  bannerPct: {
+    color: '#6FFBBE',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  bannerTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.white,
+    lineHeight: 24,
+  },
+  bannerSub: {
+    fontSize: 12.5,
+    color: 'rgba(255,255,255,0.72)',
+    marginTop: 4,
+  },
+  bannerBarTrack: {
+    height: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    overflow: 'hidden',
+    marginTop: 14,
+    marginBottom: 14,
+  },
+  bannerBarFill: { height: '100%', borderRadius: 999 },
+  bannerCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#6FFBBE',
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  bannerCtaText: {
+    color: colors.obsidian,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  statsRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  statCard: {
     flex: 1,
     padding: 12,
     borderRadius: 18,
     borderWidth: 1,
   },
-  shortcutIcon: {
+  statIcon: {
     width: 30,
     height: 30,
     borderRadius: 10,
@@ -527,8 +764,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 8,
   },
-  shortcutValue: { fontSize: 13.5, fontWeight: '800' },
-  shortcutLabel: { fontSize: 11, marginTop: 2 },
+  statValue: { fontSize: 14, fontWeight: '800' },
+  statLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 1 },
+  statLabel: { fontSize: 11 },
+  shortcutsRow: { flexDirection: 'row', gap: 8, marginTop: 2, marginBottom: 14 },
+  shortcutCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  shortcutText: { fontSize: 12, fontWeight: '700' },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   filterPill: {
     paddingHorizontal: 12,
