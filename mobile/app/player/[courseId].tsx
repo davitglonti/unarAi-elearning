@@ -1231,7 +1231,7 @@ export default function CoursePlayerScreen() {
         note: ts.note,
         seconds: parseTimestampToSeconds(ts.timestamp),
       }))
-      .filter((ts): ts is { timestamp: string; title: string; note?: string; seconds: number } => ts.seconds !== null);
+      .filter((ts): ts is { timestamp: string; title: string; note: string | undefined; seconds: number } => ts.seconds !== null);
   }, [lessonChaptersQuery.data?.keyTimestamps]);
 
   const chapterMarkers = useMemo(
