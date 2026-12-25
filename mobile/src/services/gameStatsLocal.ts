@@ -1,8 +1,32 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 import type { GameSummaryResponse } from '../types/api';
 
 const FREE_DAILY_LIMIT = 3;
 const GEORGIA_OFFSET_MS = 4 * 60 * 60 * 1000;
+
+async function readRaw(key: string): Promise<string | null> {
+  if (Platform.OS === 'web') {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    } catch {
+      return null;
+    }
+  }
+  return SecureStore.getItemAsync(key);
+}
+
+async function writeRaw(key: string, value: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  await SecureStore.setItemAsync(key, value);
+}
 
 export function getGeorgiaDayKey(nowMs: number = Date.now()): string {
   const d = new Date(nowMs + GEORGIA_OFFSET_MS);
@@ -57,7 +81,7 @@ async function readLocal(gameType: 'blitz' | 'match' | 'order', userId?: string 
     allTimeBest: 0,
   };
   try {
-    const raw = await AsyncStorage.getItem(storageKey(gameType, userId));
+    const raw = await readRaw(storageKey(gameType, userId));
     if (!raw) return empty;
     const parsed = JSON.parse(raw) as Partial<LocalGameStats>;
     return {
@@ -80,7 +104,7 @@ async function writeLocal(
   stats: LocalGameStats
 ): Promise<void> {
   try {
-    await AsyncStorage.setItem(storageKey(gameType, userId), JSON.stringify(stats));
+    await writeRaw(storageKey(gameType, userId), JSON.stringify(stats));
   } catch {
     // ignore storage errors
   }
