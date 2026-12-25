@@ -24,8 +24,10 @@ import type {
   LessonNote,
   LessonQuestion,
   LessonStudyMaterials,
+  MatchPairsResponse,
   MyCourse,
   NotificationListResponse,
+  OrderChallengesResponse,
   QuizDto,
   QuizSessionDto,
   QuizSubmitResult,
@@ -824,6 +826,40 @@ export const gamesApi = {
     }
     const qs = query.toString();
     return request<BlitzQuestionsResponse>(`/games/blitz/questions${qs ? `?${qs}` : ''}`);
+  },
+
+  async getMatchPairs(params: {
+    count?: number;
+    category?: string;
+    difficulty?: string;
+    excludeIds?: string[];
+  } = {}): Promise<MatchPairsResponse> {
+    const query = new URLSearchParams();
+    if (params.count) query.set('count', String(params.count));
+    if (params.category) query.set('category', params.category);
+    if (params.difficulty) query.set('difficulty', params.difficulty);
+    if (params.excludeIds && params.excludeIds.length > 0) {
+      query.set('excludeIds', params.excludeIds.slice(-120).join(','));
+    }
+    const qs = query.toString();
+    return request<MatchPairsResponse>(`/games/match/pairs${qs ? `?${qs}` : ''}`);
+  },
+
+  async getOrderChallenges(params: {
+    count?: number;
+    category?: string;
+    difficulty?: string;
+    excludeIds?: string[];
+  } = {}): Promise<OrderChallengesResponse> {
+    const query = new URLSearchParams();
+    if (params.count) query.set('count', String(params.count));
+    if (params.category) query.set('category', params.category);
+    if (params.difficulty) query.set('difficulty', params.difficulty);
+    if (params.excludeIds && params.excludeIds.length > 0) {
+      query.set('excludeIds', params.excludeIds.slice(-120).join(','));
+    }
+    const qs = query.toString();
+    return request<OrderChallengesResponse>(`/games/order/challenges${qs ? `?${qs}` : ''}`);
   },
 };
 

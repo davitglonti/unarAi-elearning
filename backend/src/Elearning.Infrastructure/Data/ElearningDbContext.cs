@@ -40,6 +40,8 @@ public class ElearningDbContext : DbContext
     public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
     public DbSet<QuizSession> QuizSessions => Set<QuizSession>();
     public DbSet<GeneralQuizQuestion> GeneralQuizQuestions => Set<GeneralQuizQuestion>();
+    public DbSet<GeneralMatchPair> GeneralMatchPairs => Set<GeneralMatchPair>();
+    public DbSet<GeneralOrderChallenge> GeneralOrderChallenges => Set<GeneralOrderChallenge>();
     public DbSet<StudentFlashcard> StudentFlashcards => Set<StudentFlashcard>();
     public DbSet<StudentSkillSnapshot> StudentSkillSnapshots => Set<StudentSkillSnapshot>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();

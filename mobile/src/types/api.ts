@@ -549,3 +549,37 @@ export interface BlitzQuestionsResponse {
   poolReset: boolean;
 }
 
+export interface MatchPairItem {
+  id: string;
+  category: string;
+  difficulty: string;
+  badge: string;
+  term: string;
+  definition: string;
+}
+
+export interface MatchPairsResponse {
+  pairs: MatchPairItem[];
+  totalInPool: number;
+  remainingUnseen: number;
+  poolReset: boolean;
+}
+
+export interface OrderChallengeItem {
+  id: string;
+  category: string;
+  difficulty: string;
+  badge: string;
+  title: string;
+  steps: string[];
+  explanation: string;
+}
+
+export interface OrderChallengesResponse {
+  challenges: OrderChallengeItem[];
+  totalInPool: number;
+  remainingUnseen: number;
+  poolReset: boolean;
+}
+
+
