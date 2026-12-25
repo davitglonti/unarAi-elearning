@@ -239,6 +239,41 @@ function ThemedRootStack() {
             }}
           />
           <Stack.Screen
+            name="games/index"
+            options={{
+              title: 'ჭკვიანი პრაქტიკა',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="games/bug-hunter"
+            options={{
+              title: 'იპოვე შეცდომა',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="games/blitz"
+            options={{
+              title: 'სწრაფი ბლიცი',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="games/order"
+            options={{
+              title: 'ნაბიჯების დალაგება',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
+            name="games/daily"
+            options={{
+              title: 'დღის გამოწვევა',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
             name="instructor/[id]"
             options={{
               title: 'ინსტრუქტორი',

@@ -111,7 +111,7 @@ export default function FlashcardsReviewScreen() {
         </View>
       </LinearGradient>
 
-      {/* 60-Second Match Game Mode */}
+      {/* Smart Practice Mini-Games Hub */}
       <Pressable
         style={({ pressed }) => [
           styles.matchBanner,
@@ -119,16 +119,16 @@ export default function FlashcardsReviewScreen() {
         ]}
         onPress={() => {
           playSound('tap');
-          router.push('/match-game' as never);
+          router.push('/games' as never);
         }}
       >
         <View style={styles.matchIconBox}>
           <Gamepad2 size={18} color={colors.emerald} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.matchTitle}>ტერმინების დაწყვილება (60 წმ)</Text>
+          <Text style={styles.matchTitle}>ჭკვიანი მინი-თამაშები (5 რეჟიმი)</Text>
           <Text style={styles.matchSub}>
-            ითამაშე დროზე შენი ბარათებით ან AI კითხვებით
+            დაწყვილება, შეცდომის პოვნა, ბლიცი და ნაბიჯები — შენს კურსზე მორგებული
           </Text>
         </View>
         <ChevronRight size={18} color={colors.textMuted} />

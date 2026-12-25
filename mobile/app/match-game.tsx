@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   Share,
@@ -7,9 +8,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2,
   Clock,
@@ -23,34 +23,18 @@ import {
   Zap,
 } from 'lucide-react-native';
 
-import { api } from '@/src/api';
+import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
+import {
+  usePersonalizedGameData,
+} from '@/src/hooks/usePersonalizedGameData';
+import type { SmartMatchPair } from '@/src/data/domainGameBank';
+import { recordGameCompletion } from '@/src/services/gameProgress';
 import { playSound } from '@/src/services/sounds';
 import { colors as staticColors, type ThemePalette } from '@/src/theme/colors';
 
-interface MatchPair {
-  id: string;
-  term: string;
-  definition: string;
-}
-
 const ROUND_SECONDS = 60;
 const PAIRS_PER_ROUND = 5;
-
-const CURATED_PAIRS: MatchPair[] = [
-  { id: 'c1', term: 'Prompt', definition: 'ინსტრუქცია AI მოდელისთვის' },
-  { id: 'c2', term: 'API', definition: 'პროგრამების დამაკავშირებელი ხიდი' },
-  { id: 'c3', term: 'RAG', definition: 'AI პასუხის გამდიდრება შენი ბაზით' },
-  { id: 'c4', term: 'Git Commit', definition: 'კოდის ცვლილების შენახვის წერტილი' },
-  { id: 'c5', term: 'Token', definition: 'ტექსტის მინიმალური ნაწილი AI-ში' },
-  { id: 'c6', term: 'SM-2', definition: 'ჭკვიანი გამეორების ალგორითმი' },
-  { id: 'c7', term: 'UI / UX', definition: 'დიზაინი და მომხმარებლის გამოცდილება' },
-  { id: 'c8', term: 'JSON', definition: 'მონაცემების გაცვლის მსუბუქი ფორმატი' },
-  { id: 'c9', term: 'Cache', definition: 'სწრაფი დროებითი მეხსიერება' },
-  { id: 'c10', term: 'MVP', definition: 'პროდუქტის პირველი მუშა ვერსია' },
-  { id: 'c11', term: 'Webhook', definition: 'ავტომატური სიგნალი მოვლენაზე' },
-  { id: 'c12', term: 'Latency', definition: 'პასუხის დაგვიანების დრო' },
-];
 
 function shuffle<T>(items: T[]): T[] {
   const arr = [...items];
@@ -63,66 +47,33 @@ function shuffle<T>(items: T[]): T[] {
   return arr;
 }
 
-function shorten(value: string, maxLen: number): string {
-  const cleaned = value.replace(/\s+/g, ' ').trim();
-  if (cleaned.length <= maxLen) return cleaned;
-  return `${cleaned.slice(0, maxLen - 1).trim()}…`;
-}
-
 export default function MatchGameScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ courseId?: string }>();
+  const { user } = useAuth();
   const { palette, isDark, textScale, triggerHaptic } = useTheme();
   const styles = useMemo(() => createStyles(palette, isDark), [palette, isDark]);
 
-  const dueQuery = useQuery({
-    queryKey: ['daily-flashcards-due'],
-    queryFn: () => api.ai.getDueFlashcards(15),
-    staleTime: 60_000,
-    retry: 0,
-  });
-
-  const userPairs = useMemo<MatchPair[]>(() => {
-    const raw = dueQuery.data?.cards || [];
-    const seen = new Set<string>();
-    const list: MatchPair[] = [];
-    for (let i = 0; i < raw.length; i += 1) {
-      const card = raw[i];
-      const front = (card.question || card.front || '').trim();
-      const back = (card.answer || card.back || '').trim();
-      if (!front || !back) continue;
-      const shortTerm = shorten(front, 34);
-      const shortDef = shorten(back, 56);
-      const key = `${shortTerm.toLowerCase()}::${shortDef.toLowerCase()}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      list.push({
-        id: card.id || `u-${i}`,
-        term: shortTerm,
-        definition: shortDef,
-      });
-    }
-    return list;
-  }, [dueQuery.data?.cards]);
-
-  const hasUserCards = userPairs.length >= 4;
-  const [source, setSource] = useState<'curated' | 'flashcards'>('curated');
-  const activeSource: 'curated' | 'flashcards' =
-    source === 'flashcards' && hasUserCards ? 'flashcards' : 'curated';
-
-  const buildRound = useCallback(
-    (mode: 'curated' | 'flashcards') => {
-      const pool = mode === 'flashcards' && userPairs.length >= 4 ? userPairs : CURATED_PAIRS;
-      const picked = shuffle(pool).slice(0, Math.min(PAIRS_PER_ROUND, pool.length));
-      return {
-        terms: shuffle(picked),
-        defs: shuffle(picked),
-        total: picked.length,
-      };
-    },
-    [userPairs]
+  const gameData = usePersonalizedGameData(
+    typeof params.courseId === 'string' ? params.courseId : null
   );
 
-  const [round, setRound] = useState(() => buildRound('curated'));
+  const buildRound = useCallback((pool: SmartMatchPair[]) => {
+    const picked = shuffle(pool).slice(0, Math.min(PAIRS_PER_ROUND, pool.length));
+    return {
+      terms: shuffle(picked),
+      defs: shuffle(picked),
+      total: picked.length,
+    };
+  }, []);
+
+  const [round, setRound] = useState<{
+    terms: SmartMatchPair[];
+    defs: SmartMatchPair[];
+    total: number;
+  }>({ terms: [], defs: [], total: 0 });
+  const [initializedForKey, setInitializedForKey] = useState<string | null>(null);
+
   const [selectedTermId, setSelectedTermId] = useState<string | null>(null);
   const [selectedDefId, setSelectedDefId] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
@@ -133,8 +84,38 @@ export default function MatchGameScreen() {
   const [bestCombo, setBestCombo] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [score, setScore] = useState(0);
+  const [earnedXp, setEarnedXp] = useState(0);
 
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recordedRef = useRef(false);
+
+  const dataKey = `${gameData.activeCourseId || 'none'}|${gameData.matchPairs.length}|${gameData.realMatchCount}`;
+
+  useEffect(() => {
+    if (gameData.isLoading && gameData.matchPairs.length === 0) return;
+    if (initializedForKey === dataKey && round.total > 0) return;
+    if (gameData.matchPairs.length === 0) return;
+
+    // Prefer lesson/flashcard items first, topped up by domain pairs
+    const lessonItems = gameData.matchPairs.filter((p) => p.source === 'lesson');
+    const domainItems = gameData.matchPairs.filter((p) => p.source === 'domain');
+    const prioritized = [...lessonItems, ...domainItems].slice(0, 12);
+
+    setRound(buildRound(prioritized));
+    setInitializedForKey(dataKey);
+    setSelectedTermId(null);
+    setSelectedDefId(null);
+    setMatchedIds([]);
+    setWrongFlash(null);
+    setTimeLeft(ROUND_SECONDS);
+    setStatus('playing');
+    setCombo(0);
+    setBestCombo(0);
+    setMistakes(0);
+    setScore(0);
+    setEarnedXp(0);
+    recordedRef.current = false;
+  }, [buildRound, dataKey, gameData.isLoading, gameData.matchPairs, initializedForKey, round.total]);
 
   useEffect(() => {
     return () => {
@@ -142,41 +123,61 @@ export default function MatchGameScreen() {
     };
   }, []);
 
-  const resetGame = useCallback(
-    (nextSource?: 'curated' | 'flashcards') => {
-      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
-      const target = nextSource ?? activeSource;
-      setSource(target);
-      setRound(buildRound(target));
-      setSelectedTermId(null);
-      setSelectedDefId(null);
-      setMatchedIds([]);
-      setWrongFlash(null);
-      setTimeLeft(ROUND_SECONDS);
-      setStatus('playing');
-      setCombo(0);
-      setBestCombo(0);
-      setMistakes(0);
-      setScore(0);
+  const finishRound = useCallback(
+    (nextStatus: 'won' | 'timeout', finalScore: number, finalMatched: number, remSec: number) => {
+      setStatus(nextStatus);
+      if (recordedRef.current) return;
+      recordedRef.current = true;
+      const secs = Math.max(1, ROUND_SECONDS - remSec);
+      const xp = finalMatched * 15 + (nextStatus === 'won' ? 25 : 0);
+      setEarnedXp(xp);
+      recordGameCompletion(user?.id, {
+        game: 'match',
+        score: finalScore,
+        total: Math.max(1, round.total * 35),
+        seconds: secs,
+        earnedXp: xp,
+        courseId: gameData.activeCourseId,
+      }).catch(() => {});
     },
-    [activeSource, buildRound]
+    [gameData.activeCourseId, round.total, user?.id]
   );
 
+  const resetGame = useCallback(() => {
+    if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+    const lessonItems = gameData.matchPairs.filter((p) => p.source === 'lesson');
+    const domainItems = gameData.matchPairs.filter((p) => p.source === 'domain');
+    const pool = [...lessonItems, ...domainItems].slice(0, 12);
+    setRound(buildRound(pool.length > 0 ? pool : gameData.matchPairs));
+    setSelectedTermId(null);
+    setSelectedDefId(null);
+    setMatchedIds([]);
+    setWrongFlash(null);
+    setTimeLeft(ROUND_SECONDS);
+    setStatus('playing');
+    setCombo(0);
+    setBestCombo(0);
+    setMistakes(0);
+    setScore(0);
+    setEarnedXp(0);
+    recordedRef.current = false;
+  }, [buildRound, gameData.matchPairs]);
+
   useEffect(() => {
-    if (status !== 'playing') return;
+    if (status !== 'playing' || round.total === 0) return;
     const interval = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          setStatus('timeout');
           playSound('wrong');
+          finishRound('timeout', score, matchedIds.length, 0);
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [status]);
+  }, [finishRound, matchedIds.length, round.total, score, status]);
 
   const evaluatePair = useCallback(
     (termId: string, defId: string) => {
@@ -184,6 +185,7 @@ export default function MatchGameScreen() {
         const nextCombo = combo + 1;
         const points = 20 + Math.min(nextCombo, 5) * 5;
         const nextMatched = [...matchedIds, termId];
+        const nextScore = score + points;
 
         setMatchedIds(nextMatched);
         setSelectedTermId(null);
@@ -191,12 +193,12 @@ export default function MatchGameScreen() {
         setWrongFlash(null);
         setCombo(nextCombo);
         setBestCombo((b) => Math.max(b, nextCombo));
-        setScore((s) => s + points);
+        setScore(nextScore);
 
         if (nextMatched.length >= round.total) {
-          setStatus('won');
           playSound('complete');
           triggerHaptic('success');
+          finishRound('won', nextScore, nextMatched.length, timeLeft);
         } else if (nextCombo >= 3) {
           playSound('level_up');
           triggerHaptic('success');
@@ -219,7 +221,7 @@ export default function MatchGameScreen() {
         }, 420);
       }
     },
-    [combo, matchedIds, round.total, triggerHaptic]
+    [combo, finishRound, matchedIds, round.total, score, timeLeft, triggerHaptic]
   );
 
   const handleTapTerm = (id: string) => {
@@ -253,16 +255,26 @@ export default function MatchGameScreen() {
   const accuracy = attempts > 0 ? Math.round((matchedIds.length / attempts) * 100) : 100;
   const timerColor =
     timeLeft <= 10 ? palette.danger : timeLeft <= 20 ? palette.amber : '#6FFBBE';
+  const lessonPairCount = round.terms.filter((t) => t.source === 'lesson').length;
 
   const handleShare = async () => {
     playSound('tap');
-    const summary = `UnarAi · ტერმინების დაწყვილება\nშედეგი: ${matchedIds.length}/${round.total} • ${elapsedSeconds} წმ • ${score} ქულა\nსიზუსტე: ${accuracy}% • კომბო: x${bestCombo}\nსცადე შენც: https://unarai.com`;
+    const courseLabel = gameData.activeCourse?.title || gameData.domainLabel;
+    const summary = `UnarAi · ტერმინების დაწყვილება\nკურსი: ${courseLabel}\nშედეგი: ${matchedIds.length}/${round.total} • ${elapsedSeconds} წმ • ${score} ქულა\nსიზუსტე: ${accuracy}% • კომბო: x${bestCombo}\nhttps://unarai.com`;
     try {
       await Share.share({ message: summary });
     } catch {
-      // user dismissed share sheet
+      // dismissed
     }
   };
+
+  if (gameData.isLoading && round.total === 0) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={palette.violet} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -280,7 +292,11 @@ export default function MatchGameScreen() {
         <View style={styles.heroTop}>
           <View style={styles.heroBadge}>
             <Gamepad2 size={14} color="#6FFBBE" />
-            <Text style={styles.heroBadgeText}>60-წამიანი მინი-თამაში</Text>
+            <Text style={styles.heroBadgeText}>
+              {lessonPairCount > 0
+                ? `${lessonPairCount} შენი ლექციებიდან`
+                : `${gameData.domainLabel} • ${gameData.difficultyLabel}`}
+            </Text>
           </View>
           <View style={styles.timerPill}>
             <Clock size={13} color={timerColor} />
@@ -288,7 +304,9 @@ export default function MatchGameScreen() {
           </View>
         </View>
 
-        <Text style={styles.heroTitle}>ტერმინების დაწყვილება</Text>
+        <Text style={styles.heroTitle} numberOfLines={1}>
+          {gameData.activeCourse?.title || 'ტერმინების დაწყვილება'}
+        </Text>
         <Text style={styles.heroSub}>
           აირჩიე ტერმინი მარცხნიდან და მისი ზუსტი განმარტება მარჯვნიდან
         </Text>
@@ -310,58 +328,6 @@ export default function MatchGameScreen() {
           </View>
         </View>
       </LinearGradient>
-
-      {/* Source Switcher */}
-      {hasUserCards && (
-        <View style={styles.sourceRow}>
-          <Pressable
-            style={[
-              styles.sourceBtn,
-              activeSource === 'curated' && styles.sourceBtnActive,
-            ]}
-            onPress={() => {
-              playSound('tap');
-              resetGame('curated');
-            }}
-          >
-            <Sparkles
-              size={14}
-              color={activeSource === 'curated' ? staticColors.white : palette.textSecondary}
-            />
-            <Text
-              style={[
-                styles.sourceBtnText,
-                activeSource === 'curated' && styles.sourceBtnTextActive,
-              ]}
-            >
-              AI & ტექნიკა
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[
-              styles.sourceBtn,
-              activeSource === 'flashcards' && styles.sourceBtnActive,
-            ]}
-            onPress={() => {
-              playSound('tap');
-              resetGame('flashcards');
-            }}
-          >
-            <Layers
-              size={14}
-              color={activeSource === 'flashcards' ? staticColors.white : palette.textSecondary}
-            />
-            <Text
-              style={[
-                styles.sourceBtnText,
-                activeSource === 'flashcards' && styles.sourceBtnTextActive,
-              ]}
-            >
-              ჩემი ბარათები ({userPairs.length})
-            </Text>
-          </Pressable>
-        </View>
-      )}
 
       {status === 'playing' ? (
         <View style={styles.board}>
@@ -458,7 +424,7 @@ export default function MatchGameScreen() {
             {status === 'won' ? 'ბრავო! რაუნდი დასრულდა' : 'დრო ამოიწურა'}
           </Text>
           <Text style={styles.resultSub}>
-            {matchedIds.length}/{round.total} წყვილი • {elapsedSeconds} წმ • {score} ქულა
+            {matchedIds.length}/{round.total} წყვილი • {elapsedSeconds} წმ • +{earnedXp} პრაქტიკის XP
           </Text>
 
           <View style={styles.resultMetrics}>
@@ -471,8 +437,8 @@ export default function MatchGameScreen() {
               <Text style={styles.metricLabel}>საუკ. კომბო</Text>
             </View>
             <View style={styles.metricBox}>
-              <Text style={styles.metricVal}>{elapsedSeconds} წმ</Text>
-              <Text style={styles.metricLabel}>დრო</Text>
+              <Text style={styles.metricVal}>{score}</Text>
+              <Text style={styles.metricLabel}>ქულა</Text>
             </View>
           </View>
 
@@ -506,6 +472,17 @@ export default function MatchGameScreen() {
               style={styles.ghostBtn}
               onPress={() => {
                 playSound('tap');
+                router.push('/games' as never);
+              }}
+            >
+              <Sparkles size={15} color={palette.textSecondary} />
+              <Text style={styles.ghostBtnText}>ყველა ჭკვიანი თამაში</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.ghostBtn}
+              onPress={() => {
+                playSound('tap');
                 router.push('/flashcards-review' as never);
               }}
             >
@@ -523,6 +500,7 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: palette.surface },
     content: { padding: 16, paddingBottom: 48, gap: 14 },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface },
     hero: {
       borderRadius: 22,
       padding: 16,
@@ -544,6 +522,7 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: 999,
+      flexShrink: 1,
     },
     heroBadgeText: { color: staticColors.white, fontSize: 11, fontWeight: '700' },
     timerPill: {
@@ -556,7 +535,7 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       borderRadius: 999,
     },
     timerText: { fontSize: 12.5, fontWeight: '800' },
-    heroTitle: { color: staticColors.white, fontSize: 19, fontWeight: '800' },
+    heroTitle: { color: staticColors.white, fontSize: 18, fontWeight: '800' },
     heroSub: { color: 'rgba(255,255,255,0.78)', fontSize: 12.5, lineHeight: 18 },
     statsBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
     statPill: {
@@ -569,30 +548,6 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       borderRadius: 999,
     },
     statPillText: { color: staticColors.white, fontSize: 12, fontWeight: '700' },
-    sourceRow: { flexDirection: 'row', gap: 8 },
-    sourceBtn: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-      paddingVertical: 10,
-      paddingHorizontal: 10,
-      borderRadius: 14,
-      backgroundColor: palette.card,
-      borderWidth: 1,
-      borderColor: palette.border,
-    },
-    sourceBtnActive: {
-      backgroundColor: palette.violet,
-      borderColor: palette.violet,
-    },
-    sourceBtnText: {
-      fontSize: 12.5,
-      fontWeight: '700',
-      color: palette.textSecondary,
-    },
-    sourceBtnTextActive: { color: staticColors.white },
     board: { flexDirection: 'row', gap: 10 },
     col: { flex: 1, gap: 10 },
     colHeader: {
@@ -711,7 +666,7 @@ const createStyles = (palette: ThemePalette, isDark: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      paddingVertical: 10,
+      paddingVertical: 8,
     },
     ghostBtnText: { color: palette.textSecondary, fontSize: 13, fontWeight: '700' },
   });

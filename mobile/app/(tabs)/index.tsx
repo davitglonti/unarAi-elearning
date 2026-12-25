@@ -18,6 +18,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { useQuery } from '@tanstack/react-query';
 import {
   Briefcase,
+  Bug,
+  CalendarCheck2,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -28,12 +30,14 @@ import {
   Gamepad2,
   Gift,
   Lightbulb,
+  ListOrdered,
   Mic,
   Newspaper,
   Play,
   ShieldCheck,
   Sparkles,
   User as UserIcon,
+  Zap,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
@@ -446,44 +450,109 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* 60-Second Mini-Game Challenge Card */}
-        <Pressable
-          style={({ pressed }) => [
-            styles.miniGameBanner,
-            { backgroundColor: palette.card, borderColor: palette.border },
-            pressed && { opacity: 0.9 },
-          ]}
-          onPress={() => {
-            playSound('tap');
-            router.push('/match-game' as never);
-          }}
-        >
-          <LinearGradient
-            colors={['#065F46', '#10B981']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.miniGameIcon}
-          >
-            <Gamepad2 size={18} color={colors.white} />
-          </LinearGradient>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.miniGameBadge, { color: palette.emerald }]}>
-              60-წამიანი გამოწვევა • უფასო
-            </Text>
-            <Text
-              style={[styles.miniGameTitle, { color: palette.textPrimary }]}
-              numberOfLines={1}
+        {/* Smart Practice — Personalized Mini-Games (5 modes) */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionHeaderLeft}>
+              <Gamepad2 size={17} color={palette.emerald} />
+              <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+                ჭკვიანი პრაქტიკა
+              </Text>
+            </View>
+            <Pressable
+              style={styles.sectionLink}
+              onPress={() => {
+                playSound('tap');
+                router.push({
+                  pathname: '/games' as never,
+                  params: continueCourse ? { courseId: continueCourse.courseId } : undefined,
+                } as never);
+              }}
             >
-              ტერმინების დაწყვილება
-            </Text>
+              <Text style={[styles.sectionLinkText, { color: palette.violet }]}>
+                ყველა (5)
+              </Text>
+              <ChevronRight size={14} color={palette.violet} />
+            </Pressable>
           </View>
-          <View style={[styles.miniGameCta, { backgroundColor: palette.emeraldBg }]}>
-            <Text style={[styles.miniGameCtaText, { color: palette.emerald }]}>
-              თამაში
-            </Text>
-            <ChevronRight size={14} color={palette.emerald} />
-          </View>
-        </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [pressed && { opacity: 0.92 }]}
+            onPress={() => {
+              playSound('tap');
+              router.push({
+                pathname: '/games/daily' as never,
+                params: continueCourse ? { courseId: continueCourse.courseId } : undefined,
+              } as never);
+            }}
+          >
+            <LinearGradient
+              colors={['#064E3B', '#0B3B3A', '#1E1B4B']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.dailyMiniBanner}
+            >
+              <View style={styles.dailyMiniIcon}>
+                <CalendarCheck2 size={20} color="#FCD34D" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.dailyMiniKicker}>
+                  დღის გამოწვევა • 5 რაუნდი • უფასო
+                </Text>
+                <Text style={styles.dailyMiniTitle} numberOfLines={1}>
+                  {continueCourse
+                    ? `მორგებული: ${continueCourse.title}`
+                    : 'შერეული სასწავლო თავსატეხი'}
+                </Text>
+              </View>
+              <View style={styles.dailyMiniCta}>
+                <Text style={styles.dailyMiniCtaText}>დაწყება</Text>
+              </View>
+            </LinearGradient>
+          </Pressable>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.gameChipsRail}
+          >
+            {[
+              { path: '/match-game', label: 'დაწყვილება', sub: '60 წმ', color: '#10B981', icon: Gamepad2 },
+              { path: '/games/bug-hunter', label: 'შეცდომის პოვნა', sub: 'Bug Hunter', color: '#F59E0B', icon: Bug },
+              { path: '/games/blitz', label: 'სწრაფი ბლიცი', sub: '45 წმ', color: '#7C3AED', icon: Zap },
+              { path: '/games/order', label: 'ნაბიჯები', sub: 'რიგი', color: '#3B82F6', icon: ListOrdered },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Pressable
+                  key={item.path}
+                  style={({ pressed }) => [
+                    styles.gameQuickCard,
+                    { backgroundColor: palette.card, borderColor: palette.border },
+                    pressed && { opacity: 0.88 },
+                  ]}
+                  onPress={() => {
+                    playSound('tap');
+                    router.push({
+                      pathname: item.path as never,
+                      params: continueCourse ? { courseId: continueCourse.courseId } : undefined,
+                    } as never);
+                  }}
+                >
+                  <Icon size={16} color={item.color} />
+                  <View>
+                    <Text style={[styles.gameQuickTitle, { color: palette.textPrimary }]}>
+                      {item.label}
+                    </Text>
+                    <Text style={[styles.gameQuickSub, { color: palette.textMuted }]}>
+                      {item.sub}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
 
         {/* Recommended Courses (Reader App safe — no prices) */}
         {recommendedCourses.length > 0 && (
@@ -1366,41 +1435,65 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
   },
-  miniGameBanner: {
+  dailyMiniBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 12,
+    padding: 14,
     borderRadius: 18,
     borderWidth: 1,
-    marginBottom: 18,
+    borderColor: 'rgba(111,251,190,0.28)',
+    marginBottom: 10,
   },
-  miniGameIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
+  dailyMiniIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  miniGameBadge: {
+  dailyMiniKicker: {
+    color: '#6FFBBE',
     fontSize: 11,
     fontWeight: '800',
-    marginBottom: 1,
+    marginBottom: 2,
   },
-  miniGameTitle: {
-    fontSize: 14.5,
+  dailyMiniTitle: {
+    color: colors.white,
+    fontSize: 14,
     fontWeight: '800',
   },
-  miniGameCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
+  dailyMiniCta: {
+    backgroundColor: '#6FFBBE',
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 11,
   },
-  miniGameCtaText: {
+  dailyMiniCtaText: {
+    color: colors.obsidian,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  gameChipsRail: {
+    gap: 8,
+    paddingRight: 6,
+  },
+  gameQuickCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  gameQuickTitle: {
     fontSize: 12.5,
     fontWeight: '800',
+  },
+  gameQuickSub: {
+    fontSize: 10.5,
+    fontWeight: '600',
   },
 });
