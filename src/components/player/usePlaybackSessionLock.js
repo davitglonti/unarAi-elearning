@@ -114,6 +114,7 @@ export function usePlaybackSessionLock({ src, videoRef, courseIdRef, lessonIdRef
   }, [sendPlaybackHeartbeat]);
 
   return {
+    playbackSessionId: playbackTabSessionIdRef.current,
     playbackLockStatus,
     playbackBlockMessage,
     isRetryingLock,

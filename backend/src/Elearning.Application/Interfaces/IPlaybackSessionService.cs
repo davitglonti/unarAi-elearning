@@ -21,11 +21,74 @@ public sealed record PlaybackSessionResult(
     int LeaseSeconds = 25
 );
 
+public sealed record PlaybackSyncUpdateRequest(
+    string SessionId,
+    string? DeviceType = "web",
+    string? DeviceLabel = null,
+    Guid? CourseId = null,
+    string? CourseTitle = null,
+    Guid? LessonId = null,
+    string? LessonTitle = null,
+    int PositionSeconds = 0,
+    int DurationSeconds = 0,
+    bool IsPlaying = false
+);
+
+public sealed record PlaybackSyncStateDto(
+    bool IsActive,
+    string? SessionId,
+    string? DeviceType,
+    string? DeviceLabel,
+    Guid? CourseId,
+    string? CourseTitle,
+    Guid? LessonId,
+    string? LessonTitle,
+    int PositionSeconds,
+    int DurationSeconds,
+    bool IsPlaying,
+    DateTime UpdatedAtUtc
+);
+
+public sealed record PlaybackRemoteCommandDto(
+    string Command, // play | pause | toggle | seek | seekBy
+    int? PositionSeconds = null,
+    int? DeltaSeconds = null,
+    string? TargetSessionId = null,
+    string? SenderSessionId = null,
+    string? SenderDeviceType = null
+);
+
+public sealed record PlaybackHandoffRequestDto(
+    string TargetSessionId,
+    string TargetDeviceType, // web | mobile
+    string? TargetDeviceLabel = null,
+    Guid? CourseId = null,
+    Guid? LessonId = null,
+    int? PositionSeconds = null
+);
+
+public sealed record PlaybackHandoffEventDto(
+    string FromSessionId,
+    string TargetSessionId,
+    string TargetDeviceType,
+    string? TargetDeviceLabel,
+    Guid? CourseId,
+    string? CourseTitle,
+    Guid? LessonId,
+    string? LessonTitle,
+    int PositionSeconds,
+    DateTime TimestampUtc
+);
+
 /// <summary>
-/// Tracks active video playback leases per user to enforce a single concurrent video stream per account.
+/// Tracks active video playback leases and live Second Screen sync state per user account.
+/// Enforces a single concurrent video stream while enabling Spotify Connect-style remote control and handoff.
 /// </summary>
 public interface IPlaybackSessionService
 {
     PlaybackSessionResult Heartbeat(Guid userId, PlaybackHeartbeatRequest request);
     void Release(Guid userId, PlaybackReleaseRequest request);
+    PlaybackSyncStateDto GetActiveState(Guid userId);
+    PlaybackSyncStateDto UpdateSyncState(Guid userId, PlaybackSyncUpdateRequest request);
+    PlaybackHandoffEventDto? RequestHandoff(Guid userId, PlaybackHandoffRequestDto request);
 }

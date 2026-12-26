@@ -113,6 +113,9 @@ builder.Services.AddElearningApplicationServices(builder.Configuration);
 // 3. Configure JWT Authentication & Authorization
 builder.Services.AddElearningJwtAuthentication(builder.Configuration);
 
+// 3b. Register SignalR for real-time Second Screen / Spotify Connect playback sync
+builder.Services.AddSignalR();
+
 // 4. Configure CORS (localhost origins allowed only in Development)
 var allowedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 if (builder.Environment.IsDevelopment())
@@ -547,6 +550,7 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<Elearning.API.Hubs.PlaybackSyncHub>("/hubs/playback");
 
 // Health Check Endpoints for Docker & Kubernetes Probes
 app.MapHealthChecks("/health/live", new HealthCheckOptions

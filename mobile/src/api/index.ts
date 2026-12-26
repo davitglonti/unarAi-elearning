@@ -29,6 +29,9 @@ import type {
   MyCourse,
   NotificationListResponse,
   OrderChallengesResponse,
+  PlaybackHandoffEvent,
+  PlaybackRemoteCommand,
+  PlaybackSyncState,
   QuizDto,
   QuizSessionDto,
   QuizSubmitResult,
@@ -322,6 +325,49 @@ export const learningApi = {
     mountId?: string | null;
   }): Promise<void> {
     await request('/videos/playback-session/release', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getPlaybackSyncState(): Promise<PlaybackSyncState> {
+    return request<PlaybackSyncState>('/videos/playback-session/state');
+  },
+
+  async syncPlaybackState(payload: {
+    sessionId: string;
+    deviceType: 'web' | 'mobile';
+    deviceLabel?: string | null;
+    courseId?: string | null;
+    courseTitle?: string | null;
+    lessonId?: string | null;
+    lessonTitle?: string | null;
+    positionSeconds: number;
+    durationSeconds: number;
+    isPlaying: boolean;
+  }): Promise<PlaybackSyncState> {
+    return request<PlaybackSyncState>('/videos/playback-session/sync', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async sendRemotePlaybackCommand(command: PlaybackRemoteCommand): Promise<void> {
+    await request('/videos/playback-session/command', {
+      method: 'POST',
+      body: JSON.stringify(command),
+    });
+  },
+
+  async requestPlaybackHandoff(payload: {
+    targetSessionId: string;
+    targetDeviceType: 'web' | 'mobile';
+    targetDeviceLabel?: string | null;
+    courseId?: string | null;
+    lessonId?: string | null;
+    positionSeconds?: number;
+  }): Promise<PlaybackHandoffEvent> {
+    return request<PlaybackHandoffEvent>('/videos/playback-session/handoff', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

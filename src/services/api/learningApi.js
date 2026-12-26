@@ -143,6 +143,31 @@ export const learningApi = {
       ...options,
     });
   },
+
+  async getPlaybackSyncState() {
+    return request('/videos/playback-session/state');
+  },
+
+  async syncPlaybackState(payload) {
+    return request('/videos/playback-session/sync', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async sendRemotePlaybackCommand(payload) {
+    return request('/videos/playback-session/command', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async requestPlaybackHandoff(payload) {
+    return request('/videos/playback-session/handoff', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 export const quizzesApi = {

@@ -127,6 +127,10 @@ function ThemedRootStack() {
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
+            name="second-screen"
+            options={{ title: 'მეორე ეკრანი' }}
+          />
+          <Stack.Screen
             name="profile"
             options={{
               title: 'პროფილი და პარამეტრები',

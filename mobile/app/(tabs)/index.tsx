@@ -32,6 +32,7 @@ import {
   Lightbulb,
   ListOrdered,
   Mic,
+  Monitor,
   Newspaper,
   Play,
   ShieldCheck,
@@ -43,6 +44,7 @@ import {
 import { api } from '@/src/api';
 import { resolveBackendUrl } from '@/src/api/httpClient';
 import { useAuth } from '@/src/context/AuthContext';
+import { useSecondScreenState } from '@/src/hooks/useSecondScreenState';
 import { useTheme } from '@/src/context/ThemeContext';
 import { BLOG_POSTS, type BlogPost } from '@/src/data/blogPosts';
 import { playSound } from '@/src/services/sounds';
@@ -106,7 +108,7 @@ interface InstructorPreview {
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const { palette, reducedMotion } = useTheme();
+  const { palette, isDark, reducedMotion } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
 
   const slideWidth = Math.max(280, windowWidth - 32);
@@ -135,6 +137,9 @@ export default function HomeScreen() {
   const allCatalogCourses = recommendedQuery.data || [];
   const tracks = (tracksQuery.data || []).slice(0, 4);
   const hasProAccess = Boolean(user?.isSubscribed || user?.hasActiveOrganizationAccess);
+  const { remoteState: secondScreenState, isRemoteWebActive } = useSecondScreenState({
+    enabled: Boolean(user?.id),
+  });
 
   const continueCourse = useMemo(() => {
     const inProgress = courses.find(
@@ -319,6 +324,43 @@ export default function HomeScreen() {
             </View>
           )}
         </View>
+
+        {/* Live Second Screen / Spotify Connect Banner when watching on Web/TV */}
+        {isRemoteWebActive && secondScreenState && (
+          <Pressable
+            style={({ pressed }) => [
+              styles.quickResume,
+              {
+                backgroundColor: isDark ? '#2A1E4D' : palette.violetLight,
+                borderColor: isDark ? 'rgba(167, 139, 250, 0.45)' : palette.violet,
+              },
+              pressed && { opacity: 0.9 },
+            ]}
+            onPress={() => router.push('/second-screen' as never)}
+          >
+            <LinearGradient
+              colors={['#00C896', '#6C2BFF']}
+              style={styles.quickResumeIcon}
+            >
+              <Monitor size={18} color="#FFFFFF" />
+            </LinearGradient>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                style={{ fontSize: 11, fontWeight: '800', color: isDark ? '#6EE7B7' : palette.emerald }}
+                numberOfLines={1}
+              >
+                LIVE • კომპიუტერზე ირთვება
+              </Text>
+              <Text
+                style={{ fontSize: 13.5, fontWeight: '700', color: palette.textPrimary }}
+                numberOfLines={1}
+              >
+                {secondScreenState.lessonTitle || 'მეორე ეკრანის გახსნა'}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={isDark ? '#C4B5FD' : palette.violet} />
+          </Pressable>
+        )}
 
         {/* Compact 1-Row Quick Resume Chip */}
         {continueCourse && (

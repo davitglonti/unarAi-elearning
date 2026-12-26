@@ -132,6 +132,14 @@ public static class ServiceCollectionExtensions
             {
                 OnMessageReceived = context =>
                 {
+                    var path = context.HttpContext.Request.Path;
+                    if (string.IsNullOrEmpty(context.Token)
+                        && path.StartsWithSegments("/hubs")
+                        && context.Request.Query.TryGetValue("access_token", out var queryToken)
+                        && !string.IsNullOrWhiteSpace(queryToken))
+                    {
+                        context.Token = queryToken;
+                    }
                     if (string.IsNullOrEmpty(context.Token)
                         && context.Request.Cookies.TryGetValue(Elearning.API.Security.AuthCookieHelper.CookieName, out var cookieToken)
                         && !string.IsNullOrWhiteSpace(cookieToken))

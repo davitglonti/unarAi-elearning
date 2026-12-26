@@ -15,6 +15,7 @@ import {
   isBunnyIframeUrl,
 } from './player/bunnyPlayerHelpers';
 import { usePlaybackSessionLock } from './player/usePlaybackSessionLock';
+import { useSecondScreenSync } from './player/useSecondScreenSync';
 import { useWatchTimeTracker } from './player/useWatchTimeTracker';
 import { useBunnyPlayerControls } from './player/useBunnyPlayerControls';
 import { useBunnyPlayerGuards } from './player/useBunnyPlayerGuards';
@@ -91,6 +92,7 @@ export default function BunnyPlayer({
   // Single-device concurrent playback lock
   const handleLockBlocked = useCallback(() => setIsPlaying(false), []);
   const {
+    playbackSessionId,
     playbackLockStatus,
     playbackBlockMessage,
     isRetryingLock,
@@ -98,6 +100,19 @@ export default function BunnyPlayer({
   } = usePlaybackSessionLock({ src, videoRef, courseIdRef, lessonIdRef, onBlocked: handleLockBlocked });
 
   const isBunnyIframe = isBunnyIframeUrl(src);
+
+  useSecondScreenSync({
+    enabled: Boolean(src && !isBunnyIframe && playbackLockStatus === 'allowed'),
+    sessionId: playbackSessionId,
+    videoRef,
+    courseId,
+    courseTitle: moduleTitle || null,
+    lessonId,
+    lessonTitle: title || null,
+    isPlaying,
+    setIsPlaying,
+    duration,
+  });
   const [offlineStreamUrl, setOfflineStreamUrl] = useState('');
 
   useEffect(() => {

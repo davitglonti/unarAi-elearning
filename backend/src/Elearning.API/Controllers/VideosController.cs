@@ -1,6 +1,8 @@
+using Elearning.API.Hubs;
 using Elearning.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Elearning.API.Controllers;
 
@@ -16,15 +18,18 @@ public class VideosController : BaseApiController
     private readonly IVideoService _videoService;
     private readonly IPlaybackSessionService _playbackSessionService;
     private readonly IDeviceSecurityService? _deviceSecurityService;
+    private readonly IHubContext<PlaybackSyncHub>? _hubContext;
 
     public VideosController(
         IVideoService videoService,
         IPlaybackSessionService playbackSessionService,
-        IDeviceSecurityService? deviceSecurityService = null)
+        IDeviceSecurityService? deviceSecurityService = null,
+        IHubContext<PlaybackSyncHub>? hubContext = null)
     {
         _videoService = videoService;
         _playbackSessionService = playbackSessionService;
         _deviceSecurityService = deviceSecurityService;
+        _hubContext = hubContext;
     }
 
     /// <summary>
@@ -109,14 +114,97 @@ public class VideosController : BaseApiController
     [HttpPost("playback-session/release")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public IActionResult ReleasePlaybackSession([FromBody] PlaybackReleaseRequest request)
+    public async Task<IActionResult> ReleasePlaybackSession([FromBody] PlaybackReleaseRequest request)
     {
         if (!CurrentUserId.HasValue) return Unauthorized();
         if (request != null)
         {
             _playbackSessionService.Release(CurrentUserId.Value, request);
+            if (_hubContext != null)
+            {
+                var state = _playbackSessionService.GetActiveState(CurrentUserId.Value);
+                await _hubContext.Clients.Group(PlaybackSyncHub.UserGroupName(CurrentUserId.Value))
+                    .SendAsync("PlaybackStateUpdated", state);
+            }
         }
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Returns the authenticated user's currently active video playback state for Second Screen companion mode.
+    /// </summary>
+    [HttpGet("playback-session/state")]
+    [ProducesResponseType(typeof(PlaybackSyncStateDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public IActionResult GetPlaybackSyncState()
+    {
+        if (!CurrentUserId.HasValue) return Unauthorized();
+        return Ok(_playbackSessionService.GetActiveState(CurrentUserId.Value));
+    }
+
+    /// <summary>
+    /// Updates live playback position/metadata and broadcasts it to connected Second Screen devices via SignalR.
+    /// </summary>
+    [HttpPost("playback-session/sync")]
+    [ProducesResponseType(typeof(PlaybackSyncStateDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> UpdatePlaybackSyncState([FromBody] PlaybackSyncUpdateRequest request)
+    {
+        if (!CurrentUserId.HasValue) return Unauthorized();
+        if (request == null) return BadRequest(new { message = "Invalid sync request." });
+
+        var updated = _playbackSessionService.UpdateSyncState(CurrentUserId.Value, request);
+        if (_hubContext != null)
+        {
+            await _hubContext.Clients.Group(PlaybackSyncHub.UserGroupName(CurrentUserId.Value))
+                .SendAsync("PlaybackStateUpdated", updated);
+        }
+        return Ok(updated);
+    }
+
+    /// <summary>
+    /// Sends a remote playback command (play, pause, toggle, seek, seekBy) to the user's active player via SignalR.
+    /// </summary>
+    [HttpPost("playback-session/command")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> SendRemotePlaybackCommand([FromBody] PlaybackRemoteCommandDto command)
+    {
+        if (!CurrentUserId.HasValue) return Unauthorized();
+        if (command == null || string.IsNullOrWhiteSpace(command.Command))
+            return BadRequest(new { message = "Invalid command." });
+
+        if (_hubContext != null)
+        {
+            await _hubContext.Clients.Group(PlaybackSyncHub.UserGroupName(CurrentUserId.Value))
+                .SendAsync("RemoteCommandReceived", command);
+        }
+        return Accepted();
+    }
+
+    /// <summary>
+    /// Transfers active playback ownership from one device to another at the exact timestamp (Spotify Connect handoff).
+    /// </summary>
+    [HttpPost("playback-session/handoff")]
+    [ProducesResponseType(typeof(PlaybackHandoffEventDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RequestPlaybackHandoff([FromBody] PlaybackHandoffRequestDto request)
+    {
+        if (!CurrentUserId.HasValue) return Unauthorized();
+        if (request == null || string.IsNullOrWhiteSpace(request.TargetSessionId))
+            return BadRequest(new { message = "Invalid handoff request." });
+
+        var handoff = _playbackSessionService.RequestHandoff(CurrentUserId.Value, request);
+        if (handoff == null) return BadRequest(new { message = "Could not initiate handoff." });
+
+        if (_hubContext != null)
+        {
+            var group = PlaybackSyncHub.UserGroupName(CurrentUserId.Value);
+            await _hubContext.Clients.Group(group).SendAsync("HandoffRequested", handoff);
+            var updated = _playbackSessionService.GetActiveState(CurrentUserId.Value);
+            await _hubContext.Clients.Group(group).SendAsync("PlaybackStateUpdated", updated);
+        }
+        return Ok(handoff);
     }
 }

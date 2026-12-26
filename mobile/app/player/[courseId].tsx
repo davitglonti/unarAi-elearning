@@ -1252,12 +1252,17 @@ function NativeLessonVideoBox({
 export default function CoursePlayerScreen() {
   usePreventScreenCapture();
 
-  const { courseId, title, lessonId: initialLessonId, thumbnailUrl: paramThumbnailUrl } = useLocalSearchParams<{
+  const { courseId, title, lessonId: initialLessonId, thumbnailUrl: paramThumbnailUrl, resumeAt } = useLocalSearchParams<{
     courseId: string;
     title?: string;
     lessonId?: string;
     thumbnailUrl?: string;
+    resumeAt?: string;
   }>();
+  const handoffResumeSec = useMemo(() => {
+    const n = Number(resumeAt);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }, [resumeAt]);
   const { token, user } = useAuth();
   const { palette, isDark } = useTheme();
   const {
@@ -1909,7 +1914,11 @@ export default function CoursePlayerScreen() {
                 lessonId={activeLesson.id}
                 lessonTitle={activeLesson.title}
                 artworkUrl={contentQuery.data?.thumbnailUrl || paramThumbnailUrl}
-                initialPositionSeconds={activeLesson.lastWatchedPositionSeconds || 0}
+                initialPositionSeconds={
+                  handoffResumeSec > 0
+                    ? handoffResumeSec
+                    : activeLesson.lastWatchedPositionSeconds || 0
+                }
                 fallbackDurationMinutes={activeLesson.durationMinutes}
                 defaultPlaybackSpeed={user?.defaultPlaybackSpeed ?? 1}
                 authHeaders={nativeAuthHeaders}

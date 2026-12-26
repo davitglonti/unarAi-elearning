@@ -21,8 +21,23 @@ public class PlaybackSessionService : IPlaybackSessionService
         DateTime LastSeenUtc
     );
 
+    private sealed record ActiveSyncState(
+        string SessionId,
+        string DeviceType,
+        string DeviceLabel,
+        Guid? CourseId,
+        string? CourseTitle,
+        Guid? LessonId,
+        string? LessonTitle,
+        int PositionSeconds,
+        int DurationSeconds,
+        bool IsPlaying,
+        DateTime UpdatedAtUtc
+    );
+
     private readonly object _sync = new();
     private readonly Dictionary<Guid, ActiveLease> _leases = new();
+    private readonly Dictionary<Guid, ActiveSyncState> _syncStates = new();
     private readonly Func<DateTime> _utcNow;
 
     public PlaybackSessionService() : this(() => DateTime.UtcNow)
@@ -106,25 +121,202 @@ public class PlaybackSessionService : IPlaybackSessionService
             }
 
             _leases.Remove(userId);
+            if (_syncStates.TryGetValue(userId, out var syncState) &&
+                string.Equals(syncState.SessionId, sessionId, StringComparison.Ordinal))
+            {
+                _syncStates.Remove(userId);
+            }
         }
     }
 
+    public PlaybackSyncStateDto GetActiveState(Guid userId)
+    {
+        var now = _utcNow();
+        lock (_sync)
+        {
+            if (_syncStates.TryGetValue(userId, out var state) &&
+                (now - state.UpdatedAtUtc) <= LeaseDuration)
+            {
+                return ToDto(state, isActive: true);
+            }
+
+            if (_leases.TryGetValue(userId, out var lease) &&
+                (now - lease.LastSeenUtc) <= LeaseDuration)
+            {
+                var isMobile = lease.SessionId.StartsWith("mobile_", StringComparison.OrdinalIgnoreCase);
+                return new PlaybackSyncStateDto(
+                    IsActive: true,
+                    SessionId: lease.SessionId,
+                    DeviceType: isMobile ? "mobile" : "web",
+                    DeviceLabel: isMobile ? "მობილური აპი" : "კომპიუტერი / ბრაუზერი",
+                    CourseId: lease.CourseId,
+                    CourseTitle: null,
+                    LessonId: lease.LessonId,
+                    LessonTitle: null,
+                    PositionSeconds: 0,
+                    DurationSeconds: 0,
+                    IsPlaying: true,
+                    UpdatedAtUtc: lease.LastSeenUtc);
+            }
+
+            return new PlaybackSyncStateDto(
+                IsActive: false,
+                SessionId: null,
+                DeviceType: null,
+                DeviceLabel: null,
+                CourseId: null,
+                CourseTitle: null,
+                LessonId: null,
+                LessonTitle: null,
+                PositionSeconds: 0,
+                DurationSeconds: 0,
+                IsPlaying: false,
+                UpdatedAtUtc: now);
+        }
+    }
+
+    public PlaybackSyncStateDto UpdateSyncState(Guid userId, PlaybackSyncUpdateRequest request)
+    {
+        var sessionId = (request.SessionId ?? string.Empty).Trim();
+        var now = _utcNow();
+        if (string.IsNullOrEmpty(sessionId))
+        {
+            return GetActiveState(userId);
+        }
+
+        var normalizedDevice = string.Equals(request.DeviceType, "mobile", StringComparison.OrdinalIgnoreCase)
+            ? "mobile"
+            : "web";
+        var label = !string.IsNullOrWhiteSpace(request.DeviceLabel)
+            ? request.DeviceLabel.Trim()
+            : normalizedDevice == "mobile" ? "მობილური აპი" : "კომპიუტერი / ბრაუზერი";
+
+        lock (_sync)
+        {
+            PruneExpiredLocked(now);
+
+            // Preserve metadata if a partial sync update arrives from the same active session
+            _syncStates.TryGetValue(userId, out var prev);
+            var sameSession = prev != null && string.Equals(prev.SessionId, sessionId, StringComparison.Ordinal);
+
+            var next = new ActiveSyncState(
+                SessionId: sessionId,
+                DeviceType: normalizedDevice,
+                DeviceLabel: label,
+                CourseId: request.CourseId ?? (sameSession ? prev!.CourseId : null),
+                CourseTitle: !string.IsNullOrWhiteSpace(request.CourseTitle) ? request.CourseTitle.Trim() : (sameSession ? prev!.CourseTitle : null),
+                LessonId: request.LessonId ?? (sameSession ? prev!.LessonId : null),
+                LessonTitle: !string.IsNullOrWhiteSpace(request.LessonTitle) ? request.LessonTitle.Trim() : (sameSession ? prev!.LessonTitle : null),
+                PositionSeconds: Math.Max(0, request.PositionSeconds),
+                DurationSeconds: Math.Max(0, request.DurationSeconds),
+                IsPlaying: request.IsPlaying,
+                UpdatedAtUtc: now);
+
+            _syncStates[userId] = next;
+            return ToDto(next, isActive: true);
+        }
+    }
+
+    public PlaybackHandoffEventDto? RequestHandoff(Guid userId, PlaybackHandoffRequestDto request)
+    {
+        var targetSessionId = (request.TargetSessionId ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(targetSessionId)) return null;
+
+        var now = _utcNow();
+        lock (_sync)
+        {
+            _syncStates.TryGetValue(userId, out var prev);
+            _leases.TryGetValue(userId, out var lease);
+
+            var fromSessionId = prev?.SessionId ?? lease?.SessionId ?? string.Empty;
+            var courseId = request.CourseId ?? prev?.CourseId ?? lease?.CourseId;
+            var lessonId = request.LessonId ?? prev?.LessonId ?? lease?.LessonId;
+            var pos = Math.Max(0, request.PositionSeconds ?? prev?.PositionSeconds ?? 0);
+            var targetType = string.Equals(request.TargetDeviceType, "mobile", StringComparison.OrdinalIgnoreCase)
+                ? "mobile"
+                : "web";
+            var targetLabel = !string.IsNullOrWhiteSpace(request.TargetDeviceLabel)
+                ? request.TargetDeviceLabel.Trim()
+                : targetType == "mobile" ? "მობილური აპი" : "კომპიუტერი / ბრაუზერი";
+
+            // Immediately transfer lease ownership to the target session so it starts smoothly without a block
+            _leases[userId] = new ActiveLease(
+                SessionId: targetSessionId,
+                MountId: null,
+                CourseId: courseId,
+                LessonId: lessonId,
+                LastSeenUtc: now);
+
+            _syncStates[userId] = new ActiveSyncState(
+                SessionId: targetSessionId,
+                DeviceType: targetType,
+                DeviceLabel: targetLabel,
+                CourseId: courseId,
+                CourseTitle: prev?.CourseTitle,
+                LessonId: lessonId,
+                LessonTitle: prev?.LessonTitle,
+                PositionSeconds: pos,
+                DurationSeconds: prev?.DurationSeconds ?? 0,
+                IsPlaying: true,
+                UpdatedAtUtc: now);
+
+            return new PlaybackHandoffEventDto(
+                FromSessionId: fromSessionId,
+                TargetSessionId: targetSessionId,
+                TargetDeviceType: targetType,
+                TargetDeviceLabel: targetLabel,
+                CourseId: courseId,
+                CourseTitle: prev?.CourseTitle,
+                LessonId: lessonId,
+                LessonTitle: prev?.LessonTitle,
+                PositionSeconds: pos,
+                TimestampUtc: now);
+        }
+    }
+
+    private static PlaybackSyncStateDto ToDto(ActiveSyncState state, bool isActive) =>
+        new(
+            IsActive: isActive,
+            SessionId: state.SessionId,
+            DeviceType: state.DeviceType,
+            DeviceLabel: state.DeviceLabel,
+            CourseId: state.CourseId,
+            CourseTitle: state.CourseTitle,
+            LessonId: state.LessonId,
+            LessonTitle: state.LessonTitle,
+            PositionSeconds: state.PositionSeconds,
+            DurationSeconds: state.DurationSeconds,
+            IsPlaying: state.IsPlaying,
+            UpdatedAtUtc: state.UpdatedAtUtc);
+
     private void PruneExpiredLocked(DateTime now)
     {
-        if (_leases.Count < 100) return;
+        if (_leases.Count < 100 && _syncStates.Count < 100) return;
 
-        var expiredKeys = new List<Guid>();
+        var expiredLeases = new List<Guid>();
         foreach (var kvp in _leases)
         {
             if ((now - kvp.Value.LastSeenUtc) > LeaseDuration)
             {
-                expiredKeys.Add(kvp.Key);
+                expiredLeases.Add(kvp.Key);
             }
         }
-
-        foreach (var key in expiredKeys)
+        foreach (var key in expiredLeases)
         {
             _leases.Remove(key);
+        }
+
+        var expiredSync = new List<Guid>();
+        foreach (var kvp in _syncStates)
+        {
+            if ((now - kvp.Value.UpdatedAtUtc) > LeaseDuration)
+            {
+                expiredSync.Add(kvp.Key);
+            }
+        }
+        foreach (var key in expiredSync)
+        {
+            _syncStates.Remove(key);
         }
     }
 }

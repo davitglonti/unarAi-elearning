@@ -627,5 +627,43 @@ export interface SubmitGameScoreRequest {
   durationSeconds: number;
 }
 
+export interface PlaybackSyncState {
+  isActive: boolean;
+  sessionId?: string | null;
+  deviceType?: 'web' | 'mobile' | string | null;
+  deviceLabel?: string | null;
+  courseId?: string | null;
+  courseTitle?: string | null;
+  lessonId?: string | null;
+  lessonTitle?: string | null;
+  positionSeconds: number;
+  durationSeconds: number;
+  isPlaying: boolean;
+  updatedAtUtc?: string;
+}
+
+export interface PlaybackRemoteCommand {
+  command: 'play' | 'pause' | 'toggle' | 'seek' | 'seekBy';
+  positionSeconds?: number;
+  deltaSeconds?: number;
+  targetSessionId?: string | null;
+  senderSessionId?: string | null;
+  senderDeviceType?: 'web' | 'mobile';
+}
+
+export interface PlaybackHandoffEvent {
+  fromSessionId: string;
+  targetSessionId: string;
+  targetDeviceType: 'web' | 'mobile' | string;
+  targetDeviceLabel?: string | null;
+  courseId?: string | null;
+  courseTitle?: string | null;
+  lessonId?: string | null;
+  lessonTitle?: string | null;
+  positionSeconds: number;
+  timestampUtc: string;
+}
+
+
 
 
