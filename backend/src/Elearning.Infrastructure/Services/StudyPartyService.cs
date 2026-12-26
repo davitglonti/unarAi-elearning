@@ -329,6 +329,44 @@ public class StudyPartyService : IStudyPartyService
         if (string.IsNullOrWhiteSpace(rawVideo))
             throw new StudyPartyException("VIDEO_NOT_FOUND", "ამ ლექციაზე ვიდეო ვერ მოიძებნა.", 404);
 
+        // Local protected/static videos or direct external MP4/HLS URLs should be returned directly
+        // without wrapping them in Bunny Stream's CDN hostname.
+        if (rawVideo.StartsWith("/api/media/", StringComparison.OrdinalIgnoreCase)
+            || rawVideo.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)
+            || rawVideo.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase))
+        {
+            var normalizedLocal = rawVideo.StartsWith("/") ? rawVideo : $"/{rawVideo}";
+            return new SignedVideoPlaybackDto
+            {
+                VideoId = room.LessonId.ToString(),
+                EmbedUrl = normalizedLocal,
+                HlsUrl = normalizedLocal,
+                DirectPlayUrl = normalizedLocal,
+                ExpiresAt = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds(),
+                Token = string.Empty,
+                TtlSeconds = 7200
+            };
+        }
+
+        if (rawVideo.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || rawVideo.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            var isBunnyEmbed = rawVideo.Contains("iframe.mediadelivery.net/embed/", StringComparison.OrdinalIgnoreCase);
+            if (!isBunnyEmbed)
+            {
+                return new SignedVideoPlaybackDto
+                {
+                    VideoId = room.LessonId.ToString(),
+                    EmbedUrl = rawVideo,
+                    HlsUrl = rawVideo,
+                    DirectPlayUrl = rawVideo,
+                    ExpiresAt = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds(),
+                    Token = string.Empty,
+                    TtlSeconds = 7200
+                };
+            }
+        }
+
         var resolvedVideoId = rawVideo;
         if (rawVideo.Contains("iframe.mediadelivery.net/embed/", StringComparison.OrdinalIgnoreCase))
         {

@@ -14,7 +14,7 @@ import {
   X,
   Lock,
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, resolveAuthorizedMediaUrl } from '../services/api';
 import { createStudyPartyClient } from '../services/studyPartyClient';
 
 const QUICK_REACTIONS = ['🔥', '💡', '👏', '😂', '❓', '❤️'];
@@ -50,6 +50,7 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
   const [syncNotice, setSyncNotice] = useState('');
   const [floatingReactions, setFloatingReactions] = useState([]);
   const [currentSec, setCurrentSec] = useState(0);
+  const [playbackMode, setPlaybackMode] = useState('direct'); // 'direct' | 'hls' | 'iframe'
 
   const videoRef = useRef(null);
   const clientRef = useRef(null);
@@ -361,7 +362,25 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
       ? messages.filter((m) => m.messageType === 'ai_question' || m.messageType === 'ai_answer')
       : messages;
 
-  const videoSrc = playback?.directPlayUrl || playback?.hlsUrl || '';
+  const directSrc = playback?.directPlayUrl ? resolveAuthorizedMediaUrl(playback.directPlayUrl) : '';
+  const hlsSrc = playback?.hlsUrl ? resolveAuthorizedMediaUrl(playback.hlsUrl) : '';
+  const embedSrc = playback?.embedUrl ? resolveAuthorizedMediaUrl(playback.embedUrl) : '';
+  const isBunnyEmbed = Boolean(embedSrc && embedSrc.includes('iframe.mediadelivery.net/embed/'));
+  const activeVideoSrc =
+    playbackMode === 'direct'
+      ? directSrc
+      : playbackMode === 'hls'
+      ? hlsSrc
+      : '';
+  const handleVideoError = () => {
+    if (playbackMode === 'direct' && hlsSrc && hlsSrc !== directSrc) {
+      setPlaybackMode('hls');
+    } else if (embedSrc && isBunnyEmbed) {
+      setPlaybackMode('iframe');
+    } else if (embedSrc && embedSrc !== activeVideoSrc) {
+      setPlaybackMode('iframe');
+    }
+  };
   const isGuestPass = !room?.currentUserHasFullAccess;
 
   return (
@@ -446,13 +465,16 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
         {/* Left: Synced Video Player + Reactions */}
         <section className="lg:col-span-8 flex flex-col gap-3">
           <div className="relative rounded-2xl overflow-hidden bg-black aspect-video border border-white/10 shadow-2xl">
-            {videoSrc ? (
+            {playbackMode !== 'iframe' && activeVideoSrc ? (
               <video
+                key={activeVideoSrc}
                 ref={videoRef}
-                src={videoSrc}
+                src={activeVideoSrc}
                 controls
                 playsInline
+                preload="metadata"
                 className="w-full h-full object-contain bg-black"
+                onError={handleVideoError}
                 onLoadedMetadata={() => {
                   const video = videoRef.current;
                   if (video && room?.lastPositionSeconds > 0) {
@@ -469,9 +491,9 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
                 onSeeked={() => broadcastSync('seek')}
                 onRateChange={() => broadcastSync('rate')}
               />
-            ) : playback?.embedUrl ? (
+            ) : embedSrc ? (
               <iframe
-                src={playback.embedUrl}
+                src={embedSrc}
                 title={room?.lessonTitle || 'Study Party Video'}
                 className="w-full h-full border-0"
                 allow="autoplay; fullscreen; picture-in-picture"
