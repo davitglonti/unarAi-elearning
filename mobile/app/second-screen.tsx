@@ -128,12 +128,12 @@ export default function SecondScreenCompanion() {
     try {
       const clock = formatPlayerClock(positionSeconds);
       const res = await api.ai.chat(
+        courseId || null,
+        lessonId || null,
         `[მეორე ეკრანი • ${remoteState?.lessonTitle || 'ლექცია'} • ${clock}] ${prompt}`,
-        courseId || undefined,
-        lessonId || undefined,
         []
       );
-      setAiAnswer(res.reply || 'პასუხი ვერ მოიძებნა.');
+      setAiAnswer(res.reply || res.answer || res.message || 'პასუხი ვერ მოიძებნა.');
       setAiInput('');
     } catch {
       setAiAnswer('AI მენტორთან დაკავშირება ვერ მოხერხდა.');

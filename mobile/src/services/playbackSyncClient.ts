@@ -1,4 +1,4 @@
-import { API_ORIGIN, getStoredToken } from './httpClient';
+import { API_ORIGIN, getStoredToken } from '../api/httpClient';
 import type {
   PlaybackHandoffEvent,
   PlaybackRemoteCommand,
