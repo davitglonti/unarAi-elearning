@@ -84,6 +84,16 @@ export function LessonVideoStage({
               chapters={lessonChapters}
               onGenerateChapters={handleGenerateChapters}
               generatingChapters={generatingChapters}
+              onPrevLesson={() => {
+                const flat = (courseContent?.sections || []).flatMap((s) => s.lessons || []);
+                const idx = flat.findIndex((l) => l.id === activeLesson?.id);
+                if (idx > 0) handleLessonSwitch(flat[idx - 1]);
+              }}
+              onNextLesson={() => {
+                const flat = (courseContent?.sections || []).flatMap((s) => s.lessons || []);
+                const idx = flat.findIndex((l) => l.id === activeLesson?.id);
+                if (idx >= 0 && idx < flat.length - 1) handleLessonSwitch(flat[idx + 1]);
+              }}
               onRequireAiPro={() => {
                 setActivePage('membership');
                 window.scrollTo({ top: 0, behavior: 'smooth' });

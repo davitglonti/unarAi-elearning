@@ -118,10 +118,50 @@ export function useSecondScreenState({ enabled }: Options) {
             positionSeconds: Math.max(0, prev.positionSeconds + command.deltaSeconds),
           };
         }
+        if (command.command === 'speed' && typeof command.value === 'number') {
+          return { ...prev, playbackRate: command.value };
+        }
+        if (command.command === 'volume' && typeof command.value === 'number') {
+          return { ...prev, volume: command.value, isMuted: command.value <= 0 };
+        }
+        if (command.command === 'mute') {
+          return {
+            ...prev,
+            isMuted: typeof command.flag === 'boolean' ? command.flag : !prev.isMuted,
+          };
+        }
+        if (command.command === 'fullscreen') {
+          return { ...prev, isFullscreen: !prev.isFullscreen };
+        }
         return prev;
       });
     },
     [ensureMySessionId, remoteState?.sessionId]
+  );
+
+  const sendSnippetToPc = useCallback(
+    async (text: string, title?: string): Promise<boolean> => {
+      const clean = text.trim();
+      if (!clean) return false;
+      const senderSessionId = await ensureMySessionId();
+      const payload = {
+        text: clean,
+        title: title || 'მობილურიდან გამოგზავნილი',
+        senderSessionId,
+        senderDeviceType: 'mobile' as const,
+        sentAtUtc: new Date().toISOString(),
+      };
+      const sentWs = clientRef.current?.invoke('SendSnippetToPc', payload);
+      if (!sentWs) {
+        try {
+          await api.learning.sendSnippetToPc(payload);
+        } catch {
+          return false;
+        }
+      }
+      return true;
+    },
+    [ensureMySessionId]
   );
 
   const takeoverOnMobile = useCallback(async (): Promise<PlaybackHandoffEvent | null> => {
@@ -167,6 +207,7 @@ export function useSecondScreenState({ enabled }: Options) {
     wsConnected,
     refreshState,
     sendCommand,
+    sendSnippetToPc,
     takeoverOnMobile,
   };
 }

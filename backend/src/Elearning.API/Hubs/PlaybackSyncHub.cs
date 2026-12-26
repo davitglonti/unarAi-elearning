@@ -75,4 +75,20 @@ public class PlaybackSyncHub : Hub
         var updatedState = _playbackSessionService.GetActiveState(userId.Value);
         await Clients.Group(group).SendAsync("PlaybackStateUpdated", updatedState);
     }
+
+    public async Task SendSnippetToPc(PlaybackSnippetDto snippet)
+    {
+        var userId = GetUserId();
+        if (!userId.HasValue || snippet == null || string.IsNullOrWhiteSpace(snippet.Text)) return;
+
+        var trimmedText = snippet.Text.Length > 8000 ? snippet.Text[..8000] : snippet.Text;
+        var payload = snippet with
+        {
+            Text = trimmedText,
+            SentAtUtc = snippet.SentAtUtc ?? DateTime.UtcNow,
+        };
+
+        await Clients.OthersInGroup(UserGroupName(userId.Value))
+            .SendAsync("SnippetReceived", payload);
+    }
 }

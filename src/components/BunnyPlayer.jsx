@@ -16,6 +16,7 @@ import {
 } from './player/bunnyPlayerHelpers';
 import { usePlaybackSessionLock } from './player/usePlaybackSessionLock';
 import { useSecondScreenSync } from './player/useSecondScreenSync';
+import { SecondScreenSnippetPopup } from './player/SecondScreenSnippetPopup';
 import { useWatchTimeTracker } from './player/useWatchTimeTracker';
 import { useBunnyPlayerControls } from './player/useBunnyPlayerControls';
 import { useBunnyPlayerGuards } from './player/useBunnyPlayerGuards';
@@ -52,6 +53,8 @@ export default function BunnyPlayer({
   chapters = [],
   onGenerateChapters = null,
   generatingChapters = false,
+  onPrevLesson = null,
+  onNextLesson = null,
 }) {
   const { settings } = useSettings();
   const watermarkSrc = settings?.videoWatermarkUrl
@@ -101,10 +104,11 @@ export default function BunnyPlayer({
 
   const isBunnyIframe = isBunnyIframeUrl(src);
 
-  useSecondScreenSync({
+  const { incomingSnippet, dismissSnippet } = useSecondScreenSync({
     enabled: Boolean(src && !isBunnyIframe && playbackLockStatus === 'allowed'),
     sessionId: playbackSessionId,
     videoRef,
+    containerRef,
     courseId,
     courseTitle: moduleTitle || null,
     lessonId,
@@ -112,6 +116,9 @@ export default function BunnyPlayer({
     isPlaying,
     setIsPlaying,
     duration,
+    isFullscreen,
+    onPrevLesson,
+    onNextLesson,
   });
   const [offlineStreamUrl, setOfflineStreamUrl] = useState('');
 
@@ -423,6 +430,11 @@ export default function BunnyPlayer({
           formatTime={formatPlayerTime}
         />
       )}
+
+      <SecondScreenSnippetPopup
+        snippet={incomingSnippet}
+        onDismiss={dismissSnippet}
+      />
 
       <BunnyPlayerControlsBar
         showControls={showControls}

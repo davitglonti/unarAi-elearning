@@ -31,6 +31,7 @@ import type {
   OrderChallengesResponse,
   PlaybackHandoffEvent,
   PlaybackRemoteCommand,
+  PlaybackSnippetPayload,
   PlaybackSyncState,
   QuizDto,
   QuizSessionDto,
@@ -368,6 +369,13 @@ export const learningApi = {
     positionSeconds?: number;
   }): Promise<PlaybackHandoffEvent> {
     return request<PlaybackHandoffEvent>('/videos/playback-session/handoff', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async sendSnippetToPc(payload: PlaybackSnippetPayload): Promise<void> {
+    await request('/videos/playback-session/snippet', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

@@ -32,7 +32,11 @@ public class PlaybackSessionService : IPlaybackSessionService
         int PositionSeconds,
         int DurationSeconds,
         bool IsPlaying,
-        DateTime UpdatedAtUtc
+        DateTime UpdatedAtUtc,
+        double PlaybackRate = 1.0,
+        double Volume = 1.0,
+        bool IsMuted = false,
+        bool IsFullscreen = false
     );
 
     private readonly object _sync = new();
@@ -210,7 +214,11 @@ public class PlaybackSessionService : IPlaybackSessionService
                 PositionSeconds: Math.Max(0, request.PositionSeconds),
                 DurationSeconds: Math.Max(0, request.DurationSeconds),
                 IsPlaying: request.IsPlaying,
-                UpdatedAtUtc: now);
+                UpdatedAtUtc: now,
+                PlaybackRate: Math.Clamp(request.PlaybackRate <= 0 ? 1.0 : request.PlaybackRate, 0.5, 3.0),
+                Volume: Math.Clamp(request.Volume, 0.0, 1.0),
+                IsMuted: request.IsMuted,
+                IsFullscreen: request.IsFullscreen);
 
             _syncStates[userId] = next;
             return ToDto(next, isActive: true);
@@ -258,7 +266,11 @@ public class PlaybackSessionService : IPlaybackSessionService
                 PositionSeconds: pos,
                 DurationSeconds: prev?.DurationSeconds ?? 0,
                 IsPlaying: true,
-                UpdatedAtUtc: now);
+                UpdatedAtUtc: now,
+                PlaybackRate: prev?.PlaybackRate ?? 1.0,
+                Volume: prev?.Volume ?? 1.0,
+                IsMuted: prev?.IsMuted ?? false,
+                IsFullscreen: false);
 
             return new PlaybackHandoffEventDto(
                 FromSessionId: fromSessionId,
@@ -287,7 +299,11 @@ public class PlaybackSessionService : IPlaybackSessionService
             PositionSeconds: state.PositionSeconds,
             DurationSeconds: state.DurationSeconds,
             IsPlaying: state.IsPlaying,
-            UpdatedAtUtc: state.UpdatedAtUtc);
+            UpdatedAtUtc: state.UpdatedAtUtc,
+            PlaybackRate: state.PlaybackRate,
+            Volume: state.Volume,
+            IsMuted: state.IsMuted,
+            IsFullscreen: state.IsFullscreen);
 
     private void PruneExpiredLocked(DateTime now)
     {

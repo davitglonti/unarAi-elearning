@@ -168,6 +168,13 @@ export const learningApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  async sendSnippetToPc(payload) {
+    return request('/videos/playback-session/snippet', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 export const quizzesApi = {

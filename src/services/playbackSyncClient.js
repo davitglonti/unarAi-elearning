@@ -28,6 +28,7 @@ export function createPlaybackSyncClient({
   onStateUpdated,
   onRemoteCommand,
   onHandoffRequested,
+  onSnippetReceived,
   onConnectionChange,
 }) {
   let ws = null;
@@ -103,6 +104,8 @@ export function createPlaybackSyncClient({
             onRemoteCommand?.(arg);
           } else if (msg.target === 'HandoffRequested') {
             onHandoffRequested?.(arg);
+          } else if (msg.target === 'SnippetReceived') {
+            onSnippetReceived?.(arg);
           }
         }
       }

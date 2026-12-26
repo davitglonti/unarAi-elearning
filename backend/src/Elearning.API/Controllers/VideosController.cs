@@ -207,4 +207,31 @@ public class VideosController : BaseApiController
         }
         return Ok(handoff);
     }
+
+    /// <summary>
+    /// Sends a code snippet, command, or AI Mentor note from mobile Second Screen to the PC browser via SignalR.
+    /// </summary>
+    [HttpPost("playback-session/snippet")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> SendSnippetToPc([FromBody] PlaybackSnippetDto snippet)
+    {
+        if (!CurrentUserId.HasValue) return Unauthorized();
+        if (snippet == null || string.IsNullOrWhiteSpace(snippet.Text))
+            return BadRequest(new { message = "Snippet text is required." });
+
+        var trimmedText = snippet.Text.Length > 8000 ? snippet.Text[..8000] : snippet.Text;
+        var payload = snippet with
+        {
+            Text = trimmedText,
+            SentAtUtc = snippet.SentAtUtc ?? DateTime.UtcNow,
+        };
+
+        if (_hubContext != null)
+        {
+            await _hubContext.Clients.Group(PlaybackSyncHub.UserGroupName(CurrentUserId.Value))
+                .SendAsync("SnippetReceived", payload);
+        }
+        return Accepted(payload);
+    }
 }

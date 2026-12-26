@@ -31,7 +31,11 @@ public sealed record PlaybackSyncUpdateRequest(
     string? LessonTitle = null,
     int PositionSeconds = 0,
     int DurationSeconds = 0,
-    bool IsPlaying = false
+    bool IsPlaying = false,
+    double PlaybackRate = 1.0,
+    double Volume = 1.0,
+    bool IsMuted = false,
+    bool IsFullscreen = false
 );
 
 public sealed record PlaybackSyncStateDto(
@@ -46,16 +50,30 @@ public sealed record PlaybackSyncStateDto(
     int PositionSeconds,
     int DurationSeconds,
     bool IsPlaying,
-    DateTime UpdatedAtUtc
+    DateTime UpdatedAtUtc,
+    double PlaybackRate = 1.0,
+    double Volume = 1.0,
+    bool IsMuted = false,
+    bool IsFullscreen = false
 );
 
 public sealed record PlaybackRemoteCommandDto(
-    string Command, // play | pause | toggle | seek | seekBy
+    string Command, // play | pause | toggle | seek | seekBy | speed | volume | mute | fullscreen | prevLesson | nextLesson
     int? PositionSeconds = null,
     int? DeltaSeconds = null,
+    double? Value = null,
+    bool? Flag = null,
     string? TargetSessionId = null,
     string? SenderSessionId = null,
     string? SenderDeviceType = null
+);
+
+public sealed record PlaybackSnippetDto(
+    string Text,
+    string? Title = null,
+    string? SenderSessionId = null,
+    string? SenderDeviceType = null,
+    DateTime? SentAtUtc = null
 );
 
 public sealed record PlaybackHandoffRequestDto(

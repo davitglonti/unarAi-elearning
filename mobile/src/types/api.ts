@@ -640,15 +640,40 @@ export interface PlaybackSyncState {
   durationSeconds: number;
   isPlaying: boolean;
   updatedAtUtc?: string;
+  playbackRate?: number;
+  volume?: number;
+  isMuted?: boolean;
+  isFullscreen?: boolean;
 }
 
 export interface PlaybackRemoteCommand {
-  command: 'play' | 'pause' | 'toggle' | 'seek' | 'seekBy';
+  command:
+    | 'play'
+    | 'pause'
+    | 'toggle'
+    | 'seek'
+    | 'seekBy'
+    | 'speed'
+    | 'volume'
+    | 'mute'
+    | 'fullscreen'
+    | 'prevLesson'
+    | 'nextLesson';
   positionSeconds?: number;
   deltaSeconds?: number;
+  value?: number;
+  flag?: boolean;
   targetSessionId?: string | null;
   senderSessionId?: string | null;
   senderDeviceType?: 'web' | 'mobile';
+}
+
+export interface PlaybackSnippetPayload {
+  text: string;
+  title?: string | null;
+  senderSessionId?: string | null;
+  senderDeviceType?: 'mobile' | 'web';
+  sentAtUtc?: string;
 }
 
 export interface PlaybackHandoffEvent {
