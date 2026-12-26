@@ -1,7 +1,8 @@
-import React from 'react';
-import { Check, CheckCircle, Clock, ShieldCheck, Star } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, CheckCircle, Clock, Loader2, ShieldCheck, Star, Users } from 'lucide-react';
 import BunnyPlayer from '../BunnyPlayer';
 import { LessonRatingWidget } from '../player/LessonRatingWidget';
+import { api } from '../../services/api';
 import { resolveVideoUrl } from './coursePlayerHelpers';
 import { formatRemainingWatchTime } from './useLessonWatchProgress';
 
@@ -35,6 +36,29 @@ export function LessonVideoStage({
   loadEarnedCertificate,
   setShowCompletionCelebration,
 }) {
+  const [creatingParty, setCreatingParty] = useState(false);
+
+  const handleStartStudyParty = async () => {
+    if (!courseId || !activeLesson?.id || creatingParty) return;
+    setCreatingParty(true);
+    try {
+      const room = await api.studyParty.createRoom(courseId, activeLesson.id);
+      if (room?.code) {
+        const inviteUrl = `${window.location.origin}/party/${room.code}`;
+        try {
+          await navigator.clipboard.writeText(inviteUrl);
+        } catch {
+          // ignore clipboard errors
+        }
+        setActivePage('study-party', room.code);
+      }
+    } catch (err) {
+      window.alert(err?.data?.message || err?.message || 'Study Party ოთახის შექმნა ვერ მოხერხდა.');
+    } finally {
+      setCreatingParty(false);
+    }
+  };
+
   return (
     <>
       {/* Video Container OR Exam Focus Mode Lock Banner */}
@@ -144,7 +168,21 @@ export function LessonVideoStage({
             </h1>
           </div>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleStartStudyParty}
+              disabled={creatingParty || !activeLesson?.id || !courseId}
+              title="გახსენი საერთო ოთახი 1–3 მეგობართან ერთად"
+              className="w-full sm:w-auto justify-center px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[#6D28D9] border border-[#7C3AED]/25 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              {creatingParty ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Users className="w-3.5 h-3.5" />
+              )}
+              <span>მეგობართან ერთად</span>
+            </button>
             {completedLessonIds.has(activeLesson?.id) ? (
               <div className="w-full sm:w-auto justify-center px-4 py-2 sm:py-2.5 rounded-xl bg-[#ECFDF5] text-[#006C49] border border-[#10B981]/30 text-xs font-bold flex items-center gap-2">
                 <Check className="w-4 h-4 text-[#10B981]" />

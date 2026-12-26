@@ -36,6 +36,7 @@ const UserSettingsPage = lazy(() => import('../pages/UserSettingsPage'));
 const SupportLegalPage = lazy(() => import('../pages/SupportLegalPage'));
 const DownloadsPage = lazy(() => import('../pages/DownloadsPage'));
 const OfflineDownloadsPage = lazy(() => import('./desktop/OfflineDownloadsPage'));
+const StudyPartyPage = lazy(() => import('../pages/StudyPartyPage'));
 
 function PageLoadingFallback() {
   return (
@@ -76,6 +77,7 @@ export function AppRoutes({
   resetPasswordToken,
   verifyEmailToken,
   inviteToken,
+  studyPartyCode,
   enrolledCourseIds,
   setEnrolledCourseIds,
 }) {
@@ -160,6 +162,14 @@ export function AppRoutes({
           setActivePage={handleSafePageTransition}
           currentUser={currentUser}
           onLogout={handleLogout}
+        />
+      )}
+
+      {activePage === 'study-party' && renderAuthDecision.allowed && (
+        <StudyPartyPage
+          roomCode={studyPartyCode}
+          currentUser={currentUser}
+          setActivePage={handleSafePageTransition}
         />
       )}
 

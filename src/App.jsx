@@ -49,6 +49,7 @@ export default function App() {
   const [resetPasswordToken, setResetPasswordToken] = useState('');
   const [verifyEmailToken, setVerifyEmailToken] = useState('');
   const [inviteToken, setInviteToken] = useState('');
+  const [studyPartyCode, setStudyPartyCode] = useState('');
   const [enrolledCourseIds, setEnrolledCourseIds] = useState(new Set());
   const [securityNotice, setSecurityNotice] = useState('');
 
@@ -269,6 +270,16 @@ export default function App() {
         const tok = (params.get('token') || '').trim();
         setInviteToken(tok);
         setActivePage('invite');
+      } else if (cleanPath.startsWith('/party/') || cleanPath.startsWith('/study-party/')) {
+        const parts = cleanPath.split('/').filter(Boolean);
+        const rawCode = decodeURIComponent(parts[parts.length - 1] || '').trim().toUpperCase();
+        setStudyPartyCode(rawCode);
+        if (!api.auth.getCurrentUser()) {
+          try {
+            sessionStorage.setItem('unarai_pending_party_code', rawCode);
+          } catch {}
+        }
+        navigateGuardedFromUrl('study-party');
       } else if (cleanPath === '/company-dashboard' || cleanPath.startsWith('/company-dashboard/')) {
         if (api.auth.getToken() && !api.auth.getCurrentUser()?.isOrgAdmin) {
           await profilePromise;
@@ -553,6 +564,8 @@ export default function App() {
         setResetPasswordToken(extraData);
       } else if (targetPage === 'invite' && typeof extraData === 'string') {
         setInviteToken(extraData);
+      } else if (targetPage === 'study-party' && typeof extraData === 'string') {
+        setStudyPartyCode(extraData.trim().toUpperCase());
       }
     } else if (targetPage === 'course-player' && selectedCourse && !activeCourseToPlay) {
       setActiveCourseToPlay(selectedCourse);
@@ -577,6 +590,8 @@ export default function App() {
     const activeTok =
       targetPage === 'invite'
         ? (typeof extraData === 'string' ? extraData : inviteToken)
+        : targetPage === 'study-party'
+        ? (typeof extraData === 'string' ? extraData : studyPartyCode)
         : (targetPage === 'pass-public' || targetPage === 'track-detail') && typeof extraData === 'string'
         ? extraData
         : null;
@@ -596,6 +611,19 @@ export default function App() {
     setSecurityNotice('');
 
     if (!user) return;
+
+    let pendingParty = '';
+    try {
+      pendingParty = (sessionStorage.getItem('unarai_pending_party_code') || '').trim().toUpperCase();
+      if (pendingParty) sessionStorage.removeItem('unarai_pending_party_code');
+    } catch {}
+
+    if (pendingParty) {
+      setStudyPartyCode(pendingParty);
+      handleSafePageTransition('study-party', pendingParty, user);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
 
     const dest = user.role === 'Instructor'
       ? 'instructor-dashboard'
@@ -652,6 +680,7 @@ export default function App() {
       resetPasswordToken={resetPasswordToken}
       verifyEmailToken={verifyEmailToken}
       inviteToken={inviteToken}
+      studyPartyCode={studyPartyCode}
       enrolledCourseIds={enrolledCourseIds}
       setEnrolledCourseIds={setEnrolledCourseIds}
     />
@@ -739,7 +768,7 @@ export default function App() {
       )}
 
       {/* Sticky/Floating Responsive Navbar with User Dropdown (hidden on dedicated classroom, instructor studio & B2B console) */}
-      {!['course-player', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard'].includes(activePage) && (
+      {!['course-player', 'study-party', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard'].includes(activePage) && (
         <Navbar
           activePage={activePage}
           setActivePage={handleSafePageTransition}
@@ -761,7 +790,7 @@ export default function App() {
       <main className="flex-1">{routesNode}</main>
 
       {/* Global Footer (hidden on portal workspaces, login & register for distraction-free view) */}
-      {!['course-player', 'dashboard', 'achievements', 'settings', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard', 'login', 'register'].includes(activePage) && (
+      {!['course-player', 'study-party', 'dashboard', 'achievements', 'settings', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard', 'login', 'register'].includes(activePage) && (
         <Footer setActivePage={handleSafePageTransition} />
       )}
 

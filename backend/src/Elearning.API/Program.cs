@@ -551,6 +551,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<Elearning.API.Hubs.PlaybackSyncHub>("/hubs/playback");
+app.MapHub<Elearning.API.Hubs.StudyPartyHub>("/hubs/study-party");
 
 // Health Check Endpoints for Docker & Kubernetes Probes
 app.MapHealthChecks("/health/live", new HealthCheckOptions

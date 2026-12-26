@@ -68,6 +68,7 @@ export const resolveInitialPageHint = () => {
   if (clean === '/delete-account') return 'delete-account';
   if (clean === '/terms') return 'terms';
   if (clean.startsWith('/certificates/') || clean.startsWith('/verify/certificate/') || clean.startsWith('/certificate/')) return 'certificate-detail';
+  if (clean.startsWith('/party/') || clean.startsWith('/study-party/')) return 'study-party';
   return 'not-found';
 };
 
@@ -190,18 +191,26 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
       const certNum = activeCert?.certificateNumber || activeCert?.verificationHash || activeCert?.id || 'UNARAI-2026-ARCH';
       return `/certificates/${certNum}`;
     }
+    case 'study-party': {
+      const code = typeof extraToken === 'string' && extraToken.trim()
+        ? extraToken.trim().toUpperCase()
+        : (typeof course === 'string' && course.trim() ? course.trim().toUpperCase() : '');
+      return code ? `/party/${encodeURIComponent(code)}` : '/party';
+    }
     default:
       return '/';
   }
 };
 
 export const resolveAuthorizedRoute = (targetPage, user) => {
-  if (targetPage === 'dashboard' || targetPage === 'hire' || targetPage === 'cv' || targetPage === 'achievements' || targetPage === 'course-player' || targetPage === 'settings') {
+  if (targetPage === 'dashboard' || targetPage === 'hire' || targetPage === 'cv' || targetPage === 'achievements' || targetPage === 'course-player' || targetPage === 'settings' || targetPage === 'study-party') {
     if (!user) {
       return {
         allowed: false,
         page: 'login',
-        notice: 'პირადი კაბინეტისა და კურსების სანახავად გთხოვთ გაიაროთ ავტორიზაცია.',
+        notice: targetPage === 'study-party'
+          ? '„უყურე მეგობართან ერთად“ ოთახში შესასვლელად სავალდებულოა ავტორიზაცია ან რეგისტრაცია.'
+          : 'პირადი კაბინეტისა და კურსების სანახავად გთხოვთ გაიაროთ ავტორიზაცია.',
       };
     }
     return { allowed: true, page: targetPage, notice: '' };

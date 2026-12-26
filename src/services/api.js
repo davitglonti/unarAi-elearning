@@ -26,6 +26,7 @@ import { notificationsApi } from './api/notificationsApi';
 import { blogApi } from './api/blogApi';
 import { hireApi } from './api/hireApi';
 import { tracksApi } from './api/tracksApi';
+import { studyPartyApi } from './api/studyPartyApi';
 
 export {
   request,
@@ -58,6 +59,7 @@ export {
   blogApi,
   hireApi,
   tracksApi,
+  studyPartyApi,
 };
 
 export const api = {
@@ -84,6 +86,7 @@ export const api = {
   blog: blogApi,
   hire: hireApi,
   tracks: tracksApi,
+  studyParty: studyPartyApi,
 };
 
 export default api;

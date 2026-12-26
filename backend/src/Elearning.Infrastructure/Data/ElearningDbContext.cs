@@ -72,6 +72,9 @@ public class ElearningDbContext : DbContext
     public DbSet<InstructorPayoutRecord> InstructorPayoutRecords => Set<InstructorPayoutRecord>();
     public DbSet<InstructorMediaAsset> InstructorMediaAssets => Set<InstructorMediaAsset>();
     public DbSet<InstructorReview> InstructorReviews => Set<InstructorReview>();
+    public DbSet<StudyPartyRoom> StudyPartyRooms => Set<StudyPartyRoom>();
+    public DbSet<StudyPartyMember> StudyPartyMembers => Set<StudyPartyMember>();
+    public DbSet<StudyPartyMessage> StudyPartyMessages => Set<StudyPartyMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
