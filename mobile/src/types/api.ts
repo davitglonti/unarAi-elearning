@@ -689,6 +689,59 @@ export interface PlaybackHandoffEvent {
   timestampUtc: string;
 }
 
+export interface GalaxyRescueQuestion {
+  id: string;
+  questionText: string;
+  options: string[];
+  correctIndex: number;
+}
+
+export interface GalaxyStar {
+  sectionId: string;
+  courseId: string;
+  courseTitle: string;
+  firstLessonId?: string | null;
+  title: string;
+  orderIndex: number;
+  totalLessons: number;
+  completedLessons: number;
+  strengthPercent: number;
+  status: 'unstarted' | 'solid' | 'fading' | 'dimmed';
+  daysSinceReview?: number | null;
+  rescueQuestions: GalaxyRescueQuestion[];
+}
+
+export interface GalaxyConstellation {
+  courseId: string;
+  title: string;
+  slug?: string | null;
+  completedStars: number;
+  totalStars: number;
+  averageStrengthPercent: number;
+  stars: GalaxyStar[];
+}
+
+export interface KnowledgeGalaxyData {
+  userDisplayName: string;
+  userAvatarUrl?: string | null;
+  levelNumber: number;
+  totalXp: number;
+  litStarsCount: number;
+  solidStarsCount: number;
+  fadingStarsCount: number;
+  dimmedStarsCount: number;
+  totalStarsCount: number;
+  constellations: GalaxyConstellation[];
+}
+
+export interface GalaxyRescueResponse {
+  rescued: boolean;
+  newStrengthPercent: number;
+  newStatus: string;
+  xpAwarded: number;
+  message: string;
+}
+
 
 
 

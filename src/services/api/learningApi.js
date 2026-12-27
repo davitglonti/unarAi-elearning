@@ -175,6 +175,19 @@ export const learningApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  async getKnowledgeGalaxy() {
+    return request('/learning/knowledge-galaxy');
+  },
+
+  async submitKnowledgeGalaxyRescue(payload) {
+    return withAchievementCheck(
+      request('/learning/knowledge-galaxy/rescue', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+    );
+  },
 };
 
 export const quizzesApi = {

@@ -331,6 +331,8 @@ export default function App() {
         navigateGuardedFromUrl('dashboard');
       } else if (cleanPath === '/achievements') {
         navigateGuardedFromUrl('achievements');
+      } else if (cleanPath === '/galaxy' || cleanPath === '/knowledge-galaxy') {
+        navigateGuardedFromUrl('knowledge-galaxy');
       } else if (cleanPath === '/offline-downloads') {
         navigateGuardedFromUrl('offline-downloads');
       } else if (cleanPath === '/settings') {
@@ -768,7 +770,7 @@ export default function App() {
       )}
 
       {/* Sticky/Floating Responsive Navbar with User Dropdown (hidden on dedicated classroom, instructor studio & B2B console) */}
-      {!['course-player', 'study-party', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard'].includes(activePage) && (
+      {!['course-player', 'study-party', 'knowledge-galaxy', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard'].includes(activePage) && (
         <Navbar
           activePage={activePage}
           setActivePage={handleSafePageTransition}
@@ -790,7 +792,7 @@ export default function App() {
       <main className="flex-1">{routesNode}</main>
 
       {/* Global Footer (hidden on portal workspaces, login & register for distraction-free view) */}
-      {!['course-player', 'study-party', 'dashboard', 'achievements', 'settings', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard', 'login', 'register'].includes(activePage) && (
+      {!['course-player', 'study-party', 'knowledge-galaxy', 'dashboard', 'achievements', 'settings', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard', 'login', 'register'].includes(activePage) && (
         <Footer setActivePage={handleSafePageTransition} />
       )}
 

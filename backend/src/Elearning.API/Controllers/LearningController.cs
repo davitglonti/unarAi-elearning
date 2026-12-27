@@ -338,4 +338,33 @@ public class LearningController : BaseApiController
             return NotFound(new { message = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Returns the student's Living Knowledge Galaxy (courses as constellations, modules as stars with forgetting-curve strength).
+    /// </summary>
+    [HttpGet("/api/learning/knowledge-galaxy")]
+    [ProducesResponseType(typeof(KnowledgeGalaxyDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetKnowledgeGalaxy([FromServices] IKnowledgeGalaxyService galaxyService)
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+        var data = await galaxyService.GetGalaxyAsync(CurrentUserId.Value);
+        return Ok(data);
+    }
+
+    /// <summary>
+    /// Submits a 45-second Rescue Blitz attempt for a fading/dimmed star and restores it to 100% solid when >= 2 answers are correct.
+    /// </summary>
+    [HttpPost("/api/learning/knowledge-galaxy/rescue")]
+    [ProducesResponseType(typeof(GalaxyRescueSubmitResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SubmitKnowledgeGalaxyRescue(
+        [FromBody] GalaxyRescueSubmitRequest request,
+        [FromServices] IKnowledgeGalaxyService galaxyService)
+    {
+        if (!CurrentUserId.HasValue || CurrentUserId.Value == Guid.Empty) return Unauthorized();
+        if (request == null || request.SectionId == Guid.Empty)
+            return BadRequest(new { message = "Valid SectionId is required." });
+
+        var result = await galaxyService.SubmitRescueAsync(CurrentUserId.Value, request);
+        return Ok(result);
+    }
 }

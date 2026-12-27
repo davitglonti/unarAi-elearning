@@ -37,6 +37,7 @@ const SupportLegalPage = lazy(() => import('../pages/SupportLegalPage'));
 const DownloadsPage = lazy(() => import('../pages/DownloadsPage'));
 const OfflineDownloadsPage = lazy(() => import('./desktop/OfflineDownloadsPage'));
 const StudyPartyPage = lazy(() => import('../pages/StudyPartyPage'));
+const KnowledgeGalaxyPage = lazy(() => import('../pages/KnowledgeGalaxyPage'));
 
 function PageLoadingFallback() {
   return (
@@ -170,6 +171,17 @@ export function AppRoutes({
           roomCode={studyPartyCode}
           currentUser={currentUser}
           setActivePage={handleSafePageTransition}
+        />
+      )}
+
+      {activePage === 'knowledge-galaxy' && renderAuthDecision.allowed && (
+        <KnowledgeGalaxyPage
+          currentUser={currentUser}
+          setActivePage={handleSafePageTransition}
+          onSelectCourseToPlay={(course) => {
+            setActiveCourseToPlay(course);
+            handleSafePageTransition('course-player', course);
+          }}
         />
       )}
 

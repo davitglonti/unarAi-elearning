@@ -205,6 +205,17 @@ export default function AchievementsPage({ currentUser, setActivePage, onSelectC
             )}
             <button
               type="button"
+              onClick={() => {
+                setActivePage('knowledge-galaxy');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#0B0719] to-[#4C1D95] hover:opacity-95 text-white border border-[#7B2CFF]/40 text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 text-[#00C896]" />
+              <span>ცოდნის გალაქტიკა</span>
+            </button>
+            <button
+              type="button"
               onClick={() => handleBadgeAction('continue-course')}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#6D28D9] hover:bg-[#7C3AED] text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
             >

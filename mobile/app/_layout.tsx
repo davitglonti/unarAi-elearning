@@ -250,6 +250,15 @@ function ThemedRootStack() {
             }}
           />
           <Stack.Screen
+            name="galaxy"
+            options={{
+              title: 'ცოდნის გალაქტიკა',
+              headerBackTitle: 'უკან',
+              headerStyle: { backgroundColor: '#060214' },
+              headerTintColor: '#FFFFFF',
+            }}
+          />
+          <Stack.Screen
             name="games/bug-hunter"
             options={{
               title: 'იპოვე შეცდომა',

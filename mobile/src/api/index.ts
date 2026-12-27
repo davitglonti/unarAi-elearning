@@ -19,7 +19,9 @@ import type {
   DailyFlashcardsResponse,
   FlashcardItem,
   GameSummaryResponse,
+  GalaxyRescueResponse,
   InstructorPublicProfile,
+  KnowledgeGalaxyData,
   LessonAiAnalysis,
   LessonCheatSheet,
   LessonNote,
@@ -376,6 +378,22 @@ export const learningApi = {
 
   async sendSnippetToPc(payload: PlaybackSnippetPayload): Promise<void> {
     await request('/videos/playback-session/snippet', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getKnowledgeGalaxy(): Promise<KnowledgeGalaxyData> {
+    return request<KnowledgeGalaxyData>('/learning/knowledge-galaxy');
+  },
+
+  async submitKnowledgeGalaxyRescue(payload: {
+    courseId: string;
+    sectionId: string;
+    correctCount: number;
+    totalCount: number;
+  }): Promise<GalaxyRescueResponse> {
+    return request<GalaxyRescueResponse>('/learning/knowledge-galaxy/rescue', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

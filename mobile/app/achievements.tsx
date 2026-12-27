@@ -5,8 +5,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
+import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Flame, Lock, Sparkles, Trophy } from 'lucide-react-native';
@@ -106,6 +108,49 @@ export default function AchievementsScreen() {
               </Text>
             </View>
           </LinearGradient>
+
+          {/* Living Knowledge Galaxy Entry Card */}
+          <TouchableOpacity
+            activeOpacity={0.88}
+            onPress={() => {
+              playSound('tap');
+              router.push('/galaxy');
+            }}
+            style={{
+              backgroundColor: '#0B061E',
+              borderRadius: 18,
+              padding: 16,
+              marginBottom: 18,
+              borderWidth: 1,
+              borderColor: 'rgba(123,44,255,0.45)',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 14,
+                backgroundColor: 'rgba(123,44,255,0.22)',
+                borderWidth: 1,
+                borderColor: 'rgba(0,200,150,0.45)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Sparkles size={22} color="#00C896" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>
+                ცოცხალი ცოდნის გალაქტიკა
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 12, marginTop: 2 }}>
+                ნახე რომელი ვარსკვლავი ანთია და გადაარჩინე 45 წამში
+              </Text>
+            </View>
+          </TouchableOpacity>
 
           {/* Levels Progression */}
           {levels.length > 0 && (
