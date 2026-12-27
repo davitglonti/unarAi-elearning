@@ -75,6 +75,7 @@ public class ElearningDbContext : DbContext
     public DbSet<StudyPartyRoom> StudyPartyRooms => Set<StudyPartyRoom>();
     public DbSet<StudyPartyMember> StudyPartyMembers => Set<StudyPartyMember>();
     public DbSet<StudyPartyMessage> StudyPartyMessages => Set<StudyPartyMessage>();
+    public DbSet<LessonConfusionBucket> LessonConfusionBuckets => Set<LessonConfusionBucket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -4,6 +4,7 @@ import {
   RotateCcw, RotateCw, Settings, Check, Loader2, Tv, Hand,
   ListVideo, ChevronRight, ChevronLeft, SlidersHorizontal, Lock, Sparkles
 } from 'lucide-react';
+import { ConfusionHeatmapBar } from './ConfusionHeatmapBar';
 
 export function BunnyPlayerControlsBar({
   showControls,
@@ -54,6 +55,7 @@ export function BunnyPlayerControlsBar({
   handleSpeedSelect,
   toggleFullscreen,
   isFullscreen,
+  confusionHeatmap = null,
 }) {
   return (
     <div
@@ -66,6 +68,7 @@ export function BunnyPlayerControlsBar({
         onMouseLeave={handleScrubberMouseLeave}
         className="relative h-4 cursor-pointer mb-1.5 sm:mb-2.5 group/bar flex items-center"
       >
+        <ConfusionHeatmapBar heatmap={confusionHeatmap} duration={duration} />
         {effectiveShowChapterSegments && chapterSegments.length > 0 ? (
           <>
             {chapterSegments.map((seg, idx) => {

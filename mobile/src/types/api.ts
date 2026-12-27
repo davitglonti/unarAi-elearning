@@ -742,6 +742,31 @@ export interface GalaxyRescueResponse {
   message: string;
 }
 
+export interface ConfusionEventItem {
+  bucketStartSec: number;
+  rewindCount: number;
+  pauseCount: number;
+  aiAskCount: number;
+}
+
+export interface ConfusionBucket {
+  bucketStartSec: number;
+  normalizedScore: number;
+  rewindCount: number;
+  pauseCount: number;
+  aiAskCount: number;
+  uniqueUsersCount: number;
+}
+
+export interface LessonConfusionHeatmap {
+  lessonId: string;
+  isReady: boolean;
+  minimumUsersThreshold: number;
+  maxUniqueUsers: number;
+  buckets: ConfusionBucket[];
+  topHotspots: ConfusionBucket[];
+}
+
 
 
 

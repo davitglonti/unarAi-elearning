@@ -12,6 +12,7 @@ import type {
   CareerTrackDetail,
   CareerTrackSummary,
   CertificateItem,
+  ConfusionEventItem,
   CourseDetail,
   CourseItem,
   CourseLearn,
@@ -24,6 +25,7 @@ import type {
   KnowledgeGalaxyData,
   LessonAiAnalysis,
   LessonCheatSheet,
+  LessonConfusionHeatmap,
   LessonNote,
   LessonQuestion,
   LessonStudyMaterials,
@@ -397,6 +399,25 @@ export const learningApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  async recordConfusionEvents(lessonId: string, events: ConfusionEventItem[]): Promise<void> {
+    if (!lessonId || events.length === 0) return;
+    await request(`/lessons/${encodeURIComponent(lessonId)}/confusion/events`, {
+      method: 'POST',
+      body: JSON.stringify({ events }),
+    });
+  },
+
+  async getLessonConfusion(lessonId: string): Promise<LessonConfusionHeatmap | null> {
+    if (!lessonId) return null;
+    try {
+      return await request<LessonConfusionHeatmap>(
+        `/lessons/${encodeURIComponent(lessonId)}/confusion`
+      );
+    } catch {
+      return null;
+    }
   },
 
   async getLessonNotes(lessonId: string): Promise<LessonNote[]> {

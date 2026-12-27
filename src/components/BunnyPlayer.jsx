@@ -17,6 +17,7 @@ import {
 import { usePlaybackSessionLock } from './player/usePlaybackSessionLock';
 import { useSecondScreenSync } from './player/useSecondScreenSync';
 import { SecondScreenSnippetPopup } from './player/SecondScreenSnippetPopup';
+import { useVideoConfusionTracker } from './player/useVideoConfusionTracker';
 import { useWatchTimeTracker } from './player/useWatchTimeTracker';
 import { useBunnyPlayerControls } from './player/useBunnyPlayerControls';
 import { useBunnyPlayerGuards } from './player/useBunnyPlayerGuards';
@@ -119,6 +120,17 @@ export default function BunnyPlayer({
     isFullscreen,
     onPrevLesson,
     onNextLesson,
+  });
+  const {
+    heatmap: confusionHeatmap,
+    activeHintHotspot,
+    dismissHintHotspot,
+  } = useVideoConfusionTracker({
+    lessonId,
+    isPlaying,
+    currentTime,
+    showAiChat,
+    enabled: Boolean(src && !isBunnyIframe && lessonId),
   });
   const [offlineStreamUrl, setOfflineStreamUrl] = useState('');
 
@@ -436,6 +448,32 @@ export default function BunnyPlayer({
         onDismiss={dismissSnippet}
       />
 
+      {activeHintHotspot && !showAiChat && (
+        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#130B2D]/92 backdrop-blur-md border border-amber-400/45 shadow-xl text-xs text-white max-w-[92%]">
+          <span className="truncate font-semibold">
+            💡 რთული მომენტი · {formatPlayerTime(activeHintHotspot.bucketStartSec)}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              dismissHintHotspot();
+              handleToggleAiHandRaise();
+            }}
+            className="px-2.5 py-1 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-[11px] shrink-0 cursor-pointer transition-colors"
+          >
+            AI მინიშნება
+          </button>
+          <button
+            type="button"
+            onClick={dismissHintHotspot}
+            className="text-white/60 hover:text-white text-xs font-bold px-1 cursor-pointer"
+            aria-label="დახურვა"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       <BunnyPlayerControlsBar
         showControls={showControls}
         isPlaying={isPlaying}
@@ -485,6 +523,7 @@ export default function BunnyPlayer({
         handleSpeedSelect={handleSpeedSelect}
         toggleFullscreen={toggleFullscreen}
         isFullscreen={isFullscreen}
+        confusionHeatmap={confusionHeatmap}
       />
     </div>
   );

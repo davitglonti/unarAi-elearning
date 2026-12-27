@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPlaybackSessionService, PlaybackSessionService>();
         services.AddScoped<IStudyPartyService, StudyPartyService>();
         services.AddScoped<IKnowledgeGalaxyService, KnowledgeGalaxyService>();
+        services.AddScoped<IVideoConfusionService, VideoConfusionService>();
         services.AddScoped<IDeviceSecurityService, DeviceSecurityService>();
         services.AddHttpClient("BunnyClient", client =>
         {

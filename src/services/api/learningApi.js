@@ -188,6 +188,24 @@ export const learningApi = {
       })
     );
   },
+
+  async recordConfusionEvents(lessonId, events) {
+    if (!lessonId || !Array.isArray(events) || events.length === 0) return null;
+    return request(`/lessons/${lessonId}/confusion/events`, {
+      method: 'POST',
+      body: JSON.stringify({ events }),
+    });
+  },
+
+  async getLessonConfusion(lessonId) {
+    if (!lessonId) return null;
+    return request(`/lessons/${lessonId}/confusion`);
+  },
+
+  async getCourseConfusion(courseId) {
+    if (!courseId) return [];
+    return request(`/courses/${courseId}/confusion`);
+  },
 };
 
 export const quizzesApi = {
