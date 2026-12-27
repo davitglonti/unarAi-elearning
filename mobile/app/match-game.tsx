@@ -8,10 +8,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   AlertTriangle,
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   Clock,
@@ -35,8 +36,26 @@ import { recordGameCompletion } from '@/src/services/gameProgress';
 import { playSound } from '@/src/services/sounds';
 import { colors as staticColors, type ThemePalette } from '@/src/theme/colors';
 
-const ROUND_SECONDS = 60;
-const PAIRS_PER_ROUND = 5;
+type DifficultyKey = 'beginner' | 'intermediate' | 'advanced';
+
+interface RoundConfig {
+  round: number;
+  label: string;
+  difficulty: DifficultyKey;
+  seconds: number;
+  pairs: number;
+  roundBonus: number;
+}
+
+const ROUND_CONFIGS: RoundConfig[] = [
+  { round: 1, label: 'მარტივი', difficulty: 'beginner', seconds: 60, pairs: 4, roundBonus: 15 },
+  { round: 2, label: 'მარტივი+', difficulty: 'beginner', seconds: 50, pairs: 5, roundBonus: 25 },
+  { round: 3, label: 'საშუალო', difficulty: 'intermediate', seconds: 45, pairs: 5, roundBonus: 35 },
+  { round: 4, label: 'რთულდება', difficulty: 'intermediate', seconds: 38, pairs: 6, roundBonus: 45 },
+  { round: 5, label: 'ფინალი · რთული', difficulty: 'advanced', seconds: 30, pairs: 6, roundBonus: 65 },
+];
+
+const TOTAL_ROUNDS = ROUND_CONFIGS.length;
 const BASE_POINTS = 20;
 const WRONG_PENALTY = 5;
 
@@ -55,6 +74,12 @@ function shuffle<T>(items: T[]): T[] {
   return arr;
 }
 
+function diffPriorityOrder(target: DifficultyKey): DifficultyKey[] {
+  if (target === 'beginner') return ['beginner', 'intermediate', 'advanced'];
+  if (target === 'intermediate') return ['intermediate', 'advanced', 'beginner'];
+  return ['advanced', 'intermediate', 'beginner'];
+}
+
 const MATCH_CATEGORIES: { key: string; label: string }[] = [
   { key: 'all', label: 'ყველა' },
   { key: 'flags', label: 'დროშები/დედაქალაქები' },
@@ -65,7 +90,6 @@ const MATCH_CATEGORIES: { key: string; label: string }[] = [
 ];
 
 export default function MatchGameScreen() {
-  const router = useRouter();
   const params = useLocalSearchParams<{ courseId?: string }>();
   const { user } = useAuth();
   const { palette, isDark, textScale, triggerHaptic } = useTheme();
@@ -74,7 +98,8 @@ export default function MatchGameScreen() {
   const activeCourseId = typeof params.courseId === 'string' ? params.courseId : null;
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [status, setStatus] = useState<'intro' | 'playing' | 'won' | 'timeout'>('intro');
+  const [status, setStatus] = useState<'intro' | 'playing' | 'roundClear' | 'won' | 'timeout'>('intro');
+  const [currentRoundIndex, setCurrentRoundIndex] = useState(0); // 0..4
   const [isLoadingRound, setIsLoadingRound] = useState(false);
   const [usingDb, setUsingDb] = useState(true);
   const [totalInPool, setTotalInPool] = useState(LOCAL_MATCH_FALLBACK_BANK.length);
@@ -91,11 +116,14 @@ export default function MatchGameScreen() {
   const [wrongFlash, setWrongFlash] = useState<{ termId: string; defId: string } | null>(null);
   const [feedbackPill, setFeedbackPill] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const [timeLeft, setTimeLeft] = useState<number>(ROUND_SECONDS);
+  const [timeLeft, setTimeLeft] = useState<number>(ROUND_CONFIGS[0].seconds);
   const [combo, setCombo] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [score, setScore] = useState(0);
+  const [totalMatchedAllRounds, setTotalMatchedAllRounds] = useState(0);
+  const [totalElapsedSeconds, setTotalElapsedSeconds] = useState(0);
+  const [lastRoundBonus, setLastRoundBonus] = useState(0);
   const [earnedXp, setEarnedXp] = useState(0);
 
   const seenIdsRef = useRef<Set<string>>(new Set());
@@ -103,28 +131,47 @@ export default function MatchGameScreen() {
   const pillTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recordedRef = useRef(false);
 
-  const drawLocalPairs = useCallback((cat: string): MatchPairItem[] => {
+  const activeConfig = ROUND_CONFIGS[currentRoundIndex] || ROUND_CONFIGS[0];
+
+  const drawLocalPairs = useCallback((cat: string, cfg: RoundConfig): MatchPairItem[] => {
     const filtered =
       cat === 'all'
         ? LOCAL_MATCH_FALLBACK_BANK
         : LOCAL_MATCH_FALLBACK_BANK.filter((p) => p.category === cat);
-    const pool = filtered.length >= PAIRS_PER_ROUND ? filtered : LOCAL_MATCH_FALLBACK_BANK;
+    const pool = filtered.length >= cfg.pairs ? filtered : LOCAL_MATCH_FALLBACK_BANK;
 
     let unseen = pool.filter((p) => !seenIdsRef.current.has(p.id));
-    if (unseen.length < PAIRS_PER_ROUND) {
+    if (unseen.length < cfg.pairs) {
       pool.forEach((p) => seenIdsRef.current.delete(p.id));
       unseen = [...pool];
     }
 
     const picked: MatchPairItem[] = [];
     const usedTerms = new Set<string>();
-    for (const item of shuffle(unseen)) {
-      if (picked.length >= PAIRS_PER_ROUND) break;
-      const key = item.term.toLowerCase();
-      if (usedTerms.has(key)) continue;
-      usedTerms.add(key);
-      picked.push(item);
-      seenIdsRef.current.add(item.id);
+    const order = diffPriorityOrder(cfg.difficulty);
+
+    for (const diff of order) {
+      const bucket = shuffle(unseen.filter((p) => p.difficulty === diff));
+      for (const item of bucket) {
+        if (picked.length >= cfg.pairs) break;
+        const key = item.term.toLowerCase();
+        if (usedTerms.has(key)) continue;
+        usedTerms.add(key);
+        picked.push(item);
+        seenIdsRef.current.add(item.id);
+      }
+      if (picked.length >= cfg.pairs) break;
+    }
+
+    if (picked.length < cfg.pairs) {
+      for (const item of shuffle(unseen)) {
+        if (picked.length >= cfg.pairs) break;
+        const key = item.term.toLowerCase();
+        if (usedTerms.has(key)) continue;
+        usedTerms.add(key);
+        picked.push(item);
+        seenIdsRef.current.add(item.id);
+      }
     }
 
     setTotalInPool(pool.length);
@@ -132,14 +179,15 @@ export default function MatchGameScreen() {
   }, []);
 
   const fetchRoundPairs = useCallback(
-    async (cat: string): Promise<MatchPairItem[]> => {
+    async (cat: string, cfg: RoundConfig): Promise<MatchPairItem[]> => {
       try {
         const res = await api.games.getMatchPairs({
-          count: PAIRS_PER_ROUND,
+          count: cfg.pairs,
           category: cat === 'all' ? undefined : cat,
+          difficulty: cfg.difficulty,
           excludeIds: Array.from(seenIdsRef.current),
         });
-        if (res?.pairs && res.pairs.length >= 3) {
+        if (res?.pairs && res.pairs.length >= Math.min(3, cfg.pairs)) {
           if (res.poolReset) {
             seenIdsRef.current.clear();
           }
@@ -152,7 +200,7 @@ export default function MatchGameScreen() {
         // Fallback seamlessly to full local mirror
       }
       setUsingDb(false);
-      return drawLocalPairs(cat);
+      return drawLocalPairs(cat, cfg);
     },
     [drawLocalPairs]
   );
@@ -165,24 +213,33 @@ export default function MatchGameScreen() {
     }, 1100);
   }, []);
 
-  const startNewRound = useCallback(
-    async (cat: string) => {
+  const loadRound = useCallback(
+    async (cat: string, roundIdx: number, resetSession: boolean) => {
       if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+      const cfg = ROUND_CONFIGS[roundIdx] || ROUND_CONFIGS[0];
       setIsLoadingRound(true);
+      setCurrentRoundIndex(roundIdx);
       setSelectedTermId(null);
       setSelectedDefId(null);
       setMatchedIds([]);
       setWrongFlash(null);
       setFeedbackPill(null);
-      setCombo(0);
-      setBestCombo(0);
-      setMistakes(0);
-      setScore(0);
-      setEarnedXp(0);
-      setTimeLeft(ROUND_SECONDS);
-      recordedRef.current = false;
+      setTimeLeft(cfg.seconds);
 
-      const pairs = await fetchRoundPairs(cat);
+      if (resetSession) {
+        seenIdsRef.current.clear();
+        setCombo(0);
+        setBestCombo(0);
+        setMistakes(0);
+        setScore(0);
+        setTotalMatchedAllRounds(0);
+        setTotalElapsedSeconds(0);
+        setLastRoundBonus(0);
+        setEarnedXp(0);
+        recordedRef.current = false;
+      }
+
+      const pairs = await fetchRoundPairs(cat, cfg);
       setRound({
         terms: shuffle(pairs),
         defs: shuffle(pairs),
@@ -201,24 +258,28 @@ export default function MatchGameScreen() {
     };
   }, []);
 
-  const finishRound = useCallback(
-    (nextStatus: 'won' | 'timeout', finalScore: number, finalMatched: number, remSec: number) => {
+  const finalizeGame = useCallback(
+    (
+      nextStatus: 'won' | 'timeout',
+      finalScore: number,
+      totalMatched: number,
+      elapsedSecs: number
+    ) => {
       setStatus(nextStatus);
       if (recordedRef.current) return;
       recordedRef.current = true;
-      const secs = Math.max(1, ROUND_SECONDS - remSec);
-      const xp = finalMatched * 15 + (nextStatus === 'won' ? 25 : 0);
+      const xp = totalMatched * 10 + (nextStatus === 'won' ? 60 : 15);
       setEarnedXp(xp);
       recordGameCompletion(user?.id, {
         game: 'match',
         score: finalScore,
-        total: Math.max(1, round.total * 35),
-        seconds: secs,
+        total: Math.max(1, ROUND_CONFIGS.reduce((acc, c) => acc + c.pairs, 0) * 35),
+        seconds: Math.max(1, elapsedSecs),
         earnedXp: xp,
         courseId: activeCourseId,
       }).catch(() => {});
     },
-    [activeCourseId, round.total, user?.id]
+    [activeCourseId, user?.id]
   );
 
   useEffect(() => {
@@ -228,14 +289,25 @@ export default function MatchGameScreen() {
         if (prev <= 1) {
           clearInterval(interval);
           playSound('wrong');
-          finishRound('timeout', score, matchedIds.length, 0);
+          const nextElapsed = totalElapsedSeconds + activeConfig.seconds;
+          setTotalElapsedSeconds(nextElapsed);
+          finalizeGame('timeout', score, totalMatchedAllRounds + matchedIds.length, nextElapsed);
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [finishRound, matchedIds.length, round.total, score, status]);
+  }, [
+    activeConfig.seconds,
+    finalizeGame,
+    matchedIds.length,
+    round.total,
+    score,
+    status,
+    totalElapsedSeconds,
+    totalMatchedAllRounds,
+  ]);
 
   const evaluatePair = useCallback(
     (termId: string, defId: string) => {
@@ -243,7 +315,7 @@ export default function MatchGameScreen() {
         const nextCombo = combo + 1;
         const points = pointsForStreak(nextCombo);
         const nextMatched = [...matchedIds, termId];
-        const nextScore = score + points;
+        let nextScore = score + points;
 
         setMatchedIds(nextMatched);
         setSelectedTermId(null);
@@ -251,18 +323,37 @@ export default function MatchGameScreen() {
         setWrongFlash(null);
         setCombo(nextCombo);
         setBestCombo((b) => Math.max(b, nextCombo));
-        setScore(nextScore);
         showPill(`+${points} ქულა${nextCombo >= 2 ? ` • 🔥 ${nextCombo}` : ''}`, true);
 
         if (nextMatched.length >= round.total) {
-          playSound('complete');
-          triggerHaptic('success');
-          finishRound('won', nextScore, nextMatched.length, timeLeft);
-        } else if (nextCombo >= 3) {
-          playSound('level_up');
-          triggerHaptic('success');
+          const roundElapsed = Math.max(1, activeConfig.seconds - timeLeft);
+          const nextElapsed = totalElapsedSeconds + roundElapsed;
+          const timeBonus = Math.round(timeLeft * 2);
+          const roundBonus = activeConfig.roundBonus + timeBonus;
+          nextScore += roundBonus;
+
+          const newTotalMatched = totalMatchedAllRounds + nextMatched.length;
+          setScore(nextScore);
+          setTotalElapsedSeconds(nextElapsed);
+          setTotalMatchedAllRounds(newTotalMatched);
+          setLastRoundBonus(roundBonus);
+
+          if (currentRoundIndex + 1 >= TOTAL_ROUNDS) {
+            playSound('complete');
+            triggerHaptic('success');
+            finalizeGame('won', nextScore, newTotalMatched, nextElapsed);
+          } else {
+            playSound('level_up');
+            triggerHaptic('success');
+            setStatus('roundClear');
+          }
         } else {
-          playSound('correct');
+          setScore(nextScore);
+          if (nextCombo >= 3) {
+            playSound('level_up');
+          } else {
+            playSound('correct');
+          }
           triggerHaptic('success');
         }
       } else {
@@ -286,7 +377,21 @@ export default function MatchGameScreen() {
         }, 420);
       }
     },
-    [combo, finishRound, matchedIds, round.total, score, showPill, timeLeft, triggerHaptic]
+    [
+      activeConfig.roundBonus,
+      activeConfig.seconds,
+      combo,
+      currentRoundIndex,
+      finalizeGame,
+      matchedIds,
+      round.total,
+      score,
+      showPill,
+      timeLeft,
+      totalElapsedSeconds,
+      totalMatchedAllRounds,
+      triggerHaptic,
+    ]
   );
 
   const handleTapTerm = (id: string) => {
@@ -324,7 +429,8 @@ export default function MatchGameScreen() {
 
   const handleShare = async () => {
     playSound('tap');
-    const msg = `UnarAi · ტერმინების დაწყვილება\nშედეგი: ${matchedIds.length}/${round.total} • ${score} ქულა\nმაქს. სტრიკი: 🔥 ${bestCombo} • +${earnedXp} XP\nhttps://unarai.com`;
+    const reached = status === 'won' ? TOTAL_ROUNDS : currentRoundIndex + 1;
+    const msg = `UnarAi · ტერმინების დაწყვილება (5 ტური)\nტური: ${reached}/${TOTAL_ROUNDS} • ${score} ქულა\nდაწყვილებული: ${totalMatchedAllRounds} • მაქს. სტრიკი: 🔥 ${bestCombo} • +${earnedXp} XP\nhttps://unarai.com`;
     try {
       await Share.share({ message: msg });
     } catch {
@@ -332,8 +438,9 @@ export default function MatchGameScreen() {
     }
   };
 
-  const timeRatio = Math.max(0, Math.min(1, timeLeft / ROUND_SECONDS));
-  const isUrgent = status === 'playing' && timeLeft <= 12;
+  const timeRatio = Math.max(0, Math.min(1, timeLeft / Math.max(1, activeConfig.seconds)));
+  const isUrgent = status === 'playing' && timeLeft <= 10;
+  const nextConfig = ROUND_CONFIGS[currentRoundIndex + 1] || null;
 
   return (
     <ScrollView
@@ -350,7 +457,7 @@ export default function MatchGameScreen() {
         <View style={styles.heroTop}>
           <View style={styles.heroBadge}>
             <Layers size={13} color="#C4B5FD" />
-            <Text style={styles.heroBadgeText}>ტერმინების დაწყვილება</Text>
+            <Text style={styles.heroBadgeText}>5-ტურიანი დაწყვილება</Text>
           </View>
           <View style={styles.dbPill}>
             <Database size={11} color="#A7F3D0" />
@@ -359,7 +466,7 @@ export default function MatchGameScreen() {
         </View>
         <Text style={styles.heroTitle}>დააწყვილე ზოგადი ცოდნით</Text>
         <Text style={styles.heroSub}>
-          დროშები, დედაქალაქები, საქართველოს ისტორია, გეოგრაფია და მეცნიერება — ყოველ რაუნდში შემთხვევითი წყვილები
+          5 ტური მზარდი სირთულით — ყოველ ტურში წყვილები რთულდება და დრო მცირდება (60წმ → 30წმ)
         </Text>
       </LinearGradient>
 
@@ -374,29 +481,40 @@ export default function MatchGameScreen() {
 
           <View style={styles.ruleList}>
             <View style={styles.ruleRow}>
-              <Clock size={16} color={palette.violet} />
+              <Layers size={16} color={palette.violet} />
               <Text style={styles.ruleText}>
-                60 წამში დააწყვილე მარცხენა და მარჯვენა სვეტების 5 სწორი წყვილი.
+                სულ <Text style={{ fontWeight: '800', color: palette.textPrimary }}>5 ტურია</Text>: ყოველ ტურში დასაწყვილებელი ტერმინები რთულდება და იმატებს რაოდენობა (4 → 5 → 5 → 6 → 6).
+              </Text>
+            </View>
+            <View style={styles.ruleRow}>
+              <Clock size={16} color="#F59E0B" />
+              <Text style={styles.ruleText}>
+                დრო ყოველ მომდევნო ტურში მცირდება: 60წმ → 50წმ → 45წმ → 38წმ → 30წმ.
               </Text>
             </View>
             <View style={styles.ruleRow}>
               <Flame size={16} color="#F59E0B" />
               <Text style={styles.ruleText}>
-                ზედიზედ სწორი პასუხები ზრდის სტრიკს და ქულებს: +20 → +25 → +30 → +35 → +40.
+                ზედიზედ სწორი პასუხები ზრდის სტრიკს (+20 → +40) და დარჩენილი დრო გემატება ბონუსად!
               </Text>
             </View>
             <View style={styles.ruleRow}>
               <AlertTriangle size={16} color="#EF4444" />
               <Text style={styles.ruleText}>
-                არასწორ წყვილზე კარგავ -5 ქულას და სტრიკი ნულდება (ქულა 0-ზე დაბლა არ ჩამოდის).
+                არასწორ წყვილზე კარგავ -5 ქულას და სტრიკი ნულდება.
               </Text>
             </View>
-            <View style={styles.ruleRow}>
-              <Sparkles size={16} color={palette.emerald} />
-              <Text style={styles.ruleText}>
-                წყვილები შემთხვევით ირჩევა ბაზიდან და არ მეორდება, სანამ მთელი ბაზა არ ამოიწურება.
-              </Text>
-            </View>
+          </View>
+
+          {/* Compact 5-round ladder preview */}
+          <View style={styles.ladderRow}>
+            {ROUND_CONFIGS.map((cfg) => (
+              <View key={cfg.round} style={styles.ladderPill}>
+                <Text style={styles.ladderNum}>T{cfg.round}</Text>
+                <Text style={styles.ladderTime}>{cfg.seconds}წმ</Text>
+                <Text style={styles.ladderPairs}>{cfg.pairs} წყვ.</Text>
+              </View>
+            ))}
           </View>
 
           <Text style={styles.catLabel}>აირჩიე კატეგორია</Text>
@@ -425,7 +543,7 @@ export default function MatchGameScreen() {
             style={styles.startBtn}
             onPress={() => {
               playSound('tap');
-              startNewRound(selectedCategory);
+              loadRound(selectedCategory, 0, true);
             }}
             disabled={isLoadingRound}
           >
@@ -439,21 +557,66 @@ export default function MatchGameScreen() {
             )}
           </Pressable>
         </View>
+      ) : status === 'roundClear' ? (
+        <View style={styles.resultCard}>
+          <View style={[styles.resultIconBox, { backgroundColor: 'rgba(16,185,129,0.16)' }]}>
+            <Sparkles size={32} color={palette.emerald} />
+          </View>
+          <Text style={styles.resultTitle}>
+            ტური {activeConfig.round}/{TOTAL_ROUNDS} დასრულდა!
+          </Text>
+          <Text style={styles.resultSub}>
+            ბონუსი (ტური + დარჩენილი დრო): +{lastRoundBonus} ქულა • ჯამური ქულა: {score}
+          </Text>
+
+          {nextConfig ? (
+            <View style={styles.nextRoundCard}>
+              <Text style={styles.nextRoundEyebrow}>შემდეგი ტური</Text>
+              <Text style={styles.nextRoundTitle}>
+                ტური {nextConfig.round}/{TOTAL_ROUNDS} · {nextConfig.label}
+              </Text>
+              <Text style={styles.nextRoundMeta}>
+                ⏱ {nextConfig.seconds} წამი • {nextConfig.pairs} წყვილი • +{nextConfig.roundBonus} ბონუსი
+              </Text>
+            </View>
+          ) : null}
+
+          <Pressable
+            style={[styles.startBtn, { width: '100%' }]}
+            onPress={() => {
+              playSound('tap');
+              loadRound(selectedCategory, currentRoundIndex + 1, false);
+            }}
+            disabled={isLoadingRound}
+          >
+            {isLoadingRound ? (
+              <ActivityIndicator color={staticColors.white} />
+            ) : (
+              <>
+                <Text style={styles.startBtnText}>შემდეგი ტური</Text>
+                <ArrowRight size={18} color={staticColors.white} />
+              </>
+            )}
+          </Pressable>
+        </View>
       ) : status === 'won' || status === 'timeout' ? (
         <View style={styles.resultCard}>
           <View
             style={[
               styles.resultIconBox,
-              { backgroundColor: status === 'won' ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)' },
+              {
+                backgroundColor:
+                  status === 'won' ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)',
+              },
             ]}
           >
             <Trophy size={32} color={status === 'won' ? palette.emerald : '#F59E0B'} />
           </View>
           <Text style={styles.resultTitle}>
-            {status === 'won' ? 'შესანიშნავია!' : 'დრო ამოიწურა'}
+            {status === 'won' ? 'ყველა 5 ტური დახურულია! 🎉' : `დრო ამოიწურა · ტური ${activeConfig.round}/5`}
           </Text>
           <Text style={styles.resultSub}>
-            დაწყვილდა {matchedIds.length}/{round.total} • შეცდომა: {mistakes} • +{earnedXp} XP
+            დაწყვილდა {totalMatchedAllRounds} წყვილი • შეცდომა: {mistakes} • +{earnedXp} XP
           </Text>
 
           <View style={styles.resultStats}>
@@ -469,8 +632,8 @@ export default function MatchGameScreen() {
             </View>
             <View style={styles.resultStatBox}>
               <Clock size={16} color={palette.emerald} />
-              <Text style={styles.resultStatVal}>{ROUND_SECONDS - timeLeft}წმ</Text>
-              <Text style={styles.resultStatLbl}>დრო</Text>
+              <Text style={styles.resultStatVal}>{totalElapsedSeconds}წმ</Text>
+              <Text style={styles.resultStatLbl}>ჯამ. დრო</Text>
             </View>
           </View>
 
@@ -479,11 +642,11 @@ export default function MatchGameScreen() {
               style={styles.startBtn}
               onPress={() => {
                 playSound('tap');
-                startNewRound(selectedCategory);
+                loadRound(selectedCategory, 0, true);
               }}
             >
               <RotateCcw size={16} color={staticColors.white} />
-              <Text style={styles.startBtnText}>ახალი რაუნდი</Text>
+              <Text style={styles.startBtnText}>თავიდან დაწყება</Text>
             </Pressable>
             <Pressable style={styles.secondaryBtn} onPress={handleShare}>
               <Share2 size={16} color={palette.violet} />
@@ -502,6 +665,25 @@ export default function MatchGameScreen() {
         </View>
       ) : (
         <View style={styles.playWrap}>
+          {/* 5-Round Progress Strip */}
+          <View style={styles.roundStrip}>
+            <Text style={styles.roundStripTitle}>
+              ტური {activeConfig.round}/{TOTAL_ROUNDS} · {activeConfig.label}
+            </Text>
+            <View style={styles.roundDots}>
+              {ROUND_CONFIGS.map((cfg, idx) => (
+                <View
+                  key={cfg.round}
+                  style={[
+                    styles.roundDot,
+                    idx < currentRoundIndex && styles.roundDotDone,
+                    idx === currentRoundIndex && styles.roundDotActive,
+                  ]}
+                />
+              ))}
+            </View>
+          </View>
+
           {/* HUD */}
           <View style={styles.hud}>
             <View style={styles.hudItem}>
@@ -514,9 +696,7 @@ export default function MatchGameScreen() {
             </View>
             <View style={[styles.hudItem, combo >= 2 && styles.streakActive]}>
               <Flame size={14} color={combo >= 2 ? '#F59E0B' : palette.textMuted} />
-              <Text style={[styles.hudVal, combo >= 2 && { color: '#F59E0B' }]}>
-                {combo}x
-              </Text>
+              <Text style={[styles.hudVal, combo >= 2 && { color: '#F59E0B' }]}>{combo}x</Text>
             </View>
             <Text style={styles.progressText}>
               {matchedIds.length}/{round.total}
@@ -539,7 +719,11 @@ export default function MatchGameScreen() {
             <View
               style={[
                 styles.feedbackPill,
-                { backgroundColor: feedbackPill.ok ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)' },
+                {
+                  backgroundColor: feedbackPill.ok
+                    ? 'rgba(16,185,129,0.16)'
+                    : 'rgba(239,68,68,0.16)',
+                },
               ]}
             >
               <Text
@@ -686,6 +870,20 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
     ruleList: { gap: 10 },
     ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     ruleText: { flex: 1, color: palette.textSecondary, fontSize: 13, lineHeight: 19 },
+    ladderRow: { flexDirection: 'row', gap: 6, marginTop: 2 },
+    ladderPill: {
+      flex: 1,
+      alignItems: 'center',
+      paddingVertical: 8,
+      borderRadius: 12,
+      backgroundColor: isDark ? 'rgba(139,92,246,0.12)' : '#F5F3FF',
+      borderWidth: 1,
+      borderColor: isDark ? 'rgba(139,92,246,0.28)' : '#DDD6FE',
+      gap: 1,
+    },
+    ladderNum: { color: palette.violet, fontSize: 12, fontWeight: '800' },
+    ladderTime: { color: palette.textPrimary, fontSize: 11, fontWeight: '700' },
+    ladderPairs: { color: palette.textMuted, fontSize: 10, fontWeight: '600' },
     catLabel: { color: palette.textPrimary, fontSize: 13, fontWeight: '700', marginTop: 4 },
     catRow: { gap: 8, paddingVertical: 2 },
     catChip: {
@@ -696,10 +894,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       borderWidth: 1,
       borderColor: palette.border,
     },
-    catChipActive: {
-      backgroundColor: palette.violet,
-      borderColor: palette.violet,
-    },
+    catChipActive: { backgroundColor: palette.violet, borderColor: palette.violet },
     catChipText: { color: palette.textSecondary, fontSize: 12.5, fontWeight: '600' },
     catChipTextActive: { color: '#FFFFFF' },
     startBtn: {
@@ -727,7 +922,23 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
     secondaryBtnText: { color: palette.violet, fontSize: 14, fontWeight: '700' },
     ghostBtn: { alignItems: 'center', paddingVertical: 10 },
     ghostBtnText: { color: palette.textMuted, fontSize: 13, fontWeight: '600' },
-    playWrap: { gap: 12 },
+    playWrap: { gap: 10 },
+    roundStrip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 4,
+    },
+    roundStripTitle: { color: palette.textPrimary, fontSize: 13, fontWeight: '800' },
+    roundDots: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    roundDot: {
+      width: 18,
+      height: 6,
+      borderRadius: 99,
+      backgroundColor: isDark ? 'rgba(255,255,255,0.14)' : '#E2E8F0',
+    },
+    roundDotDone: { backgroundColor: palette.emerald },
+    roundDotActive: { backgroundColor: palette.violet, width: 26 },
     hud: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -774,7 +985,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       marginBottom: 2,
     },
     card: {
-      minHeight: 76,
+      minHeight: 74,
       backgroundColor: palette.surface,
       borderRadius: 14,
       padding: 10,
@@ -800,6 +1011,24 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
     cardText: { color: palette.textPrimary, fontWeight: '700', lineHeight: 17 },
     cardTextMatched: { color: palette.emerald },
     cardCheck: { position: 'absolute', top: 7, right: 7 },
+    nextRoundCard: {
+      width: '100%',
+      padding: 14,
+      borderRadius: 16,
+      backgroundColor: isDark ? 'rgba(139,92,246,0.14)' : '#F5F3FF',
+      borderWidth: 1,
+      borderColor: isDark ? 'rgba(139,92,246,0.35)' : '#DDD6FE',
+      alignItems: 'center',
+      gap: 4,
+    },
+    nextRoundEyebrow: {
+      color: palette.violet,
+      fontSize: 11,
+      fontWeight: '800',
+      textTransform: 'uppercase',
+    },
+    nextRoundTitle: { color: palette.textPrimary, fontSize: 16, fontWeight: '800' },
+    nextRoundMeta: { color: palette.textSecondary, fontSize: 12.5, fontWeight: '600' },
     resultCard: {
       backgroundColor: palette.surface,
       borderRadius: 20,
@@ -816,7 +1045,7 @@ function createStyles(palette: ThemePalette, isDark: boolean) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    resultTitle: { color: palette.textPrimary, fontSize: 22, fontWeight: '800' },
+    resultTitle: { color: palette.textPrimary, fontSize: 20, fontWeight: '800', textAlign: 'center' },
     resultSub: { color: palette.textSecondary, fontSize: 13.5, textAlign: 'center' },
     resultStats: { flexDirection: 'row', gap: 10, width: '100%', marginVertical: 4 },
     resultStatBox: {
