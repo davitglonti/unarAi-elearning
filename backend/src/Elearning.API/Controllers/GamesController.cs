@@ -527,14 +527,14 @@ public class GamesController : BaseApiController
 
         var usedToday = await _context.GameScoreRecords
             .AsNoTracking()
-            .CountAsync(r => r.GameType == normalizedType && r.UserId == userId && r.DayKey == dayKey);
+            .CountAsync(r => r.UserId == userId && r.DayKey == dayKey);
 
         if (!isPro && usedToday >= FreeDailyAttemptLimit)
         {
             return StatusCode(StatusCodes.Status429TooManyRequests, new
             {
                 code = "DAILY_LIMIT_REACHED",
-                message = $"დღევანდელი {FreeDailyAttemptLimit} უფასო მცდელობა ამოიწურა. Pro გამოწერით შეგიძლია ითამაშო ულიმიტოდ!",
+                message = $"დღევანდელი {FreeDailyAttemptLimit} უფასო მცდელობა (ყველა თამაშზე ჯამში) ამოიწურა. Pro გამოწერით შეგიძლია ითამაშო ულიმიტოდ!",
                 attemptsUsedToday = usedToday,
                 attemptsRemainingToday = 0,
                 dailyLimit = FreeDailyAttemptLimit,
@@ -704,7 +704,7 @@ public class GamesController : BaseApiController
             isPro = await HasProAccessAsync(uid, nowUtc);
             usedToday = await _context.GameScoreRecords
                 .AsNoTracking()
-                .CountAsync(r => r.GameType == gameType && r.UserId == uid && r.DayKey == dayKey);
+                .CountAsync(r => r.UserId == uid && r.DayKey == dayKey);
 
             var mine = completedQuery.Where(r => r.UserId == uid);
             myAll = await mine.Select(r => (int?)r.Score).MaxAsync() ?? 0;

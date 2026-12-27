@@ -15,6 +15,7 @@ export function LessonAiMentorTab({
   lessonId,
   lessonTitle,
   hasVideo = true,
+  isOpenAccess = false,
   canRefreshMaterials = false,
   currentVideoTime = 0,
   handleSeekToTime,
@@ -114,9 +115,13 @@ export function LessonAiMentorTab({
     return () => { cancelled = true; };
   }, []);
 
+  const canUseAiHere = Boolean(
+    status && (status.hasAccess || !status.requiresAiSubscription || (isOpenAccess && (status.trialDailyLimit ?? 3) > 0))
+  );
+
   useEffect(() => {
     let cancelled = false;
-    if (!status?.hasAccess || !isValidCourseId) return;
+    if (!canUseAiHere || !isValidCourseId) return;
     api.ai.getCourseProject(courseId)
       .then((proj) => {
         if (!cancelled && proj && proj.projectTitle) {
@@ -127,7 +132,7 @@ export function LessonAiMentorTab({
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [courseId, isValidCourseId, status?.hasAccess]);
+  }, [courseId, isValidCourseId, canUseAiHere]);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,7 +149,7 @@ export function LessonAiMentorTab({
     setMessages([]);
     setError('');
 
-    if (!status?.hasAccess || !isValidLessonId) return;
+    if (!canUseAiHere || !isValidLessonId) return;
 
     Promise.allSettled([
       hasVideo ? api.ai.getLessonAnalysis(lessonId) : Promise.resolve(null),
@@ -166,7 +171,7 @@ export function LessonAiMentorTab({
     });
 
     return () => { cancelled = true; };
-  }, [lessonId, isValidLessonId, status?.hasAccess, hasVideo]);
+  }, [lessonId, isValidLessonId, canUseAiHere, hasVideo]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -358,7 +363,7 @@ export function LessonAiMentorTab({
     );
   }
 
-  if (status && !status.hasAccess && status.requiresAiSubscription) {
+  if (status && !canUseAiHere && status.requiresAiSubscription) {
     return (
       <div className="relative overflow-hidden p-8 rounded-3xl bg-gradient-to-br from-[#F4F4F6] via-white to-[#F4F4F6] border border-[#7C3AED]/25 text-center space-y-5 shadow-sm">
         <div className="absolute -top-16 -right-16 w-48 h-48 bg-[#7C3AED]/10 blur-3xl rounded-full pointer-events-none" />
@@ -371,7 +376,7 @@ export function LessonAiMentorTab({
           </span>
           <h4 className="font-bold text-lg text-[#0B0719]">გახსენი შენი პერსონალური AI მენტორი</h4>
           <p className="text-xs text-[#464555] leading-relaxed">
-            უბრალო Pro პაკეტი ხსნის კურსებს, ხოლო AI სტუდია (ვიდეოს ანალიზი, ტრანსკრიპტი, შენს პროექტზე მორგებული დავალებები, AI ტესტები და სმარტ ჩანაწერები) იხსნება <strong>With AI / AI Add-on</strong> პაკეტით.
+            უბრალო Pro პაკეტი ხსნის კურსებს, ხოლო <strong>უფასო კურსებზე</strong> გაქვთ დღეში <strong>3 საცდელი AI მცდელობა</strong>. ფასიან კურსებზე სრული AI სტუდია იხსნება <strong>Pro + AI / AI Add-on</strong> პაკეტით.
           </p>
         </div>
         {setActivePage && (

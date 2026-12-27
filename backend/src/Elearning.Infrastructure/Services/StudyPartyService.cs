@@ -11,6 +11,7 @@ namespace Elearning.Infrastructure.Services;
 public class StudyPartyService : IStudyPartyService
 {
     public const int DefaultMaxParticipants = 4;
+    public const int FreeMaxParticipants = 2;
     public const int MonthlyFreeGuestLectureLimit = 2;
     private static readonly TimeSpan RoomLifetime = TimeSpan.FromHours(12);
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -166,13 +167,16 @@ public class StudyPartyService : IStudyPartyService
             code = GenerateRoomCode();
         } while (await _context.StudyPartyRooms.AnyAsync(r => r.Code == code));
 
+        var hostIsPro = await HasAnyProStatusAsync(userId);
+        var maxParticipants = hostIsPro ? DefaultMaxParticipants : FreeMaxParticipants;
+
         var room = new StudyPartyRoom
         {
             Code = code,
             HostUserId = userId,
             CourseId = request.CourseId,
             LessonId = request.LessonId,
-            MaxParticipants = DefaultMaxParticipants,
+            MaxParticipants = maxParticipants,
             IsActive = true,
             ExpiresAt = now.Add(RoomLifetime),
             LastPositionSeconds = 0,
@@ -199,7 +203,9 @@ public class StudyPartyService : IStudyPartyService
             UserId = null,
             SenderName = "Study Party",
             MessageType = "system",
-            Content = $"{ResolveDisplayName(user)}-მ გახსნა „უყურე მეგობართან ერთად“ ოთახი. გაუზიარე ლინკი 1–3 მეგობარს!",
+            Content = hostIsPro
+                ? $"{ResolveDisplayName(user)}-მ გახსნა „უყურე მეგობართან ერთად“ ოთახი. გაუზიარე ლინკი 1–3 მეგობარს!"
+                : $"{ResolveDisplayName(user)}-მ გახსნა „უყურე მეგობართან ერთად“ ოთახი (უფასო რეჟიმი: მაქს. 2 მონაწილე). Pro-თი 4 მონაწილემდე!",
             SentAtUtc = now,
         };
 

@@ -9,6 +9,8 @@ public class AiStatusDto
     public int DailyLimitPerUser { get; set; }
     public int UsedToday { get; set; }
     public int RemainingToday { get; set; }
+    public int TrialDailyLimit { get; set; } = 3;
+    public int TrialRemainingToday { get; set; }
     public string Model { get; set; } = "gemini-3.5-flash-lite";
 }
 

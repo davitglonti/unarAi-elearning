@@ -278,6 +278,7 @@ export function LessonWorkspaceTabs({
                 lessonId={activeLesson?.id}
                 lessonTitle={activeLesson?.title}
                 hasVideo={Boolean(activeLesson?.videoUrl)}
+                isOpenAccess={Boolean(activeCourse?.isOpenAccess)}
                 canRefreshMaterials={currentUser?.role === 'Admin' || currentUser?.role === 'Instructor'}
                 currentVideoTime={currentVideoTime}
                 handleSeekToTime={handleSeekToTime}

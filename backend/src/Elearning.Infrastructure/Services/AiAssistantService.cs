@@ -74,6 +74,8 @@ public partial class AiAssistantService : IAiAssistantService
         }
     }
 
+    private const int FreeCourseTrialDailyLimit = 3;
+
     public async Task<AiStatusDto> GetUserStatusAsync(Guid userId)
     {
         var config = await LoadInternalConfigAsync();
@@ -89,9 +91,11 @@ public partial class AiAssistantService : IAiAssistantService
             IsConfigured = !string.IsNullOrWhiteSpace(ResolveApiKey(config)),
             HasAccess = hasAccess,
             RequiresAiSubscription = config.RequireAiSubscription,
-            DailyLimitPerUser = effectiveLimit,
+            DailyLimitPerUser = hasAccess ? effectiveLimit : FreeCourseTrialDailyLimit,
             UsedToday = usedToday,
-            RemainingToday = remaining,
+            RemainingToday = hasAccess ? remaining : Math.Max(0, FreeCourseTrialDailyLimit - usedToday),
+            TrialDailyLimit = FreeCourseTrialDailyLimit,
+            TrialRemainingToday = Math.Max(0, FreeCourseTrialDailyLimit - usedToday),
             Model = config.Model
         };
     }
@@ -317,6 +321,15 @@ public partial class AiAssistantService : IAiAssistantService
         return lessonInfo.CourseId ?? requestedCourseId;
     }
 
+    private async Task<bool> IsFreeCourseAsync(Guid? courseId)
+    {
+        if (!courseId.HasValue || courseId.Value == Guid.Empty)
+            return false;
+
+        return await _context.Courses.AsNoTracking()
+            .AnyAsync(c => c.Id == courseId.Value && c.IsOpenAccess && c.IsPublished);
+    }
+
     private async Task EnsureUserCanReadLessonAiAsync(Guid userId, Guid? courseId)
     {
         var config = await LoadInternalConfigAsync();
@@ -324,8 +337,14 @@ public partial class AiAssistantService : IAiAssistantService
         if (user == null)
             throw new UnauthorizedAccessException("მომხმარებელი ვერ მოიძებნა.");
 
-        if (!await HasAiAccessAsync(user, config.RequireAiSubscription))
-            throw new UnauthorizedAccessException("AI ასისტენტის გამოსაყენებლად საჭიროა Pro + AI პაკეტი.");
+        var hasFullAiAccess = await HasAiAccessAsync(user, config.RequireAiSubscription);
+        if (!hasFullAiAccess)
+        {
+            if (await IsFreeCourseAsync(courseId))
+                return;
+
+            throw new UnauthorizedAccessException("AI ასისტენტის გამოსაყენებლად უფასო კურსზე გაქვთ 3 საცდელი მცდელობა დღეში; სხვა კურსებზე საჭიროა Pro + AI პაკეტი.");
+        }
 
         if (courseId.HasValue && courseId.Value != Guid.Empty && user.Role != UserRole.Admin)
         {
@@ -352,10 +371,20 @@ public partial class AiAssistantService : IAiAssistantService
 
         await EnsureUserCanReadLessonAiAsync(userId, courseId);
 
-        config.DailyLimitPerUser = await ResolveEffectiveDailyLimitAsync(userId, config.DailyLimitPerUser);
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        var hasFullAiAccess = user != null && await HasAiAccessAsync(user, config.RequireAiSubscription);
+
+        config.DailyLimitPerUser = hasFullAiAccess
+            ? await ResolveEffectiveDailyLimitAsync(userId, config.DailyLimitPerUser)
+            : FreeCourseTrialDailyLimit;
+
         var usedToday = await CountUserRequestsTodayAsync(userId);
         if (enforceDailyLimit && config.DailyLimitPerUser > 0 && usedToday >= config.DailyLimitPerUser)
-            throw new InvalidOperationException($"დღიური ლიმიტი ({config.DailyLimitPerUser} მოთხოვნა) ამოიწურა. კვოტა განახლდება ღამის 12:00 საათზე.");
+        {
+            throw new InvalidOperationException(hasFullAiAccess
+                ? $"დღიური ლიმიტი ({config.DailyLimitPerUser} მოთხოვნა) ამოიწურა. კვოტა განახლდება ღამის 12:00 საათზე."
+                : $"დღევანდელი {FreeCourseTrialDailyLimit} უფასო საცდელი AI მცდელობა ამოიწურა. სრული ლიმიტისთვის გააქტიურე Pro + AI პაკეტი!");
+        }
 
         return (config, apiKey, usedToday);
     }
