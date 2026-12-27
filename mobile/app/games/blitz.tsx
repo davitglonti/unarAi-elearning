@@ -68,11 +68,15 @@ const BLITZ_CATEGORIES: { key: string; label: string }[] = [
   { key: 'all', label: 'ყველა' },
   { key: 'flags', label: 'დროშები 🏳️' },
   { key: 'georgia_history', label: 'საქ. ისტორია' },
+  { key: 'georgia_culture', label: 'ქართ. კულტურა' },
   { key: 'geography', label: 'გეოგრაფია' },
   { key: 'general', label: 'ზოგადი' },
   { key: 'science', label: 'მეცნიერება' },
   { key: 'history', label: 'ისტორია' },
   { key: 'logic', label: 'ლოგიკა' },
+  { key: 'tech_ai', label: 'ტექ. & AI' },
+  { key: 'business_finance', label: 'ბიზნესი' },
+  { key: 'sports_cinema', label: 'სპორტი & კინო' },
 ];
 
 export default function LightningBlitzScreen() {
