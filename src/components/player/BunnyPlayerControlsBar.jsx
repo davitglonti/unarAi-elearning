@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Play, Pause, Volume2, Volume1, VolumeX, Maximize, Minimize,
   RotateCcw, RotateCw, Settings, Check, Loader2, Tv, Hand,
-  ListVideo, ChevronRight, ChevronLeft, SlidersHorizontal, Lock, Sparkles
+  ListVideo, ChevronRight, ChevronLeft, SlidersHorizontal, Lock, Sparkles,
+  PictureInPicture2, Smartphone
 } from 'lucide-react';
 import { ConfusionHeatmapBar } from './ConfusionHeatmapBar';
+import { SecondScreenPromoPopover } from './SecondScreenPromoPopover';
 
 export function BunnyPlayerControlsBar({
   showControls,
@@ -56,7 +58,11 @@ export function BunnyPlayerControlsBar({
   toggleFullscreen,
   isFullscreen,
   confusionHeatmap = null,
+  isDesktopApp = false,
+  isMiniPlayer = false,
+  onToggleMiniPlayer = null,
 }) {
+  const [showMobilePromo, setShowMobilePromo] = useState(false);
   return (
     <div
       className={`absolute bottom-0 inset-x-0 z-20 px-2.5 sm:px-6 pb-2.5 sm:pb-4 pt-10 sm:pt-16 bg-gradient-to-t from-black/95 via-black/70 to-transparent transition-all duration-300 ${showControls || !isPlaying || showAiChat || showChaptersMenu || showSettingsMenu || hasMediaError ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'}`}
@@ -522,6 +528,49 @@ export function BunnyPlayerControlsBar({
               </div>
             )}
           </div>
+
+          {isDesktopApp && onToggleMiniPlayer ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleMiniPlayer();
+              }}
+              className={`p-1.5 sm:p-2 rounded-xl transition-colors cursor-pointer ${
+                isMiniPlayer
+                  ? 'bg-[#8B5CF6] text-white'
+                  : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`}
+              title="მინი-პლეერი Always-on-Top (Ctrl+Shift+M)"
+            >
+              <PictureInPicture2 className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          ) : (
+            <div className="relative hidden sm:block">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowSettingsMenu(false);
+                  setShowChaptersMenu(false);
+                  setShowMobilePromo((prev) => !prev);
+                  resetControlsTimeout();
+                }}
+                className={`p-1.5 sm:p-2 rounded-xl transition-colors cursor-pointer ${
+                  showMobilePromo
+                    ? 'bg-[#8B5CF6] text-white'
+                    : 'text-white/80 hover:text-white hover:bg-white/10'
+                }`}
+                title="ტელეფონიდან მართვა (Second Screen QR)"
+              >
+                <Smartphone className="w-4 h-4" />
+              </button>
+              <SecondScreenPromoPopover
+                isOpen={showMobilePromo}
+                onClose={() => setShowMobilePromo(false)}
+              />
+            </div>
+          )}
 
           <button
             onClick={toggleFullscreen}

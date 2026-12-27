@@ -162,3 +162,47 @@ export async function syncFlashcardsReminderAsync(
     return false;
   }
 }
+
+/**
+ * Schedules a smart one-shot reminder when stars in the user's Knowledge Galaxy dim,
+ * encouraging a 60-second Rescue Blitz session.
+ */
+export async function syncGalaxyRescueReminderAsync(
+  enabled: boolean,
+  dimmedCount: number,
+  hour = 21,
+  minute = 15
+): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+
+  try {
+    const existing = await Notifications.getAllScheduledNotificationsAsync();
+    for (const item of existing) {
+      if ((item.content?.data as { kind?: string } | undefined)?.kind === 'galaxy-rescue') {
+        await Notifications.cancelScheduledNotificationAsync(item.identifier).catch(() => {});
+      }
+    }
+
+    if (!enabled || dimmedCount <= 0) return false;
+
+    const granted = await requestNotificationPermissionAsync();
+    if (!granted) return false;
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `გალაქტიკაში ${dimmedCount} ვარსკვლავი ჩაქრა ✨`,
+        body: 'გაიარე 60-წამიანი Rescue Blitz და დააბრუნე შენი ცოდნის ბრწყინვალება!',
+        sound: 'default',
+        data: { kind: 'galaxy-rescue', targetPage: 'galaxy' },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour: Math.max(0, Math.min(23, Math.floor(hour))),
+        minute: Math.max(0, Math.min(59, Math.floor(minute))),
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

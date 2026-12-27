@@ -31,6 +31,7 @@ import {
 import { api } from '@/src/api';
 import { useTheme } from '@/src/context/ThemeContext';
 import { playSound } from '@/src/services/sounds';
+import { syncGalaxyRescueReminderAsync } from '@/src/services/pushNotifications';
 import type { GalaxyConstellation, GalaxyStar } from '@/src/types/api';
 
 const BG = '#060214';
@@ -145,6 +146,12 @@ export default function KnowledgeGalaxyScreen() {
     panOffset.current = { x: 0, y: 0 };
     pan.setValue({ x: 0, y: 0 });
   };
+
+  // Automatically schedule/clear local Rescue Blitz notification when dimmed stars change
+  useEffect(() => {
+    if (!galaxy) return;
+    syncGalaxyRescueReminderAsync(galaxy.dimmedStarsCount > 0, galaxy.dimmedStarsCount).catch(() => {});
+  }, [galaxy?.dimmedStarsCount]);
 
   // Rescue Blitz state
   const [rescueOpen, setRescueOpen] = useState(false);

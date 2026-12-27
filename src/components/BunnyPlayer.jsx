@@ -226,6 +226,31 @@ export default function BunnyPlayer({
     onEnded,
   });
 
+  // Desktop native integration (Global media shortcuts + Always-on-Top Mini-Player)
+  const desktopBridge = getDesktopBridge();
+  const isDesktopApp = Boolean(desktopBridge?.isDesktop);
+  const [isMiniPlayer, setIsMiniPlayer] = useState(false);
+
+  const handleToggleMiniPlayer = useCallback(() => {
+    if (!desktopBridge?.media?.toggleMiniPlayer) return;
+    desktopBridge.media.toggleMiniPlayer().then((next) => setIsMiniPlayer(Boolean(next))).catch(() => {});
+  }, [desktopBridge]);
+
+  useEffect(() => {
+    if (!isDesktopApp || !desktopBridge?.media) return;
+    desktopBridge.media.getMiniPlayer?.().then((val) => setIsMiniPlayer(Boolean(val))).catch(() => {});
+    const offCmd = desktopBridge.media.onCommand?.((command) => {
+      if (command === 'toggle-play') togglePlay();
+      else if (command === 'seek-backward') seekRelative(-10);
+      else if (command === 'seek-forward') seekRelative(10);
+    });
+    const offMini = desktopBridge.media.onMiniPlayerChanged?.((val) => setIsMiniPlayer(Boolean(val)));
+    return () => {
+      offCmd?.();
+      offMini?.();
+    };
+  }, [isDesktopApp, desktopBridge, togglePlay, seekRelative]);
+
   useEffect(() => {
     if (forcePause && videoRef.current && !videoRef.current.paused) {
       videoRef.current.pause();
@@ -524,6 +549,9 @@ export default function BunnyPlayer({
         toggleFullscreen={toggleFullscreen}
         isFullscreen={isFullscreen}
         confusionHeatmap={confusionHeatmap}
+        isDesktopApp={isDesktopApp}
+        isMiniPlayer={isMiniPlayer}
+        onToggleMiniPlayer={handleToggleMiniPlayer}
       />
     </div>
   );
