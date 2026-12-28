@@ -646,6 +646,13 @@ public class EnrollmentService : IEnrollmentService
         if (!hasAccess)
             throw new UnauthorizedAccessException("Only enrolled students can review this course.");
 
+        var enrollment = await _context.Enrollments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId);
+        var isCompleted = enrollment != null && enrollment.IsCompleted;
+        if (!isCompleted)
+            throw new UnauthorizedAccessException("კურსის შეფასება შესაძლებელია მხოლოდ მისი დასრულების შემდეგ.");
+
         var review = new Review
         {
             CourseId = courseId,

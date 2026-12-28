@@ -93,6 +93,19 @@ export default function CourseDetailScreen() {
     enabled: Boolean(resolvedCourseId) && (isGuid || Boolean(course?.id)),
   });
 
+  const myCoursesQuery = useQuery({
+    queryKey: ['my-courses'],
+    queryFn: () => api.enrollments.getMyCourses(),
+    enabled: Boolean(course?.hasAccess || course?.isEnrolled),
+  });
+
+  const myEnrollment = myCoursesQuery.data?.find(
+    (c) => c.courseId?.toLowerCase() === resolvedCourseId.toLowerCase()
+  );
+  const isCourseCompleted = Boolean(
+    myEnrollment && (myEnrollment.isCompleted || (myEnrollment.progressPercentage ?? 0) >= 100)
+  );
+
   const enrollMutation = useMutation({
     mutationFn: () => api.enrollments.enroll(resolvedCourseId),
     onSuccess: () => {
@@ -383,7 +396,7 @@ export default function CourseDetailScreen() {
                   სტუდენტების შეფასებები ({reviews.length})
                 </Text>
 
-                {(course.hasAccess || course.isEnrolled) && (
+                {isCourseCompleted && (
                   <View style={styles.writeReviewCard}>
                     <Text style={styles.writeReviewTitle}>დაწერე შენი შეფასება</Text>
                     <View style={styles.writeStarsRow}>
