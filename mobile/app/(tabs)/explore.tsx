@@ -28,11 +28,12 @@ import {
   SlidersHorizontal,
   Star,
   Users,
+  WifiOff,
   X,
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
-import { resolveBackendUrl } from '@/src/api/httpClient';
+import { isOfflineError, resolveBackendUrl } from '@/src/api/httpClient';
 import { useTheme } from '@/src/context/ThemeContext';
 import type { ThemePalette } from '@/src/theme/colors';
 import type { CareerTrackSummary, CourseItem } from '@/src/types/api';
@@ -590,6 +591,29 @@ export default function ExploreScreen() {
               color={colors.violet}
               style={{ marginTop: 44 }}
             />
+          ) : coursesQuery.isError ? (
+            <View style={styles.emptyBox}>
+              <WifiOff size={32} color={colors.violet} />
+              <Text style={styles.emptyTitle}>
+                {isOfflineError(coursesQuery.error)
+                  ? 'ინტერნეტთან კავშირი არ არის'
+                  : 'კურსების ჩატვირთვა ვერ მოხერხდა'}
+              </Text>
+              <Text style={styles.emptySub}>
+                {isOfflineError(coursesQuery.error)
+                  ? 'შეამოწმე Wi-Fi ან მობილური ინტერნეტი და სცადე თავიდან.'
+                  : (coursesQuery.error as Error)?.message || 'სცადე თავიდან.'}
+              </Text>
+              <Pressable
+                style={styles.emptyResetBtn}
+                onPress={() => {
+                  void coursesQuery.refetch();
+                }}
+              >
+                <RotateCcw size={14} color="#FFFFFF" />
+                <Text style={styles.emptyResetBtnText}>თავიდან ცდა</Text>
+              </Pressable>
+            </View>
           ) : (
             <View style={styles.emptyBox}>
               <BookOpen size={30} color={colors.textMuted} />

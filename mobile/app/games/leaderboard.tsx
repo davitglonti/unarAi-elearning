@@ -11,9 +11,10 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
-import { Crown, Flame, Medal, Play, Trophy, Users, Zap } from 'lucide-react-native';
+import { Crown, Flame, Medal, Play, RotateCcw, Trophy, Users, WifiOff, Zap } from 'lucide-react-native';
 
 import { api } from '@/src/api';
+import { isOfflineError } from '@/src/api/httpClient';
 import { useTheme } from '@/src/context/ThemeContext';
 import { playSound } from '@/src/services/sounds';
 import type { ThemePalette } from '@/src/theme/colors';
@@ -155,6 +156,31 @@ export default function GameLeaderboardScreen() {
 
         {leaderboardQuery.isLoading ? (
           <ActivityIndicator size="large" color={palette.violet} style={{ marginTop: 40 }} />
+        ) : leaderboardQuery.isError ? (
+          <View style={styles.emptyCard}>
+            <WifiOff size={36} color={palette.violet} />
+            <Text style={styles.emptyTitle}>
+              {isOfflineError(leaderboardQuery.error)
+                ? 'ინტერნეტთან კავშირი არ არის'
+                : 'ლიდერბორდი ვერ ჩაიტვირთა'}
+            </Text>
+            <Text style={styles.emptySub}>
+              {isOfflineError(leaderboardQuery.error)
+                ? 'რეიტინგის სანახავად შეამოწმე Wi-Fi ან მობილური ინტერნეტი და სცადე თავიდან.'
+                : (leaderboardQuery.error as Error)?.message || 'სცადე თავიდან.'}
+            </Text>
+            <TouchableOpacity
+              style={styles.playNowBtn}
+              activeOpacity={0.88}
+              onPress={() => {
+                playSound('tap');
+                void leaderboardQuery.refetch();
+              }}
+            >
+              <RotateCcw size={16} color="#FFFFFF" />
+              <Text style={styles.playNowText}>თავიდან ცდა</Text>
+            </TouchableOpacity>
+          </View>
         ) : entries.length === 0 ? (
           <View style={styles.emptyCard}>
             <Trophy size={36} color={palette.violet} />
