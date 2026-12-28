@@ -199,6 +199,49 @@ export default function GamesHubScreen() {
         </View>
       </LinearGradient>
 
+      {/* Leaderboards & Weekly Champions Entry Card */}
+      <Pressable
+        onPress={() => {
+          playSound('tap');
+          router.push('/games/leaderboard' as never);
+        }}
+        style={({ pressed }) => [
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            backgroundColor: isDark ? 'rgba(245,158,11,0.14)' : '#FFFBEB',
+            borderColor: isDark ? 'rgba(245,158,11,0.38)' : '#FDE68A',
+            borderWidth: 1,
+            borderRadius: 16,
+            padding: 14,
+          },
+          pressed && { opacity: 0.88 },
+        ]}
+      >
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            backgroundColor: isDark ? 'rgba(245,158,11,0.22)' : '#FEF3C7',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Trophy size={20} color="#F59E0B" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: palette.textPrimary, fontSize: 14, fontWeight: '800' }}>
+            ლიდერბორდი · კვირის ჩემპიონები
+          </Text>
+          <Text style={{ color: palette.textSecondary, fontSize: 12, marginTop: 1 }}>
+            ნახე თითოეული თამაშის ტოპ 10 და შენი პოზიცია
+          </Text>
+        </View>
+        <ChevronRight size={18} color="#F59E0B" />
+      </Pressable>
+
       {/* Course Switcher Pills */}
       {gameData.enrolledCourses.length > 1 && (
         <View style={styles.switcherBlock}>

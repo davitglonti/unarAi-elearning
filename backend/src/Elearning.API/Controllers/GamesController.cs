@@ -778,7 +778,223 @@ public class GamesController : BaseApiController
     private static string? NormalizeGameType(string? gameType)
     {
         var v = gameType?.Trim().ToLowerInvariant();
-        return v is "blitz" or "match" or "order" ? v : null;
+        if (v == "bughunter") return "bug-hunter";
+        return v is "blitz" or "match" or "order" or "bug-hunter" or "daily" ? v : null;
+    }
+
+    private static string NormalizePeriod(string? period)
+    {
+        var v = period?.Trim().ToLowerInvariant();
+        return v is "week" or "month" or "all" ? v : "week";
+    }
+
+    private static string GetInitials(string? fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName)) return "U";
+        var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1) return parts[0][..1].ToUpperInvariant();
+        return $"{parts[0][..1]}{parts[1][..1]}".ToUpperInvariant();
+    }
+
+    public sealed class LeaderboardEntryDto
+    {
+        public int Rank { get; set; }
+        public string PlayerName { get; set; } = "მოთამაშე";
+        public string Initials { get; set; } = "U";
+        public int Score { get; set; }
+        public int BestStreak { get; set; }
+        public DateTime PlayedAt { get; set; }
+        public bool IsMine { get; set; }
+    }
+
+    public sealed class GameLeaderboardResponseDto
+    {
+        public string GameType { get; set; } = "blitz";
+        public string Period { get; set; } = "week";
+        public int TotalPlayers { get; set; }
+        public List<LeaderboardEntryDto> Entries { get; set; } = new();
+        public LeaderboardEntryDto? MyEntry { get; set; }
+        public int? PointsToTop10 { get; set; }
+    }
+
+    public sealed class GameChampionEntryDto
+    {
+        public string GameType { get; set; } = "blitz";
+        public string? PlayerName { get; set; }
+        public string? Initials { get; set; }
+        public int Score { get; set; }
+        public int BestStreak { get; set; }
+        public bool IsMine { get; set; }
+    }
+
+    /// <summary>
+    /// Returns the top leaderboard entries for a specific game (1 best score per user).
+    /// Period: week | month | all. Privacy-safe masked player names.
+    /// </summary>
+    [HttpGet("{gameType}/leaderboard")]
+    [ProducesResponseType(typeof(GameLeaderboardResponseDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLeaderboard(
+        string gameType,
+        [FromQuery] string? period = "week",
+        [FromQuery] int limit = 10)
+    {
+        var normalizedType = NormalizeGameType(gameType);
+        if (normalizedType == null)
+            return BadRequest(new { message = "Unsupported game type." });
+
+        var safePeriod = NormalizePeriod(period);
+        var safeLimit = Math.Clamp(limit, 3, 50);
+        var nowUtc = DateTime.UtcNow;
+
+        var query = _context.GameScoreRecords
+            .AsNoTracking()
+            .Where(r => r.GameType == normalizedType && r.IsCompleted && r.Score > 0);
+
+        if (safePeriod == "week")
+        {
+            var weekStart = GetGeorgiaWeekStartUtc(nowUtc);
+            query = query.Where(r => r.PlayedAt >= weekStart);
+        }
+        else if (safePeriod == "month")
+        {
+            var monthStart = GetGeorgiaMonthStartUtc(nowUtc);
+            query = query.Where(r => r.PlayedAt >= monthStart);
+        }
+
+        var rows = await query
+            .Select(r => new
+            {
+                r.UserId,
+                r.Score,
+                r.BestStreak,
+                r.PlayedAt,
+                FullName = r.User != null ? r.User.FullName : null,
+            })
+            .ToListAsync();
+
+        var ranked = rows
+            .GroupBy(r => r.UserId)
+            .Select(g => g
+                .OrderByDescending(x => x.Score)
+                .ThenByDescending(x => x.BestStreak)
+                .ThenBy(x => x.PlayedAt)
+                .First())
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => x.BestStreak)
+            .ThenBy(x => x.PlayedAt)
+            .ToList();
+
+        var currentUserId = CurrentUserId;
+        var entries = ranked
+            .Take(safeLimit)
+            .Select((item, idx) => new LeaderboardEntryDto
+            {
+                Rank = idx + 1,
+                PlayerName = MaskPlayerName(item.FullName) ?? "მოთამაშე",
+                Initials = GetInitials(item.FullName),
+                Score = item.Score,
+                BestStreak = item.BestStreak,
+                PlayedAt = item.PlayedAt,
+                IsMine = currentUserId.HasValue && item.UserId == currentUserId.Value,
+            })
+            .ToList();
+
+        LeaderboardEntryDto? myEntry = null;
+        int? pointsToTop10 = null;
+        if (currentUserId.HasValue)
+        {
+            var myIdx = ranked.FindIndex(x => x.UserId == currentUserId.Value);
+            if (myIdx >= 0)
+            {
+                var mine = ranked[myIdx];
+                myEntry = new LeaderboardEntryDto
+                {
+                    Rank = myIdx + 1,
+                    PlayerName = MaskPlayerName(mine.FullName) ?? "შენ",
+                    Initials = GetInitials(mine.FullName),
+                    Score = mine.Score,
+                    BestStreak = mine.BestStreak,
+                    PlayedAt = mine.PlayedAt,
+                    IsMine = true,
+                };
+                if (myIdx >= 10 && ranked.Count >= 10)
+                {
+                    pointsToTop10 = Math.Max(1, ranked[9].Score - mine.Score + 1);
+                }
+            }
+        }
+
+        return Ok(new GameLeaderboardResponseDto
+        {
+            GameType = normalizedType,
+            Period = safePeriod,
+            TotalPlayers = ranked.Count,
+            Entries = entries,
+            MyEntry = myEntry,
+            PointsToTop10 = pointsToTop10,
+        });
+    }
+
+    /// <summary>
+    /// Returns the #1 champion for every game in the requested period (week | month | all).
+    /// </summary>
+    [HttpGet("champions")]
+    [ProducesResponseType(typeof(List<GameChampionEntryDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetChampions([FromQuery] string? period = "week")
+    {
+        var safePeriod = NormalizePeriod(period);
+        var nowUtc = DateTime.UtcNow;
+        var allTypes = new[] { "blitz", "match", "order", "bug-hunter", "daily" };
+
+        var query = _context.GameScoreRecords
+            .AsNoTracking()
+            .Where(r => allTypes.Contains(r.GameType) && r.IsCompleted && r.Score > 0);
+
+        if (safePeriod == "week")
+        {
+            var weekStart = GetGeorgiaWeekStartUtc(nowUtc);
+            query = query.Where(r => r.PlayedAt >= weekStart);
+        }
+        else if (safePeriod == "month")
+        {
+            var monthStart = GetGeorgiaMonthStartUtc(nowUtc);
+            query = query.Where(r => r.PlayedAt >= monthStart);
+        }
+
+        var rows = await query
+            .Select(r => new
+            {
+                r.GameType,
+                r.UserId,
+                r.Score,
+                r.BestStreak,
+                r.PlayedAt,
+                FullName = r.User != null ? r.User.FullName : null,
+            })
+            .ToListAsync();
+
+        var currentUserId = CurrentUserId;
+        var result = allTypes.Select(gt =>
+        {
+            var top = rows
+                .Where(r => r.GameType == gt)
+                .OrderByDescending(r => r.Score)
+                .ThenByDescending(r => r.BestStreak)
+                .ThenBy(r => r.PlayedAt)
+                .FirstOrDefault();
+
+            return new GameChampionEntryDto
+            {
+                GameType = gt,
+                PlayerName = top == null ? null : MaskPlayerName(top.FullName) ?? "მოთამაშე",
+                Initials = top == null ? null : GetInitials(top.FullName),
+                Score = top?.Score ?? 0,
+                BestStreak = top?.BestStreak ?? 0,
+                IsMine = top != null && currentUserId.HasValue && top.UserId == currentUserId.Value,
+            };
+        }).ToList();
+
+        return Ok(result);
     }
 
     private static string GetGeorgiaDayKey(DateTime utcNow) =>

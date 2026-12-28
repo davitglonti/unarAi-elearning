@@ -259,6 +259,13 @@ function ThemedRootStack() {
             }}
           />
           <Stack.Screen
+            name="games/leaderboard"
+            options={{
+              title: 'ლიდერბორდი',
+              headerBackTitle: 'უკან',
+            }}
+          />
+          <Stack.Screen
             name="games/bug-hunter"
             options={{
               title: 'იპოვე შეცდომა',

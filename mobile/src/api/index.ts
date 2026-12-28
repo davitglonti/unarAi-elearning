@@ -19,10 +19,14 @@ import type {
   CourseReview,
   DailyFlashcardsResponse,
   FlashcardItem,
+  GameChampionEntry,
+  GameLeaderboardResponse,
   GameSummaryResponse,
   GalaxyRescueResponse,
   InstructorPublicProfile,
   KnowledgeGalaxyData,
+  LeaderboardGameType,
+  LeaderboardPeriod,
   LessonAiAnalysis,
   LessonCheatSheet,
   LessonConfusionHeatmap,
@@ -960,6 +964,23 @@ export const gamesApi = {
 
   async getSummary(gameType: 'blitz' | 'match' | 'order'): Promise<GameSummaryResponse> {
     return request<GameSummaryResponse>(`/games/${gameType}/summary`);
+  },
+
+  async getLeaderboard(
+    gameType: LeaderboardGameType,
+    period: LeaderboardPeriod = 'week',
+    limit = 10
+  ): Promise<GameLeaderboardResponse> {
+    return request<GameLeaderboardResponse>(
+      `/games/${encodeURIComponent(gameType)}/leaderboard?period=${encodeURIComponent(period)}&limit=${limit}`
+    );
+  },
+
+  async getChampions(period: LeaderboardPeriod = 'week'): Promise<GameChampionEntry[]> {
+    const res = await request<GameChampionEntry[]>(
+      `/games/champions?period=${encodeURIComponent(period)}`
+    );
+    return Array.isArray(res) ? res : [];
   },
 
   async startAttempt(gameType: 'blitz' | 'match' | 'order'): Promise<StartGameAttemptResponse> {

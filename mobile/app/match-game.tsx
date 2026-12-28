@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   AlertTriangle,
@@ -90,6 +90,7 @@ const MATCH_CATEGORIES: { key: string; label: string }[] = [
 ];
 
 export default function MatchGameScreen() {
+  const router = useRouter();
   const params = useLocalSearchParams<{ courseId?: string }>();
   const { user } = useAuth();
   const { palette, isDark, textScale, triggerHaptic } = useTheme();
@@ -555,6 +556,16 @@ export default function MatchGameScreen() {
                 <Text style={styles.startBtnText}>თამაშის დაწყება</Text>
               </>
             )}
+          </Pressable>
+          <Pressable
+            style={styles.secondaryBtn}
+            onPress={() => {
+              playSound('tap');
+              router.push('/games/leaderboard?gameType=match' as never);
+            }}
+          >
+            <Trophy size={16} color={palette.violet} />
+            <Text style={styles.secondaryBtnText}>ლიდერბორდი · ტოპ 10</Text>
           </Pressable>
         </View>
       ) : status === 'roundClear' ? (

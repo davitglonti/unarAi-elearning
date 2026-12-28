@@ -767,6 +767,37 @@ export interface LessonConfusionHeatmap {
   topHotspots: ConfusionBucket[];
 }
 
+export type LeaderboardGameType = 'blitz' | 'match' | 'order' | 'bug-hunter' | 'daily';
+export type LeaderboardPeriod = 'week' | 'month' | 'all';
+
+export interface LeaderboardEntry {
+  rank: number;
+  playerName: string;
+  initials: string;
+  score: number;
+  bestStreak: number;
+  playedAt: string;
+  isMine: boolean;
+}
+
+export interface GameLeaderboardResponse {
+  gameType: LeaderboardGameType | string;
+  period: LeaderboardPeriod | string;
+  totalPlayers: number;
+  entries: LeaderboardEntry[];
+  myEntry: LeaderboardEntry | null;
+  pointsToTop10: number | null;
+}
+
+export interface GameChampionEntry {
+  gameType: LeaderboardGameType | string;
+  playerName?: string | null;
+  initials?: string | null;
+  score: number;
+  bestStreak: number;
+  isMine: boolean;
+}
+
 
 
 
