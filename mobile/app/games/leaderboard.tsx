@@ -73,7 +73,9 @@ export default function GameLeaderboardScreen() {
         refreshControl={
           <RefreshControl
             refreshing={leaderboardQuery.isRefetching}
-            onRefresh={() => leaderboardQuery.refetch()}
+            onRefresh={() => {
+              void leaderboardQuery.refetch();
+            }}
             tintColor={palette.violet}
           />
         }
