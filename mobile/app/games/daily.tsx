@@ -238,6 +238,18 @@ export default function DailyChallengeScreen() {
               <Share2 size={16} color={staticColors.white} />
               <Text style={styles.primaryBtnText}>შედეგის გაზიარება</Text>
             </Pressable>
+            <Pressable
+              style={styles.secondaryBtn}
+              onPress={() => {
+                playSound('tap');
+                router.push('/games/leaderboard?gameType=daily' as never);
+              }}
+            >
+              <Trophy size={16} color={palette.amber} />
+              <Text style={[styles.secondaryBtnText, { color: palette.amber }]}>
+                ლიდერბორდის ნახვა
+              </Text>
+            </Pressable>
             <Pressable style={styles.secondaryBtn} onPress={handleRestart}>
               <RotateCcw size={16} color={palette.violet} />
               <Text style={styles.secondaryBtnText}>თავიდან გავლა</Text>

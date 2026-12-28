@@ -415,6 +415,18 @@ export default function OrderStepsScreen() {
               <RotateCcw size={16} color={staticColors.white} />
               <Text style={styles.startBtnText}>ახალი რაუნდი</Text>
             </Pressable>
+            <Pressable
+              style={styles.secondaryBtn}
+              onPress={() => {
+                playSound('tap');
+                router.push('/games/leaderboard?gameType=order' as never);
+              }}
+            >
+              <Trophy size={16} color="#F59E0B" />
+              <Text style={[styles.secondaryBtnText, { color: '#F59E0B' }]}>
+                ლიდერბორდის ნახვა
+              </Text>
+            </Pressable>
             <Pressable style={styles.secondaryBtn} onPress={handleShare}>
               <Share2 size={16} color="#3B82F6" />
               <Text style={styles.secondaryBtnText}>შედეგის გაზიარება</Text>

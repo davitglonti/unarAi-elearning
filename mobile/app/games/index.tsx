@@ -88,6 +88,7 @@ export default function GamesHubScreen() {
   const games = [
     {
       key: 'match' as const,
+      leaderboardType: 'match' as const,
       path: '/match-game',
       title: 'ტერმინების დაწყვილება',
       subtitle:
@@ -101,6 +102,7 @@ export default function GamesHubScreen() {
     },
     {
       key: 'bug' as const,
+      leaderboardType: 'bug-hunter' as const,
       path: '/games/bug-hunter',
       title: 'იპოვე შეცდომა',
       subtitle:
@@ -114,6 +116,7 @@ export default function GamesHubScreen() {
     },
     {
       key: 'quiz' as const,
+      leaderboardType: 'blitz' as const,
       path: '/games/blitz',
       title: 'სწრაფი ბლიცი',
       subtitle:
@@ -127,6 +130,7 @@ export default function GamesHubScreen() {
     },
     {
       key: 'order' as const,
+      leaderboardType: 'order' as const,
       path: '/games/order',
       title: 'ნაბიჯების დალაგება',
       subtitle:
@@ -367,7 +371,31 @@ export default function GamesHubScreen() {
                 <Text style={[styles.gameBest, { color: g.tint }]}>
                   {g.bestLabel}
                 </Text>
-                <ChevronRight size={16} color={palette.textMuted} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Pressable
+                    hitSlop={8}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      playSound('tap');
+                      router.push(`/games/leaderboard?gameType=${g.leaderboardType}` as never);
+                    }}
+                    style={({ pressed }) => [
+                      {
+                        width: 28,
+                        height: 28,
+                        borderRadius: 9,
+                        backgroundColor: isDark ? 'rgba(245,158,11,0.16)' : '#FEF3C7',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      },
+                      pressed && { opacity: 0.75 },
+                    ]}
+                    accessibilityLabel={`${g.title} — ლიდერბორდი`}
+                  >
+                    <Trophy size={14} color="#F59E0B" />
+                  </Pressable>
+                  <ChevronRight size={16} color={palette.textMuted} />
+                </View>
               </View>
             </Pressable>
           );

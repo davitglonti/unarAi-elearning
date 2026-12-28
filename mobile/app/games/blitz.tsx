@@ -550,9 +550,36 @@ export default function LightningBlitzScreen() {
 
     return (
       <View style={styles.bestCard}>
-        <View style={styles.bestHeader}>
-          <Trophy size={15} color={palette.amber} />
-          <Text style={styles.bestTitle}>საუკეთესო შედეგები</Text>
+        <View style={[styles.bestHeader, { justifyContent: 'space-between' }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Trophy size={15} color={palette.amber} />
+            <Text style={styles.bestTitle}>საუკეთესო შედეგები</Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              playSound('tap');
+              router.push('/games/leaderboard?gameType=blitz' as never);
+            }}
+            style={({ pressed }) => [
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 999,
+                backgroundColor: 'rgba(245,158,11,0.16)',
+                borderWidth: 1,
+                borderColor: 'rgba(245,158,11,0.38)',
+              },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <Trophy size={12} color={palette.amber} />
+            <Text style={{ color: palette.amber, fontSize: 11, fontWeight: '800' }}>
+              ლიდერბორდი
+            </Text>
+          </Pressable>
         </View>
         <View style={styles.bestRow}>
           <View style={styles.bestBox}>
@@ -894,6 +921,18 @@ export default function LightningBlitzScreen() {
               >
                 <BookOpen size={16} color={palette.violet} />
                 <Text style={styles.secondaryBtnText}>წესები და კატეგორია</Text>
+              </Pressable>
+              <Pressable
+                style={styles.secondaryBtn}
+                onPress={() => {
+                  playSound('tap');
+                  router.push('/games/leaderboard?gameType=blitz' as never);
+                }}
+              >
+                <Trophy size={16} color={palette.amber} />
+                <Text style={[styles.secondaryBtnText, { color: palette.amber }]}>
+                  ლიდერბორდის ნახვა
+                </Text>
               </Pressable>
               <Pressable style={styles.ghostBtn} onPress={handleShare}>
                 <Share2 size={15} color={palette.violet} />

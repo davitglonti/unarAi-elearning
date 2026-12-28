@@ -172,6 +172,18 @@ export default function BugHunterScreen() {
               <RotateCcw size={16} color={staticColors.white} />
               <Text style={styles.primaryBtnText}>თავიდან</Text>
             </Pressable>
+            <Pressable
+              style={styles.secondaryBtn}
+              onPress={() => {
+                playSound('tap');
+                router.push('/games/leaderboard?gameType=bug-hunter' as never);
+              }}
+            >
+              <Trophy size={16} color={palette.amber} />
+              <Text style={[styles.secondaryBtnText, { color: palette.amber }]}>
+                ლიდერბორდის ნახვა
+              </Text>
+            </Pressable>
             <Pressable style={styles.secondaryBtn} onPress={handleShare}>
               <Share2 size={16} color={palette.violet} />
               <Text style={styles.secondaryBtnText}>შედეგის გაზიარება</Text>
