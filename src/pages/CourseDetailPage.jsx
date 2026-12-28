@@ -3,6 +3,7 @@ import { api, resolveBackendUrl } from '../services/api';
 import { useLessonRatingsLive, getLiveLessonRating, isGuidValue } from '../hooks/useLessonRatingsLive';
 import { isCourseWishlisted, toggleWishlistCourse, subscribeWishlistChanges } from '../utils/wishlist';
 import { buildPageSeoConfig, applyPageSeo } from '../utils/seo';
+import { slugify } from '../utils/appRouting';
 import { useSettings, getProPlanPricing } from '../context/SettingsContext';
 import {
   LEVEL_LABELS_KA,
@@ -279,10 +280,53 @@ export default function CourseDetailPage({
   };
 
   const handleShareCourse = () => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(window.location.href);
+    const shareSlug = courseData?.slug || slugify(courseData?.title, courseData?.id);
+    const origin =
+      typeof window !== 'undefined' && window.location.origin
+        ? window.location.origin
+        : 'https://unarai.com';
+    const shareUrl = shareSlug
+      ? `${origin}/courses/${encodeURIComponent(shareSlug)}`
+      : window.location.href;
+
+    const markCopied = () => {
       setCopiedShare(true);
       setTimeout(() => setCopiedShare(false), 2200);
+    };
+
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(markCopied).catch(() => {
+        try {
+          const el = document.createElement('textarea');
+          el.value = shareUrl;
+          el.setAttribute('readonly', '');
+          el.style.position = 'fixed';
+          el.style.opacity = '0';
+          document.body.appendChild(el);
+          el.select();
+          document.execCommand('copy');
+          document.body.removeChild(el);
+          markCopied();
+        } catch {
+          // ignore
+        }
+      });
+      return;
+    }
+
+    try {
+      const el = document.createElement('textarea');
+      el.value = shareUrl;
+      el.setAttribute('readonly', '');
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      markCopied();
+    } catch {
+      // ignore
     }
   };
 

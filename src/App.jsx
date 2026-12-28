@@ -165,11 +165,6 @@ export default function App() {
         setActivePage(decision.page);
       };
 
-      if ((path.startsWith('/learn/') || cleanPath === '/learn') && !api.auth.getCurrentUser()) {
-        navigateGuardedFromUrl('course-player');
-        return;
-      }
-
       if (path.startsWith('/learn/') || cleanPath === '/learn' || path.startsWith('/courses/')) {
         const isLearnRoute = path.startsWith('/learn/') || cleanPath === '/learn';
         const rawSlug = decodeURIComponent(
@@ -205,11 +200,25 @@ export default function App() {
           }
 
           if (isLearnRoute) {
+            const activeUser = api.auth.getCurrentUser();
             if (matched) {
               setActiveCourseToPlay(matched);
               setSelectedCourse(matched);
               writeSessionJson(SESSION_KEYS.ACTIVE_COURSE, matched);
               writeSessionJson(SESSION_KEYS.SELECTED_COURSE, matched);
+            }
+            if (!activeUser) {
+              if (matched) {
+                const detailSlug = matched.slug || slugify(matched.title, matched.id);
+                const detailPath = `/courses/${encodeURIComponent(detailSlug)}`;
+                window.history.replaceState({ page: 'course-detail', path: detailPath }, '', detailPath);
+                setSecurityNotice('');
+                setActivePage('course-detail');
+              } else {
+                setSecurityNotice('');
+                setActivePage('courses');
+              }
+              return;
             }
             navigateGuardedFromUrl('course-player');
             return;

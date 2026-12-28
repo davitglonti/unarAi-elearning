@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "TEAMID.com.unarai.student",
+        "paths": [
+          "/courses/*",
+          "/learn/*",
+          "/party/*"
+        ]
+      }
+    ]
+  }
+}

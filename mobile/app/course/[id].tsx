@@ -4,6 +4,7 @@ import {
   Image,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -22,6 +23,7 @@ import {
   Lock,
   Play,
   Send,
+  Share2,
   Star,
   User,
   Users,
@@ -42,12 +44,39 @@ export default function CourseDetailScreen() {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
 
+  const rawId = decodeURIComponent(String(id || '')).trim();
+  const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId);
+
+  const detailQuery = useQuery({
+    queryKey: ['course-detail', rawId],
+    queryFn: async () => {
+      if (isGuid) {
+        return api.courses.getById(rawId);
+      }
+      const list = await api.courses.getAll({ pageSize: 100 });
+      const lower = rawId.toLowerCase();
+      const matched = list.find(
+        (c) =>
+          (c.id && c.id.toLowerCase() === lower) ||
+          (c.slug && c.slug.toLowerCase() === lower)
+      );
+      if (matched) {
+        return api.courses.getById(matched.id);
+      }
+      return api.courses.getById(rawId);
+    },
+    enabled: Boolean(rawId),
+  });
+
+  const course = detailQuery.data;
+  const resolvedCourseId = course?.id || rawId;
+
   const reviewMutation = useMutation({
-    mutationFn: () => api.courses.addReview(id, reviewRating, reviewComment),
+    mutationFn: () => api.courses.addReview(resolvedCourseId, reviewRating, reviewComment),
     onSuccess: () => {
       setReviewComment('');
-      queryClient.invalidateQueries({ queryKey: ['course-reviews', id] });
-      queryClient.invalidateQueries({ queryKey: ['course-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['course-reviews', resolvedCourseId] });
+      queryClient.invalidateQueries({ queryKey: ['course-detail', rawId] });
       appAlert('მადლობა!', 'შენი შეფასება წარმატებით დაემატა.');
     },
     onError: (err) => {
@@ -58,26 +87,20 @@ export default function CourseDetailScreen() {
     },
   });
 
-  const detailQuery = useQuery({
-    queryKey: ['course-detail', id],
-    queryFn: () => api.courses.getById(id),
-    enabled: Boolean(id),
-  });
-
   const reviewsQuery = useQuery({
-    queryKey: ['course-reviews', id],
-    queryFn: () => api.courses.getReviews(id),
-    enabled: Boolean(id),
+    queryKey: ['course-reviews', resolvedCourseId],
+    queryFn: () => api.courses.getReviews(resolvedCourseId),
+    enabled: Boolean(resolvedCourseId) && (isGuid || Boolean(course?.id)),
   });
 
   const enrollMutation = useMutation({
-    mutationFn: () => api.enrollments.enroll(id),
+    mutationFn: () => api.enrollments.enroll(resolvedCourseId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-courses'] });
-      queryClient.invalidateQueries({ queryKey: ['course-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['course-detail', rawId] });
       router.push({
         pathname: '/player/[courseId]',
-        params: { courseId: id, title: detailQuery.data?.title },
+        params: { courseId: resolvedCourseId, title: course?.title },
       } as never);
     },
     onError: (err) => {
@@ -88,10 +111,24 @@ export default function CourseDetailScreen() {
     },
   });
 
-  const course = detailQuery.data;
   const reviews = reviewsQuery.data?.length
     ? reviewsQuery.data
     : course?.recentReviews || [];
+
+  const handleShareCourse = async () => {
+    if (!course) return;
+    const shareSlug = course.slug || course.id;
+    const shareUrl = `https://unarai.com/courses/${encodeURIComponent(shareSlug)}`;
+    try {
+      await Share.share({
+        title: course.title,
+        message: `${course.title}\n${shareUrl}`,
+        url: shareUrl,
+      });
+    } catch {
+      // user cancelled or share unavailable
+    }
+  };
 
   const toggleSection = (secId: string) => {
     setOpenSections((prev) => ({ ...prev, [secId]: !prev[secId] }));
@@ -125,7 +162,23 @@ export default function CourseDetailScreen() {
 
   return (
     <View style={styles.root}>
-      <Stack.Screen options={{ title: course?.title || title || 'კურსის დეტალები' }} />
+      <Stack.Screen
+        options={{
+          title: course?.title || title || 'კურსის დეტალები',
+          headerRight: course
+            ? () => (
+                <Pressable
+                  onPress={handleShareCourse}
+                  hitSlop={10}
+                  style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+                  accessibilityLabel="კურსის გაზიარება"
+                >
+                  <Share2 size={20} color={colors.white} />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
 
       {detailQuery.isLoading ? (
         <View style={styles.center}>

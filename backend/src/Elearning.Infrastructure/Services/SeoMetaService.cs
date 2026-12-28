@@ -140,7 +140,7 @@ public class SeoMetaService : ISeoMetaService
 
             meta = section switch
             {
-                "courses" => await ResolveCourseMetaAsync(normalizedBaseUrl, slugOrId, cancellationToken),
+                "courses" or "learn" => await ResolveCourseMetaAsync(normalizedBaseUrl, slugOrId, cancellationToken),
                 "blog" => await ResolveBlogMetaAsync(normalizedBaseUrl, slugOrId, cancellationToken),
                 "instructor" => await ResolveInstructorMetaAsync(normalizedBaseUrl, slugOrId, cancellationToken),
                 _ => null
@@ -481,6 +481,10 @@ public class SeoMetaService : ISeoMetaService
         html = ReplaceMetaTag(html, "property", "og:title", safeTitle);
         html = ReplaceMetaTag(html, "property", "og:description", safeDesc);
         html = ReplaceMetaTag(html, "property", "og:image", safeImage);
+        html = ReplaceMetaTag(html, "property", "og:image:width", "1200");
+        html = ReplaceMetaTag(html, "property", "og:image:height", "630");
+        html = ReplaceMetaTag(html, "property", "og:image:alt", safeTitle);
+        html = ReplaceMetaTag(html, "name", "twitter:card", "summary_large_image");
         html = ReplaceMetaTag(html, "name", "twitter:title", safeTitle);
         html = ReplaceMetaTag(html, "name", "twitter:description", safeDesc);
         html = ReplaceMetaTag(html, "name", "twitter:image", safeImage);

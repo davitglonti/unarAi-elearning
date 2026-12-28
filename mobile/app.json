@@ -17,7 +17,11 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.unarai.student"
+      "bundleIdentifier": "com.unarai.student",
+      "associatedDomains": [
+        "applinks:unarai.com",
+        "applinks:www.unarai.com"
+      ]
     },
     "android": {
       "package": "com.unarai.student",
@@ -26,7 +30,46 @@
         "backgroundColor": "#060113",
         "foregroundImage": "./assets/images/unarai-adaptive-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "unarai.com",
+              "pathPrefix": "/courses"
+            },
+            {
+              "scheme": "https",
+              "host": "www.unarai.com",
+              "pathPrefix": "/courses"
+            },
+            {
+              "scheme": "https",
+              "host": "unarai.com",
+              "pathPrefix": "/learn"
+            },
+            {
+              "scheme": "https",
+              "host": "www.unarai.com",
+              "pathPrefix": "/learn"
+            },
+            {
+              "scheme": "https",
+              "host": "unarai.com",
+              "pathPrefix": "/party"
+            },
+            {
+              "scheme": "https",
+              "host": "www.unarai.com",
+              "pathPrefix": "/party"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "bundler": "metro",
