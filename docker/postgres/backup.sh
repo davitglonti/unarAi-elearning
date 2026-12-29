@@ -20,9 +20,23 @@ run_backup() {
   echo "[backup] Starting pg_dump for ${PGDATABASE} at ${TS}..."
   if pg_dump -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" --no-owner --no-acl | gzip -9 > "$TMP_FILE"; then
     if [ -s "$TMP_FILE" ]; then
-      mv "$TMP_FILE" "$OUT_FILE"
-      SIZE="$(wc -c < "$OUT_FILE" | tr -d ' ')"
-      echo "[backup] Saved ${OUT_FILE} (${SIZE} bytes)"
+      if [ -n "${BACKUP_ENCRYPT_PASSPHRASE:-}" ] && command -v openssl >/dev/null 2>&1; then
+        ENC_FILE="${OUT_FILE}.enc"
+        if openssl enc -aes-256-cbc -pbkdf2 -salt -in "$TMP_FILE" -out "${ENC_FILE}.tmp" -pass env:BACKUP_ENCRYPT_PASSPHRASE; then
+          rm -f "$TMP_FILE"
+          mv "${ENC_FILE}.tmp" "$ENC_FILE"
+          SIZE="$(wc -c < "$ENC_FILE" | tr -d ' ')"
+          echo "[backup] Saved encrypted ${ENC_FILE} (${SIZE} bytes)"
+        else
+          rm -f "$TMP_FILE" "${ENC_FILE}.tmp"
+          echo "[backup] ERROR: backup encryption failed" >&2
+          return 1
+        fi
+      else
+        mv "$TMP_FILE" "$OUT_FILE"
+        SIZE="$(wc -c < "$OUT_FILE" | tr -d ' ')"
+        echo "[backup] Saved ${OUT_FILE} (${SIZE} bytes)"
+      fi
     else
       rm -f "$TMP_FILE"
       echo "[backup] ERROR: backup file was empty" >&2
@@ -34,8 +48,8 @@ run_backup() {
     return 1
   fi
 
-  # Remove backups older than RETENTION_DAYS
-  find "$BACKUP_DIR" -type f -name "${PGDATABASE}_*.sql.gz" -mtime +"$RETENTION_DAYS" -delete
+  # Remove backups older than RETENTION_DAYS (both plain and encrypted)
+  find "$BACKUP_DIR" -type f \( -name "${PGDATABASE}_*.sql.gz" -o -name "${PGDATABASE}_*.sql.gz.enc" \) -mtime +"$RETENTION_DAYS" -delete
 }
 
 if [ "${1:-}" = "--once" ]; then

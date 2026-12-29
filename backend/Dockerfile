@@ -35,9 +35,9 @@ RUN apk add --no-cache curl ffmpeg
 # Copy published application from build stage
 COPY --from=build /app/publish .
 
-# Create non-root directories for media and database
-RUN mkdir -p /app/wwwroot/uploads /app/protected_uploads /app/data && \
-    chown -R app:app /app
+# Create non-root directories for media, database, and persisted ASP.NET DataProtection keys
+RUN mkdir -p /app/wwwroot/uploads /app/protected_uploads /app/data /home/app/.aspnet/DataProtection-Keys && \
+    chown -R app:app /app /home/app/.aspnet
 
 # Switch to non-root user (UID 1654 default in .NET 9 Alpine images)
 USER app
