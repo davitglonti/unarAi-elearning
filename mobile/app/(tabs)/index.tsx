@@ -47,6 +47,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { useSecondScreenState } from '@/src/hooks/useSecondScreenState';
 import { useTheme } from '@/src/context/ThemeContext';
 import { BLOG_POSTS, type BlogPost } from '@/src/data/blogPosts';
+import { StudyPartyJoinCard } from '@/src/components/StudyPartyJoinCard';
 import { playSound } from '@/src/services/sounds';
 import { colors } from '@/src/theme/colors';
 import type { CareerTrackSummary, CourseItem, MyCourse } from '@/src/types/api';
@@ -814,6 +815,9 @@ export default function HomeScreen() {
             </ScrollView>
           </View>
         )}
+
+        {/* Study Party (Watch Together) Join Card */}
+        <StudyPartyJoinCard />
 
         {/* UnarHire Career AI Studio Showcase */}
         <LinearGradient

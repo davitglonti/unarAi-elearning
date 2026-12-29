@@ -17,7 +17,7 @@ import {
   View,
 } from 'react-native';
 import { appAlert } from '@/src/components/AppAlertModal';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -51,6 +51,7 @@ import {
   Settings2,
   SlidersHorizontal,
   StickyNote,
+  Users,
   WifiOff,
   X,
 } from 'lucide-react-native';
@@ -1261,6 +1262,7 @@ export default function CoursePlayerScreen() {
     const n = Number(resumeAt);
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
   }, [resumeAt]);
+  const router = useRouter();
   const { token, user } = useAuth();
   const { palette, isDark } = useTheme();
   const {
@@ -1280,6 +1282,7 @@ export default function CoursePlayerScreen() {
 
   const [deviceId, setDeviceId] = useState<string>('');
   const [backgroundAudioEnabled, setBackgroundAudioEnabled] = useState(true);
+  const [creatingParty, setCreatingParty] = useState(false);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(
     initialLessonId || null
   );
@@ -1964,6 +1967,39 @@ export default function CoursePlayerScreen() {
                   {contentQuery.data?.progressPercentage ?? 0}%
                 </Text>
               </View>
+              <Pressable
+                style={[
+                  styles.completeBtn,
+                  {
+                    backgroundColor: 'rgba(139,92,246,0.18)',
+                    marginRight: 6,
+                    paddingHorizontal: 10,
+                  },
+                ]}
+                onPress={async () => {
+                  if (!courseId || !activeLesson?.id || creatingParty) return;
+                  setCreatingParty(true);
+                  playSound('tap');
+                  try {
+                    const room = await api.studyParty.createRoom(courseId, activeLesson.id);
+                    router.push({
+                      pathname: '/study-party/[code]',
+                      params: { code: room.code },
+                    } as never);
+                  } catch (err) {
+                    appAlert(
+                      'Study Party',
+                      err instanceof Error ? err.message : 'ოთახის შექმნა ვერ მოხერხდა.'
+                    );
+                  } finally {
+                    setCreatingParty(false);
+                  }
+                }}
+                disabled={creatingParty}
+                accessibilityLabel="უყურე მეგობრებთან ერთად (Study Party)"
+              >
+                <Users size={15} color="#C4B5FD" />
+              </Pressable>
               <Pressable
                 style={[
                   styles.completeBtn,

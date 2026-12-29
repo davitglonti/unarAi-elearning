@@ -3,6 +3,7 @@ import {
   Flame, Settings, ShieldCheck, Gift, Copy, CheckCheck, Mic, Eye, EyeOff, ExternalLink
 } from 'lucide-react';
 import StudentAchievementsSection from '../StudentAchievementsSection';
+import StudyPartyJoinWidget from './StudyPartyJoinWidget';
 import { formatWatchedTime } from '../../../utils/formatters';
 
 const DEFAULT_WEEK_LABELS = ['ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვი'];
@@ -446,6 +447,8 @@ export function StudentSidebarWidgets({
           </div>
         </div>
       </div>
+
+      <StudyPartyJoinWidget setActivePage={setActivePage} />
     </div>
   );
 }
