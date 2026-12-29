@@ -296,6 +296,12 @@ function ThemedRootStack() {
             }}
           />
           <Stack.Screen
+            name="games/duel"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="games/order"
             options={{
               title: 'ნაბიჯების დალაგება',

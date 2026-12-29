@@ -69,6 +69,7 @@ export const resolveInitialPageHint = () => {
   if (clean === '/terms') return 'terms';
   if (clean.startsWith('/certificates/') || clean.startsWith('/verify/certificate/') || clean.startsWith('/certificate/')) return 'certificate-detail';
   if (clean.startsWith('/party/') || clean.startsWith('/study-party/')) return 'study-party';
+  if (clean === '/duel' || clean.startsWith('/duel/')) return 'blitz-duel';
   if (clean === '/galaxy' || clean === '/knowledge-galaxy') return 'knowledge-galaxy';
   return 'not-found';
 };
@@ -198,6 +199,12 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
         : (typeof course === 'string' && course.trim() ? course.trim().toUpperCase() : '');
       return code ? `/party/${encodeURIComponent(code)}` : '/party';
     }
+    case 'blitz-duel': {
+      const code = typeof extraToken === 'string' && extraToken.trim()
+        ? extraToken.trim().toUpperCase()
+        : (typeof course === 'string' && course.trim() ? course.trim().toUpperCase() : '');
+      return code ? `/duel/${encodeURIComponent(code)}` : '/duel';
+    }
     case 'knowledge-galaxy':
       return '/galaxy';
     default:
@@ -206,7 +213,7 @@ export const getPathForPage = (page, course, playCourse, instructor, extraToken,
 };
 
 export const resolveAuthorizedRoute = (targetPage, user) => {
-  if (targetPage === 'dashboard' || targetPage === 'hire' || targetPage === 'cv' || targetPage === 'achievements' || targetPage === 'course-player' || targetPage === 'settings' || targetPage === 'study-party' || targetPage === 'knowledge-galaxy') {
+  if (targetPage === 'dashboard' || targetPage === 'hire' || targetPage === 'cv' || targetPage === 'achievements' || targetPage === 'course-player' || targetPage === 'settings' || targetPage === 'study-party' || targetPage === 'blitz-duel' || targetPage === 'knowledge-galaxy') {
     if (!user) {
       return {
         allowed: false,

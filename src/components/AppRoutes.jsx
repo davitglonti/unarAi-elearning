@@ -37,6 +37,7 @@ const SupportLegalPage = lazy(() => import('../pages/SupportLegalPage'));
 const DownloadsPage = lazy(() => import('../pages/DownloadsPage'));
 const OfflineDownloadsPage = lazy(() => import('./desktop/OfflineDownloadsPage'));
 const StudyPartyPage = lazy(() => import('../pages/StudyPartyPage'));
+const BlitzDuelPage = lazy(() => import('../pages/BlitzDuelPage'));
 const KnowledgeGalaxyPage = lazy(() => import('../pages/KnowledgeGalaxyPage'));
 
 function PageLoadingFallback() {
@@ -79,6 +80,7 @@ export function AppRoutes({
   verifyEmailToken,
   inviteToken,
   studyPartyCode,
+  blitzDuelCode,
   enrolledCourseIds,
   setEnrolledCourseIds,
 }) {
@@ -169,6 +171,14 @@ export function AppRoutes({
       {activePage === 'study-party' && renderAuthDecision.allowed && (
         <StudyPartyPage
           roomCode={studyPartyCode}
+          currentUser={currentUser}
+          setActivePage={handleSafePageTransition}
+        />
+      )}
+
+      {activePage === 'blitz-duel' && renderAuthDecision.allowed && (
+        <BlitzDuelPage
+          initialCode={blitzDuelCode}
           currentUser={currentUser}
           setActivePage={handleSafePageTransition}
         />

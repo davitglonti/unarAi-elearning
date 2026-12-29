@@ -449,6 +449,20 @@ export function StudentSidebarWidgets({
       </div>
 
       <StudyPartyJoinWidget setActivePage={setActivePage} />
+
+      <button
+        type="button"
+        onClick={() => setActivePage?.('blitz-duel', '')}
+        className="w-full rounded-3xl bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] hover:from-[#6D28D9] hover:to-[#4338CA] text-white p-4 text-left flex items-center justify-between gap-3 transition-all shadow-md cursor-pointer"
+      >
+        <div>
+          <div className="font-extrabold text-sm">⚔️ 1v1 Blitz Duel</div>
+          <div className="text-[11px] text-white/85 mt-0.5">3 ან 5 წუთიანი შეჯიბრი • 400+ კითხვა</div>
+        </div>
+        <span className="px-3 py-1.5 rounded-xl bg-white/15 text-[11px] font-black shrink-0">
+          დაწყება
+        </span>
+      </button>
     </div>
   );
 }

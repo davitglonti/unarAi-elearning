@@ -50,6 +50,7 @@ export default function App() {
   const [verifyEmailToken, setVerifyEmailToken] = useState('');
   const [inviteToken, setInviteToken] = useState('');
   const [studyPartyCode, setStudyPartyCode] = useState('');
+  const [blitzDuelCode, setBlitzDuelCode] = useState('');
   const [enrolledCourseIds, setEnrolledCourseIds] = useState(new Set());
   const [securityNotice, setSecurityNotice] = useState('');
 
@@ -279,6 +280,11 @@ export default function App() {
         const tok = (params.get('token') || '').trim();
         setInviteToken(tok);
         setActivePage('invite');
+      } else if (cleanPath === '/duel' || cleanPath.startsWith('/duel/')) {
+        const parts = cleanPath.split('/').filter(Boolean);
+        const rawCode = parts.length >= 2 ? decodeURIComponent(parts[parts.length - 1] || '').trim().toUpperCase() : '';
+        setBlitzDuelCode(rawCode);
+        navigateGuardedFromUrl('blitz-duel');
       } else if (cleanPath.startsWith('/party/') || cleanPath.startsWith('/study-party/')) {
         const parts = cleanPath.split('/').filter(Boolean);
         const rawCode = decodeURIComponent(parts[parts.length - 1] || '').trim().toUpperCase();
@@ -524,6 +530,8 @@ export default function App() {
         setInviteToken(extraData);
       } else if (targetPage === 'study-party' && typeof extraData === 'string') {
         setStudyPartyCode(extraData.trim().toUpperCase());
+      } else if (targetPage === 'blitz-duel') {
+        setBlitzDuelCode(typeof extraData === 'string' ? extraData.trim().toUpperCase() : '');
       }
     } else if (targetPage === 'course-player' && selectedCourse && !activeCourseToPlay) {
       setActiveCourseToPlay(selectedCourse);
@@ -550,6 +558,8 @@ export default function App() {
         ? (typeof extraData === 'string' ? extraData : inviteToken)
         : targetPage === 'study-party'
         ? (typeof extraData === 'string' ? extraData : studyPartyCode)
+        : targetPage === 'blitz-duel'
+        ? (typeof extraData === 'string' ? extraData : blitzDuelCode)
         : (targetPage === 'pass-public' || targetPage === 'track-detail') && typeof extraData === 'string'
         ? extraData
         : null;
@@ -639,6 +649,7 @@ export default function App() {
       verifyEmailToken={verifyEmailToken}
       inviteToken={inviteToken}
       studyPartyCode={studyPartyCode}
+      blitzDuelCode={blitzDuelCode}
       enrolledCourseIds={enrolledCourseIds}
       setEnrolledCourseIds={setEnrolledCourseIds}
     />
@@ -726,7 +737,7 @@ export default function App() {
       )}
 
       {/* Sticky/Floating Responsive Navbar with User Dropdown (hidden on dedicated classroom, instructor studio & B2B console) */}
-      {!['course-player', 'study-party', 'knowledge-galaxy', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard'].includes(activePage) && (
+      {!['course-player', 'study-party', 'blitz-duel', 'knowledge-galaxy', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard'].includes(activePage) && (
         <Navbar
           activePage={activePage}
           setActivePage={handleSafePageTransition}
@@ -748,7 +759,7 @@ export default function App() {
       <main className="flex-1">{routesNode}</main>
 
       {/* Global Footer (hidden on portal workspaces, login & register for distraction-free view) */}
-      {!['course-player', 'study-party', 'knowledge-galaxy', 'dashboard', 'achievements', 'settings', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard', 'login', 'register'].includes(activePage) && (
+      {!['course-player', 'study-party', 'blitz-duel', 'knowledge-galaxy', 'dashboard', 'achievements', 'settings', 'instructor-dashboard', 'create-course', 'edit-course', 'company-dashboard', 'login', 'register'].includes(activePage) && (
         <Footer setActivePage={handleSafePageTransition} />
       )}
 

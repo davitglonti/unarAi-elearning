@@ -20,6 +20,7 @@ import {
   Layers,
   ListOrdered,
   Sparkles,
+  Swords,
   Trophy,
   Zap,
 } from 'lucide-react-native';
@@ -158,6 +159,47 @@ export default function GamesHubScreen() {
       }
     >
       {/* Hero Personalization Summary */}
+      <Pressable
+        onPress={() => {
+          playSound('tap');
+          router.push('/games/duel' as never);
+        }}
+        style={{
+          marginBottom: 14,
+          borderRadius: 20,
+          padding: 16,
+          backgroundColor: '#7C3AED',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+          <View
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 14,
+              backgroundColor: 'rgba(255,255,255,0.2)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Swords size={22} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>
+              Blitz Duel • 1v1 შეჯიბრი
+            </Text>
+            <Text style={{ color: '#EDE9FE', fontSize: 12, marginTop: 2 }}>
+              3 ან 5 წუთი · 400+ კითხვა · გამოიწვიე მეგობარი
+            </Text>
+          </View>
+        </View>
+        <ChevronRight size={20} color="#FFFFFF" />
+      </Pressable>
+
       <LinearGradient
         colors={['#0B0719', '#1D1044', '#3B168A']}
         start={{ x: 0, y: 0 }}

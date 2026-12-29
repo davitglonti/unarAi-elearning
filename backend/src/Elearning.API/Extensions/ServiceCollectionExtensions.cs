@@ -18,6 +18,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddMemoryCache();
         services.AddSingleton<IPlaybackSessionService, PlaybackSessionService>();
+        services.AddSingleton<BlitzDuelService>();
         services.AddScoped<IStudyPartyService, StudyPartyService>();
         services.AddScoped<IKnowledgeGalaxyService, KnowledgeGalaxyService>();
         services.AddScoped<IGamesService, GamesService>();
