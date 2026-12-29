@@ -7,7 +7,7 @@ import AchievementUnlockToast from './components/common/AchievementUnlockToast';
 import DialogHost from './components/common/DialogHost';
 import { AuthModal, VideoModal, AssessmentModal } from './components/Modals';
 import { api } from './services/api';
-import { findBlogPostBySlug } from './data/blogPosts';
+import { resolveStaticOrParamRoute } from './utils/urlRouteMatcher';
 import {
   isDesktopApp,
   DESKTOP_WEB_ONLY_PAGES,
@@ -322,91 +322,38 @@ export default function App() {
         } else {
           navigateGuardedFromUrl('instructor-dashboard');
         }
-      } else if (
-        cleanPath === '/instructor' ||
-        cleanPath.startsWith('/instructor/studio') ||
-        cleanPath.startsWith('/instructor/courses')
-      ) {
-        navigateGuardedFromUrl('instructor-dashboard');
-      } else if (cleanPath.startsWith('/instructor/')) {
-        const rawInstructor = decodeURIComponent(cleanPath.replace('/instructor/', '').replace(/\/$/, ''));
-        setSelectedInstructor(rawInstructor);
-        setActivePage('instructor-profile');
-      } else if (cleanPath.startsWith('/instructor')) {
-        navigateGuardedFromUrl('instructor-dashboard');
-      } else if (cleanPath === '/courses') {
-        setActivePage('courses');
-      } else if (cleanPath === '/my-courses' || cleanPath === '/dashboard') {
-        navigateGuardedFromUrl('dashboard');
-      } else if (cleanPath === '/achievements') {
-        navigateGuardedFromUrl('achievements');
-      } else if (cleanPath === '/galaxy' || cleanPath === '/knowledge-galaxy') {
-        navigateGuardedFromUrl('knowledge-galaxy');
-      } else if (cleanPath === '/offline-downloads') {
-        navigateGuardedFromUrl('offline-downloads');
-      } else if (cleanPath === '/settings') {
-        navigateGuardedFromUrl('settings');
-      } else if (cleanPath === '/admin' || cleanPath.startsWith('/admin/')) {
-        navigateGuardedFromUrl('admin-dashboard');
-      } else if (cleanPath === '/membership') {
-        setActivePage('membership');
-      } else if (cleanPath === '/partners') {
-        setActivePage('partners');
-      } else if (cleanPath === '/business') {
-        setActivePage('business');
-      } else if (cleanPath === '/download' || cleanPath === '/downloads') {
-        setActivePage('download');
-      } else if (cleanPath === '/corporate-inquiry' || cleanPath === '/corporateinquiry' || cleanPath === '/enterprise') {
-        setActivePage('corporate-inquiry');
-      } else if (cleanPath.startsWith('/blog/')) {
-        const rawSlug = decodeURIComponent(cleanPath.replace('/blog/', '').replace(/\/$/, ''));
-        const staticMatch = findBlogPostBySlug(rawSlug);
-        const matchedPost = staticMatch?.slug === rawSlug ? staticMatch : { slug: rawSlug };
-        setSelectedBlogPost(matchedPost);
-        writeSessionJson(SESSION_KEYS.BLOG_POST, matchedPost);
-        setActivePage('blog-detail');
-      } else if (cleanPath === '/blog') {
-        setActivePage('blog');
-      } else if (cleanPath === '/checkout') {
-        setActivePage('checkout');
-      } else if (cleanPath === '/faq') {
-        setActivePage('faq');
-      } else if (cleanPath === '/refund-policy') {
-        setActivePage('refund-policy');
-      } else if (cleanPath === '/privacy-policy') {
-        setActivePage('privacy-policy');
-      } else if (cleanPath === '/delete-account') {
-        setActivePage('delete-account');
-      } else if (cleanPath === '/terms') {
-        setActivePage('terms');
-      } else if (cleanPath === '/tracks') {
-        setActivePage('tracks');
-      } else if (cleanPath.startsWith('/tracks/')) {
-        const parts = cleanPath.split('/').filter(Boolean);
-        const rawSlug = decodeURIComponent(parts[parts.length - 1] || '');
-        setSelectedTrackSlug(rawSlug);
-        setActivePage('track-detail');
-      } else if (cleanPath === '/unarhire' || cleanPath.startsWith('/unarhire/')) {
-        setActivePage('unarhire-info');
-      } else if (cleanPath === '/hire' || cleanPath.startsWith('/hire/')) {
-        navigateGuardedFromUrl('hire');
-      } else if (cleanPath === '/cv' || cleanPath.startsWith('/cv/')) {
-        navigateGuardedFromUrl('cv');
-      } else if (cleanPath.startsWith('/pass/')) {
-        const parts = cleanPath.split('/').filter(Boolean);
-        const rawSlug = decodeURIComponent(parts[parts.length - 1] || '');
-        setPassSlug(rawSlug);
-        setActivePage('pass-public');
-      } else if (cleanPath.startsWith('/certificates/') || cleanPath.startsWith('/verify/certificate/') || cleanPath.startsWith('/certificate/')) {
-        const parts = cleanPath.split('/').filter(Boolean);
-        const rawId = decodeURIComponent(parts[parts.length - 1] || '');
-        setSelectedCertificateData(null);
-        setCertificateIdentifier(rawId);
-        setActivePage('certificate-detail');
-      } else if (cleanPath === '/' || cleanPath === '') {
-        setActivePage('home');
       } else {
-        setActivePage('not-found');
+        const matchedRoute = resolveStaticOrParamRoute(cleanPath);
+        switch (matchedRoute.type) {
+          case 'guarded':
+            navigateGuardedFromUrl(matchedRoute.page);
+            break;
+          case 'instructor-profile':
+            setSelectedInstructor(matchedRoute.rawInstructor);
+            setActivePage('instructor-profile');
+            break;
+          case 'blog-detail':
+            setSelectedBlogPost(matchedRoute.post);
+            writeSessionJson(SESSION_KEYS.BLOG_POST, matchedRoute.post);
+            setActivePage('blog-detail');
+            break;
+          case 'track-detail':
+            setSelectedTrackSlug(matchedRoute.slug);
+            setActivePage('track-detail');
+            break;
+          case 'pass-public':
+            setPassSlug(matchedRoute.slug);
+            setActivePage('pass-public');
+            break;
+          case 'certificate-detail':
+            setSelectedCertificateData(null);
+            setCertificateIdentifier(matchedRoute.identifier);
+            setActivePage('certificate-detail');
+            break;
+          default:
+            setActivePage(matchedRoute.page);
+            break;
+        }
       }
     };
 
