@@ -873,13 +873,11 @@ export default function HomeScreen() {
             ]}
             onPress={() => {
               playSound('tap');
-              WebBrowser.openBrowserAsync('https://unarai.com/unarhire').catch(() => {
-                Linking.openURL('https://unarai.com/unarhire').catch(() => {});
-              });
+              router.push('/unarhire' as never);
             }}
           >
-            <Text style={styles.unarHireBtnText}>გაიგე მეტი UnarHire-ზე</Text>
-            <ExternalLink size={14} color={colors.white} />
+            <Text style={styles.unarHireBtnText}>გახსენი UnarHire სტუდია</Text>
+            <ChevronRight size={15} color={colors.white} />
           </Pressable>
         </LinearGradient>
 

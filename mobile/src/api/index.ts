@@ -46,9 +46,15 @@ import type {
   QuizSubmitResult,
   StartGameAttemptResponse,
   StudentWatchStats,
+  StudyPartyAiExchange,
+  StudyPartyGuestQuota,
+  StudyPartyMessage,
+  StudyPartyRoom,
+  StudyPartySyncState,
   SubmitGameScoreRequest,
   TwoFactorConfirmResponse,
   TwoFactorSetupResponse,
+  UnarHireInterviewSummary,
   UpdateProfileRequest,
   UserProfile,
 } from '../types/api';
@@ -1000,6 +1006,91 @@ export const gamesApi = {
   },
 };
 
+export const studyPartyApi = {
+  async getQuota(): Promise<StudyPartyGuestQuota> {
+    return request<StudyPartyGuestQuota>('/study-party/quota');
+  },
+
+  async createRoom(courseId: string, lessonId: string): Promise<StudyPartyRoom> {
+    return request<StudyPartyRoom>('/study-party/rooms', {
+      method: 'POST',
+      body: JSON.stringify({ courseId, lessonId }),
+    });
+  },
+
+  async joinOrGetRoom(code: string): Promise<StudyPartyRoom> {
+    const clean = encodeURIComponent(String(code || '').trim().toUpperCase());
+    return request<StudyPartyRoom>(`/study-party/rooms/${clean}`);
+  },
+
+  async getRoomPlayback(code: string): Promise<SignedVideoPlayback> {
+    const clean = encodeURIComponent(String(code || '').trim().toUpperCase());
+    return request<SignedVideoPlayback>(`/study-party/rooms/${clean}/playback`);
+  },
+
+  async syncPlayback(
+    code: string,
+    payload: {
+      positionSeconds: number;
+      isPlaying: boolean;
+      playbackRate?: number;
+      eventType?: string;
+    }
+  ): Promise<StudyPartySyncState> {
+    const clean = encodeURIComponent(String(code || '').trim().toUpperCase());
+    return request<StudyPartySyncState>(`/study-party/rooms/${clean}/sync`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async sendChat(
+    code: string,
+    content: string,
+    videoTimestampSeconds: number | null = null
+  ): Promise<StudyPartyMessage> {
+    const clean = encodeURIComponent(String(code || '').trim().toUpperCase());
+    return request<StudyPartyMessage>(`/study-party/rooms/${clean}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ content, videoTimestampSeconds }),
+    });
+  },
+
+  async askAi(
+    code: string,
+    prompt: string,
+    videoTimestampSeconds: number | null = null
+  ): Promise<StudyPartyAiExchange> {
+    const clean = encodeURIComponent(String(code || '').trim().toUpperCase());
+    return request<StudyPartyAiExchange>(`/study-party/rooms/${clean}/ai`, {
+      method: 'POST',
+      body: JSON.stringify({ prompt, videoTimestampSeconds }),
+    });
+  },
+
+  async sendReaction(code: string, emoji: string): Promise<void> {
+    const clean = encodeURIComponent(String(code || '').trim().toUpperCase());
+    await request<void>(`/study-party/rooms/${clean}/reaction`, {
+      method: 'POST',
+      body: JSON.stringify({ emoji }),
+    });
+  },
+
+  async closeRoom(code: string): Promise<void> {
+    const clean = encodeURIComponent(String(code || '').trim().toUpperCase());
+    await request<void>(`/study-party/rooms/${clean}/close`, {
+      method: 'POST',
+    });
+  },
+};
+
+export const unarHireApi = {
+  async getMyInterviews(): Promise<UnarHireInterviewSummary[]> {
+    const res = await request<UnarHireInterviewSummary[]>('/unarhire/interviews/my');
+    return Array.isArray(res) ? res : [];
+  },
+};
+
 export const api = {
   auth: authApi,
   users: usersApi,
@@ -1014,4 +1105,6 @@ export const api = {
   tracks: tracksApi,
   blog: blogApi,
   games: gamesApi,
+  studyParty: studyPartyApi,
+  unarHire: unarHireApi,
 };

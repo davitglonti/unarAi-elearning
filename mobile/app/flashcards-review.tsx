@@ -24,6 +24,12 @@ import {
 import { api } from '@/src/api';
 import { UnarFox } from '@/src/components/UnarFox';
 import { useTheme } from '@/src/context/ThemeContext';
+import {
+  cacheDueFlashcards,
+  enqueueOfflineFlashcardReview,
+  flushPendingFlashcardReviews,
+  loadCachedDueFlashcards,
+} from '@/src/services/offlinePractice';
 import { playSound } from '@/src/services/sounds';
 import type { ThemePalette } from '@/src/theme/colors';
 
@@ -36,20 +42,46 @@ export default function FlashcardsReviewScreen() {
   const [flipped, setFlipped] = useState(false);
   const [completedInSession, setCompletedInSession] = useState(0);
   const [reviewedIds, setReviewedIds] = useState<string[]>([]);
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
 
   const dueQuery = useQuery({
     queryKey: ['daily-flashcards-due'],
-    queryFn: () => api.ai.getDueFlashcards(15),
+    queryFn: async () => {
+      try {
+        await flushPendingFlashcardReviews().catch(() => {});
+        const live = await api.ai.getDueFlashcards(15);
+        await cacheDueFlashcards(live).catch(() => {});
+        setIsOfflineMode(false);
+        return live;
+      } catch (err) {
+        const cached = await loadCachedDueFlashcards();
+        if (cached?.data) {
+          setIsOfflineMode(true);
+          return cached.data;
+        }
+        throw err;
+      }
+    },
   });
 
   const reviewMutation = useMutation({
-    mutationFn: ({ id, quality }: { id: string; quality: 'again' | 'hard' | 'easy' }) =>
-      api.ai.reviewFlashcard(id, quality),
-    onSuccess: (_, vars) => {
+    mutationFn: async ({ id, quality }: { id: string; quality: 'again' | 'hard' | 'easy' }) => {
+      try {
+        await api.ai.reviewFlashcard(id, quality);
+        return { offline: false };
+      } catch {
+        await enqueueOfflineFlashcardReview(id, quality);
+        setIsOfflineMode(true);
+        return { offline: true };
+      }
+    },
+    onSuccess: (res, vars) => {
       setFlipped(false);
       setCompletedInSession((c) => c + 1);
       setReviewedIds((prev) => [...prev, vars.id]);
-      queryClient.invalidateQueries({ queryKey: ['student-watch-stats'] });
+      if (!res?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['student-watch-stats'] });
+      }
     },
     onError: (err) => {
       appAlert(
@@ -71,6 +103,23 @@ export default function FlashcardsReviewScreen() {
       contentContainerStyle={styles.content}
     >
       {/* Hero Summary */}
+      {isOfflineMode && (
+        <View
+          style={{
+            marginBottom: 12,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderRadius: 12,
+            backgroundColor: 'rgba(245,158,11,0.14)',
+            borderWidth: 1,
+            borderColor: 'rgba(245,158,11,0.4)',
+          }}
+        >
+          <Text style={{ color: '#FCD34D', fontSize: 12, fontWeight: '700' }}>
+            ოფლაინ რეჟიმი — ბარათები იტვირთება ქეშიდან და პასუხები ავტომატურად სინქრონდება ინტერნეტის დაბრუნებისას.
+          </Text>
+        </View>
+      )}
       <LinearGradient
         colors={['#0B0719', '#1E1148', '#4C1D95']}
         start={{ x: 0, y: 0 }}

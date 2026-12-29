@@ -35,6 +35,7 @@ import {
   Crown,
   Download,
   Hand,
+  Headphones,
   HelpCircle,
   Layers,
   ListVideo,
@@ -72,6 +73,7 @@ import {
 } from '@/src/services/offlineDownloads';
 import { getBackgroundAudioEnabled } from '@/src/services/preferences';
 import { FlashcardsTab } from '@/src/components/player/FlashcardsTab';
+import { CommuteAudioOverlay } from '@/src/components/player/CommuteAudioOverlay';
 import { NotesQaTab } from '@/src/components/player/NotesQaTab';
 import {
   PlayerAiHandRaiseModal,
@@ -331,6 +333,7 @@ function NativeLessonVideoBox({
   const [settingsSubmenu, setSettingsSubmenu] = useState<'main' | 'quality' | 'speed'>('main');
   const [fsAiOpen, setFsAiOpen] = useState(false);
   const [fsAiTs, setFsAiTs] = useState(0);
+  const [showCommuteMode, setShowCommuteMode] = useState(false);
   const resumePosRef = useRef(initialPositionSeconds || 0);
 
   const effectiveVideoUrl = useMemo(
@@ -971,6 +974,24 @@ function NativeLessonVideoBox({
                 <Pressable
                   style={[
                     styles.gearBtn,
+                    showCommuteMode && styles.gearBtnActive,
+                  ]}
+                  onPress={() => {
+                    setShowQualityMenu(false);
+                    setShowCommuteMode(true);
+                  }}
+                  hitSlop={6}
+                  accessibilityLabel="გზის აუდიო რეჟიმი"
+                >
+                  <Headphones
+                    size={15}
+                    color={showCommuteMode ? '#0B0719' : '#6FFBBE'}
+                  />
+                </Pressable>
+
+                <Pressable
+                  style={[
+                    styles.gearBtn,
                     showQualityMenu && styles.gearBtnActive,
                   ]}
                   onPress={() => {
@@ -1163,6 +1184,28 @@ function NativeLessonVideoBox({
         )}
         {!isFullscreen && renderOverlay(false)}
       </View>
+      <CommuteAudioOverlay
+        visible={showCommuteMode}
+        onClose={() => setShowCommuteMode(false)}
+        courseTitle={courseTitle || 'UnarAi კურსი'}
+        lessonTitle={lessonTitle || 'ლექცია'}
+        isPlaying={isPlaying}
+        playbackSpeed={SPEEDS[speedIdx] || 1}
+        onTogglePlay={handleTogglePlay}
+        onSeekRelative={handleSeekBy}
+        onSelectSpeed={(speed) => {
+          const idx = SPEEDS.indexOf(speed);
+          if (idx >= 0) handleSelectSpeed(idx);
+        }}
+        onSleepPause={() => {
+          try {
+            player.pause();
+          } catch {
+            // ignore
+          }
+          setIsPlaying(false);
+        }}
+      />
 
       {/* Custom Fullscreen Modal keeping Time, Seek Bar, Speed & AI Explain visible */}
       <Modal

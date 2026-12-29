@@ -798,6 +798,90 @@ export interface GameChampionEntry {
   isMine: boolean;
 }
 
+export interface StudyPartyGuestQuota {
+  usedThisMonth: number;
+  limitPerMonth: number;
+  remainingThisMonth: number;
+  hasProAccess: boolean;
+}
+
+export interface StudyPartyMember {
+  userId: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  role: string;
+  usedFreeGuestPass: boolean;
+  joinedAt: string;
+}
+
+export interface StudyPartyMessage {
+  id: string;
+  userId?: string | null;
+  senderName: string;
+  messageType: 'chat' | 'ai' | 'system' | string;
+  content: string;
+  videoTimestampSeconds?: number | null;
+  sentAtUtc: string;
+}
+
+export interface StudyPartyRoom {
+  id: string;
+  code: string;
+  hostUserId: string;
+  hostName: string;
+  courseId: string;
+  courseTitle: string;
+  lessonId: string;
+  lessonTitle: string;
+  maxParticipants: number;
+  isActive: boolean;
+  expiresAt: string;
+  lastPositionSeconds: number;
+  lastIsPlaying: boolean;
+  lastPlaybackRate: number;
+  lastSyncAtUtc?: string | null;
+  isCurrentUserHost: boolean;
+  guestPassesUsedThisMonth: number;
+  guestPassesLimitPerMonth: number;
+  currentUserHasFullAccess: boolean;
+  members: StudyPartyMember[];
+  messages: StudyPartyMessage[];
+}
+
+export interface StudyPartySyncState {
+  code: string;
+  positionSeconds: number;
+  isPlaying: boolean;
+  playbackRate: number;
+  actorUserId: string;
+  actorName: string;
+  eventType: 'play' | 'pause' | 'seek' | 'rate' | 'heartbeat' | string;
+  serverTimestampUtc: string;
+}
+
+export interface StudyPartyReaction {
+  code: string;
+  userId: string;
+  senderName: string;
+  emoji: string;
+  sentAtUtc: string;
+}
+
+export interface StudyPartyAiExchange {
+  question: StudyPartyMessage;
+  answer: StudyPartyMessage;
+}
+
+export interface UnarHireInterviewSummary {
+  id: string;
+  roleTitle?: string | null;
+  courseTitle?: string | null;
+  overallScore?: number | null;
+  status?: string | null;
+  createdAt?: string | null;
+  shareSlug?: string | null;
+}
+
 
 
 

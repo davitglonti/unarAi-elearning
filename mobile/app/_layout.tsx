@@ -71,6 +71,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
         router.push('/achievements' as never);
       } else if (data?.targetPage === 'certificates') {
         router.push('/certificates' as never);
+      } else if (data?.targetPage === 'galaxy') {
+        router.push('/galaxy' as never);
+      } else if (data?.targetPage === 'unarhire') {
+        router.push('/unarhire' as never);
       } else if (data?.targetPage && data.targetPage !== 'home') {
         router.push('/notifications' as never);
       }
@@ -256,6 +260,18 @@ function ThemedRootStack() {
               headerBackTitle: 'უკან',
               headerStyle: { backgroundColor: '#060214' },
               headerTintColor: '#FFFFFF',
+            }}
+          />
+          <Stack.Screen
+            name="study-party/[code]"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="unarhire"
+            options={{
+              headerShown: false,
             }}
           />
           <Stack.Screen
