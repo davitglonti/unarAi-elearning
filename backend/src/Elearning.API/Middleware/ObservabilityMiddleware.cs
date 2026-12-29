@@ -110,7 +110,7 @@ public sealed class ObservabilityMiddleware
                     ? ex.Message
                     : "დაფიქსირდა სერვერის შიდა შეცდომა. გთხოვთ სცადოთ მოგვიანებით.",
                 traceId = correlationId
-            });
+            }, options: null, contentType: "application/problem+json");
         }
     }
 
