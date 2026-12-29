@@ -483,8 +483,16 @@ async function createMainWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: true,
+      devTools: !app.isPackaged,
     },
   });
+
+  // Block OS-level screen recording & screenshots (Bandicam, OBS, Game Bar, Snipping Tool, screen share)
+  try {
+    mainWindow.setContentProtection(true);
+  } catch {
+    // Ignore on platforms/window managers that do not support content protection
+  }
 
   trackWindowState(app, mainWindow);
   setupContextMenu(mainWindow);
