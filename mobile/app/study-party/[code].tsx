@@ -30,6 +30,7 @@ import {
 
 import { api } from '@/src/api';
 import { getStoredToken, resolveBackendUrl } from '@/src/api/httpClient';
+import { useAuth } from '@/src/context/AuthContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import {
   createStudyPartySyncClient,
@@ -56,6 +57,8 @@ export default function StudyPartyRoomScreen() {
   const { code: rawCode } = useLocalSearchParams<{ code?: string }>();
   const code = normalizeStudyPartyCode(rawCode);
   const router = useRouter();
+  const { user } = useAuth();
+  const myUserId = String(user?.id || '').toLowerCase();
   const { palette } = useTheme();
 
   const [room, setRoom] = useState<StudyPartyRoom | null>(null);
@@ -207,7 +210,33 @@ export default function StudyPartyRoomScreen() {
       },
     });
     client.connect();
+
+    // Guaranteed real-time fallback: poll room every 3s so new messages appear automatically even if WebSocket drops
+    const pollTimer = setInterval(() => {
+      api.studyParty
+        .joinOrGetRoom(code)
+        .then((latest) => {
+          if (!latest) return;
+          setRoom((prev) =>
+            prev && prev.members.length === latest.members.length
+              ? prev
+              : latest
+          );
+          if (Array.isArray(latest.messages) && latest.messages.length > 0) {
+            setMessages((prev) => {
+              const seen = new Set(prev.map((m) => m.id));
+              const fresh = latest.messages.filter((m) => m && !seen.has(m.id));
+              if (!fresh.length) return prev;
+              setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+              return [...prev, ...fresh];
+            });
+          }
+        })
+        .catch(() => {});
+    }, 3000);
+
     return () => {
+      clearInterval(pollTimer);
       client.disconnect();
       if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
     };
@@ -289,12 +318,26 @@ export default function StudyPartyRoomScreen() {
     }
   };
 
+  const roomLink = code ? `https://unarai.com/study-party/${code}` : '';
+
   const handleShare = async () => {
     if (!code) return;
     playSound('tap');
     await Share.share({
-      message: `შემომიერთდი Study Party-ში UnarAi-ზე!\nკოდი: ${code}\nhttps://unarai.com/study-party/${code}`,
+      message: `შემომიერთდი Study Party-ში UnarAi-ზე!\nკოდი: ${code}\n${roomLink}`,
     }).catch(() => {});
+  };
+
+  const handleShareCodeOnly = async () => {
+    if (!code) return;
+    playSound('tap');
+    await Share.share({ message: code }).catch(() => {});
+  };
+
+  const handleShareLinkOnly = async () => {
+    if (!roomLink) return;
+    playSound('tap');
+    await Share.share({ message: roomLink }).catch(() => {});
   };
 
   const styles = useMemo(() => createStyles(palette), [palette]);
@@ -413,33 +456,82 @@ export default function StudyPartyRoomScreen() {
         <Text style={styles.timeText}>{formatSec(positionSec)}</Text>
       </View>
 
-      {/* Room Code & Share Bar */}
-      <Pressable
-        onPress={handleShare}
+      {/* Room Code & Share Bar (separate Code & Link actions) */}
+      <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          paddingHorizontal: 14,
+          paddingHorizontal: 12,
           paddingVertical: 8,
+          gap: 8,
           backgroundColor: 'rgba(124,58,237,0.14)',
           borderBottomWidth: 1,
           borderBottomColor: 'rgba(196,181,253,0.18)',
         }}
       >
-        <Text style={{ color: '#E2E8F0', fontSize: 12, fontWeight: '700' }}>
-          ოთახის კოდი:{' '}
-          <Text style={{ color: '#C4B5FD', fontWeight: '900', letterSpacing: 1.5 }}>
+        <Pressable
+          onPress={handleShareCodeOnly}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 5,
+            paddingHorizontal: 10,
+            paddingVertical: 5,
+            borderRadius: 10,
+            backgroundColor: 'rgba(139,92,246,0.28)',
+            borderWidth: 1,
+            borderColor: 'rgba(196,181,253,0.35)',
+          }}
+        >
+          <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '700' }}>
+            კოდი:
+          </Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 1.4 }}>
             {room.code}
           </Text>
-        </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <Share2 size={13} color="#C4B5FD" />
-          <Text style={{ color: '#C4B5FD', fontSize: 11, fontWeight: '800' }}>
-            გაზიარება
-          </Text>
+        </Pressable>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Pressable
+            onPress={handleShareLinkOnly}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 10,
+              backgroundColor: 'rgba(6,182,212,0.2)',
+              borderWidth: 1,
+              borderColor: 'rgba(103,232,249,0.35)',
+            }}
+          >
+            <Share2 size={12} color="#67E8F9" />
+            <Text style={{ color: '#67E8F9', fontSize: 11, fontWeight: '800' }}>
+              ბმული
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={handleShare}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 10,
+              backgroundColor: 'rgba(255,255,255,0.08)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.16)',
+            }}
+          >
+            <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '800' }}>
+              ორივე
+            </Text>
+          </Pressable>
         </View>
-      </Pressable>
+      </View>
 
       {/* Emoji Reactions */}
       <View style={styles.reactionsRow}>
@@ -461,8 +553,11 @@ export default function StudyPartyRoomScreen() {
         contentContainerStyle={styles.chatContent}
       >
         {messages.map((m) => {
-          const isAi = m.messageType === 'ai';
+          const isAi = m.messageType === 'ai' || m.messageType === 'ai_answer';
+          const isAiQuestion = m.messageType === 'ai_question';
           const isSystem = m.messageType === 'system';
+          const isMine =
+            !isAi && !isSystem && Boolean(m.userId && myUserId && String(m.userId).toLowerCase() === myUserId);
           return (
             <View
               key={m.id}
@@ -470,11 +565,38 @@ export default function StudyPartyRoomScreen() {
                 styles.msgCard,
                 isAi && styles.msgAi,
                 isSystem && styles.msgSystem,
+                isMine && {
+                  alignSelf: 'flex-end',
+                  maxWidth: '84%',
+                  backgroundColor: '#7C3AED',
+                  borderColor: 'rgba(196,181,253,0.55)',
+                  borderBottomRightRadius: 4,
+                },
+                !isMine && !isAi && !isSystem && {
+                  alignSelf: 'flex-start',
+                  maxWidth: '84%',
+                  backgroundColor: '#1E293B',
+                  borderColor: 'rgba(148,163,184,0.28)',
+                  borderBottomLeftRadius: 4,
+                },
               ]}
             >
               {!isSystem && (
-                <Text style={[styles.msgSender, isAi && { color: '#6EE7B7' }]}>
-                  {isAi ? 'UnarAi მენტორი' : m.senderName}
+                <Text
+                  style={[
+                    styles.msgSender,
+                    isAi && { color: '#6EE7B7' },
+                    isMine && { color: '#EDE9FE' },
+                    !isMine && !isAi && { color: '#67E8F9' },
+                  ]}
+                >
+                  {isAi
+                    ? 'UnarAi მენტორი'
+                    : isAiQuestion
+                    ? `🤖 ${isMine ? 'შენ' : m.senderName} → AI`
+                    : isMine
+                    ? 'შენ'
+                    : m.senderName}
                   {typeof m.videoTimestampSeconds === 'number'
                     ? ` · ${formatSec(m.videoTimestampSeconds)}`
                     : ''}

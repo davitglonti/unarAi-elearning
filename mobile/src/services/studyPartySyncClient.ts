@@ -119,7 +119,7 @@ export function createStudyPartySyncClient(
         if (msg.type === 1 && typeof msg.target === 'string') {
           const args = Array.isArray(msg.arguments) ? msg.arguments : [];
           const first = args[0];
-          if (msg.target === 'PlaybackSynced' && first) {
+          if ((msg.target === 'RoomStateSynced' || msg.target === 'PlaybackSynced') && first) {
             handlers.onPlaybackSynced?.(first as StudyPartySyncState);
           } else if (msg.target === 'ChatMessageReceived' && first) {
             handlers.onChatMessage?.(first as StudyPartyMessage);

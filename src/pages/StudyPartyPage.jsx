@@ -39,6 +39,7 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
   const [errorState, setErrorState] = useState(null); // { code, message }
   const [connected, setConnected] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const [messages, setMessages] = useState([]);
   const [members, setMembers] = useState([]);
@@ -244,7 +245,7 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
 
   const handleCopyLink = async () => {
     if (!room?.code) return;
-    const url = `${window.location.origin}/party/${room.code}`;
+    const url = `${window.location.origin}/study-party/${room.code}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
@@ -253,6 +254,39 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
       window.prompt('დააკოპირე ოთახის ლინკი:', url);
     }
   };
+
+  const handleCopyCodeOnly = async () => {
+    if (!room?.code) return;
+    try {
+      await navigator.clipboard.writeText(room.code);
+      setCopiedCode(true);
+      window.setTimeout(() => setCopiedCode(false), 2200);
+    } catch {
+      window.prompt('დააკოპირე ოთახის კოდი:', room.code);
+    }
+  };
+
+  // Guaranteed real-time chat fallback poll (3s) so messages always appear without refresh
+  useEffect(() => {
+    if (!room?.code) return undefined;
+    const timer = window.setInterval(() => {
+      api.studyParty
+        .joinOrGetRoom(room.code)
+        .then((latest) => {
+          if (!latest?.messages) return;
+          latest.messages.forEach((m) => appendMessageUnique(m));
+          if (Array.isArray(latest.members)) {
+            setRoom((prev) =>
+              prev && prev.members?.length === latest.members.length
+                ? prev
+                : { ...(prev || latest), members: latest.members }
+            );
+          }
+        })
+        .catch(() => {});
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [room?.code, appendMessageUnique]);
 
   const handleSendChat = async (e) => {
     e?.preventDefault();
@@ -548,12 +582,21 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
+                onClick={handleCopyCodeOnly}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7C3AED]/25 hover:bg-[#7C3AED]/40 border border-[#A78BFA]/45 text-[11px] font-bold text-[#DDD6FE] cursor-pointer transition-colors"
+                title="დააკოპირე მხოლოდ ოთახის კოდი"
+              >
+                {copiedCode ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                <span>{copiedCode ? 'კოდი დაკოპირდა!' : <>კოდი: <strong className="font-mono tracking-wider text-white">{room?.code}</strong></>}</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7C3AED]/20 hover:bg-[#7C3AED]/35 border border-[#A78BFA]/40 text-[11px] font-bold text-[#DDD6FE] cursor-pointer transition-colors"
-                title="დააკოპირე ოთახის ბმული და კოდი"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[11px] font-bold text-cyan-200 cursor-pointer transition-colors"
+                title="დააკოპირე მხოლოდ ოთახის ბმული"
               >
                 {copiedLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                <span>ოთახის კოდი: <strong className="font-mono tracking-wider text-white">{room?.code}</strong></span>
+                <span>{copiedLink ? 'ბმული დაკოპირდა!' : 'ბმულის კოპირება'}</span>
               </button>
               {members.map((m) => (
                 <span
@@ -663,25 +706,33 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
                 return (
                   <div
                     key={msg.id}
-                    className={`rounded-2xl px-3 py-2 space-y-1 ${
+                    className={`rounded-2xl px-3.5 py-2.5 space-y-1 max-w-[88%] ${
                       isAiQ
-                        ? 'bg-[#7C3AED]/15 border border-[#7C3AED]/30'
+                        ? 'bg-[#7C3AED]/20 border border-[#A78BFA]/40'
                         : isMine
-                        ? 'bg-[#2A2046] border border-white/10 ml-6'
-                        : 'bg-white/5 border border-white/10 mr-6'
+                        ? 'ml-auto bg-[#7C3AED] border border-[#C4B5FD]/50 text-white rounded-br-sm shadow-sm'
+                        : 'mr-auto bg-[#1E293B] border border-white/15 text-slate-100 rounded-bl-sm'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-white/60">
+                    <div
+                      className={`flex items-center justify-between gap-2 text-[10px] font-bold ${
+                        isMine ? 'text-[#EDE9FE]' : 'text-cyan-300'
+                      }`}
+                    >
                       <span>
-                        {isAiQ ? `🤖 ${msg.senderName} → AI` : msg.senderName}
+                        {isAiQ
+                          ? `🤖 ${isMine ? 'შენ' : msg.senderName} → AI`
+                          : isMine
+                          ? 'შენ'
+                          : msg.senderName}
                       </span>
                       {msg.videoTimestampSeconds != null && (
-                        <span className="font-mono text-white/40">
+                        <span className={`font-mono ${isMine ? 'text-white/75' : 'text-white/45'}`}>
                           {formatTime(msg.videoTimestampSeconds)}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-white/90 leading-relaxed whitespace-pre-wrap">
+                    <p className="text-xs leading-relaxed whitespace-pre-wrap">
                       {msg.content}
                     </p>
                   </div>
