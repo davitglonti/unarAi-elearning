@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\Elearning.Domain\Elearning.Domain.csproj" />
     <ProjectReference Include="..\..\src\Elearning.Application\Elearning.Application.csproj" />
     <ProjectReference Include="..\..\src\Elearning.Infrastructure\Elearning.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Elearning.API\Elearning.API.csproj" />
   </ItemGroup>
 
 </Project>
