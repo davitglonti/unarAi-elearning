@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { reportError } from '../../utils/errorReporting';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -19,7 +20,10 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     this.setState({ errorInfo });
-    console.error('ErrorBoundary caught an unhandled error:', error, errorInfo);
+    reportError(error, {
+      source: 'ErrorBoundary',
+      componentStack: errorInfo?.componentStack?.slice(0, 1000) || '',
+    });
   }
 
   handleReload = () => {

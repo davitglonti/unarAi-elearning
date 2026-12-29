@@ -1,0 +1,118 @@
+name: Desktop Build & Release (Electron)
+
+on:
+  push:
+    tags:
+      - 'desktop-v*'
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Target platform'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - windows
+          - macos
+          - linux
+
+permissions:
+  contents: write
+
+jobs:
+  desktop-tests:
+    name: Desktop Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run desktop unit tests
+        run: node --test desktop/tests/*.test.js
+      - name: Syntax check desktop main process
+        run: node --check desktop/src/main.js && node --check desktop/src/preload.js && node --check desktop/src/updateChecker.js
+
+  build-windows:
+    name: Build Windows Installer (NSIS + Portable)
+    needs: desktop-tests
+    if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'windows'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install root & desktop dependencies
+        run: |
+          npm ci
+          npm --prefix desktop ci
+      - name: Build web bundle & Windows installers
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+        run: npm --prefix desktop run build:win
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: unarai-desktop-windows
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.blockmap
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS DMG
+    needs: desktop-tests
+    if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'macos'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install root & desktop dependencies
+        run: |
+          npm ci
+          npm --prefix desktop ci
+      - name: Build web bundle & macOS DMG
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          npm --prefix desktop run sync:web
+          npm --prefix desktop exec -- electron-builder --mac
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: unarai-desktop-macos
+          path: desktop/release/*.dmg
+          if-no-files-found: warn
+
+  build-linux:
+    name: Build Linux AppImage
+    needs: desktop-tests
+    if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'linux'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install root & desktop dependencies
+        run: |
+          npm ci
+          npm --prefix desktop ci
+      - name: Build web bundle & Linux AppImage
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          npm --prefix desktop run sync:web
+          npm --prefix desktop exec -- electron-builder --linux
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: unarai-desktop-linux
+          path: desktop/release/*.AppImage
+          if-no-files-found: warn

@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('unaraiDesktop', {
     node: process.versions.node,
   },
   getAppInfo: () => ipcRenderer.invoke('desktop:get-app-info'),
+  checkForUpdates: () => ipcRenderer.invoke('desktop:check-for-updates'),
   openExternal: (url) => ipcRenderer.invoke('desktop:open-external', url),
   retryLoad: () => ipcRenderer.invoke('desktop:retry-load'),
   switchMode: (mode) => ipcRenderer.invoke('desktop:switch-mode', mode),

@@ -493,6 +493,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseForwardedHeaders();
+app.UseMiddleware<Elearning.API.Middleware.ObservabilityMiddleware>();
 app.UseRouting();
 app.UseCors("AllowFrontend");
 app.UseWebSockets(new WebSocketOptions

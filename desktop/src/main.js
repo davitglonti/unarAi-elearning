@@ -15,6 +15,7 @@ const { resolveConfig, saveUserConfig } = require('./config');
 const { loadWindowState, trackWindowState, MIN_WIDTH, MIN_HEIGHT } = require('./windowState');
 const { startLocalServer } = require('./localServer');
 const { OfflineVideoManager } = require('./offlineVideos');
+const { checkForDesktopUpdate } = require('./updateChecker');
 
 const APP_USER_MODEL_ID = 'com.unarai.desktop';
 const PROTOCOL_SCHEME = 'unarai';
@@ -320,6 +321,45 @@ function buildApplicationMenu() {
           accelerator: 'Ctrl+Shift+R',
           click: () => mainWindow?.webContents.reloadIgnoringCache(),
         },
+        {
+          label: 'აპის განახლების შემოწმება…',
+          click: async () => {
+            try {
+              const info = await checkForDesktopUpdate({
+                currentVersion: app.getVersion(),
+                platform: process.platform,
+              });
+              if (info.hasUpdate) {
+                const result = await dialog.showMessageBox(mainWindow, {
+                  type: 'info',
+                  title: 'UnarAi — ახალი ვერსია',
+                  message: `ხელმისაწვდომია ახალი ვერსია: v${info.latestVersion} (მიმდინარე: v${info.currentVersion})`,
+                  detail: 'გსურთ ჩამოტვირთვის გვერდის გახსნა?',
+                  buttons: ['ჩამოტვირთვა', 'მოგვიანებით'],
+                  defaultId: 0,
+                  cancelId: 1,
+                });
+                if (result.response === 0 && info.downloadUrl) {
+                  shell.openExternal(info.downloadUrl);
+                }
+              } else {
+                dialog.showMessageBox(mainWindow, {
+                  type: 'info',
+                  title: 'UnarAi — განახლება',
+                  message: `თქვენ იყენებთ უახლეს ვერსიას (v${info.currentVersion}).`,
+                  buttons: ['კარგი'],
+                });
+              }
+            } catch {
+              dialog.showMessageBox(mainWindow, {
+                type: 'warning',
+                title: 'UnarAi — განახლება',
+                message: 'განახლების შემოწმება ვერ მოხერხდა. შეამოწმეთ ინტერნეტთან კავშირი.',
+                buttons: ['კარგი'],
+              });
+            }
+          },
+        },
         { type: 'separator' },
         { label: 'გადიდება', role: 'zoomIn' },
         { label: 'შემცირება', role: 'zoomOut' },
@@ -589,6 +629,22 @@ function registerIpcHandlers() {
     isPackaged: app.isPackaged,
     platform: process.platform,
   }));
+
+  ipcMain.handle('desktop:check-for-updates', async () => {
+    try {
+      return await checkForDesktopUpdate({
+        currentVersion: app.getVersion(),
+        platform: process.platform,
+      });
+    } catch (err) {
+      return {
+        hasUpdate: false,
+        currentVersion: app.getVersion(),
+        latestVersion: app.getVersion(),
+        error: err?.message || 'Update check failed',
+      };
+    }
+  });
 
   ipcMain.handle('desktop:open-external', (_event, url) => {
     if (typeof url === 'string' && /^https?:\/\//i.test(url)) {

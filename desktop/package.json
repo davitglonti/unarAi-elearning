@@ -14,7 +14,8 @@
     "sync:web": "node scripts/sync-web-dist.mjs",
     "build:win": "npm run prepare:icons && npm run sync:web && electron-builder --win",
     "build:win:dir": "npm run prepare:icons && npm run sync:web && electron-builder --win --dir",
-    "build:win:live": "node -e \"require('fs').rmSync('web-dist', { recursive: true, force: true })\" && npm run prepare:icons && electron-builder --win"
+    "build:win:live": "node -e \"require('fs').rmSync('web-dist', { recursive: true, force: true })\" && npm run prepare:icons && electron-builder --win",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {},
   "devDependencies": {
