@@ -546,6 +546,15 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7C3AED]/20 hover:bg-[#7C3AED]/35 border border-[#A78BFA]/40 text-[11px] font-bold text-[#DDD6FE] cursor-pointer transition-colors"
+                title="დააკოპირე ოთახის ბმული და კოდი"
+              >
+                {copiedLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                <span>ოთახის კოდი: <strong className="font-mono tracking-wider text-white">{room?.code}</strong></span>
+              </button>
               {members.map((m) => (
                 <span
                   key={m.userId}

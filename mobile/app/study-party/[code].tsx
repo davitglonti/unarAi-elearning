@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { WebView } from 'react-native-webview';
 import {
   Bot,
   ChevronLeft,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react-native';
 
 import { api } from '@/src/api';
+import { getStoredToken, resolveBackendUrl } from '@/src/api/httpClient';
 import { useTheme } from '@/src/context/ThemeContext';
 import {
   createStudyPartySyncClient,
@@ -59,6 +61,8 @@ export default function StudyPartyRoomScreen() {
   const [room, setRoom] = useState<StudyPartyRoom | null>(null);
   const [messages, setMessages] = useState<StudyPartyMessage[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [embedUrl, setEmbedUrl] = useState<string | null>(null);
+  const [authToken, setAuthToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
@@ -124,18 +128,39 @@ export default function StudyPartyRoomScreen() {
 
     (async () => {
       try {
-        const [roomData, playback] = await Promise.all([
-          api.studyParty.joinOrGetRoom(code),
-          api.studyParty.getRoomPlayback(code).catch(() => null),
-        ]);
+        // Join room FIRST so backend guarantees membership before requesting signed playback
+        const roomData = await api.studyParty.joinOrGetRoom(code);
         if (!active) return;
         setRoom(roomData);
         setMessages(roomData.messages || []);
         setPositionSec(roomData.lastPositionSeconds || 0);
         setIsPlaying(Boolean(roomData.lastIsPlaying));
-        const playable =
-          playback?.hlsUrl || playback?.directPlayUrl || playback?.embedUrl || null;
-        setVideoUrl(playable);
+
+        const [playback, storedToken] = await Promise.all([
+          api.studyParty.getRoomPlayback(roomData.code).catch(() => null),
+          getStoredToken().catch(() => null),
+        ]);
+        if (!active) return;
+        setAuthToken(storedToken);
+
+        const rawDirect = playback?.directPlayUrl || '';
+        const rawHls = playback?.hlsUrl || '';
+        const rawEmbed = playback?.embedUrl || '';
+        const resolvedDirect = rawDirect ? resolveBackendUrl(rawDirect) : '';
+        const resolvedHls = rawHls ? resolveBackendUrl(rawHls) : '';
+        const resolvedEmbed = rawEmbed ? resolveBackendUrl(rawEmbed) : '';
+        const isBunnyIframe = resolvedEmbed.includes('iframe.mediadelivery.net/embed/');
+
+        if (resolvedDirect || resolvedHls) {
+          setVideoUrl(resolvedDirect || resolvedHls);
+          setEmbedUrl(null);
+        } else if (isBunnyIframe) {
+          setVideoUrl(null);
+          setEmbedUrl(resolvedEmbed);
+        } else if (resolvedEmbed) {
+          setVideoUrl(resolvedEmbed);
+          setEmbedUrl(null);
+        }
       } catch (err) {
         if (!active) return;
         setError(
@@ -152,6 +177,19 @@ export default function StudyPartyRoomScreen() {
       active = false;
     };
   }, [code]);
+
+  useEffect(() => {
+    if (!videoUrl || !player) return;
+    const isProtected = videoUrl.includes('/api/media/') || videoUrl.includes('unarai.com');
+    const source = isProtected && authToken
+      ? { uri: videoUrl, headers: { Authorization: `Bearer ${authToken}` } }
+      : { uri: videoUrl };
+    try {
+      player.replaceAsync(source).catch(() => {});
+    } catch {
+      // ignore if player disposed
+    }
+  }, [videoUrl, authToken, player]);
 
   useEffect(() => {
     if (!code || !room) return;
@@ -332,6 +370,15 @@ export default function StudyPartyRoomScreen() {
             allowsPictureInPicture
             nativeControls={false}
           />
+        ) : embedUrl ? (
+          <WebView
+            source={{ uri: embedUrl }}
+            style={styles.video}
+            allowsFullscreenVideo
+            javaScriptEnabled
+            domStorageEnabled
+            mediaPlaybackRequiresUserAction={false}
+          />
         ) : (
           <View style={[styles.video, styles.videoPlaceholder]}>
             <Text style={styles.placeholderText}>
@@ -365,6 +412,34 @@ export default function StudyPartyRoomScreen() {
         </Pressable>
         <Text style={styles.timeText}>{formatSec(positionSec)}</Text>
       </View>
+
+      {/* Room Code & Share Bar */}
+      <Pressable
+        onPress={handleShare}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 14,
+          paddingVertical: 8,
+          backgroundColor: 'rgba(124,58,237,0.14)',
+          borderBottomWidth: 1,
+          borderBottomColor: 'rgba(196,181,253,0.18)',
+        }}
+      >
+        <Text style={{ color: '#E2E8F0', fontSize: 12, fontWeight: '700' }}>
+          ოთახის კოდი:{' '}
+          <Text style={{ color: '#C4B5FD', fontWeight: '900', letterSpacing: 1.5 }}>
+            {room.code}
+          </Text>
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Share2 size={13} color="#C4B5FD" />
+          <Text style={{ color: '#C4B5FD', fontSize: 11, fontWeight: '800' }}>
+            გაზიარება
+          </Text>
+        </View>
+      </Pressable>
 
       {/* Emoji Reactions */}
       <View style={styles.reactionsRow}>
