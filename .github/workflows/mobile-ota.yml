@@ -49,6 +49,9 @@ jobs:
       - name: Typecheck mobile app
         run: npx tsc --noEmit
 
+      - name: Run mobile unit tests
+        run: npm test
+
       - name: Publish EAS update to preview & production channels
         run: |
           MSG="${{ github.event.inputs.message || github.event.head_commit.message || 'Auto OTA update from main' }}"
