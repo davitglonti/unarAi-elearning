@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { WebView } from 'react-native-webview';
 import {
@@ -53,7 +55,35 @@ function formatSec(sec: number): string {
   return `${m}:${String(r).padStart(2, '0')}`;
 }
 
+const WATERMARK_POSITIONS = [
+  { top: 10, left: 10 },
+  { top: 10, right: 50 },
+  { bottom: 14, left: 10 },
+  { bottom: 14, right: 10 },
+  { top: '42%' as const, left: 14 },
+  { top: '42%' as const, right: 14 },
+];
+
+function buildForensicLabel(
+  user: { id?: string; email?: string; fullName?: string } | null | undefined,
+  roomCode: string,
+  tick: number
+): string {
+  const identity = user?.email?.trim() || user?.fullName?.trim() || 'UnarAi Viewer';
+  const shortId = String(user?.id || '').replace(/-/g, '').slice(0, 6).toUpperCase();
+  const d = new Date(tick);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const parts = [identity];
+  if (shortId) parts.push(`#${shortId}`);
+  if (roomCode) parts.push(roomCode.toUpperCase());
+  parts.push(`${hh}:${mm}`);
+  return parts.join(' • ');
+}
+
 export default function StudyPartyRoomScreen() {
+  usePreventScreenCapture();
+
   const { code: rawCode } = useLocalSearchParams<{ code?: string }>();
   const code = normalizeStudyPartyCode(rawCode);
   const router = useRouter();
@@ -75,10 +105,25 @@ export default function StudyPartyRoomScreen() {
   const [floatingReaction, setFloatingReaction] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [positionSec, setPositionSec] = useState(0);
+  const [wmIndex, setWmIndex] = useState(() => Math.floor(Math.random() * WATERMARK_POSITIONS.length));
+  const [wmTick, setWmTick] = useState(() => Date.now());
 
   const applyingRemoteRef = useRef(false);
   const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setWmIndex((prev) => (prev + 1) % WATERMARK_POSITIONS.length);
+      setWmTick(Date.now());
+    }, 14_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const forensicLabel = useMemo(
+    () => buildForensicLabel(user, code, wmTick),
+    [user, code, wmTick]
+  );
 
   const player = useVideoPlayer(videoUrl || '', (p) => {
     p.loop = false;
@@ -410,14 +455,14 @@ export default function StudyPartyRoomScreen() {
           <VideoView
             player={player}
             style={styles.video}
-            allowsPictureInPicture
+            allowsPictureInPicture={false}
             nativeControls={false}
           />
         ) : embedUrl ? (
           <WebView
             source={{ uri: embedUrl }}
             style={styles.video}
-            allowsFullscreenVideo
+            allowsFullscreenVideo={false}
             javaScriptEnabled
             domStorageEnabled
             mediaPlaybackRequiresUserAction={false}
@@ -429,6 +474,74 @@ export default function StudyPartyRoomScreen() {
             </Text>
           </View>
         )}
+
+        {/* Persistent Top-Right UnarAi Broadcast Logo Watermark */}
+        <Image
+          source={require('@/assets/images/unarai-video-bug.png')}
+          style={{
+            position: 'absolute',
+            top: 10,
+            right: 10,
+            width: 28,
+            height: 28,
+            opacity: 0.85,
+          }}
+          resizeMode="contain"
+          pointerEvents="none"
+        />
+
+        {/* Subtle Diagonal Ghost Watermark */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text
+            style={{
+              color: 'rgba(255,255,255,0.08)',
+              fontSize: 11,
+              fontWeight: '700',
+              letterSpacing: 1.4,
+              transform: [{ rotate: '-12deg' }],
+            }}
+            numberOfLines={1}
+          >
+            {forensicLabel}
+          </Text>
+        </View>
+
+        {/* Moving Forensic Watermark (Email • Short ID • Room • Time) */}
+        <View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              backgroundColor: 'rgba(0,0,0,0.32)',
+              borderColor: 'rgba(255,255,255,0.12)',
+              borderWidth: 1,
+              borderRadius: 6,
+              paddingHorizontal: 8,
+              paddingVertical: 2,
+            },
+            WATERMARK_POSITIONS[wmIndex],
+          ]}
+        >
+          <Text
+            style={{
+              color: 'rgba(255,255,255,0.38)',
+              fontSize: 9,
+              fontWeight: '600',
+            }}
+            numberOfLines={1}
+          >
+            {forensicLabel}
+          </Text>
+        </View>
+
         {floatingReaction && (
           <View style={styles.reactionBubble}>
             <Text style={styles.reactionBubbleText}>{floatingReaction}</Text>
