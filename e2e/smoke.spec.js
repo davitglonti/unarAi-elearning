@@ -23,7 +23,8 @@ test.describe('UnarAi Critical E2E Smoke Suite', () => {
     // Typing demo output renders explanation
     await expect(aiStudio).toContainText(/AI/i);
 
-    // Career Tracks & QR Certificate preview section is rendered
+    // Career Tracks & QR Certificate preview renders inside the ecosystem tabs
+    await page.getByRole('tab', { name: /ტრეკები & QR/i }).click();
     await expect(page.getByText(/კარიერული ბილიკები/i).first()).toBeVisible();
   });
 
