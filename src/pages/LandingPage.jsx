@@ -5,10 +5,7 @@ import {
   LandingMentorsSection,
   LandingFaqSection,
 } from '../components/landing/LandingShowcaseSections';
-import { LandingAiStudioSection } from '../components/landing/LandingAiStudioSection';
-import LandingMiniGameSection from '../components/landing/LandingMiniGameSection';
-import LandingUnarHireSection from '../components/landing/LandingUnarHireSection';
-import LandingTracksAndCertSection from '../components/landing/LandingTracksAndCertSection';
+import LandingEcosystemTabs from '../components/landing/LandingEcosystemTabs';
 import { LandingHeroSection } from '../components/landing/LandingHeroSection';
 import { LandingCoursesSection } from '../components/landing/LandingCoursesSection';
 import { LandingTestimonialsSection } from '../components/landing/LandingTestimonialsSection';
@@ -206,11 +203,11 @@ export default function LandingPage({
         onNavigateMembership={() => setActivePage('membership')}
       />
 
-      {/* SECTION 4: INTERACTIVE AI STUDY STUDIO SHOWCASE */}
-      <LandingAiStudioSection
+      {/* SECTION 4: CONSOLIDATED ECOSYSTEM TABS (AI Studio, Mini-Games, UnarHire, Tracks) */}
+      <LandingEcosystemTabs
         isLoggedIn={isLoggedIn}
-        cmsConfig={settings?.homeContent?.aiStudio}
-        onPrimaryAction={() => {
+        aiStudioCmsConfig={settings?.homeContent?.aiStudio}
+        onAiPrimaryAction={() => {
           if (isLoggedIn) {
             setActivePage(isInstructor ? 'instructor-dashboard' : isAdmin ? 'admin-dashboard' : 'dashboard');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -219,27 +216,11 @@ export default function LandingPage({
           }
         }}
         onExploreCourses={() => handleOpenCourses('')}
-      />
-
-      {/* SECTION 4A: NO-SIGNUP 30S INTERACTIVE MINI-GAMES */}
-      <LandingMiniGameSection
-        isLoggedIn={isLoggedIn}
         onOpenAuth={() => openAuthModal('register')}
-        onOpenCourses={() => handleOpenCourses('')}
-      />
-
-      {/* SECTION 4B: UNARHIRE CAREER & AI VOICE INTERVIEW SHOWCASE */}
-      <LandingUnarHireSection
-        isLoggedIn={isLoggedIn}
         onOpenHire={() => {
           setActivePage('hire');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        onOpenAuth={() => openAuthModal('register')}
-      />
-
-      {/* SECTION 4C: CAREER TRACKS & QR CERTIFICATE SHOWCASE */}
-      <LandingTracksAndCertSection
         onOpenTracks={() => {
           setActivePage('tracks');
           window.scrollTo({ top: 0, behavior: 'smooth' });
