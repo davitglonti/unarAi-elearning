@@ -357,30 +357,55 @@ public class StudyPartyService : IStudyPartyService
         if (rawVideo.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             || rawVideo.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            var isBunnyEmbed = rawVideo.Contains("iframe.mediadelivery.net/embed/", StringComparison.OrdinalIgnoreCase);
-            if (!isBunnyEmbed)
+            var bunnyGuid = TryExtractBunnyVideoId(rawVideo);
+            if (!string.IsNullOrWhiteSpace(bunnyGuid))
             {
-                return new SignedVideoPlaybackDto
-                {
-                    VideoId = room.LessonId.ToString(),
-                    EmbedUrl = rawVideo,
-                    HlsUrl = rawVideo,
-                    DirectPlayUrl = rawVideo,
-                    ExpiresAt = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds(),
-                    Token = string.Empty,
-                    TtlSeconds = 7200
-                };
+                return _bunnyStreamService.GenerateSignedPlayback(bunnyGuid, ttlSeconds: 3600);
+            }
+
+            return new SignedVideoPlaybackDto
+            {
+                VideoId = room.LessonId.ToString(),
+                EmbedUrl = rawVideo,
+                HlsUrl = rawVideo,
+                DirectPlayUrl = rawVideo,
+                ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(3600).ToUnixTimeSeconds(),
+                Token = string.Empty,
+                TtlSeconds = 3600
+            };
+        }
+
+        return _bunnyStreamService.GenerateSignedPlayback(rawVideo, ttlSeconds: 3600);
+    }
+
+    public static string? TryExtractBunnyVideoId(string? rawVideo)
+    {
+        if (string.IsNullOrWhiteSpace(rawVideo)) return null;
+        if (!Uri.TryCreate(rawVideo.Trim(), UriKind.Absolute, out var uri)) return null;
+
+        var host = uri.Host.ToLowerInvariant();
+        var segments = uri.AbsolutePath
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (host.Contains("iframe.mediadelivery.net") || host.Contains("video.bunnycdn.com"))
+        {
+            var embedIdx = Array.FindIndex(segments, s => s.Equals("embed", StringComparison.OrdinalIgnoreCase));
+            if (embedIdx >= 0 && embedIdx + 2 < segments.Length && Guid.TryParse(segments[embedIdx + 2], out var embedGuid))
+                return embedGuid.ToString();
+            if (segments.Length > 0 && Guid.TryParse(segments[^1], out var tailGuid))
+                return tailGuid.ToString();
+        }
+
+        if (host.EndsWith(".b-cdn.net", StringComparison.Ordinal))
+        {
+            foreach (var seg in segments)
+            {
+                if (Guid.TryParse(seg, out var cdnGuid))
+                    return cdnGuid.ToString();
             }
         }
 
-        var resolvedVideoId = rawVideo;
-        if (rawVideo.Contains("iframe.mediadelivery.net/embed/", StringComparison.OrdinalIgnoreCase))
-        {
-            var seg = rawVideo.Split('?')[0].TrimEnd('/').Split('/').LastOrDefault();
-            if (!string.IsNullOrWhiteSpace(seg)) resolvedVideoId = seg;
-        }
-
-        return _bunnyStreamService.GenerateSignedPlayback(resolvedVideoId, ttlSeconds: 7200);
+        return null;
     }
 
     public async Task<StudyPartySyncStateDto> UpdateSyncStateAsync(Guid userId, string rawCode, StudyPartySyncUpdateRequest request)

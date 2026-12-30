@@ -5,8 +5,11 @@ import {
   Copy,
   Crown,
   Loader2,
+  Maximize,
   MessageCircle,
+  Minimize,
   Send,
+  ShieldAlert,
   Sparkles,
   Users,
   Wifi,
@@ -14,8 +17,14 @@ import {
   X,
   Lock,
 } from 'lucide-react';
-import { api, resolveAuthorizedMediaUrl } from '../services/api';
+import { api, resolveAuthorizedMediaUrl, resolveBackendUrl } from '../services/api';
+import { useSettings } from '../context/SettingsContext';
 import { createStudyPartyClient } from '../services/studyPartyClient';
+import {
+  DRM_CONTEXT_MENU_NOTICE,
+  WATERMARK_POSITIONS,
+} from '../components/player/bunnyPlayerHelpers';
+import { buildForensicWatermarkLabel } from '../components/player/forensicWatermark';
 
 const QUICK_REACTIONS = ['🔥', '💡', '👏', '😂', '❓', '❤️'];
 const AI_QUICK_PROMPTS = [
@@ -32,6 +41,12 @@ function formatTime(sec) {
 }
 
 export default function StudyPartyPage({ roomCode, currentUser, setActivePage }) {
+  const { settings } = useSettings();
+  const activeUser = currentUser || api.auth.getCurrentUser();
+  const watermarkSrc = settings?.videoWatermarkUrl
+    ? resolveBackendUrl(settings.videoWatermarkUrl)
+    : '/assets/unarai-video-bug.png';
+
   const normalizedCode = String(roomCode || '').trim().toUpperCase();
   const [room, setRoom] = useState(null);
   const [playback, setPlayback] = useState(null);
@@ -52,15 +67,117 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
   const [floatingReactions, setFloatingReactions] = useState([]);
   const [currentSec, setCurrentSec] = useState(0);
   const [playbackMode, setPlaybackMode] = useState('direct'); // 'direct' | 'hls' | 'iframe'
+  const [drmNotice, setDrmNotice] = useState('');
+  const [wmIndex, setWmIndex] = useState(() => Math.floor(Math.random() * WATERMARK_POSITIONS.length));
+  const [wmTick, setWmTick] = useState(() => Date.now());
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPrivacyBlurred, setIsPrivacyBlurred] = useState(false);
 
+  const playerContainerRef = useRef(null);
   const videoRef = useRef(null);
   const clientRef = useRef(null);
   const isApplyingRemoteRef = useRef(false);
   const lastRemoteTimerRef = useRef(null);
   const syncNoticeTimerRef = useRef(null);
+  const drmNoticeTimerRef = useRef(null);
+  const privacyBlurTimerRef = useRef(null);
   const messagesEndRef = useRef(null);
 
-  const myUserId = String(currentUser?.id || '').toLowerCase();
+  const myUserId = String(activeUser?.id || '').toLowerCase();
+
+  const triggerDrmNotice = useCallback((msg) => {
+    setDrmNotice(msg);
+    if (drmNoticeTimerRef.current) clearTimeout(drmNoticeTimerRef.current);
+    drmNoticeTimerRef.current = window.setTimeout(() => {
+      setDrmNotice('');
+    }, 3200);
+  }, []);
+
+  const handleContextMenu = useCallback(
+    (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerDrmNotice(DRM_CONTEXT_MENU_NOTICE);
+      return false;
+    },
+    [triggerDrmNotice]
+  );
+
+  const toggleContainerFullscreen = useCallback(() => {
+    const el = playerContainerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      el.requestFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  // Rotate forensic watermark position & timestamp every 14s
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setWmIndex((prev) => (prev + 1 + Math.floor(Math.random() * 3)) % WATERMARK_POSITIONS.length);
+      setWmTick(Date.now());
+    }, 14000);
+    return () => {
+      window.clearInterval(id);
+      if (drmNoticeTimerRef.current) clearTimeout(drmNoticeTimerRef.current);
+      if (privacyBlurTimerRef.current) clearTimeout(privacyBlurTimerRef.current);
+    };
+  }, []);
+
+  // Block save/source/DevTools/PrintScreen shortcuts & apply local privacy blur on tab hide
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerDrmNotice('🛡️ ვიდეოს შენახვა შეზღუდულია UnarAi DRM უსაფრთხოებით');
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'u' || e.key === 'U')) {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerDrmNotice('🛡️ კოდის წყაროს ნახვა შეზღუდულია');
+        return;
+      }
+      if (
+        e.key === 'F12' ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerDrmNotice('🛡️ დეველოპერის ხელსაწყოებით ჩამოტვირთვა დაბლოკილია');
+        return;
+      }
+      if (e.key === 'PrintScreen') {
+        setIsPrivacyBlurred(true);
+        triggerDrmNotice('🛡️ ეკრანის გადაღება შეზღუდულია — კონტენტი დაცულია');
+        if (privacyBlurTimerRef.current) clearTimeout(privacyBlurTimerRef.current);
+        privacyBlurTimerRef.current = window.setTimeout(() => {
+          setIsPrivacyBlurred(false);
+        }, 2500);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      // Locally blur video when tab is hidden without broadcasting pause to friends in the room
+      setIsPrivacyBlurred(Boolean(document.hidden));
+    };
+
+    const handleFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === playerContainerRef.current);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, [triggerDrmNotice]);
 
   const showSyncToast = useCallback((text) => {
     setSyncNotice(text);
@@ -498,7 +615,16 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 sm:p-5 max-w-[1600px] w-full mx-auto">
         {/* Left: Synced Video Player + Reactions */}
         <section className="lg:col-span-8 flex flex-col gap-3">
-          <div className="relative rounded-2xl overflow-hidden bg-black aspect-video border border-white/10 shadow-2xl">
+          <div
+            ref={playerContainerRef}
+            onContextMenu={handleContextMenu}
+            onDragStart={(e) => {
+              e.preventDefault();
+              return false;
+            }}
+            className="relative rounded-2xl overflow-hidden bg-black aspect-video border border-white/10 shadow-2xl select-none"
+            style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
+          >
             {playbackMode !== 'iframe' && activeVideoSrc ? (
               <video
                 key={activeVideoSrc}
@@ -506,8 +632,19 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
                 src={activeVideoSrc}
                 controls
                 playsInline
+                disablePictureInPicture
+                disableRemotePlayback
+                controlsList="nodownload noplaybackrate nofullscreen"
                 preload="metadata"
-                className="w-full h-full object-contain bg-black"
+                onContextMenu={handleContextMenu}
+                onDragStart={(e) => {
+                  e.preventDefault();
+                  return false;
+                }}
+                className={`w-full h-full object-contain bg-black transition-all duration-300 ${
+                  isPrivacyBlurred ? 'blur-xl brightness-50' : ''
+                }`}
+                style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
                 onError={handleVideoError}
                 onLoadedMetadata={() => {
                   const video = videoRef.current;
@@ -529,8 +666,10 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
               <iframe
                 src={embedSrc}
                 title={room?.lessonTitle || 'Study Party Video'}
-                className="w-full h-full border-0"
-                allow="autoplay; fullscreen; picture-in-picture"
+                className={`w-full h-full border-0 transition-all duration-300 ${
+                  isPrivacyBlurred ? 'blur-xl brightness-50' : ''
+                }`}
+                allow="accelerometer; gyroscope; autoplay; encrypted-media; fullscreen"
                 allowFullScreen
               />
             ) : (
@@ -539,15 +678,79 @@ export default function StudyPartyPage({ roomCode, currentUser, setActivePage })
               </div>
             )}
 
+            {/* Persistent Top-Right UnarAi Broadcast Logo Watermark */}
+            <img
+              src={watermarkSrc}
+              alt={settings?.siteName || 'UnarAi'}
+              draggable={false}
+              className="pointer-events-none select-none absolute top-3 right-3 sm:top-4 sm:right-4 z-20 w-7 h-7 sm:w-8 sm:h-8 object-contain opacity-85 drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]"
+            />
+
+            {/* Container Fullscreen Toggle (keeps logo & forensic watermark visible in fullscreen) */}
+            <button
+              type="button"
+              onClick={toggleContainerFullscreen}
+              className="absolute top-3 left-3 sm:top-4 sm:left-4 z-30 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/15 text-white/90 text-[11px] font-semibold transition-colors cursor-pointer"
+              title={isFullscreen ? 'სრული ეკრანიდან გასვლა' : 'დაცული სრული ეკრანი'}
+              aria-label={isFullscreen ? 'სრული ეკრანიდან გასვლა' : 'სრული ეკრანი'}
+            >
+              {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{isFullscreen ? 'გასვლა' : 'სრული ეკრანი'}</span>
+            </button>
+
+            {/* Subtle Diagonal Ghost Watermark (prevents corner cropping leaks) */}
+            <div className="pointer-events-none select-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden">
+              <div className="-rotate-12 text-[11px] sm:text-sm font-mono font-semibold text-white/[0.06] tracking-[0.18em] whitespace-nowrap">
+                {buildForensicWatermarkLabel({
+                  user: activeUser,
+                  roomCode: room?.code || normalizedCode,
+                  now: new Date(wmTick),
+                })}
+              </div>
+            </div>
+
+            {/* Dynamic Moving Forensic Watermark (Email • Short ID • Room • Time) */}
+            <div
+              style={WATERMARK_POSITIONS[wmIndex]}
+              className="pointer-events-none select-none absolute z-20 opacity-30 text-[10px] sm:text-[11px] font-mono text-white/95 tracking-wider bg-black/30 px-2.5 py-0.5 rounded-md backdrop-blur-[1px] border border-white/10 transition-all duration-1000 ease-in-out"
+            >
+              {buildForensicWatermarkLabel({
+                user: activeUser,
+                roomCode: room?.code || normalizedCode,
+                now: new Date(wmTick),
+              })}
+            </div>
+
+            {/* Privacy Blur Curtain (tab hidden or PrintScreen pressed) */}
+            {isPrivacyBlurred && (
+              <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/55 backdrop-blur-md text-center p-4">
+                <ShieldAlert className="w-8 h-8 text-[#A78BFA] mb-2" />
+                <p className="text-xs sm:text-sm font-bold text-white">
+                  ვიდეო დროებით დაფარულია უსაფრთხოების რეჟიმში
+                </p>
+                <p className="text-[11px] text-white/70 mt-1">
+                  დაბრუნდით ამ ჩანართზე სანახავად
+                </p>
+              </div>
+            )}
+
+            {/* DRM Notice Toast */}
+            {drmNotice && (
+              <div className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-black/90 backdrop-blur-md border border-rose-400/40 text-[11px] sm:text-xs font-bold text-rose-100 shadow-2xl flex items-center gap-2 max-w-[92%] text-center">
+                <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>{drmNotice}</span>
+              </div>
+            )}
+
             {/* Sync toast overlay */}
             {syncNotice && (
-              <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-black/80 backdrop-blur-md border border-[#A78BFA]/40 text-xs font-bold text-[#DDD6FE] shadow-lg">
+              <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-black/80 backdrop-blur-md border border-[#A78BFA]/40 text-xs font-bold text-[#DDD6FE] shadow-lg">
                 {syncNotice}
               </div>
             )}
 
             {/* Floating Emoji Reactions */}
-            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
               {floatingReactions.map((r) => (
                 <div
                   key={r.id}
