@@ -143,88 +143,61 @@ export function LessonVideoStage({
         </div>
       )}
 
-      {/* Active Lecture Info & Completion Bar (Hidden during Exam Focus Mode) */}
+      {/* Active Lecture Info & Actions Bar (Hidden during Exam Focus Mode) */}
       {!isExamFocusActive && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-unar-card">
-          <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-5 bg-white p-3.5 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-unar-card">
+          <div className="space-y-2 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#7C3AED] uppercase tracking-wider bg-[#F4F4F6] px-2.5 py-0.5 rounded-full border border-[#7C3AED]/25">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#7C3AED] uppercase tracking-wider bg-[#F4F4F6] px-2.5 py-0.5 rounded-full border border-[#7C3AED]/25 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] shrink-0" />
                 აქტიური გაკვეთილი
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#F4F4F6] border border-[#E2E8F0] text-[#464555] text-[10px] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F4F4F6] border border-[#E2E8F0] text-[#464555] text-[10px] font-semibold whitespace-nowrap">
                 {activeLesson?.lessonType === 'Assignment' ? 'დავალება' : 'ვიდეო ლექცია'}
               </span>
               {activeLessonLiveRating.ratingsCount > 0 && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFBEB] border border-[#F59E0B]/30 text-[#B45309] text-[10px] font-bold">
-                  <Star className="w-3 h-3 text-[#F59E0B] fill-[#F59E0B]" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFBEB] border border-[#F59E0B]/30 text-[#B45309] text-[10px] font-bold whitespace-nowrap">
+                  <Star className="w-3 h-3 text-[#F59E0B] fill-[#F59E0B] shrink-0" />
                   <span>{activeLessonLiveRating.averageRating.toFixed(1)}</span>
                   <span>({activeLessonLiveRating.ratingsCount})</span>
                 </span>
               )}
             </div>
-            <h1 className="font-bold text-base sm:text-xl text-[#0B0719] tracking-tight leading-snug">
+            <h1 className="font-bold text-base sm:text-lg lg:text-xl text-[#0B0719] tracking-tight leading-snug break-words">
               {activeLesson?.title || 'ლექცია'}
             </h1>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleStartStudyParty}
               disabled={creatingParty || !activeLesson?.id || !courseId}
               title="გახსენი საერთო ოთახი 1–3 მეგობართან ერთად"
-              className="w-full sm:w-auto justify-center px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[#6D28D9] border border-[#7C3AED]/25 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="flex-1 sm:flex-none justify-center px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[#6D28D9] border border-[#7C3AED]/25 text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               {creatingParty ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
-                <Users className="w-3.5 h-3.5" />
+                <Users className="w-3.5 h-3.5 shrink-0" />
               )}
               <span>მეგობართან ერთად</span>
             </button>
             {completedLessonIds.has(activeLesson?.id) ? (
-              <div className="w-full sm:w-auto justify-center px-4 py-2 sm:py-2.5 rounded-xl bg-[#ECFDF5] text-[#006C49] border border-[#10B981]/30 text-xs font-bold flex items-center gap-2">
-                <Check className="w-4 h-4 text-[#10B981]" />
+              <div className="flex-1 sm:flex-none justify-center px-4 py-2 sm:py-2.5 rounded-xl bg-[#ECFDF5] text-[#006C49] border border-[#10B981]/30 text-xs font-bold flex items-center gap-2 whitespace-nowrap">
+                <Check className="w-4 h-4 text-[#10B981] shrink-0" />
                 <span>დასრულებულია</span>
               </div>
-            ) : activeWatchState?.requiredWatchSeconds > 0 && !activeWatchState.canCompleteByWatchTime ? (
-              <div
-                title="გაკვეთილის დასრულებისთვის საჭიროა ვიდეოს მინიმუმ 80%-ის ყურება — 80%-ზე გაკვეთილი ავტომატურად ჩაითვლება."
-                className="w-full sm:w-auto min-w-[220px] px-3.5 py-2 rounded-xl bg-[#F4F4F6] border border-[#E2E8F0] text-[#464555] text-xs font-semibold flex flex-col gap-1.5"
-              >
-                <div className="flex items-center justify-between gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 text-[#0B0719] font-bold">
-                    <Clock className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-                    <span>
-                      {activeWatchState.isSyncingCompletion
-                        ? 'სინქრონიზაცია...'
-                        : `უყურე ვიდეოს · ${activeWatchState.watchedPercent}% / 80%`}
-                    </span>
-                  </span>
-                  {!activeWatchState.isSyncingCompletion && activeWatchState.remainingRequiredSeconds > 0 && (
-                    <span className="text-[11px] text-[#6D28D9] font-semibold whitespace-nowrap">
-                      დარჩა ~{formatRemainingWatchTime(activeWatchState.remainingRequiredSeconds)}
-                    </span>
-                  )}
-                </div>
-                <div className="w-full h-1.5 bg-[#E4E4E7] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#7C3AED] rounded-full transition-all duration-500"
-                    style={{ width: `${activeWatchState.progressTowardTargetPercent}%` }}
-                  />
-                </div>
-              </div>
-            ) : (
+            ) : !(activeWatchState?.requiredWatchSeconds > 0 && !activeWatchState.canCompleteByWatchTime) ? (
               <button
                 type="button"
                 onClick={() => handleCompleteCurrentLesson({ autoAdvance: false, showRatingPrompt: true })}
-                className="w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-unar-float flex items-center gap-2 cursor-pointer"
+                className="flex-1 sm:flex-none justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-unar-float flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
-                <CheckCircle className="w-4 h-4" />
+                <CheckCircle className="w-4 h-4 shrink-0" />
                 <span>დასრულებულად მონიშვნა</span>
               </button>
-            )}
+            ) : null}
           </div>
         </div>
       )}

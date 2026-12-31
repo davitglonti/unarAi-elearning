@@ -3,7 +3,7 @@ import { Smartphone, X, ExternalLink } from 'lucide-react';
 
 const DOWNLOAD_URL = 'https://unarai.com/download';
 
-export function SecondScreenPromoPopover({ isOpen, onClose }) {
+export function SecondScreenPromoPopover({ isOpen, onClose, embedded = false }) {
   const [qrDataUrl, setQrDataUrl] = useState('');
 
   useEffect(() => {
@@ -27,6 +27,36 @@ export function SecondScreenPromoPopover({ isOpen, onClose }) {
   }, [isOpen, qrDataUrl]);
 
   if (!isOpen) return null;
+
+  if (embedded) {
+    return (
+      <div className="px-1 pt-1 text-white space-y-2.5">
+        <p className="text-[11px] text-slate-300 leading-relaxed">
+          დაასკანერე QR კოდი, ჩამოტვირთე აპი და მართე პლეერი, სიჩქარე და ხმა პირდაპირ ტელეფონიდან.
+        </p>
+
+        <div className="bg-white rounded-xl p-2 flex items-center justify-center">
+          {qrDataUrl ? (
+            <img src={qrDataUrl} alt="UnarAi App QR Code" className="w-32 h-32 rounded-md" />
+          ) : (
+            <div className="w-32 h-32 flex items-center justify-center text-[11px] text-slate-500 font-medium">
+              QR იტვირთება...
+            </div>
+          )}
+        </div>
+
+        <a
+          href={DOWNLOAD_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-colors"
+        >
+          <span>ჩამოტვირთვის გვერდი</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div

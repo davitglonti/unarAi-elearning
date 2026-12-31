@@ -72,8 +72,12 @@ export default function BunnyPlayer({
   const [isBuffering, setIsBuffering] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasMediaError, setHasMediaError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const retryTimerRef = useRef(null);
+  const pendingSeekRef = useRef(null);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
-  const [settingsPanel, setSettingsPanel] = useState('main'); // 'main' | 'quality' | 'speed'
+  const [settingsPanel, setSettingsPanel] = useState('main'); // 'main' | 'quality' | 'speed' | 'remote'
   const [showChaptersMenu, setShowChaptersMenu] = useState(false);
   const [showChapterSegments, setShowChapterSegments] = useState(() => {
     try {
@@ -163,6 +167,16 @@ export default function BunnyPlayer({
   }, [lessonId, isBunnyIframe]);
 
   const finalSrc = offlineStreamUrl || resolveAuthorizedMediaUrl(src);
+
+  const effectiveVideoSrc = useMemo(() => {
+    if (!finalSrc) return '';
+    if (retryNonce === 0) return finalSrc;
+    if (offlineStreamUrl || finalSrc.startsWith('blob:') || finalSrc.startsWith('data:')) {
+      return finalSrc;
+    }
+    const separator = finalSrc.includes('?') ? '&' : '?';
+    return `${finalSrc}${separator}_vr=${retryNonce}`;
+  }, [finalSrc, retryNonce, offlineStreamUrl]);
 
   // Playback controls & video handlers
   const {
@@ -260,19 +274,38 @@ export default function BunnyPlayer({
   }, [forcePause, flushPendingWatchTime]);
 
   useEffect(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    pendingSeekRef.current = null;
+    setRetryCount(0);
+    setRetryNonce(0);
     setHasMediaError(false);
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+    return () => {
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    };
   }, [finalSrc]);
 
   useEffect(() => {
     if (seekTo && typeof seekTo.seconds === 'number' && videoRef.current && finalSrc) {
       flushPendingWatchTime();
       const target = Math.max(0, seekTo.seconds);
-      videoRef.current.currentTime = target;
-      setCurrentTime(target);
-      videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+      if (videoRef.current.readyState >= 1) {
+        pendingSeekRef.current = null;
+        videoRef.current.currentTime = target;
+        setCurrentTime(target);
+        videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+      } else {
+        pendingSeekRef.current = target;
+        setCurrentTime(target);
+      }
     }
   }, [seekTo, finalSrc, flushPendingWatchTime]);
 
@@ -322,9 +355,19 @@ export default function BunnyPlayer({
   }, [captureCurrentVideoSecond, flushPendingWatchTime]);
 
   const handleRetryMedia = useCallback(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    const savedTime = videoRef.current?.currentTime || currentPositionRef.current || 0;
+    if (savedTime > 0) {
+      pendingSeekRef.current = savedTime;
+    }
     setHasMediaError(false);
-    if (videoRef.current) videoRef.current.load();
-  }, []);
+    setRetryCount(0);
+    setIsBuffering(true);
+    setRetryNonce((n) => n + 1);
+  }, [currentPositionRef]);
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const bufferedPercent = duration > 0 ? (bufferedTime / duration) * 100 : 0;
@@ -337,10 +380,17 @@ export default function BunnyPlayer({
   const handleSeekToChapterSeconds = useCallback((targetSeconds) => {
     flushPendingWatchTime();
     if (!videoRef.current) return;
-    const maxDur = duration || videoRef.current.duration || targetSeconds;
-    const bounded = Math.max(0, Math.min(maxDur, targetSeconds));
-    videoRef.current.currentTime = bounded;
-    setCurrentTime(bounded);
+    if (videoRef.current.readyState >= 1) {
+      const maxDur = duration || videoRef.current.duration || targetSeconds;
+      const bounded = Math.max(0, Math.min(maxDur, targetSeconds));
+      pendingSeekRef.current = null;
+      videoRef.current.currentTime = bounded;
+      setCurrentTime(bounded);
+    } else {
+      const bounded = Math.max(0, targetSeconds);
+      pendingSeekRef.current = bounded;
+      setCurrentTime(bounded);
+    }
     setShowChaptersMenu(false);
     resetControlsTimeout();
   }, [duration, flushPendingWatchTime, resetControlsTimeout]);
@@ -399,7 +449,7 @@ export default function BunnyPlayer({
     >
       <video
         ref={videoRef}
-        src={finalSrc}
+        src={effectiveVideoSrc}
         poster={poster}
         playsInline
         disablePictureInPicture
@@ -411,16 +461,53 @@ export default function BunnyPlayer({
         onDoubleClick={toggleFullscreen}
         onPlay={() => setIsPlaying(true)}
         onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={handleLoadedMetadata}
+        onLoadedMetadata={() => {
+          handleLoadedMetadata();
+          setRetryCount(0);
+          setHasMediaError(false);
+          if (pendingSeekRef.current !== null && videoRef.current) {
+            const target = pendingSeekRef.current;
+            pendingSeekRef.current = null;
+            const maxDur = Number.isFinite(videoRef.current.duration) && videoRef.current.duration > 0
+              ? videoRef.current.duration
+              : target;
+            const bounded = Math.max(0, Math.min(maxDur, target));
+            try {
+              videoRef.current.currentTime = bounded;
+              setCurrentTime(bounded);
+            } catch {}
+          }
+        }}
         onWaiting={() => setIsBuffering(true)}
-        onPlaying={() => { setIsBuffering(false); setHasMediaError(false); setIsPlaying(true); }}
+        onPlaying={() => { setIsBuffering(false); setHasMediaError(false); setRetryCount(0); setIsPlaying(true); }}
         onPause={() => { setIsPlaying(false); flushPendingWatchTime(); }}
         onSeeking={() => { flushPendingWatchTime(); }}
         onError={() => {
+          const mediaErrorCode = videoRef.current?.error?.code;
+          // Ignore MEDIA_ERR_ABORTED (code 1), commonly fired during fast lesson/source switches or seeks
+          if (mediaErrorCode === 1) return;
+
+          flushPendingWatchTime();
+
+          if (retryCount < 2) {
+            const savedTime = videoRef.current?.currentTime || currentPositionRef.current || 0;
+            if (savedTime > 0) {
+              pendingSeekRef.current = savedTime;
+            }
+            const delayMs = retryCount === 0 ? 500 : 1500;
+            setIsBuffering(true);
+            setRetryCount((c) => c + 1);
+            if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+            retryTimerRef.current = setTimeout(() => {
+              retryTimerRef.current = null;
+              setRetryNonce((n) => n + 1);
+            }, delayMs);
+            return;
+          }
+
           setIsBuffering(false);
           setIsPlaying(false);
           setHasMediaError(true);
-          flushPendingWatchTime();
         }}
         onEnded={() => {
           setIsPlaying(false);

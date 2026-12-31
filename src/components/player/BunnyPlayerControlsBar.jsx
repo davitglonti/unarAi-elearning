@@ -455,6 +455,20 @@ export function BunnyPlayerControlsBar({
                         <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                       </span>
                     </button>
+
+                    {!(isDesktopApp && onToggleMiniPlayer) && (
+                      <button
+                        type="button"
+                        onClick={() => setSettingsPanel('remote')}
+                        className="w-full px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-between text-slate-200 hover:bg-white/10 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Smartphone className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                          <span>ტელეფონიდან მართვა</span>
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -525,11 +539,29 @@ export function BunnyPlayerControlsBar({
                     </div>
                   </div>
                 )}
+
+                {settingsPanel === 'remote' && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsPanel('main')}
+                      className="w-full px-2 py-1.5 mb-1 border-b border-white/10 flex items-center gap-1.5 text-xs font-bold text-white hover:text-[#8B5CF6] transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      <span>ტელეფონიდან მართვა</span>
+                    </button>
+                    <SecondScreenPromoPopover
+                      isOpen={true}
+                      embedded={true}
+                      onClose={() => setSettingsPanel('main')}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
 
-          {isDesktopApp && onToggleMiniPlayer ? (
+          {isDesktopApp && onToggleMiniPlayer && (
             <button
               type="button"
               onClick={(e) => {
@@ -545,31 +577,6 @@ export function BunnyPlayerControlsBar({
             >
               <PictureInPicture2 className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
-          ) : (
-            <div className="relative hidden sm:block">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowSettingsMenu(false);
-                  setShowChaptersMenu(false);
-                  setShowMobilePromo((prev) => !prev);
-                  resetControlsTimeout();
-                }}
-                className={`p-1.5 sm:p-2 rounded-xl transition-colors cursor-pointer ${
-                  showMobilePromo
-                    ? 'bg-[#8B5CF6] text-white'
-                    : 'text-white/80 hover:text-white hover:bg-white/10'
-                }`}
-                title="ტელეფონიდან მართვა (Second Screen QR)"
-              >
-                <Smartphone className="w-4 h-4" />
-              </button>
-              <SecondScreenPromoPopover
-                isOpen={showMobilePromo}
-                onClose={() => setShowMobilePromo(false)}
-              />
-            </div>
           )}
 
           <button
